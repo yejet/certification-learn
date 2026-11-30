@@ -1,3 +1,11 @@
 ---
+// Adds data-label to each cell from its column header, so tables can stack on phones.
+const html = await Astro.slots.render('default');
+const heads = [...(html.match(/<thead[\s\S]*?<\/thead>/)?.[0] ?? '').matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/"/g, '&quot;').trim());
+const body = html.replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, (row) => {
+  let i = 0;
+  return row.replace(/<td\b/g, () => `<td data-label="${heads[i++] ?? ''}"`);
+});
+const cols = heads.length;
 ---
-<div class="table-wrap"><table><slot /></table></div>
+<div class="table-wrap" data-cols={cols}><table set:html={body} /></div>

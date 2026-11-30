@@ -6,6 +6,6 @@ let host = source;
 try { const u = new URL(source); host = u.hostname.replace(/^learn\.microsoft\.com$/, 'Microsoft Learn') + ' · ' + (u.pathname.split('/').filter(Boolean).pop() ?? ''); } catch { /* keep raw */ }
 ---
 <div class="outside">
-  <p class="outside-h"><span class="outside-tag">outside the course</span> <a href={source} rel="noopener" target="_blank">Source: {host}<Icon name="external" /><span class="visually-hidden"> (opens in a new tab)</span></a></p>
+  <p class="outside-h"><span class="outside-tag mono">outside the course</span> <a href={source} rel="noopener" target="_blank">{host}<Icon name="external" /><span class="visually-hidden"> (opens in a new tab)</span></a></p>
   <slot />
 </div>

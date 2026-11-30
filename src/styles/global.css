@@ -74,7 +74,7 @@ html { scrollbar-color: var(--seam-strong) transparent; }
 .btn {
   display: inline-flex; align-items: center; gap: var(--s2);
   font: 700 0.94rem/1 var(--sans);
-  padding: 0.62rem 1rem; min-height: 2.5rem;
+  padding: 0.62rem 1rem; min-height: 2.75rem;
   border: 1px solid var(--seam-strong); border-radius: var(--r);
   background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none;
   transition: background-color 150ms ease-out, border-color 150ms ease-out;

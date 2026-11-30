@@ -1,7 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
 import Icon from './Icon.astro';
-import { items, anchorOf, totalWeight } from '../lib/outline';
+import { items, anchorOf, totalWeight, groupOfItem, slugOf } from '../lib/outline';
+import { restructureItem } from '../lib/itemhtml';
 
 interface Props { id: string }
 const { id } = Astro.props;
@@ -10,23 +11,30 @@ if (!meta) throw new Error(`Unknown item ${id}`);
 const skills = await getCollection('skills');
 const fm = skills.flatMap((s) => s.data.items).find((i) => i.id === id);
 const priority = fm?.priority ?? 'medium';
-const pct = ((meta.weight / totalWeight) * 100).toFixed(1);
+const pct = (meta.weight / totalWeight) * 100;
+const base = import.meta.env.BASE_URL;
+const siblings = items.filter((i) => groupOfItem(i.id) === groupOfItem(id));
+const pos = siblings.findIndex((i) => i.id === id) + 1;
+const body = restructureItem(await Astro.slots.render('default'), base);
+const a = anchorOf(id);
 ---
-<section class="item" id={anchorOf(id)} data-item={id} aria-labelledby={`${anchorOf(id)}-h`}>
+<section class="item" id={a} data-item={id} data-title={meta.title} data-pos={pos} data-count={siblings.length} aria-labelledby={`${a}-h`}>
   <header class="item-head">
     <div class="item-id mono">{id}</div>
-    <h2 id={`${anchorOf(id)}-h`}>{meta.title}</h2>
-    <dl class="item-meta">
-      <div><dt>Exam share</dt><dd class="mono">~{pct}%</dd></div>
-      <div><dt>Priority</dt><dd class={`prio prio-${priority}`}>{priority}</dd></div>
-    </dl>
-    <div class="item-actions">
-      <button type="button" class="btn btn-flag" data-act="flagged" aria-pressed="false"><Icon name="flag" />Flag for review</button>
-      <button type="button" class="btn btn-known" data-act="known" aria-pressed="false"><Icon name="check" />I know this</button>
-    </div>
+    <h2 id={`${a}-h`}>{meta.title}</h2>
+    <p class="item-meta">
+      <span>Item {pos} of {siblings.length}</span>
+      <span>About <span class="mono">{pct < 1 ? '<1' : Math.round(pct)}%</span> of the exam</span>
+      {priority === 'high' && <span class="prio-high">High priority</span>}
+    </p>
   </header>
-  <div class="item-body prose">
-    <slot />
-  </div>
-  <div class="item-end" data-end aria-hidden="true"></div>
+  <div class="item-body prose" set:html={body} />
+  <footer class="item-foot">
+    <p class="foot-q">Can you answer an exam scenario on <span class="mono">{id}</span> without this page?</p>
+    <div class="foot-actions">
+      <button type="button" class="btn btn-known" data-act="known" aria-pressed="false"><Icon name="check" />I know this<span class="visually-hidden"> ({id})</span></button>
+      <button type="button" class="btn btn-flag" data-act="flagged" aria-pressed="false"><Icon name="flag" />Flag for review<span class="visually-hidden"> ({id})</span></button>
+      <a class="btn" href={`${base}quiz/?i=${id}`} data-practice>Practice {id}</a>
+    </div>
+  </footer>
 </section>

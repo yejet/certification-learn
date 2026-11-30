@@ -8,7 +8,7 @@ import Basics from '../../components/Basics.astro';
 import Outside from '../../components/Outside.astro';
 import Table from '../../components/Table.astro';
 import Icon from '../../components/Icon.astro';
-import { groups, domains, slugOf, anchorOf, domainShort } from '../../lib/outline';
+import { groups, domains, slugOf, anchorOf, domainShort, mid } from '../../lib/outline';
 import '../../styles/item.css';
 
 export async function getStaticPaths() {
@@ -22,9 +22,10 @@ const idx = groups.findIndex((g) => g.id === group.id);
 const prev = groups[idx - 1];
 const next = groups[idx + 1];
 const Content = entry ? (await render(entry)).Content : null;
+const first = group.items[0];
 ---
-<Base title={`${group.id} ${group.title}`} current="skills">
-  <div class="page skill-page">
+<Base title={`${group.id} ${group.title}`} current="review">
+  <div class="page skill-page" data-mode="full">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={base}>Review</a><Icon name="chevron" />
       <span>{domain.id} {domainShort[domain.id]} <span class="mono">{domain.weight[0]}–{domain.weight[1]}%</span></span>
@@ -37,11 +38,39 @@ const Content = entry ? (await render(entry)).Content : null;
           <li data-toc={it.id}><a href={`#${anchorOf(it.id)}`}><span class="mk" aria-hidden="true"></span><span class="mono">{it.id}</span> {it.title}<span class="visually-hidden" data-sr></span></a></li>
         ))}
       </ol>
-      <p class="group-links">
-        <a class="btn" href={`${base}quiz/?g=${group.slug}`}>Practice {group.id}</a>
-        <a class="btn" href={`${base}cards/?g=${group.slug}`}>Flashcards {group.id}</a>
-      </p>
+      <div class="study-bar">
+        <fieldset class="modes">
+          <legend>Study mode</legend>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="mode" value="full" checked /><span>Full</span></label>
+            <label><input type="radio" name="mode" value="cram" /><span>Cram</span></label>
+            <label><input type="radio" name="mode" value="test" /><span>Self-test</span></label>
+          </div>
+        </fieldset>
+        <p class="mode-hint" data-mode-hint>Everything: rules, traps, tables, notes and code.</p>
+        <p class="group-links">
+          <a class="btn" href={`${base}quiz/?g=${group.slug}`}>Practice {group.id}</a>
+          <a class="btn" href={`${base}cards/?g=${group.slug}`}>Flashcards {group.id}</a>
+        </p>
+      </div>
+      <p class="keys">Keys: <kbd>j</kbd> / <kbd>k</kbd> next / previous item · <kbd>x</kbd> I know this · <kbd>f</kbd> flag · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> mode</p>
     </header>
+
+    {Content && (
+      <div class="rail" data-rail>
+        <button class="rail-btn" type="button" data-rail-prev aria-label="Previous item"><Icon name="back" /></button>
+        <a class="rail-cur" href={`#${anchorOf(first.id)}`} data-rail-cur>
+          <span class="mk" aria-hidden="true"></span>
+          <span class="mono rail-id" data-rail-id>{first.id}</span>
+          <span class="rail-pos mono" data-rail-pos>1/{group.items.length}</span>
+          <span class="rail-title" data-rail-title>{first.title}</span>
+        </a>
+        <button class="rail-btn" type="button" data-rail-next aria-label="Next item"><Icon name="arrow" /></button>
+        <button class="rail-btn rail-toggle" type="button" data-rail-act="flagged" aria-pressed="false" aria-label="Flag current item"><Icon name="flag" /></button>
+        <button class="rail-btn rail-toggle" type="button" data-rail-act="known" aria-pressed="false" aria-label="I know the current item"><Icon name="check" /></button>
+      </div>
+    )}
+
     {Content ? (
       <Content components={{ Item, Rules, Trap, Basics, Outside, table: Table }} />
     ) : (
@@ -52,16 +81,60 @@ const Content = entry ? (await render(entry)).Content : null;
       </div>
     )}
     <nav class="pager" aria-label="Groups">
-      {prev ? <a class="btn" href={`${base}skills/${slugOf(prev.id)}/`}><Icon name="back" /><span class="mono">{prev.id}</span></a> : <span />}
-      {next && <a class="btn btn-primary" href={`${base}skills/${slugOf(next.id)}/`}><span class="mono">{next.id}</span> {next.title}<Icon name="arrow" /></a>}
+      <a class="btn" href={`${base}quiz/?g=${group.slug}`}>Practice all of {group.id}</a>
+      <span class="pager-gap"></span>
+      {prev && <a class="btn" href={`${base}skills/${slugOf(prev.id)}/`}><Icon name="back" /><span class="mono">{prev.id}</span></a>}
+      {next && <a class="btn btn-primary" href={`${base}skills/${slugOf(next.id)}/`}>Next group <span class="mono">{next.id}</span><Icon name="arrow" /></a>}
     </nav>
   </div>
 </Base>
 
 <script>
   import { load, setItem, update, onChange, itemMark } from '../../lib/store';
+  const page = document.querySelector<HTMLElement>('.skill-page')!;
   const sections = [...document.querySelectorAll<HTMLElement>('[data-item]')];
+  const rail = document.querySelector<HTMLElement>('[data-rail]');
+  let current = sections[0];
 
+  // ---- Study mode -------------------------------------------------------
+  const hints: Record<string, string> = {
+    full: 'Everything: rules, traps, tables, notes and code.',
+    cram: 'Only the decision rules and exam traps of each item.',
+    test: 'Rules with the answer hidden. Read the scenario, answer in your head, then tap to reveal.',
+  };
+  const MODE_KEY = 'ai103:mode';
+  function setMode(m: string, persist = true) {
+    if (!hints[m]) m = 'full';
+    page.dataset.mode = m;
+    document.querySelector<HTMLElement>('[data-mode-hint]')!.textContent = hints[m];
+    const r = document.querySelector<HTMLInputElement>(`input[name="mode"][value="${m}"]`);
+    if (r) r.checked = true;
+    page.querySelectorAll('.rules li.revealed').forEach((li) => li.classList.remove('revealed'));
+    if (persist) try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ }
+  }
+  document.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((r) => r.addEventListener('change', () => setMode(r.value)));
+  setMode(localStorage.getItem(MODE_KEY) ?? 'full', false);
+  // Self-test: tapping a rule reveals its answer.
+  page.querySelectorAll<HTMLLIElement>('.rules li').forEach((li) => {
+    li.addEventListener('click', (e) => {
+      if (page.dataset.mode !== 'test' || (e.target as HTMLElement).closest('a')) return;
+      li.classList.toggle('revealed');
+    });
+    li.addEventListener('keydown', (e) => {
+      if (page.dataset.mode === 'test' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); li.classList.toggle('revealed'); }
+    });
+  });
+  function syncTabStops() {
+    const test = page.dataset.mode === 'test';
+    page.querySelectorAll<HTMLLIElement>('.rules li').forEach((li) => {
+      if (test) { li.tabIndex = 0; li.setAttribute('aria-label', 'Rule, answer hidden. Press Enter to reveal.'); }
+      else { li.removeAttribute('tabindex'); li.removeAttribute('aria-label'); }
+    });
+  }
+  new MutationObserver(syncTabStops).observe(page, { attributes: true, attributeFilter: ['data-mode'] });
+  syncTabStops();
+
+  // ---- State painting ---------------------------------------------------
   function paint() {
     const s = load();
     for (const sec of sections) {
@@ -74,56 +147,158 @@ const Content = entry ? (await render(entry)).Content : null;
       const toc = document.querySelector<HTMLElement>(`[data-toc="${id}"]`);
       if (toc) { toc.dataset.state = itemMark(st); toc.dataset.flagged = String(!!st?.flagged); toc.querySelector('[data-sr]')!.textContent = `. ${itemMark(st)}${st?.flagged ? ', flagged' : ''}`; }
     }
+    paintRail();
+  }
+  function paintRail() {
+    if (!rail || !current) return;
+    const s = load();
+    const id = current.dataset.item!;
+    const st = s.items[id];
+    rail.dataset.state = itemMark(st);
+    rail.dataset.flagged = String(!!st?.flagged);
+    rail.querySelector('[data-rail-id]')!.textContent = id;
+    rail.querySelector('[data-rail-pos]')!.textContent = `${current.dataset.pos}/${current.dataset.count}`;
+    rail.querySelector('[data-rail-title]')!.textContent = current.dataset.title!;
+    rail.querySelector<HTMLAnchorElement>('[data-rail-cur]')!.href = '#' + current.id;
+    rail.querySelector('[data-rail-act="flagged"]')!.setAttribute('aria-pressed', String(!!st?.flagged));
+    rail.querySelector('[data-rail-act="known"]')!.setAttribute('aria-pressed', String(!!st?.known));
+    const i = sections.indexOf(current);
+    (rail.querySelector('[data-rail-prev]') as HTMLButtonElement).disabled = i <= 0;
+    (rail.querySelector('[data-rail-next]') as HTMLButtonElement).disabled = i >= sections.length - 1;
+  }
+
+  // ---- Actions ----------------------------------------------------------
+  function toggle(id: string, key: 'flagged' | 'known') {
+    const cur = load().items[id]?.[key];
+    setItem(id, key === 'known' ? { known: !cur, read: true } : { flagged: !cur, read: true });
   }
   for (const sec of sections) {
     const id = sec.dataset.item!;
-    sec.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const key = b.dataset.act as 'flagged' | 'known';
-        const cur = load().items[id]?.[key];
-        setItem(id, key === 'known' ? { known: !cur, read: true } : { flagged: !cur });
-      }),
-    );
+    sec.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) => b.addEventListener('click', () => toggle(id, b.dataset.act as 'flagged' | 'known')));
+    sec.querySelector('[data-practice]')?.addEventListener('click', () => setItem(id, { read: true }));
   }
-  // Reaching the end of an item marks it read.
-  const endObs = new IntersectionObserver((entries) => {
+  rail?.querySelectorAll<HTMLButtonElement>('[data-rail-act]').forEach((b) => b.addEventListener('click', () => toggle(current.dataset.item!, b.dataset.railAct as 'flagged' | 'known')));
+  function go(delta: number) {
+    const i = Math.min(Math.max(sections.indexOf(current) + delta, 0), sections.length - 1);
+    sections[i].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    history.replaceState(null, '', '#' + sections[i].id);
+  }
+  rail?.querySelector('[data-rail-prev]')!.addEventListener('click', () => go(-1));
+  rail?.querySelector('[data-rail-next]')!.addEventListener('click', () => go(1));
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target as HTMLElement;
+    if (t.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'j') go(1);
+    else if (e.key === 'k') go(-1);
+    else if (e.key === 'x' && current) toggle(current.dataset.item!, 'known');
+    else if (e.key === 'f' && current) toggle(current.dataset.item!, 'flagged');
+    else if (['1', '2', '3'].includes(e.key)) setMode(['full', 'cram', 'test'][Number(e.key) - 1]);
+  });
+
+  // ---- Current item, read tracking and the folded flag --------------------
+  // "Read" needs real time on the item (20 s while it is the current item) and reaching its footer.
+  const dwell = new Map<string, number>();
+  const sawFoot = new Set<string>();
+  let since = performance.now();
+  function maybeRead(id: string) {
+    if ((dwell.get(id) ?? 0) >= 20000 && sawFoot.has(id) && !load().items[id]?.read) setItem(id, { read: true });
+  }
+  function setCurrent(sec: HTMLElement) {
+    if (sec === current) return;
+    const now = performance.now();
+    const prevId = current.dataset.item!;
+    dwell.set(prevId, (dwell.get(prevId) ?? 0) + (now - since));
+    maybeRead(prevId);
+    since = now;
+    current = sec;
+    paintRail();
+    update((s) => { s.stop = { href: location.pathname + '#' + sec.id, label: sec.dataset.item!, at: Date.now() }; });
+  }
+  const curObs = new IntersectionObserver((entries) => {
+    const vis = entries.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement);
+    if (vis.length) setCurrent(vis.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]);
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach((s) => curObs.observe(s));
+  const footObs = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) {
       const id = (e.target.closest('[data-item]') as HTMLElement).dataset.item!;
-      if (!load().items[id]?.read) setItem(id, { read: true });
-      endObs.unobserve(e.target);
+      sawFoot.add(id);
+      dwell.set(id, (dwell.get(id) ?? 0) + (current?.dataset.item === id ? performance.now() - since : 0));
+      if (current?.dataset.item === id) since = performance.now();
+      maybeRead(id);
     }
   });
-  sections.forEach((s) => endObs.observe(s.querySelector('[data-end]')!));
-  // The folded flag: remember the item being read, to resume there.
-  let t: number | undefined;
-  const headObs = new IntersectionObserver((entries) => {
-    const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-    if (!top) return;
-    const el = top.target as HTMLElement;
-    clearTimeout(t);
-    t = window.setTimeout(() => update((s) => { s.stop = { href: location.pathname + '#' + el.id, label: el.dataset.item!, at: Date.now() }; }), 1500);
-  }, { rootMargin: '-10% 0px -70% 0px' });
-  sections.forEach((s) => headObs.observe(s));
+  sections.forEach((s) => footObs.observe(s.querySelector('.item-foot')!));
+
+  // Sticky offset follows the real height of the top bar (it wraps on phones).
+  const bar = document.querySelector<HTMLElement>('.bar')!;
+  const setStick = () => document.documentElement.style.setProperty('--stick', bar.offsetHeight + 'px');
+  new ResizeObserver(setStick).observe(bar);
+  setStick();
+
   onChange(paint);
   paint();
 </script>
 
 <style>
+  .skill-page { max-width: 50rem; }
   .crumbs { display: flex; align-items: center; gap: var(--s2); font-size: 0.9rem; color: var(--ink-2); flex-wrap: wrap; }
   .crumbs svg { width: 0.75rem; height: 0.75rem; color: var(--ink-3); }
-  .skill-page { max-width: 50rem; }
-  .group-head h1 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem); margin: var(--s4) 0 var(--s3); }
+  .group-head h1 { font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.4rem); margin: var(--s4) 0 var(--s3); }
   .gid { font-size: 0.8em; color: var(--ink-2); margin-right: 0.2em; }
-  .lede { font-size: 1.12rem; color: var(--ink-2); margin: 0 0 var(--s5); }
-  .toc { list-style: none; padding: 0; margin: 0 0 var(--s4); border-top: 1px solid var(--seam); }
+  .lede { font-size: 1.15rem; color: var(--ink); margin: 0 0 var(--s5); }
+  .toc { list-style: none; padding: 0; margin: 0 0 var(--s5); border-top: 1px solid var(--seam); }
   .toc li { border-bottom: 1px solid var(--seam); }
-  .toc a { display: flex; gap: var(--s3); padding: var(--s2) var(--s1); color: var(--ink); text-decoration: none; }
+  .toc a { display: flex; gap: var(--s3); align-items: baseline; padding: var(--s2) var(--s2); color: var(--ink); text-decoration: none; }
   .toc a:hover { background: var(--chrome); }
-  .toc a { align-items: baseline; }
   .toc .mk { align-self: flex-start; margin-top: 0.3rem; }
   .toc .mono { flex: none; width: 4.5rem; font-size: 0.9rem; }
   .toc li[data-state='known'] .mono { font-weight: 700; }
-  .group-links { display: flex; gap: var(--s2); flex-wrap: wrap; margin: 0; }
+
+  .study-bar { display: grid; grid-template-columns: auto 1fr; gap: var(--s2) var(--s4); align-items: center; padding: var(--s3) 0; border-block: 1px solid var(--seam); }
+  .modes { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: var(--s3); }
+  .modes legend { float: left; font-weight: 700; font-size: 0.9rem; margin-right: var(--s3); padding: 0; }
+  .seg { display: flex; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+  .seg span { display: block; padding: 0.55rem var(--s4); min-height: 2.75rem; display: flex; align-items: center; border: 1px solid var(--seam-strong); margin-left: -1px; cursor: pointer; background: var(--surface); font-weight: 600; font-size: 0.94rem; }
+  .seg label:first-child span { margin-left: 0; border-radius: var(--r) 0 0 var(--r); }
+  .seg label:last-child span { border-radius: 0 var(--r) var(--r) 0; }
+  .seg input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--surface); position: relative; }
+  .seg input:focus-visible + span { outline: 2px solid var(--nav); outline-offset: 2px; }
+  .mode-hint { margin: 0; font-size: 0.9rem; color: var(--ink-2); }
+  .group-links { grid-column: 1 / -1; display: flex; gap: var(--s2); flex-wrap: wrap; margin: 0; }
+  .keys { margin: var(--s2) 0 0; font-size: 0.8rem; color: var(--ink-3); }
+  .keys kbd { font-size: 0.74rem; padding: 0 0.3rem; border: 1px solid var(--seam-strong); border-radius: var(--r); background: var(--surface); color: var(--ink-2); }
+  @media (hover: none) { .keys { display: none; } }
+
+  /* The rail: always tells you which item you are in. */
+  .rail { position: sticky; top: var(--stick, var(--bar-h)); z-index: 10; display: flex; align-items: center; gap: var(--s1); margin: var(--s5) calc(var(--s2) * -1) 0; padding: var(--s1) var(--s2); background: var(--ground); border-bottom: 1px solid var(--seam-strong); }
+  .rail-cur { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--s2); padding: var(--s2); color: var(--ink); text-decoration: none; border-radius: var(--r); }
+  .rail-cur:hover { background: var(--chrome); }
+  .rail-cur .mk { align-self: center; }
+  .rail-id { font-weight: 700; font-size: 0.92rem; }
+  .rail-pos { font-size: 0.8rem; color: var(--ink-2); }
+  .rail-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.94rem; }
+  .rail-btn { flex: none; display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid transparent; border-radius: var(--r); background: none; color: var(--ink); cursor: pointer; }
+  .rail-btn:hover:not(:disabled) { background: var(--chrome); border-color: var(--seam); }
+  .rail-btn:disabled { color: var(--ink-3); opacity: 0.5; cursor: default; }
+  .rail-toggle[aria-pressed='true'][data-rail-act='known'] { background: var(--ink); color: var(--surface); }
+  .rail-toggle[aria-pressed='true'][data-rail-act='flagged'] { background: var(--flag-wash); border-color: var(--flag); color: var(--flag-ink); }
+  .rail-btn svg { width: 1.05rem; height: 1.05rem; }
+
   .pending { padding: var(--s5); border: 1px dashed var(--seam-strong); margin-block: var(--s6); background: var(--surface); }
-  .pager { display: flex; justify-content: space-between; gap: var(--s3); margin-top: var(--s7); flex-wrap: wrap; }
+  .pager { display: flex; gap: var(--s2); margin-top: var(--s7); flex-wrap: wrap; align-items: center; }
+  .pager-gap { flex: 1; }
+
+  @media (max-width: 40rem) {
+    .study-bar { grid-template-columns: 1fr; }
+    .modes { flex-wrap: wrap; }
+    .seg { width: 100%; }
+    .seg label { flex: 1; }
+    .seg span { justify-content: center; padding-inline: var(--s2); }
+    .rail { margin-inline: calc(var(--s4) * -1); padding-inline: var(--s2); }
+    .rail-title { display: none; }
+  }
 </style>

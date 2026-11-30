@@ -114,6 +114,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
     else if (scope === 'unknown') pool = all.filter((q) => !s.items[q.item]?.known);
     else if (/^D\d$/.test(scope)) pool = all.filter((q) => q.item.startsWith(scope + '.'));
     else if (/^d\d-\d$/.test(scope)) { const g = scope.toUpperCase().replace('-', '.'); pool = all.filter((q) => q.item.startsWith(g + '.')); }
+    else if (/^D\d\.\d\.\d$/.test(scope)) pool = all.filter((q) => q.item === scope);
     if (order === 'random') return shuffle(pool).slice(0, n);
     // Weighted: sample without replacement, chance proportional to the item's exam share, unseen questions favoured.
     const bag = pool.map((q) => ({ q, k: Math.random() ** (1 / ((meta.weights[q.item] ?? 0.01) * (s.quiz[q.id]?.ok ? 0.5 : 1))) }));
@@ -210,8 +211,17 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
   $('[data-retry]').addEventListener('click', () => begin(shuffle(misses)));
 
   // Preselect scope from ?g=d2-1
-  const g = new URLSearchParams(location.search).get('g');
-  if (g) { const sel = document.querySelector<HTMLSelectElement>('select[name="scope"]')!; if ([...sel.options].some((o) => o.value === g)) sel.value = g; }
+  const params = new URLSearchParams(location.search);
+  const sel = document.querySelector<HTMLSelectElement>('select[name="scope"]')!;
+  const g = params.get('g');
+  if (g && [...sel.options].some((o) => o.value === g)) sel.value = g;
+  const it = params.get('i');
+  if (it && /^D\d\.\d\.\d$/.test(it)) {
+    const opt = new Option(`Item ${it} only`, it, true, true);
+    sel.prepend(opt);
+    sel.value = it;
+    document.querySelector<HTMLInputElement>('input[name="n"][value="999"]')!.checked = true;
+  }
 </script>
 
 <style>

@@ -1,0 +1,135 @@
+// Build-time restructuring of a rendered item body (HTML string).
+// 1. Pull every trap out of the flow and group them right under the decision rules.
+// 2. Fold long code samples.
+// 3. Link the first mention of a service to its comparison sheet.
+
+/** Find the end index (exclusive) of the element that opens at `start` (a `<div`). */
+function matchDiv(html: string, start: number): number {
+  const re = /<(\/?)div\b[^>]*>/g;
+  re.lastIndex = start;
+  let depth = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return re.lastIndex;
+  }
+  return html.length;
+}
+
+function extractBlocks(html: string, cls: string) {
+  const blocks: string[] = [];
+  let out = '';
+  let pos = 0;
+  const open = new RegExp(`<div class="${cls}"[^>]*>`, 'g');
+  let m: RegExpExecArray | null;
+  while ((m = open.exec(html))) {
+    const end = matchDiv(html, m.index);
+    out += html.slice(pos, m.index);
+    blocks.push(html.slice(m.index, end));
+    pos = end;
+    open.lastIndex = end;
+  }
+  out += html.slice(pos);
+  return { rest: out, blocks };
+}
+
+function groupTraps(html: string) {
+  const { rest, blocks } = extractBlocks(html, 'trap');
+  if (!blocks.length) return html;
+  const items = blocks.map((b) => `<li>${b.replace(/^<div class="trap"[^>]*>/, '').replace(/<\/div>$/, '')}</li>`).join('');
+  const group = `<section class="traps" aria-label="Exam traps"><h3 class="traps-h">Exam traps <span class="mono">${blocks.length}</span></h3><ol class="trap-list">${items}</ol></section>`;
+  const rulesAt = rest.search(/<div class="rules"/);
+  if (rulesAt === -1) return group + rest;
+  const rulesEnd = matchDiv(rest, rulesAt);
+  return rest.slice(0, rulesEnd) + group + rest.slice(rulesEnd);
+}
+
+function foldCode(html: string) {
+  return html.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, (pre) => {
+    const lines = (pre.match(/\n/g) || []).length + 1;
+    if (lines < 16) return pre;
+    const lang = /data-language="([^"]+)"/.exec(pre)?.[1] ?? 'code';
+    return `<details class="code-fold"><summary><span class="mono">${lang}</span> sample · ${lines} lines</summary>${pre}</details>`;
+  });
+}
+
+// Term → comparison sheet slug. Longer terms first so they win over substrings.
+const TERMS: [string, string][] = [
+  ['Content Understanding', 'extraction-cu-vs-docintel-vs-language-vs-llm'],
+  ['Document Intelligence', 'extraction-cu-vs-docintel-vs-language-vs-llm'],
+  ['Foundry IQ', 'agent-knowledge-foundry-iq-vs-search-vs-file-search-vs-web'],
+  ['File Search', 'agent-knowledge-foundry-iq-vs-search-vs-file-search-vs-web'],
+  ['Web IQ', 'agent-knowledge-foundry-iq-vs-search-vs-file-search-vs-web'],
+  ['agentic retrieval', 'search-vector-hybrid-semantic-agentic'],
+  ['semantic ranker', 'search-vector-hybrid-semantic-agentic'],
+  ['hybrid search', 'search-vector-hybrid-semantic-agentic'],
+  ['vector search', 'search-vector-hybrid-semantic-agentic'],
+  ['fine-tuning', 'prompting-vs-rag-vs-fine-tuning'],
+  ['Global Standard', 'deployment-types'],
+  ['Data Zone', 'deployment-types'],
+  ['PTU', 'deployment-types'],
+  ['Responses API', 'apis-and-sdks'],
+  ['Chat Completions', 'apis-and-sdks'],
+  ['Agent Framework', 'apis-and-sdks'],
+  ['OpenAPI', 'agent-tool-types'],
+  ['function calling', 'agent-tool-types'],
+  ['group chat', 'multi-agent-orchestration'],
+  ['handoff', 'multi-agent-orchestration'],
+  ['Magentic', 'multi-agent-orchestration'],
+  ['A2A', 'multi-agent-orchestration'],
+  ['Voice Live', 'speech-options'],
+  ['Translator', 'speech-options'],
+  ['Prompt Shields', 'guardrails-and-safety-evaluation'],
+  ['groundedness', 'guardrails-and-safety-evaluation'],
+  ['red teaming', 'guardrails-and-safety-evaluation'],
+  ['managed identity', 'auth-keys-vs-entra-vs-managed-identity'],
+  ['keyless', 'auth-keys-vs-entra-vs-managed-identity'],
+  ['Sora', 'image-and-video-generation'],
+  ['gpt-image', 'image-and-video-generation'],
+];
+
+const SKIP = new Set(['a', 'code', 'pre', 'h2', 'h3', 'h4', 'summary', 'th', 'script', 'style']);
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function linkTerms(html: string, base: string) {
+  const used = new Set<string>();
+  const parts = html.split(/(<[^>]+>)/);
+  const stack: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (p.startsWith('<')) {
+      const m = /^<(\/?)([a-zA-Z0-9]+)/.exec(p);
+      if (!m || p.endsWith('/>')) continue;
+      const tag = m[2].toLowerCase();
+      if (!SKIP.has(tag)) continue;
+      if (m[1]) { const at = stack.lastIndexOf(tag); if (at !== -1) stack.splice(at, 1); }
+      else stack.push(tag);
+      continue;
+    }
+    if (stack.length || !p.trim()) continue;
+    // Collect non-overlapping matches against the original text, then splice once.
+    const hits: { at: number; len: number; slug: string; word: string }[] = [];
+    for (const [term, slug] of TERMS) {
+      if (used.has(slug)) continue;
+      const re = new RegExp(`(^|[^\\w-])(${esc(term)})(?![\\w-])`, term === term.toLowerCase() ? 'i' : '');
+      const m = re.exec(p);
+      if (!m) continue;
+      const at = m.index + m[1].length;
+      if (hits.some((h) => at < h.at + h.len && h.at < at + m[2].length)) continue;
+      hits.push({ at, len: m[2].length, slug, word: m[2] });
+      used.add(slug);
+    }
+    if (!hits.length) continue;
+    hits.sort((a, b) => b.at - a.at);
+    let text = p;
+    for (const h of hits) {
+      text = text.slice(0, h.at) + `<a class="ref" href="${base}compare/${h.slug}/">${h.word}</a>` + text.slice(h.at + h.len);
+    }
+    parts[i] = text;
+  }
+  return parts.join('');
+}
+
+export function restructureItem(html: string, base: string) {
+  return linkTerms(foldCode(groupTraps(html)), base);
+}
