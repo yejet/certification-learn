@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import { cramOrder } from '../lib/cram';
+import { itemHref, totalWeight, domainShort } from '../lib/outline';
+const base = import.meta.env.BASE_URL;
+const order = await cramOrder();
+const tiers = (['high', 'medium', 'low'] as const).map((p) => ({ p, list: order.filter((i) => i.priority === p) }));
+const label = { high: 'High priority', medium: 'Medium priority', low: 'Low priority' };
+const blurb = {
+  high: 'Likely on the exam and easy to get wrong. Do these first.',
+  medium: 'Regular exam material. Cover these once the high tier is known.',
+  low: 'Low weight or low risk. Skim if time allows.',
+};
+---
+<Base title="Cram path" current="cram">
+  <div class="page cram">
+    <h1>Cram path</h1>
+    <p class="sub">Every item ordered by priority, then by domain weight. Work top to bottom: read the item, run its practice questions, then mark it known.</p>
+    {tiers.map(({ p, list }) => list.length > 0 && (
+      <section class="tier" aria-labelledby={`t-${p}`}>
+        <header class="tier-head">
+          <h2 id={`t-${p}`}>{label[p]}</h2>
+          <p>{blurb[p]} <span class="mono">{list.length} items · ~{((list.reduce((s, i) => s + i.weight, 0) / totalWeight) * 100).toFixed(0)}% of the exam</span></p>
+        </header>
+        <ol class="rows">
+          {list.map((it) => (
+            <li class="row" data-row={it.id}>
+              <span class="mk" aria-hidden="true"></span>
+              <a href={itemHref(base, it.id)}><span class="mono id">{it.id}</span> <span class="t">{it.title}</span><span class="visually-hidden" data-sr></span></a>
+              <span class="dom">{domainShort[it.domain]}</span>
+              <span class="mono share">{((it.weight / totalWeight) * 100).toFixed(1)}%</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<script>
+  import { load, onChange, itemMark } from '../lib/store';
+  function paint() {
+    const s = load();
+    document.querySelectorAll<HTMLElement>('[data-row]').forEach((r) => {
+      const st = s.items[r.dataset.row!];
+      r.dataset.state = itemMark(st);
+      r.dataset.flagged = String(!!st?.flagged);
+      r.querySelector('[data-sr]')!.textContent = `. ${itemMark(st)}${st?.flagged ? ', flagged' : ''}`;
+    });
+  }
+  onChange(paint);
+  paint();
+</script>
+
+<style>
+  .cram { max-width: 60rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 var(--s2); }
+  .sub { color: var(--ink-2); margin: 0 0 var(--s6); max-width: 64ch; }
+  .tier + .tier { margin-top: var(--s7); }
+  .tier-head h2 { font-size: 1.15rem; margin: 0 0 var(--s1); }
+  .tier-head p { margin: 0 0 var(--s3); color: var(--ink-2); font-size: 0.94rem; }
+  .tier-head .mono { color: var(--ink); white-space: nowrap; }
+  .rows { list-style: none; padding: 0; margin: 0; background: var(--surface); border: 1px solid var(--seam); border-radius: var(--r); }
+  .row { display: grid; grid-template-columns: 1rem 1fr auto 3.5rem; gap: var(--s3); align-items: baseline; padding: var(--s2) var(--s4); border-top: 1px solid var(--seam); }
+  .row:first-child { border-top: 0; }
+  .row a { color: var(--ink); text-decoration: none; display: flex; gap: var(--s3); }
+  .row a:hover .t { color: var(--nav); text-decoration: underline; }
+  .id { flex: none; width: 4.5rem; font-weight: 700; font-size: 0.92rem; }
+  .dom { font-size: 0.84rem; color: var(--ink-2); }
+  .share { text-align: right; font-size: 0.88rem; color: var(--ink-2); }
+  .row > .mk { align-self: start; margin-top: 0.3rem; }
+  .row[data-state='known'] .t { color: var(--ink-2); }
+  @media (max-width: 40rem) {
+    .row { grid-template-columns: 1rem 1fr 3rem; }
+    .dom { display: none; }
+    .row a { flex-direction: column; gap: 0; }
+  }
+</style>

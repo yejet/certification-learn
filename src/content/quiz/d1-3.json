@@ -1,0 +1,278 @@
+[
+  {
+    "id": "D1.3.1-q1",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "A chat app on a Global Standard gpt-4.1 deployment returns intermittent HTTP 429 errors at peak. The Foundry quota page shows the subscription still has 300K TPM unassigned for that model and region; the deployment is set to 50K TPM. What should you do first?",
+    "options": [
+      {"text": "Increase the TPM assigned to the deployment.", "correct": true, "why": "Quota is assigned per deployment. Free subscription quota means the deployment itself is the bottleneck; raising its TPM also raises its RPM."},
+      {"text": "Submit a quota increase request.", "correct": false, "why": "The subscription still has unassigned quota. A request only helps once the regional quota is exhausted."},
+      {"text": "Raise `max_tokens` on each request.", "correct": false, "why": "`max_tokens` caps output length. It doesn't add throughput and can raise token consumption."},
+      {"text": "Purchase an Azure Reservation for PTUs.", "correct": false, "why": "A reservation is a discount on provisioned deployments. It does nothing for a Standard deployment and doesn't add capacity by itself."}
+    ]
+  },
+  {
+    "id": "D1.3.1-q2",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "A contact-center assistant has steady, predictable traffic of about 1,000 requests per minute all day and needs consistent latency. Finance wants the lowest committed cost, and occasional peaks must not fail. Which configuration should you recommend?",
+    "options": [
+      {"text": "A provisioned (PTU) deployment covered by an Azure Reservation, with spillover to a Standard deployment of the same model and version.", "correct": true, "why": "PTU gives predictable latency for steady volume, the reservation discounts the hourly PTU meter, and spillover sends overflow 429s to Standard instead of failing."},
+      {"text": "A Global Batch deployment.", "correct": false, "why": "Batch is asynchronous with a 24-hour target. It can't serve an interactive assistant."},
+      {"text": "A Global Standard deployment with `max_retries=10` in the SDK.", "correct": false, "why": "Retries smooth transient throttling but Standard shares capacity, so latency stays variable at sustained high volume."},
+      {"text": "A provisioned deployment that you scale down every night and back up every morning.", "correct": false, "why": "Released PTU capacity may not be available again, and reservations are cheaper than hourly scaling games."}
+    ]
+  },
+  {
+    "id": "D1.3.1-q3",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "A PTU deployment shows Provisioned-managed Utilization V2 at 70%, yet some requests get 429 responses during concurrent bursts. Every request sets `max_tokens=8000`, while actual responses average 300 tokens. What should you change?",
+    "options": [
+      {"text": "Set `max_tokens` close to the real expected output length.", "correct": true, "why": "PTU admission estimates each request from prompt tokens plus `max_tokens` before correcting. Oversized `max_tokens` reserves capacity that is never used and lowers concurrency."},
+      {"text": "Switch the deployment to Data Zone Standard.", "correct": false, "why": "That drops the latency guarantees of PTU and doesn't address the inflated per-request estimate."},
+      {"text": "Enable prompt caching.", "correct": false, "why": "Caching helps repeated prompt prefixes, not the output reservation caused by `max_tokens`."},
+      {"text": "Assign the Cognitive Services Usages Reader role.", "correct": false, "why": "That role only lets you view quota usage. It doesn't change throughput."}
+    ]
+  },
+  {
+    "id": "D1.3.1-q4",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "Each business unit calls shared Foundry model deployments through Azure API Management. You must stop any unit that uses more than 5 million tokens in a month, while other units keep working. What should you configure?",
+    "options": [
+      {"text": "The APIM `llm-token-limit` policy with a per-unit `counter-key` and `token-quota` plus `token-quota-period` set to Monthly.", "correct": true, "why": "The AI gateway token limit counts tokens per key and returns 403 once a token quota for the period is exceeded, isolating each consumer."},
+      {"text": "An Azure budget with an alert at 100%.", "correct": false, "why": "Azure budgets only send alerts. They don't block usage, and they aren't per API consumer."},
+      {"text": "Lower the TPM of the shared deployment.", "correct": false, "why": "That throttles every unit equally per minute and doesn't enforce a monthly per-unit quota."},
+      {"text": "A Batch deployment for every business unit.", "correct": false, "why": "Batch changes pricing and latency, not consumption limits."}
+    ]
+  },
+  {
+    "id": "D1.3.1-q5",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "After you enable Foundry cost controls on a project with a monthly USD budget and a Block usage threshold at 100%, clients start receiving HTTP 429. How can the client tell this 429 apart from normal rate limiting?",
+    "options": [
+      {"text": "The response includes the header `x-ms-budget-cause: budget_exceeded`.", "correct": true, "why": "Cost controls block with HTTP 429 and add `x-ms-budget-cause: budget_exceeded`, so the client shouldn't simply back off and retry."},
+      {"text": "The response returns HTTP 403 with `token-quota` in the body.", "correct": false, "why": "403 on token quota comes from the APIM `llm-token-limit` policy, not from Foundry cost controls."},
+      {"text": "The `x-ratelimit-remaining-tokens` header is negative.", "correct": false, "why": "Rate-limit headers describe TPM/RPM limits, not budget enforcement."},
+      {"text": "The completion returns `finish_reason: \"content_filter\"`.", "correct": false, "why": "That finish reason indicates a guardrail blocked the output."}
+    ]
+  },
+  {
+    "id": "D1.3.1-q6",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "A team must re-summarize 2 million archived documents. Results are needed within two days, and cost must be as low as possible. Which deployment type should they use?",
+    "options": [
+      {"text": "Global Batch", "correct": true, "why": "Batch is asynchronous, priced about 50% below Standard and targets 24-hour completion, which fits offline bulk work."},
+      {"text": "Global Provisioned", "correct": false, "why": "PTU bills hourly for reserved capacity and suits steady interactive traffic, not a one-off offline job at lowest cost."},
+      {"text": "Regional Standard", "correct": false, "why": "Pay-per-token at full price with lower quota than Global; no discount for delay-tolerant work."},
+      {"text": "Developer", "correct": false, "why": "Developer deployments are for evaluating fine-tuned models only."}
+    ]
+  },
+  {
+    "id": "D1.3.2-q1",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "Users of a streaming chat UI complain that the first words take too long to appear. Which Azure Monitor metric should you chart to measure this?",
+    "options": [
+      {"text": "Time to Response", "correct": true, "why": "Time to Response measures time to the first token and is the recommended latency measure for streaming."},
+      {"text": "Time to Last Byte", "correct": false, "why": "That measures end-to-end completion, which includes generation of the whole answer."},
+      {"text": "Processed Prompt Tokens", "correct": false, "why": "Token counts show volume, not responsiveness."},
+      {"text": "Provisioned-managed Utilization V2", "correct": false, "why": "Shows PTU saturation; it applies only to provisioned deployments and doesn't measure latency directly."}
+    ]
+  },
+  {
+    "id": "D1.3.2-q2",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "A custom guardrail is set to Annotate only for violence. Security wants an alert whenever harmful content is detected, whether or not it is blocked. Which metric should the alert use?",
+    "options": [
+      {"text": "Harmful Volume Detected (`RAIHarmfulRequests`)", "correct": true, "why": "It counts detected harmful content, including annotate-only detections, with Category and Severity dimensions."},
+      {"text": "Blocked Volume (`RAIRejectedRequests`)", "correct": false, "why": "It counts only blocked requests, so annotate-only detections would never fire the alert."},
+      {"text": "Total Volume Sent For Safety Check (`RAITotalRequests`)", "correct": false, "why": "That counts all traffic checked, harmful or not."},
+      {"text": "Azure OpenAI Requests split by status code", "correct": false, "why": "Annotate-only requests succeed with 200, so status codes don't reveal them."}
+    ]
+  },
+  {
+    "id": "D1.3.2-q3",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "You need to know whether an agent's answer quality is degrading over weeks as models and content change. Live traffic varies a lot. What should you configure?",
+    "options": [
+      {"text": "A scheduled evaluation rule (timer trigger) that runs the same fixed test dataset against the agent, with evaluation alerts on the scores.", "correct": true, "why": "A stable benchmark run on a schedule isolates drift; comparing runs over time shows degradation independent of traffic mix."},
+      {"text": "A continuous evaluation rule on `RESPONSE_COMPLETED` only.", "correct": false, "why": "Continuous evaluation scores live traffic, which itself changes, so it can't separate drift from traffic variation."},
+      {"text": "A diagnostic setting for the Audit log category.", "correct": false, "why": "Audit logs record configuration and access changes, not answer quality."},
+      {"text": "An alert on Time Between Tokens.", "correct": false, "why": "That's a generation-speed metric, not a quality signal."}
+    ]
+  },
+  {
+    "id": "D1.3.2-q4",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "You must review the status code and latency of every individual inference request to a Foundry deployment for the last 30 days in Log Analytics. Platform metrics already show up in the portal. What must you do?",
+    "options": [
+      {"text": "Create a diagnostic setting that sends the RequestResponse log category to a Log Analytics workspace.", "correct": true, "why": "Metrics are automatic, but resource logs such as RequestResponse only flow after you create a diagnostic setting."},
+      {"text": "Nothing; request logs are collected automatically like metrics.", "correct": false, "why": "Only platform metrics are automatic. Resource logs require a diagnostic setting."},
+      {"text": "Assign Monitoring Reader to yourself on the resource.", "correct": false, "why": "Monitoring Reader lets you view data but doesn't start log collection; configuring diagnostic settings needs Monitoring Contributor."},
+      {"text": "Enable content recording with `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`.", "correct": false, "why": "That adds message content to client-side traces; it doesn't create per-request resource logs."}
+    ]
+  },
+  {
+    "id": "D1.3.2-q5",
+    "item": "D1.3.2",
+    "kind": "multi",
+    "stem": "You need to detect ungrounded answers from a production RAG agent and be notified when quality drops. Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Connect Application Insights to the project and create a continuous evaluation rule with the Groundedness evaluator.", "correct": true, "why": "Continuous evaluation scores sampled live responses; it requires Application Insights and a judge deployment."},
+      {"text": "Configure evaluation alerts on the agent's Monitor settings.", "correct": true, "why": "Evaluation alerts (preview) notify when evaluation scores cross thresholds."},
+      {"text": "Raise the deployment's TPM.", "correct": false, "why": "Throughput doesn't affect whether answers are grounded."},
+      {"text": "Alert on Prompt Token Cache Match Rate.", "correct": false, "why": "Cache match rate is a cost/performance signal, unrelated to grounding."}
+    ]
+  },
+  {
+    "id": "D1.3.3-q1",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "An indexer run shows Success in the portal, but the index contains 9,400 documents while the blob container holds 10,000. What is the most likely explanation and next step?",
+    "options": [
+      {"text": "Document-level errors stayed below `maxFailedItems`; open Execution details and download the errors to fix the failing documents.", "correct": true, "why": "A run can succeed while individual documents fail, as long as failures stay under the tolerance threshold."},
+      {"text": "The service is throttling queries; add replicas.", "correct": false, "why": "Query throttling affects searches, not how many documents were indexed."},
+      {"text": "The indexer top-level status is `running`, so it is still executing; wait.", "correct": false, "why": "Top-level `running` means the indexer object is healthy, not that a run is in progress; this run already reported Success."},
+      {"text": "The semantic ranker dropped low-scoring documents.", "correct": false, "why": "The semantic ranker reorders query results; it never removes documents from the index."}
+    ]
+  },
+  {
+    "id": "D1.3.3-q2",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "During business hours, an Azure AI Search service shows a rising Throttled search queries percentage and occasional HTTP 503 on queries. Storage use is at 40%. What should you do?",
+    "options": [
+      {"text": "Add replicas.", "correct": true, "why": "Replicas scale query throughput; persistent query throttling means more replicas."},
+      {"text": "Add partitions.", "correct": false, "why": "Partitions add storage and indexing capacity, and storage isn't the constraint here."},
+      {"text": "Raise `maxFailedItems` on the indexer.", "correct": false, "why": "That controls tolerance for document errors during indexing, not query capacity."},
+      {"text": "Enable a Debug Session.", "correct": false, "why": "Debug Sessions troubleshoot skillsets on one document, not query load."}
+    ]
+  },
+  {
+    "id": "D1.3.3-q3",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "Scanned PDF invoices are indexed but their content field is empty, and the run reports warnings that no text was found. What should you configure?",
+    "options": [
+      {"text": "Set `imageAction` to `generateNormalizedImages` and add an OCR skill (with Text Merge) to the skillset.", "correct": true, "why": "Scanned PDFs are images; normalized images plus OCR extract their text."},
+      {"text": "Raise the Azure OpenAI TPM used by the embedding skill.", "correct": false, "why": "A quota problem would show 429 errors from the skill, not missing text."},
+      {"text": "Add a scoring profile on the content field.", "correct": false, "why": "Scoring profiles affect ranking of existing text; they can't create text from images."},
+      {"text": "Reset the indexer and rerun it unchanged.", "correct": false, "why": "Rerunning without OCR produces the same empty content."}
+    ]
+  },
+  {
+    "id": "D1.3.3-q4",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "Product managers want to find search queries that return zero results over the last 90 days to identify content gaps. What should you set up?",
+    "options": [
+      {"text": "Diagnostic settings that send Azure AI Search resource logs to Log Analytics, then query `AzureDiagnostics` for `Query.Search` operations with `Documents_d` equal to 0.", "correct": true, "why": "Resource logs hold query text and result counts, with retention you control; built-in metrics keep only 30 days and no query strings."},
+      {"text": "The Search latency metric in the portal Monitoring tab.", "correct": false, "why": "Metrics show aggregates without query text and keep 30 days."},
+      {"text": "Search explorer with `semanticQuery`.", "correct": false, "why": "Search explorer is for manual tests, and it doesn't support `semanticQuery`."},
+      {"text": "Get Indexer Status `executionHistory`.", "correct": false, "why": "Indexer history covers ingestion runs, not user queries."}
+    ]
+  },
+  {
+    "id": "D1.3.3-q5",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "You suspect your HNSW vector index misses relevant chunks. How can you measure the approximate-nearest-neighbor recall?",
+    "options": [
+      {"text": "Run the same vector queries with `\"exhaustive\": true` and compare the results with the HNSW results.", "correct": true, "why": "Exhaustive KNN returns the exact nearest neighbors, so it serves as ground truth for HNSW recall."},
+      {"text": "Compare `@search.rerankerScore` against 4.0.", "correct": false, "why": "The reranker score rates semantic relevance of returned results; it can't reveal what ANN missed."},
+      {"text": "Add a scoring profile with a freshness function.", "correct": false, "why": "Scoring profiles affect nonvector fields only and don't measure recall."},
+      {"text": "Increase the number of partitions.", "correct": false, "why": "Partitions add capacity, not a recall measurement."}
+    ]
+  },
+  {
+    "id": "D1.3.3-q6",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "A custom skill returns the wrong output for one specific document, and you need to inspect each skill's inputs, outputs and field mappings for that document and fix the skillset. Which tool should you use?",
+    "options": [
+      {"text": "Debug Sessions in the Azure portal", "correct": true, "why": "Debug Sessions load one live enriched document so you can inspect skill inputs/outputs and mappings and push the fix back to the skillset."},
+      {"text": "Reset Docs (preview) for that document key", "correct": false, "why": "Reset Docs reprocesses the document but gives no visibility into why the skill misbehaves."},
+      {"text": "Azure Monitor Skill execution invocation count", "correct": false, "why": "It counts invocations, not the content passing through each skill."},
+      {"text": "Search explorer JSON view", "correct": false, "why": "It shows indexed results, not the enrichment pipeline."}
+    ]
+  },
+  {
+    "id": "D1.3.4-q1",
+    "item": "D1.3.4",
+    "kind": "single",
+    "stem": "A developer must build and test agents in a Foundry project but must not create projects, deploy models or assign roles. Which built-in role should you assign at the project scope?",
+    "options": [
+      {"text": "Foundry User (formerly Azure AI User)", "correct": true, "why": "Foundry User grants data actions to build in the project and call agents, without control-plane rights like deploying models or assigning roles."},
+      {"text": "Contributor", "correct": false, "why": "Contributor grants control-plane management (including deployments) but no data-plane access to build agents."},
+      {"text": "Foundry Account Owner", "correct": false, "why": "It can create projects and deploy models but has no data actions; it's broader on the control plane than required."},
+      {"text": "Azure AI Developer", "correct": false, "why": "That role targets Azure Machine Learning hubs/workspaces, not Foundry projects."}
+    ]
+  },
+  {
+    "id": "D1.3.4-q2",
+    "item": "D1.3.4",
+    "kind": "single",
+    "stem": "A Container Apps web app calls a Foundry agent endpoint. Security requires no secrets in configuration and the least privilege possible. What should you do?",
+    "options": [
+      {"text": "Enable a managed identity on the app, use `DefaultAzureCredential`, and assign Foundry Agent Consumer at the agent (or project) scope.", "correct": true, "why": "Agent endpoints accept Entra ID only; Foundry Agent Consumer allows calling agents and nothing else."},
+      {"text": "Store the Foundry API key in Azure Key Vault and read it at startup.", "correct": false, "why": "Agent endpoints don't support API keys, and keys aren't keyless."},
+      {"text": "Assign Foundry Owner to the app's managed identity.", "correct": false, "why": "It works but grants far more than needed (deployments, role assignment)."},
+      {"text": "Assign Reader on the Foundry resource.", "correct": false, "why": "Reader has no data actions, so calls to the agent fail with 403."}
+    ]
+  },
+  {
+    "id": "D1.3.4-q3",
+    "item": "D1.3.4",
+    "kind": "single",
+    "stem": "An agent's Azure AI Search tool works in the Foundry playground but fails after the agent is published to Microsoft Teams. What is the most likely fix?",
+    "options": [
+      {"text": "Assign Search Index Data Reader on the search service to the published agent's Entra agent identity.", "correct": true, "why": "Publishing creates a distinct agent identity; development permissions don't transfer, so its tools need their own RBAC assignments."},
+      {"text": "Rewrite the agent instructions to always call the search tool.", "correct": false, "why": "The tool is called but fails on authorization, which instructions can't fix."},
+      {"text": "Switch the search service to API key authentication only.", "correct": false, "why": "That weakens security and removes the token-based access the agent identity uses."},
+      {"text": "Assign Search Service Contributor to the end users.", "correct": false, "why": "Users don't call Search directly, and that role can't query documents anyway."}
+    ]
+  },
+  {
+    "id": "D1.3.4-q4",
+    "item": "D1.3.4",
+    "kind": "single",
+    "stem": "An Azure AI Search indexer uses an embedding skill that calls an Azure OpenAI deployment. You want keyless authentication. Which assignment is required?",
+    "options": [
+      {"text": "Give the search service's managed identity Cognitive Services OpenAI User on the Azure OpenAI resource.", "correct": true, "why": "The search service calls the model with its own identity, which needs an inference data role on the model resource."},
+      {"text": "Give the Azure OpenAI resource's identity Search Index Data Contributor on the search service.", "correct": false, "why": "The direction is reversed: Search calls Azure OpenAI, not the other way round."},
+      {"text": "Give the search service's managed identity Contributor on the Azure OpenAI resource.", "correct": false, "why": "Contributor is control plane only and can't call inference with Entra ID."},
+      {"text": "Give your user account Foundry User on the project.", "correct": false, "why": "The indexer runs as the search service identity, not as you, and the role belongs on the resource, not the project."}
+    ]
+  },
+  {
+    "id": "D1.3.4-q5",
+    "item": "D1.3.4",
+    "kind": "multi",
+    "stem": "A Foundry resource must be reachable only from your virtual network, and agents must not be able to send data to arbitrary internet destinations. Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Disable public network access and create a private endpoint with the `privatelink.cognitiveservices.azure.com`, `privatelink.openai.azure.com` and `privatelink.services.ai.azure.com` DNS zones.", "correct": true, "why": "This makes inbound access private; clients resolve the same FQDN to a private IP."},
+      {"text": "Configure a managed virtual network in Allow Only Approved Outbound mode.", "correct": true, "why": "Private endpoints secure inbound only. Managed VNet with approved-outbound rules controls agent egress."},
+      {"text": "Set `disableLocalAuth: true`.", "correct": false, "why": "That disables API keys (authentication), not network paths."},
+      {"text": "Add a trusted Azure services exception.", "correct": false, "why": "That allows certain Azure services in; it doesn't restrict agent egress."}
+    ]
+  },
+  {
+    "id": "D1.3.4-q6",
+    "item": "D1.3.4",
+    "kind": "single",
+    "stem": "You set `disableLocalAuth: true` on a Foundry resource after a key was leaked. What else should you do to make sure the leaked key can no longer be used?",
+    "options": [
+      {"text": "Regenerate Key1 and Key2.", "correct": true, "why": "The docs warn that holders of existing keys may still have access, so regenerate both keys to revoke them."},
+      {"text": "Assign Foundry User to all callers.", "correct": false, "why": "Granting roles enables Entra ID access; it doesn't revoke a leaked key."},
+      {"text": "Disable public network access.", "correct": false, "why": "Network restrictions help, but the key itself remains valid for anyone on an allowed network."},
+      {"text": "Nothing; disabling local auth immediately invalidates all keys.", "correct": false, "why": "The guidance is to also regenerate keys to revoke them."}
+    ]
+  }
+]

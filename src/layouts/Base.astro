@@ -1,0 +1,161 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import { items, itemHref, totalWeight } from '../lib/outline';
+import { cramOrder } from '../lib/cram';
+
+interface Props { title: string; description?: string; current?: 'review' | 'cram' | 'quiz' | 'cards' | 'compare' | 'skills' }
+const { title, description = 'AI-103 study console: the exam outline as a review screen.', current } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const order = await cramOrder();
+const cram = order.map((i) => ({ id: i.id, href: itemHref(base, i.id), title: i.title }));
+const weights = Object.fromEntries(items.map((i) => [i.id, i.weight / totalWeight]));
+const nav = [
+  { key: 'review', label: 'Review', href: base },
+  { key: 'cram', label: 'Cram path', href: `${base}cram/` },
+  { key: 'quiz', label: 'Practice', href: `${base}quiz/` },
+  { key: 'cards', label: 'Flashcards', href: `${base}cards/` },
+  { key: 'compare', label: 'Compare', href: `${base}compare/` },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#e6e9ec" />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <title>{title === 'AI-103' ? 'AI-103 Study Console' : `${title} · AI-103`}</title>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <div class="bar-in">
+        <a class="mark" href={base} aria-label="AI-103 review screen">
+          <span class="mono">AI-103</span>
+          <span class="mark-sub">Study console</span>
+        </a>
+        <nav class="nav" aria-label="Sections">
+          {nav.map((n) => (
+            <a href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}</a>
+          ))}
+        </nav>
+        <div class="status">
+          <button class="stat is-empty" type="button" popovertarget="exam-date" id="countdown" aria-label="Set exam date">
+            <Icon name="calendar" /><span class="stat-n mono" data-days></span>
+            <span class="stat-l" data-days-label>Set exam date</span>
+          </button>
+          <div class="stat" title="Share of exam weight you have marked known">
+            <span class="stat-n mono" data-known>0%</span>
+            <span class="stat-l">known</span>
+          </div>
+          <a class="btn btn-primary next" href={cram[0].href} data-next>
+            <span data-next-label>Next item</span><Icon name="arrow" />
+          </a>
+        </div>
+      </div>
+      <div id="exam-date" popover class="date-pop">
+        <label for="exam-date-input">Exam date</label>
+        <input id="exam-date-input" type="date" />
+        <p class="date-hint">Drives the countdown. Stored in this browser only.</p>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="foot">
+      <div class="foot-in">
+        <p>Built from Microsoft Learn course AI-103T00 and the AI-103 study guide (skills measured as of April 16, 2026). Practice questions and flashcards are authored for study and are not official exam questions.</p>
+        <p><a href={`${base}progress/`}>Progress data</a></p>
+      </div>
+    </footer>
+    <script is:inline define:vars={{ cram, weights }}>
+      window.__AI103 = { cram, weights };
+    </script>
+    <script>
+      import { load, onChange, daysTo, update } from '../lib/store';
+      const meta = (window as any).__AI103 as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
+
+      function render() {
+        const s = load();
+        const days = daysTo(s.examDate);
+        const dn = document.querySelector('[data-days]')!;
+        const dl = document.querySelector('[data-days-label]')!;
+        document.querySelector('#countdown')!.classList.toggle('is-empty', days === null);
+        if (days === null) { dn.textContent = ''; dl.textContent = 'Set exam date'; }
+        else if (days < 0) { dn.textContent = 'done'; dl.textContent = 'exam passed'; }
+        else { dn.textContent = String(days); dl.textContent = days === 1 ? 'day to exam' : 'days to exam'; }
+        const known = Object.entries(meta.weights).reduce((sum, [id, w]) => sum + (s.items[id]?.known ? w : 0), 0);
+        document.querySelector('[data-known]')!.textContent = Math.round(known * 100) + '%';
+
+        // Next item: resume the folded flag, else first unseen in cram order, else first not known.
+        const next = document.querySelector<HTMLAnchorElement>('[data-next]')!;
+        const label = document.querySelector('[data-next-label]')!;
+        const stopId = s.stop && meta.cram.find((c) => c.href === s.stop!.href && !s.items[c.id]?.known);
+        const target = stopId || meta.cram.find((c) => !s.items[c.id]?.read && !s.items[c.id]?.known) || meta.cram.find((c) => !s.items[c.id]?.known);
+        if (target) {
+          next.href = target.href;
+          label.textContent = stopId ? `Resume ${target.id}` : `Next: ${target.id}`;
+        } else {
+          next.href = next.href.replace(/skills\/.*/, 'quiz/');
+          label.textContent = 'All known: practice';
+        }
+        const input = document.querySelector<HTMLInputElement>('#exam-date-input')!;
+        if (s.examDate) input.value = s.examDate;
+      }
+      document.querySelector<HTMLInputElement>('#exam-date-input')!.addEventListener('change', (e) => {
+        const v = (e.target as HTMLInputElement).value;
+        update((s) => { s.examDate = v || undefined; });
+      });
+      onChange(render);
+      render();
+      document.querySelector('.nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    </script>
+    <style>
+      .skip { position: absolute; left: -999px; top: 0; z-index: 50; background: var(--nav); color: var(--surface); padding: var(--s2) var(--s3); }
+      .skip:focus { left: var(--s3); top: var(--s2); }
+      .bar { position: sticky; top: 0; z-index: 20; background: var(--chrome); border-bottom: 1px solid var(--seam-strong); }
+      .bar-in { max-width: 76rem; margin-inline: auto; padding: 0 var(--s5); min-height: var(--bar-h); display: flex; align-items: center; gap: var(--s5); }
+      .mark { display: flex; align-items: baseline; gap: var(--s2); color: var(--ink); text-decoration: none; white-space: nowrap; }
+      .mark .mono { font-weight: 700; font-size: 1rem; letter-spacing: 0.02em; }
+      .mark-sub { font-size: 0.86rem; color: var(--ink-2); }
+      .nav { display: flex; gap: var(--s1); align-self: stretch; }
+      .nav a { display: flex; align-items: center; padding: 0 var(--s3); color: var(--ink-2); text-decoration: none; font-size: 0.94rem; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+      .nav a:hover { color: var(--ink); background: var(--chrome-2); }
+      .nav a[aria-current='page'] { color: var(--ink); border-bottom-color: var(--nav); }
+      .status { margin-left: auto; display: flex; align-items: center; gap: var(--s4); }
+      .stat svg { display: none; align-self: center; color: var(--nav); }
+      .stat { display: flex; align-items: baseline; gap: 0.4rem; font: inherit; color: var(--ink-2); background: none; border: 0; padding: var(--s1) var(--s2); border-radius: var(--r); }
+      button.stat { cursor: pointer; }
+      button.stat:hover { background: var(--chrome-2); }
+      .stat-n { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+      .stat-l { font-size: 0.82rem; white-space: nowrap; }
+      .next { min-height: 2.25rem; padding-block: 0.5rem; white-space: nowrap; }
+      .date-pop { margin: 0; inset: auto; position: fixed; top: calc(var(--bar-h) + 4px); right: max(var(--s5), calc((100vw - 76rem) / 2 + var(--s5))); border: 1px solid var(--seam-strong); border-radius: var(--r); background: var(--surface); padding: var(--s4); width: 17rem; color: var(--ink); }
+      .date-pop label { display: block; font-weight: 700; margin-bottom: var(--s2); }
+      .date-pop input { font: inherit; font-family: var(--mono); padding: var(--s2); border: 1px solid var(--seam-strong); border-radius: var(--r); width: 100%; background: var(--surface); color: var(--ink); }
+      .date-hint { margin: var(--s2) 0 0; font-size: 0.82rem; color: var(--ink-2); }
+      .foot { border-top: 1px solid var(--seam); background: var(--chrome); }
+      .foot-in { max-width: 76rem; margin-inline: auto; padding: var(--s5); display: flex; justify-content: space-between; gap: var(--s5); font-size: 0.86rem; color: var(--ink-2); }
+      .foot-in p { margin: 0; max-width: 70ch; }
+      @media (max-width: 60rem) {
+        .bar-in { flex-wrap: wrap; gap: 0 var(--s3); padding: 0 var(--s4); }
+        .mark { min-height: var(--bar-h); align-items: center; }
+        .mark-sub { display: none; }
+        .nav { order: 3; overflow-x: auto; border-top: 1px solid var(--seam); margin-inline: calc(var(--s4) * -1); padding-inline: var(--s3) var(--s6); width: calc(100% + var(--s4) * 2); scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+        .nav a { min-height: 2.75rem; white-space: nowrap; }
+        .status { gap: var(--s2); }
+        .stat:not(.is-empty) .stat-l { display: none; }
+        .is-empty .stat-l { color: var(--nav); font-weight: 700; }
+        .foot-in { flex-direction: column; }
+      }
+      @media (max-width: 26rem) {
+        .is-empty .stat-l { display: none; }
+        .is-empty svg { display: block; }
+        .next { padding-inline: 0.7rem; }
+        .bar-in { gap: 0 var(--s2); }
+      }
+    </style>
+  </body>
+</html>

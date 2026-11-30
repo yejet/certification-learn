@@ -1,0 +1,327 @@
+---
+id: D5.2
+domain: D5
+title: Extract content from documents
+summary: Turning documents and other media into text, layout, fields and Markdown. Covers Document Intelligence read, layout, prebuilt and custom (template vs neural, composed, classifier) models, Content Understanding analyzers and field schemas, grounded Markdown with confidence and source for RAG and agents, and choosing between the two services.
+items:
+  - id: D5.2.1
+    title: Multimodal pipelines combining OCR, layout analysis, and field extraction
+    priority: high
+    sources: [vision-extraction/07-extract-data-with-document-intelligence, vision-extraction/05-analyze-content-ai, D3.2.7-D5.2-content-understanding-analyzers, D5.1.1-D5.1.5-ai-search-indexers-skillsets-agents]
+  - id: D5.2.2
+    title: Produce clean, grounded representations for agents and RAG using Content Understanding
+    priority: medium
+    sources: [vision-extraction/06-analyze-content-ai-api, vision-extraction/05-analyze-content-ai, D3.2.7-D5.2-content-understanding-analyzers]
+  - id: D5.2.3
+    title: Analyzers generating structured or markdown outputs using Content Understanding
+    priority: medium
+    sources: [vision-extraction/05-analyze-content-ai, vision-extraction/06-analyze-content-ai-api, D3.2.7-D5.2-content-understanding-analyzers]
+---
+
+Naming: the current product names are **Azure Document Intelligence in Foundry Tools** (formerly Form Recognizer) and **Azure Content Understanding in Foundry Tools**. Both run on a **Microsoft Foundry resource**; Document Intelligence can also use a single-service resource.
+
+<Item id="D5.2.1">
+
+<Rules>
+- **Document Intelligence model ladder:** **read** = printed and handwritten text, language per line; **layout** = read + tables, selection marks, structure (+ optional `keyValuePairs`); **prebuilt** = fixed fields for known types (invoice, receipt, ID, tax, mortgage); **custom** = fields from your own labeled forms. Always check for a prebuilt model before training a custom one.
+- **Custom template** for fixed-layout forms (trains in minutes, cheaper, 100+ languages). **Custom neural** for semi-structured or varying layouts (higher accuracy, longer and costlier training, overlapping fields, table/row/cell confidence). Start with template; switch to neural when layouts vary.
+- **Several form types behind one endpoint:** a **composed model** (classifies, then routes to a component custom model) or a **custom classifier** in front of extraction models.
+- **Text and table structure with no labeled fields → layout model.** Words and lines only from unstructured documents → read model. The old **general document** model is deprecated (2023-10-31-preview); its key-value extraction moved into layout.
+- **Choose Content Understanding over Document Intelligence when** you need generative fields (summaries, classifications, inferred values), one service for documents, images, audio and video, or Markdown chunks for RAG. **Choose Document Intelligence when** you need deterministic extraction from known form types or trained template/neural models.
+- **Inside an AI Search indexer:** OCR skill (now Document Intelligence Read), Document Layout skill (Document Intelligence layout), or Content Understanding skill; for custom-model fields, a custom Web API skill that calls Document Intelligence.
+</Rules>
+
+### A document extraction pipeline in three stages
+
+1. **OCR**: text with bounding boxes, page by page (read model, `prebuilt-read`).
+2. **Layout analysis**: reading order, paragraphs, headings, tables (cells with row/column indexes and bounding boxes, merged cells), selection marks (checkboxes and radio buttons with state and confidence), figures.
+3. **Field extraction**: named fields with typed values and confidence: prebuilt fields (`VendorName`, `InvoiceTotal`), custom labeled fields, or Content Understanding schema fields.
+
+Document Intelligence returns everything as JSON (`analyzeResult`) that preserves the page coordinates and relationships. Content Understanding runs the same stages (content extraction, then a generative model fills your field schema) and adds Markdown output and non-document modalities.
+
+### Document Intelligence models
+
+| Category | Models | Output |
+|---|---|---|
+| Document analysis | `prebuilt-read`, `prebuilt-layout` | Text, languages, handwritten vs printed (read); + tables, selection marks, structure, optional key-value pairs (layout) |
+| Prebuilt, financial and legal | Invoice (`prebuilt-invoice`), Receipt, Bank statement, Check, Pay stub, Credit card, Contract | Fixed field set per type |
+| Prebuilt, US tax | Unified US tax, W-2, 1098, 1099, 1040 variants | Tax fields |
+| Prebuilt, US mortgage | 1003 (URLA), 1004 (URAR), 1005, 1008, Closing disclosure | Loan fields |
+| Prebuilt, identity | ID document (US driver's licenses, EU IDs and licenses, international passports), Health insurance card, Marriage certificate | Personal fields (handle under data protection law) |
+| Custom | Template, neural, composed, custom classifier | Your labeled fields or a document type |
+
+Every prebuilt model extracts text (lines and words), key-value pairs, selection marks, tables and its fixed fields.
+
+**Add-on capabilities** (some premium): high resolution extraction, formula extraction, font property extraction, barcode extraction, searchable PDF, **query fields** (name extra fields in natural language with no training), key-value pairs (layout).
+
+**Input limits:** JPEG, PNG, BMP, PDF (text or scanned), TIFF; read also accepts Office files. File size under **500 MB** (standard) or **4 MB** (free F0). Images **50 × 50 to 10,000 × 10,000 px**. PDF pages no larger than **17 × 17 in** (A3). No password-protected PDFs. Use `pages` to analyze a page range of a multipage PDF or TIFF.
+
+### Custom models
+
+| Factor | Custom template | Custom neural |
+|---|---|---|
+| Best for | Structured forms, consistent visual layout (questionnaires, applications, government forms) | Semi-structured or unstructured documents with varying layouts |
+| Training time / cost | Minutes / lower | Longer / higher |
+| Accuracy | High on fixed layouts, drops when layout varies | Higher overall |
+| Languages | 100+ | Fewer |
+| Extracts | Key-value pairs, selection marks, tables, regions, signatures | Overlapping fields, signature detection, table/row/cell confidence |
+
+**Training (REST or SDK):** put sample forms in a Blob container with an `ocr.json` per form (from Analyze), one `fields.json` (field definitions), and a `labels.json` per form (field locations); generate a **SAS URL**; call **Build model**; call **Get model** for the model ID. Use **at least 5–6 samples**. **Document Intelligence Studio** (`documentintelligence.ai.azure.com`) generates the JSON files for you through visual labeling, but the storage account needs **CORS** configured. Build mode in Studio: **Template** or **Neural**.
+
+**Using a model** (prebuilt or custom) is the same call with a different `model_id`:
+
+```python
+# pip install azure-ai-documentintelligence
+from azure.core.credentials import AzureKeyCredential
+from azure.ai.documentintelligence import DocumentIntelligenceClient
+from azure.ai.documentintelligence.models import AnalyzeDocumentRequest
+
+client = DocumentIntelligenceClient(endpoint=endpoint, credential=AzureKeyCredential(key))
+poller = client.begin_analyze_document("prebuilt-invoice",       # or your custom model ID
+                                       AnalyzeDocumentRequest(url_source=file_url),
+                                       locale="en-US")
+result = poller.result()
+for doc in result.documents:
+    vendor = doc.fields.get("VendorName")
+    if vendor:
+        print(vendor.get("valueString"), vendor.get("confidence"))
+    total = doc.fields.get("InvoiceTotal")
+    if total:
+        print(total.get("valueCurrency", {}).get("amount"), total.get("confidence"))
+```
+
+The older SDK `azure-ai-formrecognizer` used `DocumentAnalysisClient` and `begin_analyze_document_from_url`; current code uses `azure-ai-documentintelligence` with `DocumentIntelligenceClient`.
+
+### Document Intelligence vs Content Understanding
+
+| Need | Pick |
+|---|---|
+| OCR text from scans, no LLM | DI `prebuilt-read` or CU `prebuilt-read` |
+| Tables and structure, no labeled fields | DI `prebuilt-layout` or CU `prebuilt-layout` |
+| Known form type (invoice, receipt, ID, W-2) | DI prebuilt model, or CU domain prebuilt (`prebuilt-invoice`) |
+| Your own fixed form, trained deterministic extraction | **DI custom template** (neural if layouts vary) |
+| Fields that must be **inferred, summarized or classified**, defined by description with little or no training data | **CU custom analyzer** (`generate`, `classify` methods) |
+| Same pipeline for documents, images, audio and video | **CU** |
+| Markdown + chunks + figure descriptions for RAG | **CU** `prebuilt-documentSearch` or the CU skill in AI Search |
+| Route mixed form types | DI composed model or classifier; CU `contentCategories` with segmentation |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-ocr">
+In AI Search, the **OCR skill** now runs on Document Intelligence Read (`prebuilt-read`, 2024-11-30) instead of Azure Vision Read 3.2, and from Nov 5, 2026 it's billed as Document Intelligence usage with no configuration change. The **Document Layout skill** wraps the Document Intelligence layout model (v4.0) and emits Markdown sections. See D5.1.3 for both.
+</Outside>
+
+<Trap>Training a custom neural model for invoices. The prebuilt invoice model already extracts vendor, customer, dates, line items and totals with no training; check prebuilt first.</Trap>
+
+<Trap>Choosing the read model when the scenario needs table rows and columns. Read returns only text lines and words; tables and selection marks need the layout model.</Trap>
+
+<Trap>Picking a custom template model for supplier documents whose layout differs from vendor to vendor. Template accuracy drops when layouts vary; neural is built for that.</Trap>
+
+<Basics title="Course lab: Document Intelligence">
+Create a Document Intelligence resource (F0 or S0) from Document Intelligence Studio. Run the **Read** tile on a multilingual image with **Language** enabled under Analyze options; each span gets a `locale` (`de`, `en`). Analyze an invoice with `prebuilt-invoice` from Python. Run `setup.sh` to create storage and upload sample forms (prints a SAS URI), create a Custom extraction model project in Studio linked to the `sampleforms` container, train with Build Mode **Template**, then test the model ID from Python (`Merchant`, `CompanyPhoneNumber` fields).
+</Basics>
+
+</Item>
+
+<Item id="D5.2.2">
+
+<Rules>
+- **Content Understanding returns Markdown plus JSON** for every analysis: `result.contents[i].markdown` is GitHub Flavored Markdown with headings, paragraphs, tables, figures, formulas (LaTeX) and barcodes, ready to chunk and embed.
+- **For RAG or agent ingestion with no schema design, use a RAG analyzer:** `prebuilt-documentSearch` (paragraphs, tables, figure descriptions, summary, chunked output), `prebuilt-imageSearch`, `prebuilt-audioSearch` (transcript, diarization, summary), `prebuilt-videoSearch` (segments, transcript, key frames, per-segment summaries).
+- **For text and layout only (no LLM, cheapest):** `prebuilt-read`, `prebuilt-layout`, `prebuilt-layoutWithFigures`, or `prebuilt-digitalParse` for born-digital files (not scans).
+- **Grounding = confidence + source:** enable `estimateFieldSourceAndConfidence` on the analyzer (or `estimateSourceAndConfidence` per field) to get a 0–1 `confidence`, a `source` (page + polygon, `D(page,x1,y1,...)`) and `spans` (offset, length into the Markdown). Without it, no confidence or grounding is returned.
+- **Route low confidence to human review:** compare `confidence` to a threshold. Enable grounding only on fields that need validation (smaller payload, lower cost).
+- **Inside AI Search, use the Content Understanding skill** to get CU Markdown, figure descriptions and semantic chunks straight into an index.
+</Rules>
+
+### Result structure
+
+```python
+result = poller.result()          # AnalysisResult
+doc = result.contents[0]
+doc.kind                          # "document", "audioVisual", ...
+doc.markdown                      # clean Markdown for RAG
+doc.fields                        # dict: name -> field (type, value, confidence, source, spans)
+doc.pages                         # words and lines, each with confidence, span, source
+# also: paragraphs, sections, tables, startPageNumber, endPageNumber, unit
+```
+
+In REST JSON, each field carries `type`, a **type-specific value** (`valueString`, `valueNumber`, `valueDate`, `valueArray`, `valueObject`), `spans` (`offset`, `length` into the Markdown), `confidence` and `source`, for example:
+
+```python
+{"ContactName": {"type": "string", "valueString": "John Smith",
+                 "spans": [{"offset": 0, "length": 10}],
+                 "confidence": 0.994, "source": "D(1,69,234,333,234,333,283,69,283)"}}
+```
+
+`spans` let you highlight the exact text in the Markdown; `source` lets a UI draw the box on the page. Together they give agents and reviewers an audit trail back to the original document.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/document/markdown">
+
+### Markdown details
+
+| Element | Representation |
+|---|---|
+| Headings, sections, paragraphs | Markdown headings and text in reading order |
+| Tables | `tableFormat`: `html` (default) or `markdown`; **tables that span pages come back as one table** |
+| Formulas | LaTeX (`$...$`, `$$...$$`) |
+| Barcodes | `![QRCode](barcodes/1.2 "value")` |
+| Selection marks | Checkbox characters |
+| Figures | `![text](figures/x)`; a description when `enableFigureDescription`; an appended chart.js, Markdown table or **mermaid** diagram when `enableFigureAnalysis` |
+| Hyperlinks, annotations | Links; highlight, underline, strikethrough from digital PDFs |
+
+`extractionMode` (GA): **layout-aware** for structured documents (tables, reading order) or faster **text-only** for clean Markdown in RAG ingestion. `returnDetails: true` adds spans, bounding boxes, and timestamps for audio and video. SDK helper `to_llm_input()` (preview, `azure-ai-contentunderstanding` 1.2.0b1) formats a result as Markdown with YAML front matter for an LLM prompt. Integrations: MarkItDown, the LangChain loader in `langchain-azure-ai`, and `agent-framework-azure-contentunderstanding` (preview) for the Agent Framework.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/prebuilt-analyzers">
+
+### Which analyzer gives the cleanest representation
+
+| Scenario | Analyzer |
+|---|---|
+| OCR text only from scans | `prebuilt-read` (no LLM) |
+| Structure, tables, sections as Markdown | `prebuilt-layout` / `prebuilt-layoutWithFigures` |
+| Born-digital PDF or Office, fastest and cheapest | `prebuilt-digitalParse` |
+| RAG ingestion with summary, figure text and chunks | `prebuilt-documentSearch` (or the CU skill in AI Search) |
+| Call recordings for an agent | `prebuilt-audioSearch` |
+| Video chapters for a vector store | `prebuilt-videoSearch` (Markdown per segment with WebVTT transcript) |
+
+`prebuilt-documentSearch` returns paragraphs, tables, figure descriptions (chart.js or mermaid for charts), handwriting, a one-paragraph summary, and **chunked output** (fixed size or layout-aware semantic).
+
+**Confidence (recent change):** confidence and grounding now work for **all document field methods** (`extract`, `generate`, `classify`), not only `extract`. Confidence scores apply to the **document** modality only. If zero-shot extraction gives low confidence, add **labeled training examples** to the custom analyzer.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-content-understanding">
+**Content Understanding skill** in AI Search (`#Microsoft.Skills.Util.ContentUnderstandingSkill`): Markdown tables and figures, cross-page tables, chunks that can span pages, chunking `fixedSize` or `semantic` (semantic chunking and AI image descriptions GA in Search API 2026-10-01). It calls CU API 2025-11-01, polls for up to 8 minutes per document, and doesn't support APIM endpoints. Compared with the Document Layout skill, it keeps tables and figures whole across pages and does its own chunking (no Text Split).
+</Outside>
+
+<Trap>Requesting `confidence` values from an analyzer that doesn't set `estimateFieldSourceAndConfidence`. The fields come back without confidence or source, so there's nothing to threshold.</Trap>
+
+<Trap>Using `prebuilt-digitalParse` for scanned paper. It parses the internal structure of born-digital files and has no OCR; scans need `prebuilt-read`, `prebuilt-layout` or `prebuilt-documentSearch`.</Trap>
+
+<Trap>Building a custom field schema just to get RAG-ready text. `prebuilt-documentSearch` already returns Markdown, summaries, figure descriptions and chunks; custom schemas are for business fields.</Trap>
+
+</Item>
+
+<Item id="D5.2.3">
+
+<Rules>
+- **An analyzer = `baseAnalyzerId` + `fieldSchema` + `config` + `models`.** Custom analyzers can derive only from the base analyzers **`prebuilt-document`, `prebuilt-image`, `prebuilt-audio`, `prebuilt-video`**.
+- **Field `method`:** **`extract`** = the value appears literally in the content (invoice number, email); **`generate`** = inferred or summarized (risk level, summary); **`classify`** = pick from an **`enum`**. The field `description` works as a mini-prompt.
+- **Create** with SDK `begin_create_analyzer(analyzer_id, body=definition)` or REST **PUT** `/contentunderstanding/analyzers/{id}`. **Analyze** with `begin_analyze(analyzer_id=..., inputs=[AnalysisInput(url=...)])` or REST **POST** `/analyzers/{id}:analyze`, then poll **GET** `/analyzerResults/{id}`. Local bytes: `begin_analyze_binary` / `analyzeBinary`.
+- **Content Understanding needs your own model deployments:** set resource defaults (course: `GPT-4.1`, `GPT-4.1-mini`, `text-embedding-3-large`) before calling analyzers that use generative models. `models` in the analyzer holds model **names**, mapped to your deployments.
+- **Decision order:** domain prebuilt analyzer if one exists → RAG analyzer for search or agent ingestion → custom analyzer on a base analyzer for your own fields.
+- **Mixed bundle in one file:** `contentCategories` + `enableSegment: true` splits the file and routes each segment to its own analyzer. Video chapters: video analyzer with `enableSegment: true` and one category description.
+</Rules>
+
+### Building an analyzer
+
+Course process: **Foundry resource → schema (from a sample file and a template) → build analyzer → use it**. **Content Understanding Studio** (`https://ai.azure.com/contentunderstanding`) is the visual tool: a project provisions **storage and a key vault**, the schema editor starts from an uploaded document, image, audio or video file plus a template, and you test, then **build** (the analyzer becomes callable at the Foundry resource endpoint). Refining the schema creates new named versions. Only some prebuilt analyzers run in the Foundry portal; create and test custom analyzers in Studio. Because extraction is generative, a schema can work from minimal examples; label fields explicitly to improve accuracy. Available templates and field types depend on the content type (barcodes and formulas for documents, for example).
+
+### Analyzer definition (course)
+
+```python
+from azure.ai.contentunderstanding import ContentUnderstandingClient
+from azure.ai.contentunderstanding.models import AnalysisInput
+from azure.core.credentials import AzureKeyCredential
+
+client = ContentUnderstandingClient(endpoint=endpoint, credential=AzureKeyCredential(key))
+
+analyzer_definition = {
+    "description": "Simple business card",
+    "baseAnalyzerId": "prebuilt-document",
+    "config": {"returnDetails": True},
+    "fieldSchema": {"fields": {
+        "ContactName":  {"type": "string", "method": "extract", "description": "Name on business card"},
+        "EmailAddress": {"type": "string", "method": "extract", "description": "Email address on business card"}}},
+    "models": {"completion": "gpt-4.1", "embedding": "text-embedding-3-large"}
+}
+poller = client.begin_create_analyzer("business_card_analyser", body=analyzer_definition)
+print(poller.result().analyzer_id)
+
+poller = client.begin_analyze(analyzer_id="business_card_analyser",
+                              inputs=[AnalysisInput(url="https://host.com/business-card.png")])
+result = poller.result()          # .result() polls until done
+for name, field in (result.contents[0].fields or {}).items():
+    if field.type == "string":
+        print(name, field.value)
+```
+
+### REST shape
+
+| Step | Request | Response |
+|---|---|---|
+| Create analyzer | `PUT {endpoint}/contentunderstanding/analyzers/{id}?api-version=2025-11-01` + JSON definition | `Operation-Location` header; poll with GET |
+| Analyze (URL) | `POST .../analyzers/{id}:analyze?api-version=2025-11-01` body `{"inputs":[{"url": "..."}]}` | **202**, `Operation-Id`, `Operation-Location`, `status: NotStarted` |
+| Analyze (bytes) | `POST .../analyzers/{id}:analyzeBinary` | Same |
+| Get result | `GET .../analyzerResults/{operationId}?api-version=2025-11-01` | `NotStarted` / `Running` → `Succeeded` with `result.contents[]` |
+
+Authentication: header `Ocp-Apim-Subscription-Key` with one key of the **Foundry resource** (endpoint + key are all a client needs), or Entra ID. Fields come back as **type-specific values**. The SDK is `pip install azure-ai-contentunderstanding` (Python 3.9+).
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/analyzer-reference">
+
+### Full definition and field schema rules
+
+```python
+analyzer = {
+  "analyzerId": "myInvoice",                    # 1-64 chars, letters, digits, . and _
+  "description": "Extracts vendor, line items and totals from commercial invoices",
+  "baseAnalyzerId": "prebuilt-document",
+  "models": {"completion": "gpt-4.1", "embedding": "text-embedding-3-large"},
+  "config": {"returnDetails": True, "enableOcr": True, "enableLayout": True,
+             "tableFormat": "html", "enableFigureDescription": False,
+             "enableFigureAnalysis": False, "estimateFieldSourceAndConfidence": True,
+             "contentCategories": None, "enableSegment": False, "omitContent": False},
+  "fieldSchema": {"name": "InvoiceFields", "fields": {
+    "InvoiceNumber": {"type": "string", "method": "extract", "estimateSourceAndConfidence": True,
+                      "description": "Invoice ID near the top, labeled 'Invoice #' or 'INV'"},
+    "Total":   {"type": "number", "description": "Grand total including tax"},
+    "Risk":    {"type": "string", "method": "classify", "enum": ["low", "medium", "high"]},
+    "Summary": {"type": "string", "method": "generate", "description": "One-sentence summary"},
+    "Items":   {"type": "array", "items": {"type": "object", "properties": {
+                  "Description": {"type": "string"}, "Amount": {"type": "number"}}}}}}
+}
+```
+
+- Field `type`: `string`, `number`, `boolean`, `date`, `object`, `array`. Values are **auto-normalized** (dates, numbers); only the normalized value is returned.
+- `method` is optional (the service picks one if omitted). `extract` requires `estimateSourceAndConfidence: true`.
+- Write descriptions as specific, affirmative prompts that list aliases and match the content language. Use `array` / `object` for repeated data such as line items.
+- Limits: 1,000 fields, 300 `classify` categories per field, nesting depth 7, 100,000 analyzers per resource.
+- To customize a prebuilt analyzer, GET its definition and create a new analyzer from it.
+
+**Analyzer families:** content extraction (`prebuilt-read`, `prebuilt-layout`, `prebuilt-layoutWithFigures`, `prebuilt-digitalParse`; no LLM), base (`prebuilt-document`, `prebuilt-image`, `prebuilt-audio`, `prebuilt-video`; parents for custom analyzers), RAG (`prebuilt-documentSearch`, `-imageSearch`, `-audioSearch`, `-videoSearch`), domain (`prebuilt-invoice`, `prebuilt-receipt`, `prebuilt-idDocument`, tax, mortgage, contracts, procurement, utility bills), utility (`prebuilt-documentFieldSchema`, `prebuilt-documentFields`), and custom.
+
+**Models:** since GA (API **2025-11-01**) you always bring your own Foundry chat completion and embedding deployments; managed preview capacity was retired. Set resource defaults with `PATCH /contentunderstanding/defaults` (`modelDeployments` maps model names to deployments) or override per request. `GET /contentunderstanding/analyzers/{id}` lists `supportedModels`. Billing = content extraction (per page or minute) + contextualization; model tokens bill on your deployment. Roles: **Cognitive Services Content Understanding Owner / Contributor / Reader**.
+
+**Limits:** async PDF/TIFF up to 2,000 pages, synchronous analysis 5 pages, images up to 200 MB and at least 50 × 50 px.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/classifier">
+
+### Classification and segmentation
+
+The standalone classifier API was deprecated at GA; classification now lives in the analyzer as **`contentCategories`** (up to 200 categories per analyzer for documents, 1 for video; hierarchy 5 levels for documents, 2 for video).
+- `enableSegment: false`: classify the whole file into one category (documents only).
+- `enableSegment: true`: split the file into segments, classify each, and route each to the `analyzerId` named in its category. `segmentPerPage: true` forces one segment per page. `omitContent: true` returns only the sub-analyzer fields.
+- Best practice: semantic category names and descriptions, ASCII names, an **"Other"** category.
+
+**Video:** `enableSegment: true` with **one** category whose natural-language description defines the segments ("split the broadcast into news stories"). Segmentation uses the generative model and consumes tokens even with no fields. Fields fill **per segment**. `enableSegment: false` treats the whole video as one segment.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/quickstart/use-rest-api">
+**"Pro mode" drift.** API 2025-05-01-preview had **standard** mode (extract fields from one file with a schema) and **pro** mode (preview: reasoning, multiple input documents, an external knowledge base for validation and enrichment; documents only). That preview API is retired and GA 2025-11-01 has no pro mode. The closest current feature is **agentic mode** (preview, API 2026-06-01-preview, `config.workflow = "agentic"`, not a drop-in replacement): reasoning over one document for multistep calculations, validation against conditions, and complex tables or figures. On the exam, map "pro mode" to reasoning and cross-checking, and "standard" or "single-task" to schema extraction from one file.
+</Outside>
+
+<Trap>Creating a custom analyzer with `baseAnalyzerId` set to `prebuilt-invoice` or `prebuilt-documentSearch`. Custom analyzers derive only from `prebuilt-document`, `prebuilt-image`, `prebuilt-audio` or `prebuilt-video`; to start from a domain prebuilt, copy its definition into a new analyzer.</Trap>
+
+<Trap>Marking a risk rating or a summary as `extract`. `extract` is for values printed in the content; inferred values use `generate`, and fixed category lists use `classify` with an `enum`.</Trap>
+
+<Trap>Passing the Operation-Location from analyzer creation to `analyze`. Analysis needs the analyzer name (`analyzer_id`); each analyze call returns its own operation ID to poll.</Trap>
+
+<Basics title="Course lab: Content Understanding client">
+Create a Foundry project, deploy the default models, then in Content Understanding Studio create a project, upload a sample (invoice, business card, audio or video), pick a template, define fields, test and build. The API lab reads the endpoint and key from `.env`, creates an analyzer from a JSON schema with `begin_create_analyzer`, sends a local file with `begin_analyze_binary`, and prints each field's `type` and value.
+</Basics>
+
+</Item>

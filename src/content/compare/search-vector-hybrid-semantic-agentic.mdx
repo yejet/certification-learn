@@ -1,0 +1,41 @@
+---
+title: "Search modes: vector vs hybrid vs semantic ranker vs agentic retrieval"
+items: [D5.1.2, D1.1.3, D2.1.2, D5.1.5]
+---
+
+**Verdict:** for grounding a generative app, default to **hybrid (keyword + vector, merged with RRF) plus the semantic ranker**. Use **agentic retrieval (knowledge base)** when questions are complex, conversational or span several sources and you can accept extra latency.
+
+| | Keyword (BM25) | Vector | Hybrid | Semantic ranker | Agentic retrieval |
+|---|---|---|---|---|---|
+| What it is | Full-text term matching | Nearest neighbors over embeddings | Text query + vector queries in **one request**, fused with **Reciprocal Rank Fusion** | **L2 reranker** over the top 50 of a BM25 or RRF result set | Knowledge base: LLM plans subqueries, runs them in parallel, reranks each semantically, merges |
+| Catches | Exact codes, names, jargon, dates | Paraphrases, meaning, multilingual | Both | Better ordering, captions, answers | Multi-part and conversational questions, typos, paraphrasing |
+| Score | `@search.score`, BM25, no upper bound | Cosine: 0.333–1.0 | Small RRF values | `@search.rerankerScore` **0–4** | References + activity log |
+| Needs | Searchable string fields | Vector field (`dimensions` = model output), profile, same embedding model at query time | Both of the above | A **semantic configuration** (title, content, keywords fields); text fields | Knowledge sources + knowledge base; an LLM for `low`/`medium` effort and answer synthesis |
+| Cost | Included | Included (embedding calls billed by the model) | Included | Free monthly allowance, then Standard plan (Basic tier or higher) | Billed in **tokens**, plus Azure OpenAI tokens for planning and synthesis |
+
+## Pick vector when
+- Queries are paraphrased or multilingual and there are no exact identifiers to match.
+- You're combining text and image vectors (several vector queries are also fused with RRF).
+
+## Pick hybrid when
+- It's a RAG app: hybrid catches both concepts and exact terms (product codes, names). Microsoft benchmarks show **hybrid + semantic ranker** gives the best relevance ([hybrid search](https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview)).
+- Pure vector returns weak tail results: vector search **always returns k results**, even irrelevant ones.
+
+## Pick the semantic ranker when
+- You want better top results, **extractive captions** or **extractive answers** on top of keyword or hybrid results.
+- With a vector query, set **k = 50**, because the ranker takes at most 50 inputs ([semantic ranking](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview)).
+
+## Pick agentic retrieval when
+- An agent asks complex or multi-turn questions across several sources and needs citations.
+- No chat model available or you need deterministic retrieval → effort **`minimal`** with `intents` and `outputMode: extractiveData`. A ready-made grounded answer → `answerSynthesis` (needs an LLM) ([agentic retrieval](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)).
+
+## Exam traps
+- The semantic ranker **doesn't search the corpus again**; it only reorders the top 50. It works on text, not vectors.
+- `orderby` with semantic ranking returns **HTTP 400**; `search=*` or an empty search gives nothing to rank (and isn't billed).
+- A semantic configuration can be added or changed **without rebuilding the index** (max 100 per index).
+- The RRF constant k ≈ 60 is not the vector `k`. Vector `weight` changes a vector query's share in RRF.
+- Vector fields must be **searchable** and can't be filterable, sortable or facetable; filter on nonvector fields. `preFilter` is the default `vectorFilterMode` and guarantees k results.
+- The query vector must come from the **same embedding model** as the indexed vectors.
+- Reasoning effort: `minimal` (no LLM, `messages` rejected), `low` (up to 3 sources), `medium` (up to 5). `auto` is preview only. "Knowledge agent" is the old (`2025-08-01-preview`) name for a knowledge base.
+- "Knowledge **store**" (skillset output to Azure Storage, no query support) is not a "knowledge **source**" or knowledge base.
+- Large corpus → HNSW (default); small corpus or ground truth for recall → exhaustive KNN or `exhaustive: true` per query.

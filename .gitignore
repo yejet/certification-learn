@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+.impeccable/review/
+.impeccable/config.local.json
+
+# Verbatim course extractions (source material, not redistributed)
+content/raw/
+.impeccable/questions/

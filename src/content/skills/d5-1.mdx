@@ -1,0 +1,588 @@
+---
+id: D5.1
+domain: D5
+title: Build retrieval and grounding pipelines
+summary: Building the Azure AI Search (Foundry IQ) pipeline that feeds RAG and agents. Covers push vs indexer ingestion, the data source, indexer, skillset, index and knowledge store objects, built-in and custom skills, OCR and layout, chunking and integrated vectorization, vector, hybrid and semantic query configuration, and wiring an index or knowledge base into a Foundry agent.
+items:
+  - id: D5.1.1
+    title: Ingest and index content (documents, images, audio, video)
+    priority: medium
+    sources: [vision-extraction/08-ai-knowldge-mining, agents/04-introduction-foundry-iq, D5.1.1-D5.1.5-ai-search-indexers-skillsets-agents, D3.2.7-D5.2-content-understanding-analyzers]
+  - id: D5.1.2
+    title: Configure semantic, hybrid, and vector search for grounding
+    priority: high
+    sources: [vision-extraction/08-ai-knowldge-mining, agents/04-introduction-foundry-iq, D5.1.2-ai-search-vector-hybrid-semantic-agentic]
+  - id: D5.1.3
+    title: Enrichment with custom or built-in skills for text, images, and layout
+    priority: high
+    sources: [vision-extraction/08-ai-knowldge-mining, D5.1.1-D5.1.5-ai-search-indexers-skillsets-agents]
+  - id: D5.1.4
+    title: Configure RAG ingestion flow, including documents and OCR
+    priority: medium
+    sources: [vision-extraction/08-ai-knowldge-mining, vision-extraction/07-extract-data-with-document-intelligence, D5.1.1-D5.1.5-ai-search-indexers-skillsets-agents, D5.1.2-ai-search-vector-hybrid-semantic-agentic]
+  - id: D5.1.5
+    title: Connect retrieval pipelines directly to workflows and agent tools
+    priority: medium
+    sources: [agents/04-introduction-foundry-iq, D5.1.1-D5.1.5-ai-search-indexers-skillsets-agents, D5.1.2-ai-search-vector-hybrid-semantic-agentic]
+---
+
+Naming: Learn now titles the product **Foundry IQ (Azure AI Search)**. The course and older questions say **Azure AI Search** (older still: Azure Cognitive Search). The endpoint is still `https://<service>.search.windows.net`, the Python package is still `azure-search-documents`, and the current stable REST API is **2026-10-01** per What's new (November 2026; preview 2026-11-01-preview). The REST API versions page still lists 2026-04-01 as the latest stable version, so don't rely on the exact version number. Expect either name on the exam.
+
+<Item id="D5.1.1">
+
+<Rules>
+- **Use an indexer (pull) when** the content sits in a supported Azure source (Blob, ADLS Gen2, Azure SQL, Cosmos DB for NoSQL, Table Storage, OneLake, SharePoint in Microsoft 365) and you want change detection, AI enrichment or integrated vectorization. **Use the push API (`upload_documents`, `merge_or_upload_documents`) when** the source is unsupported or updates must land **more often than every 5 minutes** (the indexer schedule minimum).
+- **Pipeline objects:** **data source** (connection) → **indexer** (one data source, one target index) → **index**, with an optional **skillset** attached to the indexer and an optional **knowledge store** defined inside the skillset.
+- **Indexer stages in order:** document cracking → field mappings → skillset execution → output field mappings. Skill outputs reach the index **only through output field mappings** (or index projections).
+- **Images inside documents are not extracted by default.** Set the indexer `imageAction` to `generateNormalizedImages` (or `generateNormalizedImagePerPage`) to get `/document/normalized_images/*` for OCR or image skills.
+- **Audio and video aren't cracked by an indexer.** Run them through Content Understanding (`prebuilt-audioSearch`, `prebuilt-videoSearch`), which returns Markdown transcripts and segment summaries, then index that text (push, or store it in Blob for an indexer).
+- **For agents, a Foundry IQ knowledge source** (Blob, OneLake, indexed SharePoint) **builds the whole indexer pipeline for you**: data source, skillset, indexer and chunked index.
+</Rules>
+
+### What an indexer builds
+
+The indexer cracks each source document and builds an in-memory **enriched document**, a JSON tree rooted at `/document`. Source fields (`metadata_storage_name`, `metadata_author`, `content`) go in first. With `imageAction` set, extracted images land in `normalized_images`. Each skill writes new nodes (for example `language`, `/document/normalized_images/*/text`, `merged_content`), and later skills can read them.
+
+At the end, nodes map to index fields in two ways:
+- **Field mappings** (source field → index field): **implicit** when names match, **explicit** to rename or apply a mapping function. They run **before** skills.
+- **Output field mappings** (enriched node, for example `/document/pages/*/keyphrases`, → index field): **always explicit**, required for skill output.
+
+### Index field attributes
+
+| Attribute | Meaning |
+|---|---|
+| `key` | Unique document ID (one `Edm.String` per index) |
+| `searchable` | Full-text (and vector) search over the field |
+| `filterable` | Usable in `$filter` |
+| `sortable` | Usable in `$orderby` |
+| `facetable` | Facet counts for UI filter lists |
+| `retrievable` | Returned in results. **On by default** |
+
+Vector fields: `Collection(Edm.Single)`, `searchable` true, `dimensions` set, `vectorSearchProfile` set; never filterable, sortable or facetable (details in D5.1.2).
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/search-indexer-overview">
+
+**Push vs pull**
+
+| | Push | Pull (indexer) |
+|---|---|---|
+| How | `SearchClient.upload_documents` / `merge_documents` / `merge_or_upload_documents` / `delete_documents` | Indexer crawls a data source on a schedule |
+| Sources | Anything | Supported Azure sources only |
+| Freshness | Real time | Every **5 minutes** at best |
+| Enrichment | Your own code (chunk, embed yourself) | Skillsets, integrated vectorization |
+
+**Data sources.** GA: Azure Blob, ADLS Gen2, Azure SQL Database, SQL Managed Instance, SQL Server on Azure VMs, Cosmos DB for NoSQL, Azure Table Storage, **Microsoft OneLake**, **SharePoint in Microsoft 365**. Preview: Azure Files, Azure MySQL, Cosmos DB for MongoDB and Gremlin. **Cosmos DB for Cassandra isn't supported.** One data source can feed several indexers, and several indexers can write to one index (multi-source index), but **one indexer has exactly one data source and one target index**.
+
+**Change detection:** automatic for blobs. For Azure SQL and Cosmos DB you must enable it (high-water mark or SQL change tracking). Connect keyless with the search service **managed identity**, and use a **shared private link** to reach sources behind private endpoints.
+
+**Blob parameters:** `dataToExtract` (`contentAndMetadata`), `parsingMode` = `default`, `json`, `jsonArray`, `jsonLines`, `delimitedText` (or Markdown). `jsonArray`, `jsonLines` and `delimitedText` create **one search document per item** (one-to-many without chunking). `allowSkillsetToReadFileData` passes the original file to skills such as Document Layout.
+
+**Run time limits:** 2 hours in the multitenant environment (where skillsets usually run), up to 24 hours for private execution on Basic to S3. Max indexers or skillsets: Free 3, S1 50, S2/S3 200. The **Serverless** tier (new; you can't migrate to or from other tiers) allows 10,000, and S3 HD and Serverless share 48 hours of cumulative indexer runtime per 24 hours. Search can auto-continue unfinished work, but keep a recurring schedule.
+
+**Reprocessing:** **Reset indexer** clears the high-water mark and forces a full reindex. **Reset Docs** (preview) reindexes specific keys. **Reset Skills** (preview) reruns named skills and their dependents (for example after you redeploy a custom skill). The **enrichment cache** (preview, in Azure Storage) lets you edit downstream skills without re-cracking. **Resync** (GA 2026-10-01) refreshes only permission fields (ADLS Gen2 ACLs).
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview">
+**Audio and video ingestion.** Content Understanding produces index-ready text from media: `prebuilt-audioSearch` returns transcription with diarization plus a summary; `prebuilt-videoSearch` returns per-segment Markdown (`# Video: 00:00.000 => 00:06.000`, description, WebVTT transcript, key frames) ready for a vector store. Video limits: `analyzeBinary` up to 200 MB and 30 minutes, `analyze` by URL up to 4 GB and 2 hours (.mp4, .m4v). Index the resulting Markdown as text chunks with embeddings.
+</Outside>
+
+### Knowledge store
+
+The indexer can also persist enriched data outside the index. The **knowledge store** is defined **in the skillset** and holds **projections**, written each time the indexer runs:
+
+| Projection | Lands in | Use for |
+|---|---|---|
+| `tables` | Azure **Table** Storage | **Relational schema**, Power BI, analytics |
+| `objects` | **Blob** (JSON documents) | ETL and data orchestration |
+| `files` | **Blob** (image files) | Extracted normalized images |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/knowledge-store-concept-intro">
+Defined with `knowledgeStore.storageConnectionString` + `projections[]` in the skillset. Use the **Shaper** skill to build the projected shape; relationships are preserved within a projection group. **AI Search can't query the knowledge store**: consume it with Power BI, data science tools or any Storage client. The portal creates one only for image file projections (multimodal wizard); REST and SDK give full control.
+</Outside>
+
+<Trap>"Knowledge store" and "knowledge source / knowledge base" are different things. The knowledge store is skillset output persisted to Azure Storage for analytics; knowledge sources and knowledge bases are the agentic retrieval objects that Foundry IQ agents query.</Trap>
+
+<Trap>A scheduled indexer for data that changes every minute. The minimum indexer interval is 5 minutes; near-real-time updates need the push API.</Trap>
+
+<Trap>Expecting text from scanned images inside PDFs without setting `imageAction`. Image extraction is off by default, so the OCR skill gets no input.</Trap>
+
+<Basics title="Course lab: knowledge mining with the Import data wizard">
+Create an Azure AI Search resource (Free tier) and a Storage account in the same region, upload PDFs to a `documents` container, then **Import data** → Azure Blob Storage → keyword search. Enrichments: Extract phrases, Extract entities (Persons, Locations), Extract text from images (Generate tags, Categorize content), free Foundry Tools resource (20-document limit). Set field attributes in Preview mappings, enable semantic ranker, Schedule Once, prefix `margies-index`. Query in **Search explorer** (`"search": "*"`, `"count": true`, `"select"`, `"filter": "metadata_storage_size lt 380000"`). The client app uses `SearchClient(endpoint, index_name, AzureKeyCredential(query_key))` from `azure-search-documents` with a **query key**.
+</Basics>
+
+</Item>
+
+<Item id="D5.1.2">
+
+<Rules>
+- **Use hybrid search (keyword + vector in one request, merged with RRF) plus the semantic ranker for RAG grounding.** Keywords catch product codes, names, dates and jargon; vectors catch paraphrases and other languages. Microsoft benchmarks show hybrid + semantic gives the best relevance.
+- **The query vector must come from the same embedding model** that filled the field, and the field `dimensions` must equal the model output (ada-002 = 1536 fixed, text-embedding-3-small up to 1536, text-embedding-3-large up to 3072; service max 4096).
+- **Use HNSW for large corpora** (approximate, fast, default). **Use exhaustive KNN for small corpora or to build ground truth** for measuring recall. An HNSW field can still run exact search per query with `exhaustive: true`; an eKNN field can't run HNSW.
+- **Use a vectorizer on the vector profile when** the app sends text and the service should embed it at query time (`VectorizableTextQuery`, REST `kind: "text"`). Without one you must send the vector yourself (`VectorizedQuery`).
+- **Semantic ranker reranks only the top 50** BM25 or RRF results using text fields from a **semantic configuration**. Set vector `k = 50` with it. `search=*` gives it nothing to rank, and **`orderby` + semantic returns HTTP 400**.
+- **Semantic score `@search.rerankerScore` is 0–4.** Cosine vector `@search.score` is 0.333–1. BM25 has no upper bound. RRF scores are small (each list adds about 1/60).
+- **Boost by business rules (freshness, distance, tags) with a scoring profile**, not the semantic ranker. Field-based profiles affect only nonvector fields.
+</Rules>
+
+### Full-text search basics (from the course)
+
+Queries use Lucene syntax: **simple** (default) or **full** (regex, fuzzy, fielded, proximity). Parameters: `search`, `queryType` (`simple`, `full`, `semantic`), `searchFields`, `select`, `searchMode` (`any` = either term matches, `all` = every term must match), `$filter` (OData, **case-sensitive**), `facet`, `$orderby`, `top`, `count`.
+
+Query processing: **parsing** (term, phrase `"free parking"`, prefix `air*` queries) → **lexical analysis** (lowercase, stopwords, stemming, word splitting) → **document retrieval** → **scoring**. The course says TF/IDF; the service scores full text with **BM25**.
+
+```python
+from azure.search.documents import SearchClient
+from azure.core.credentials import AzureKeyCredential
+
+client = SearchClient(endpoint, "margies-index", AzureKeyCredential(query_key))
+results = client.search(search_text="London",
+                        select=["title", "locations", "keyPhrases"],
+                        filter="metadata_storage_size lt 380000",
+                        order_by=["title"])
+```
+
+### Search modes compared
+
+| Mode | Request | Ranking | Score field / range |
+|---|---|---|---|
+| Keyword (full text) | `search` | BM25 | `@search.score`, unbounded |
+| Vector | `vectorQueries` (`k`, `fields`) | Similarity (cosine, dotProduct, euclidean) | `@search.score`, cosine 0.333–1.0 |
+| Hybrid | `search` + `vectorQueries` | **RRF** fuses the lists | `@search.score`, small RRF values |
+| Semantic (on top of keyword or hybrid) | `queryType=semantic` + semantic config | L2 rerank of top 50 | `@search.rerankerScore`, **0–4** |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/vector-search-overview">
+
+### Vector index configuration
+
+The index `vectorSearch` section holds **algorithms**, **compressions**, **vectorizers** and **profiles**. A vector field points at one profile; the profile names one algorithm, optionally one compression and one vectorizer.
+
+```python
+# REST shape shown as a Python dict
+vector_search = {
+  "algorithms": [
+    {"name": "hnsw-1", "kind": "hnsw",
+     "hnswParameters": {"m": 4, "efConstruction": 400, "efSearch": 500, "metric": "cosine"}},
+    {"name": "eknn", "kind": "exhaustiveKnn"}],
+  "compressions": [
+    {"name": "sq", "kind": "scalarQuantization",
+     "scalarQuantizationParameters": {"quantizedDataType": "int8"},
+     "rescoringOptions": {"enableRescoring": True, "defaultOversampling": 10,
+                          "rescoreStorageMethod": "preserveOriginals"}}],
+  "vectorizers": [
+    {"name": "aoai-vec", "kind": "azureOpenAI",
+     "azureOpenAIParameters": {"resourceUri": "https://<aoai>.openai.azure.com",
+       "deploymentId": "text-embedding-3-large", "modelName": "text-embedding-3-large"}}],
+  "profiles": [{"name": "vp-1", "algorithm": "hnsw-1", "compression": "sq", "vectorizer": "aoai-vec"}]
+}
+```
+
+Vector field rules: `type` `Collection(Edm.Single)` (float16 also allowed), `searchable` **true**, `dimensions` = model output, `vectorSearchProfile` set, `filterable` / `sortable` / `facetable` **false** (filter on nonvector fields). `retrievable` and `stored` are optional; set `stored: false` to save space. One vector per field, top-level fields only. Keep a readable text field next to each vector field, because vectors can't be turned back into text. Vector search costs nothing extra on any tier; embedding calls are billed by the model.
+
+| | HNSW | Exhaustive KNN |
+|---|---|---|
+| Search | Approximate nearest neighbors over a graph | Brute force, exact |
+| Memory | Graph in memory, **counts against vector index size quota** | Doesn't use vector quota |
+| Use for | Large datasets, low latency, high recall | Small or medium data, max precision, ground truth |
+
+HNSW parameters: `m` (default 4, range 4–10, links per node), `efConstruction` (default 400, 100–1000, build-time candidates: higher = better recall, slower indexing), `efSearch` (default 500, 100–1000, query-time candidates), `metric` (`cosine`, `dotProduct`, `euclidean`, `hamming` for binary). **Use cosine for Azure OpenAI embeddings.**
+
+**Quantization** cuts the vector index size (a hard quota; indexing fails when it's exceeded): **scalar** float → `int8`, about **4x** smaller; **binary** float → 1 bit, up to about **28x** smaller, best for embeddings with more than 1024 dimensions. Recover quality with **oversampling + rescoring** against the original vectors (`preserveOriginals`; `discardOriginals` saves more space). Other levers: `stored: false`, fewer `dimensions` with text-embedding-3 models.
+
+**Integrated vectorization:** chunking + an embedding skill at indexing time (D5.1.4) and a **vectorizer** at query time, using the **same model**. Vectorizer kinds include `azureOpenAI` and the Azure Vision multimodal vectorizer (pairs with the multimodal embeddings skill for text + image vectors in one space).
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-query">
+
+### Vector and hybrid queries
+
+REST `vectorQueries[]`: `kind` (`vector` = you send the array, `text` = the vectorizer embeds it), `fields` (up to 10 vector fields), `k`, `exhaustive`, `weight` (default 1.0, must be above 0), `oversampling`.
+
+- A vector query **always returns k results** when k documents exist, relevant or not. Cut the weak tail with hybrid search or `threshold` (preview, not recommended for hybrid).
+- `k` = count from the vector side; `top` = final hybrid count. Default 50 when neither is set.
+- `vectorFilterMode`: **`preFilter`** (default on newer indexes; filters first, guarantees k results), `postFilter` (faster, may return fewer than k), `strictPostFilter` (preview).
+
+```python
+from azure.search.documents.models import VectorizedQuery, VectorizableTextQuery
+
+# Pure vector, you bring the embedding
+vq = VectorizedQuery(vector=embedding, k_nearest_neighbors=5, fields="contentVector")
+results = client.search(search_text=None, vector_queries=[vq], select=["title", "content"])
+
+# Text vectorized by the index vectorizer
+tq = VectorizableTextQuery(text="lodging near running trails",
+                           k_nearest_neighbors=50, fields="contentVector")
+
+# Hybrid + semantic reranking with captions and answers
+results = client.search(search_text="hotel near shopping with free wifi",
+                        vector_queries=[tq],
+                        query_type="semantic",
+                        semantic_configuration_name="my-semantic-config",
+                        query_caption="extractive", query_answer="extractive",
+                        top=10)
+for r in results:
+    print(r["title"], r["@search.score"], r.get("@search.reranker_score"))
+```
+
+**RRF** (Reciprocal Rank Fusion): each result list contributes `1/(rank + 60)` per document and the contributions are summed, so a document ranked well in several lists wins. RRF runs whenever there's **more than one query execution**: text + one vector query = 2; text + one vector query over 2 fields = 3. A vector query's `weight` multiplies its RRF contribution (2.0 = twice as important). Full-text matches are capped at 1,000 by default (`maxTextRecallSize`). Autocomplete and suggestions don't apply to vectors. Debug subscores with `debug` = `vector`, `semantic` or `all`.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/semantic-search-overview">
+
+### Semantic ranker
+
+L2 reranking with Bing-derived multilingual models over the **top 50** results of a keyword or hybrid query. It doesn't re-search the corpus and doesn't generate text (except query rewrite, preview, up to 10 variants). Optional outputs: **captions** (verbatim passages with `<em>` highlights) and **answers** (verbatim extractive answers to question-like queries, `extractive|count-N`, max 10).
+
+**Semantic configuration** (in the index; add or change without a rebuild; max 100 per index; set `defaultConfiguration`):
+- `titleField`: one short field.
+- `prioritizedContentFields`: long prose fields, in priority order.
+- `prioritizedKeywordsFields`: tags, categories.
+- All fields must be **searchable, retrievable strings**. The ranker works on text, never on vectors; it can rerank pure vector results only if the documents also have text fields. Each document is summarized to about **2,048 tokens** (title 128, keywords 128, content the rest), so chunk long documents.
+
+Query: `queryType=semantic` (simple syntax only) or `semanticQuery="..."` to keep `queryType=full` or a pure vector query and still rerank.
+
+Billing: the **Free** plan (default, all tiers) gives a monthly allowance, then requests fail; the **Standard** plan (Basic tier or higher) is pay-as-you-go. Enable under Settings > Semantic ranker or with `semanticSearch: "standard"`. Empty or `*` searches aren't billed. Since API 2026-04-01, billing consent is split: `semanticSearch` (ranker) and `knowledgeRetrieval` (agentic retrieval). Concurrency per search unit: Basic 2, S1 3, S2 and up 4; scale with more replicas or partitions.
+
+Order: BM25 or RRF first, semantic reranking last.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/index-add-scoring-profiles">
+**Scoring profiles** boost scores with business rules: **text weights** (a match in `title` counts more than in `description`) and **functions**: `freshness` (`Edm.DateTimeOffset` + `boostingDuration`), `distance` (`Edm.GeographyPoint` + a reference point parameter), `magnitude` (numeric range such as ratings), `tag` (`tagsParameter`). Up to 100 per index, one per query (`scoring_profile=`), `defaultScoringProfile` otherwise; changes need no rebuild. They work with keyword, vector, hybrid and semantic queries, but field-based boosting only affects nonvector fields.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview">
+
+### Agentic retrieval (knowledge bases)
+
+For complex, multi-part or conversational questions, a **knowledge base** (older preview name: knowledge agent) runs **agentic retrieval**: optional LLM query planning splits the question (plus chat history) into subqueries that run **in parallel** (keyword, vector or hybrid), each **semantically reranked**, merged into grounding data with **references** and an activity log. It adds latency in exchange for handling multi-part questions, context-dependent follow-ups, typos and paraphrases.
+
+| `retrievalReasoningEffort` | Planning | Notes |
+|---|---|---|
+| `minimal` | No LLM | You pass `intents`; `messages` are rejected |
+| `low` | LLM plans | Up to 3 sources by default |
+| `medium` | Deeper LLM planning | Up to 5 sources by default |
+
+`outputMode`: `extractiveData` (raw chunks for your own LLM) or `answerSynthesis` (answer with citations, needs an LLM). **Version drift:** API 2026-04-01 GA had minimal extractive retrieval only; **2026-10-01 GA** adds low and medium planning, answer synthesis, citations and streaming. Agentic retrieval is billed in **tokens**, the classic semantic ranker **per query**. Knowledge sources per knowledge base: S1 and up 10.
+
+| Need | Use |
+|---|---|
+| Simple lookup, lowest latency | Classic hybrid query + semantic ranker |
+| Multi-part or conversational questions over several sources | Knowledge base (agentic retrieval) |
+| No chat model, deterministic | Knowledge base with `minimal` effort + `extractiveData` |
+| Ready-made grounded answer | `answerSynthesis` |
+
+</Outside>
+
+<Trap>Adding a scoring profile to a vector-only query to boost the `title` field. Field weights apply to nonvector fields only; tune vector relevance with hybrid search, chunking or k instead.</Trap>
+
+<Trap>Expecting the semantic ranker to improve recall. It only reorders the top 50 results it receives; if the right chunk isn't in those 50, add hybrid search or fix chunking.</Trap>
+
+<Trap>Using a different embedding model for queries than for indexing, or a field with `dimensions` that doesn't match the model. Similarity across embedding spaces is meaningless, and a dimension mismatch fails.</Trap>
+
+</Item>
+
+<Item id="D5.1.3">
+
+<Rules>
+- **Built-in skills come from Foundry Tools** (Azure Vision, Azure Language, Document Intelligence, Translator). The free allowance covers **20 documents per indexer per day**; beyond that, **attach a billable Microsoft Foundry resource** to the skillset.
+- **Pick the skill by the need:** text in images → **OCR**; captions, tags, objects → **Image Analysis**; Markdown sections by heading → **Document Layout**; chunks that span pages with tables and figures → **Content Understanding**; chunking → **Text Split**; vectors → **Azure OpenAI Embedding**; entities, key phrases, language, PII, sentiment, translation → **Language skills**.
+- **Use a custom Web API skill (`#Microsoft.Skills.Custom.WebApiSkill`) when** you need your own logic or a service with no built-in skill (for example an Azure Function that calls a Document Intelligence custom model). **Use the AML skill when** the model is a Foundry or Azure Machine Learning catalog endpoint.
+- **Web API contract:** HTTPS `uri`, body `values[]` with `recordId` + `data`; the response must return the **same `recordId`s** with `data` (plus optional `errors`, `warnings`). `timeout` default 30 s, **max 230 s**; `batchSize` default 1,000.
+- **`context` sets how often a skill runs:** `/document` once per document, `/document/pages/*` once per chunk, `/document/normalized_images/*` once per image.
+- **Use the Shaper skill** to build complex types for the knowledge store, **Text Merge** to put OCR text back into the content, **Conditional** for branching. These utility skills are free.
+</Rules>
+
+### How a skillset works
+
+A **skillset** is an array of skills attached to an indexer: the "pipeline within the pipeline". Each skill has:
+- `@odata.type`: the skill type.
+- `context`: the node it runs at (see Rules).
+- `inputs`: `name` + `source` path, for example `/document/content` or `/document/normalized_images/*`.
+- `outputs`: `name` + optional `targetName` (the new node name).
+
+Outputs feed later skills (OCR → Text Merge → `merged_content` → Key Phrases). Results reach the index through output field mappings or index projections.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/cognitive-search-predefined-skills">
+
+### Built-in skills to recognize
+
+| Skill (`@odata.type`) | Does | Exam-relevant details |
+|---|---|---|
+| OCR `#Microsoft.Skills.Vision.OcrSkill` | Printed and handwritten text from images and embedded images | Input `/document/normalized_images/*` (needs `imageAction`). Outputs `text`, `layoutText`. Now runs on **Document Intelligence Read** (`prebuilt-read`) instead of Azure Vision Read 3.2; from Nov 5, 2026 it's **billed as Document Intelligence usage**, no config change |
+| Document Layout `#Microsoft.Skills.Util.DocumentIntelligenceLayoutSkill` | Document Intelligence **layout** model (v4.0, 2024-11-30): structure-aware **Markdown** (or text) | `outputFormat` markdown (default) or text; `markdownHeaderDepth` h1–h6; `extractionOptions` `["images","locationMetadata"]`; `chunkingProperties` in text mode. Max 2,000 pages, times out after 5 minutes per document (still charged). PDF, images, DOCX, XLSX, PPTX, HTML |
+| Azure Content Understanding `#Microsoft.Skills.Util.ContentUnderstandingSkill` | CU document analysis: text, images, location metadata **and chunking** (no Text Split needed) | Markdown tables and figures, **cross-page tables**, chunks can span pages. Chunking `fixedSize` (characters) or `semantic` (layout and heading aware). Semantic chunking and AI image descriptions GA in API 2026-10-01 |
+| Text Split `#Microsoft.Skills.Text.SplitSkill` | Chunking | `textSplitMode` `pages` or `sentences`; `maximumPageLength` 300–50,000, default 5,000 characters; `pageOverlapLength`; `unit` `characters` or `azureOpenAITokens` (preview). Output `textItems`. Free |
+| Azure OpenAI Embedding `#Microsoft.Skills.Text.AzureOpenAIEmbeddingSkill` | Vectors | `resourceUri`, `deploymentId`, `modelName`, optional `dimensions` (must equal the index field). Auth: `apiKey`, a user-assigned `authIdentity`, or the search system identity (role **Cognitive Services OpenAI User**). Output `embedding` |
+| Image Analysis `#Microsoft.Skills.Vision.ImageAnalysisSkill` | Captions, tags, objects, brands, faces, adult content | `visualFeatures` (case-sensitive): adult, brands, categories, description, faces, objects, tags; `details`: celebrities, landmarks |
+| Azure Vision multimodal embeddings (preview) | Text and image vectors in one space | Pair with the Azure Vision vectorizer |
+| GenAI Prompt | Calls a Foundry chat model inside the pipeline (image verbalization, summaries) | Billed on the model deployment |
+| Language skills | Entity Recognition, Entity Linking, Key Phrase Extraction, Language Detection, **PII Detection** (detect or mask), Sentiment, Text Translation | Foundry Tools billing |
+| Utility (free) | **Conditional**, **Document Extraction** (cracking inside the pipeline), **Shaper**, **Text Merge**, Custom Entity Lookup | |
+| Custom | **Web API** `#Microsoft.Skills.Custom.WebApiSkill`, **AML** skill | Your endpoint |
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/cognitive-search-attach-cognitive-services">
+**Billing for built-in skills.** Attach a Microsoft Foundry resource (kind `AIServices`) to the skillset. **Keyless** (recommended): the search managed identity gets **Cognitive Services User** on the Foundry resource, and there is **no same-region requirement**. **Key-based**: the Foundry resource must be in the **same region** as the search service (the course states the same-region rule for all cases). Text Split, Conditional, Shaper and Text Merge are free; image extraction during document cracking is billed extra.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-web-api">
+
+### Custom Web API skill
+
+Skill definition properties: `uri` (**HTTPS only**), `httpMethod` (POST or PUT), `httpHeaders`, `timeout` (ISO 8601, default `PT30S`, max `PT230S`), `batchSize` (default 1,000 records per call), `degreeOfParallelism`. For Entra auth set `authResourceId` (the app ID URI, for example `api://<app-id>`) and optionally `authIdentity` (user-assigned identity); otherwise the system identity is used.
+
+```python
+# Skill definition (REST shape as a Python dict)
+custom_skill = {
+  "@odata.type": "#Microsoft.Skills.Custom.WebApiSkill",
+  "context": "/document",
+  "uri": "https://my-func.azurewebsites.net/api/extract-po",
+  "httpMethod": "POST",
+  "timeout": "PT90S",
+  "batchSize": 10,
+  "inputs":  [{"name": "text", "source": "/document/merged_content"}],
+  "outputs": [{"name": "poNumber", "targetName": "po_number"}]
+}
+
+# Azure Function body: same recordIds in, same recordIds out
+def run(req):
+    out = []
+    for rec in req.get_json()["values"]:
+        text = rec["data"].get("text", "")
+        out.append({"recordId": rec["recordId"],
+                    "data": {"poNumber": find_po(text)},
+                    "errors": None, "warnings": None})
+    return {"values": out}
+```
+
+</Outside>
+
+<Trap>Calling a Document Intelligence custom model or any outside API from a built-in skill. There's no built-in skill for that; wrap the call in a custom Web API skill (Azure Function), which is exactly the course example.</Trap>
+
+<Trap>Returning results from a custom skill without the original `recordId`s, or in a different shape than `values[].data`. The indexer can't match the records and the enrichment fails.</Trap>
+
+<Trap>Indexing more than 20 documents with built-in skills and no attached resource. The free enrichment stops at 20 documents per indexer per day; attach a Foundry resource to the skillset.</Trap>
+
+</Item>
+
+<Item id="D5.1.4">
+
+<Rules>
+- **Scanned PDFs or images:** set `imageAction` = `generateNormalizedImages`, run **OCR** on `/document/normalized_images/*`, then **Text Merge** OCR text into `merged_content` before chunking. Or use **Document Layout** or **Content Understanding** when structure matters.
+- **Choose the chunking method by structure:** plain fixed chunks → **Text Split** (`pages`, about 10–15% overlap); Markdown sections by heading → **Document Layout** skill; semantic chunks that span pages with cross-page tables and figures → **Content Understanding** skill.
+- **Embed each chunk** with the **Azure OpenAI Embedding** skill at context `/document/pages/*`, and give the index a **vectorizer** with the same model so queries can be text (integrated vectorization).
+- **Write chunks with index projections**, not output field mappings: one search document per chunk, `parentKeyFieldName` linking back to the source document, and `projectionMode: skipIndexingParentDocuments` for a chunk-only RAG index (recommended).
+- **The chunk index key field must be `Edm.String` with the `keyword` analyzer**; the parent ID field is a filterable string, not the key. Create the index before the skillset and indexer.
+- **Fastest path:** the portal **Import data (new) / vectorize** wizard builds data source, skillset (chunk + embed), index with vectorizer, and indexer in one go. Foundry IQ knowledge sources (Blob, OneLake, indexed SharePoint) generate the same pipeline automatically.
+</Rules>
+
+### Reference pipeline
+
+```
+Blob container ──► Data source
+Indexer  (imageAction = generateNormalizedImages; allowSkillsetToReadFileData if needed)
+  Skillset
+    1a. OCR on /document/normalized_images/*  ──► Text Merge ──► Text Split (pages)
+    1b. or Document Layout (markdown sections)  or Content Understanding (semantic chunks)
+    2.  optional: GenAI Prompt or Image Analysis to describe images
+    3.  AzureOpenAIEmbedding at /document/pages/*
+    4.  indexProjections ──► chunk index (skipIndexingParentDocuments)
+  Index
+    chunk_id (key, keyword analyzer), parent_id (filterable), title, url, chunk,
+    chunk_vector (dimensions = model, profile with HNSW + vectorizer), semantic config
+```
+
+The course version of this flow: OCR runs per image in `normalized_images`, and a **merge** skill combines the original `content` with each image's `text` into `merged_content`, so text in images becomes searchable.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents">
+
+### Chunking
+
+| Technique | Built-in option |
+|---|---|
+| Fixed size (for example 512 tokens or 2,000 characters, 10–15% overlap) | Text Split skill (`textSplitMode: pages`, `maximumPageLength`, `pageOverlapLength`) |
+| Structure-based (headings) | Document Layout skill (Markdown sections, `markdownHeaderDepth`), Markdown parsing mode |
+| Semantic, page-spanning, tables and figures kept whole | Content Understanding skill (`semantic`) |
+| One document per record, no chunking | `parsingMode` `jsonArray`, `jsonLines`, `delimitedText` |
+
+Larger chunks = fewer vectors (same document: 1,000 characters / 0 overlap → 172 chunks; 5,000 / 0 → 34). Overlap keeps context across boundaries. Chunks must also fit the embedding model input and the semantic ranker's ~2,048-token budget. "Semantic chunking" (Content Understanding) isn't semantic ranking.
+
+```python
+# Skillset fragment (REST shape as a Python dict)
+skills = [
+  {"@odata.type": "#Microsoft.Skills.Text.SplitSkill", "context": "/document",
+   "textSplitMode": "pages", "maximumPageLength": 2000, "pageOverlapLength": 300,
+   "inputs": [{"name": "text", "source": "/document/merged_content"}],
+   "outputs": [{"name": "textItems", "targetName": "pages"}]},
+  {"@odata.type": "#Microsoft.Skills.Text.AzureOpenAIEmbeddingSkill",
+   "context": "/document/pages/*",
+   "resourceUri": "https://<aoai>.openai.azure.com",
+   "deploymentId": "text-embedding-3-large", "modelName": "text-embedding-3-large",
+   "dimensions": 3072,
+   "inputs": [{"name": "text", "source": "/document/pages/*"}],
+   "outputs": [{"name": "embedding", "targetName": "vector"}]}
+]
+```
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/index-projections-concept-intro">
+
+### Index projections (one source document → many chunk documents)
+
+Defined **in the skillset** under `indexProjections.selectors[]`, each with `targetIndexName`, `parentKeyFieldName` (for example `parent_id`), `sourceContext` (for example `/document/pages/*`) and `mappings` (chunk text, vector, and parent fields such as `title` and `url` copied onto each chunk).
+
+```python
+index_projections = {
+  "selectors": [{
+    "targetIndexName": "docs-chunks",
+    "parentKeyFieldName": "parent_id",
+    "sourceContext": "/document/pages/*",
+    "mappings": [
+      {"name": "chunk", "source": "/document/pages/*"},
+      {"name": "chunk_vector", "source": "/document/pages/*/vector"},
+      {"name": "title", "source": "/document/metadata_storage_name"}]}],
+  "parameters": {"projectionMode": "skipIndexingParentDocuments"}
+}
+```
+
+| Layout | Configuration | Note |
+|---|---|---|
+| One index, chunks only, parent fields repeated | `skipIndexingParentDocuments` | **Recommended for RAG** |
+| One index, parents and chunks mixed | `includeIndexingParentDocuments` (default) | Parent docs have empty chunk fields |
+| Separate parent and chunk indexes | Indexer → parent index, projection → chunk index | No joins at query time |
+
+Map permission metadata (`metadata_user_ids`, `metadata_group_ids`) and sensitivity labels onto every chunk, or chunk-level security trimming is lost.
+
+</Outside>
+
+### OCR options compared
+
+| Need | Use |
+|---|---|
+| Text from images or scanned pages inside an indexer | OCR skill + Text Merge |
+| Headings, tables, reading order as Markdown inside an indexer | Document Layout skill |
+| Cross-page tables, figure descriptions, ready-made chunks inside an indexer | Content Understanding skill |
+| Fields from a business form (invoice totals, custom form fields) | Document Intelligence prebuilt or custom model, via a custom Web API skill or before push |
+| Text from audio or video | Content Understanding audio or video analyzers, then index the Markdown |
+
+<Trap>Using output field mappings to write chunks. Output field mappings write one index document per source document; one-to-many chunk documents need index projections.</Trap>
+
+<Trap>Mapping OCR output straight into the index and chunking only `content`. Text from images stays out of the chunks unless Text Merge combines it into `merged_content` and Text Split reads that field.</Trap>
+
+<Trap>An embedding skill with `dimensions` 1024 feeding a field defined with 3072 dimensions. The skill output must equal the field's `dimensions`.</Trap>
+
+</Item>
+
+<Item id="D5.1.5">
+
+<Rules>
+- **Agent over one existing search index, single query per call:** the **Azure AI Search tool** (`AzureAISearchTool`) through a project connection; `query_type` defaults to **`vector_semantic_hybrid`**, `top_k` defaults to 5. **Limit: one index per tool.**
+- **Agent over several sources (indexes, Blob, SharePoint, OneLake, web) with planning and citations:** a **Foundry IQ knowledge base** exposed as an MCP endpoint `{search_endpoint}/knowledgebases/<kb>/mcp` and added with **`MCPTool`**. It exposes one tool, `knowledge_base_retrieve`.
+- **Citations need fields:** the index needs a retrievable content field and a retrievable **URL field** (plus title) for the AI Search tool to produce `url_citation` annotations. Ask for citations in the instructions.
+- **Keyless RBAC:** the AI Search tool needs **Search Index Data Contributor + Search Service Contributor** for the Foundry identity; the knowledge base MCP connection needs **Search Index Data Reader** for the **project managed identity**.
+- **Private network:** a private search service needs **managed identity (keys aren't supported over private VNet)** and the **standard agent setup with VNet injection**; the basic setup can't reach it. Search and agent must share a tenant.
+- **MCP approval:** set `require_approval="never"` for trusted knowledge tools, or handle `mcp_approval_request` items and reply with `mcp_approval_response` to keep a human in the loop.
+</Rules>
+
+D2.1.2 and D2.2.2 cover RAG prompting, File Search and the six Foundry IQ source types. This item covers the wiring.
+
+### Wiring a knowledge base to an agent (course)
+
+```python
+from azure.ai.projects.models import PromptAgentDefinition, MCPTool
+
+knowledge_tool = MCPTool(
+    server_label="product-docs",
+    server_url=f"{search_endpoint}/knowledgebases/product-documentation/mcp",
+    require_approval="never",
+)
+agent = project_client.agents.create_version(
+    agent_name="product-support-agent",
+    definition=PromptAgentDefinition(
+        model="gpt-4o-mini",
+        instructions="Always search the knowledge base first. Cite sources. If not found, say so.",
+        tools=[knowledge_tool]))
+```
+
+The lab version creates the knowledge base in the portal (Knowledge > Create a knowledge base > Add sources > Azure Blob Storage; content extraction mode **minimal**, an embedding model, a chat completions model for planning), attaches it to an agent (tool name prefix `kb-`), and runs **without approval by default**. The lab client then loops: while the response output contains `mcp_approval_request` items, ask the user, add `mcp_approval_response` items to the conversation, and call `responses.create` again.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/ai-search">
+
+### Azure AI Search tool vs knowledge base via MCP
+
+| | Azure AI Search tool | Foundry IQ knowledge base (MCP) |
+|---|---|---|
+| Target | **One index** | Knowledge base with up to 10 knowledge sources |
+| Retrieval | One query per call: `simple`, `vector`, `semantic`, `vector_simple_hybrid`, **`vector_semantic_hybrid` (default)**; `top_k` 5; optional `filter` | Agentic retrieval: planning, parallel subqueries, reranking, optional answer synthesis |
+| Wiring | Project connection to the search service | Project connection category `RemoteTool`, auth `ProjectManagedIdentity`, audience `https://search.azure.com/`, target `.../knowledgebases/<kb>/mcp?api-version=...` |
+| Keyless roles | Search Index Data Contributor + Search Service Contributor | Search Index Data Reader (project managed identity) |
+| Citations | `url_citation` annotations; needs a URL field | References from the knowledge base |
+| Pick when | Simple RAG over one index | Multi-source or complex questions, central governance, document-level ACLs |
+
+```python
+from azure.ai.projects import AIProjectClient
+from azure.ai.projects.models import (PromptAgentDefinition, AzureAISearchTool,
+    AzureAISearchToolResource, AISearchIndexResource, AzureAISearchQueryType)
+from azure.identity import DefaultAzureCredential
+
+with AIProjectClient(endpoint=PROJECT_ENDPOINT, credential=DefaultAzureCredential()) as project:
+    conn_id = project.connections.get("my-search-connection").id
+    agent = project.agents.create_version(
+        agent_name="docs-agent",
+        definition=PromptAgentDefinition(
+            model="gpt-4.1-mini",
+            instructions="Answer only from the search tool and cite sources.",
+            tools=[AzureAISearchTool(azure_ai_search=AzureAISearchToolResource(indexes=[
+                AISearchIndexResource(project_connection_id=conn_id, index_name="docs-idx",
+                    query_type=AzureAISearchQueryType.VECTOR_SEMANTIC_HYBRID)]))]))
+    with project.get_openai_client() as client:
+        r = client.responses.create(input="What is our refund window?",
+            extra_body={"agent": {"name": agent.name, "type": "agent_reference"}})
+        print(r.output_text)
+```
+
+Knowledge base MCP version: `MCPTool(server_label=..., server_url=".../knowledgebases/<kb>/mcp?api-version=...", allowed_tools=["knowledge_base_retrieve"], project_connection_id=<RemoteTool connection>, require_approval="never")`.
+
+**Index requirements for the AI Search tool:** searchable + retrievable `Edm.String` fields, searchable `Collection(Edm.Single)` vector fields (for vector or hybrid query types), a retrievable content field, and a retrievable URL field for citation links.
+
+**Troubleshooting:** 401/403 → missing RBAC role or bad key. "Index not found" → index names are case-sensitive, or the connection targets the wrong service. No citations → instructions don't ask for them, or no URL field. DNS "no data" error → key auth over a private network; switch to managed identity.
+
+**Version drift:** Agents (classic) with the old Assistants-style API are deprecated (retire March 31, 2027). New agents use `azure-ai-projects` 2.x: `agents.create_version(... PromptAgentDefinition ...)` + `get_openai_client().responses.create(...)`. The Azure AI User role family is now **Foundry User** (same role IDs).
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-retrieve">
+
+### Calling a knowledge base from a workflow or app (no agent)
+
+Code and workflows can query a knowledge base directly and pass the result to any model:
+
+```python
+from azure.search.documents.knowledgebases import KnowledgeBaseRetrievalClient
+from azure.search.documents.knowledgebases.models import (
+    KnowledgeBaseRetrievalRequest, KnowledgeRetrievalSemanticIntent,
+    KnowledgeRetrievalMinimalReasoningEffort)
+
+kb = KnowledgeBaseRetrievalClient(endpoint=endpoint, knowledge_base_name="hr-kb",
+                                  credential=DefaultAzureCredential(), api_version="2026-10-01")
+req = KnowledgeBaseRetrievalRequest(
+    intents=[KnowledgeRetrievalSemanticIntent(search="What is the return policy?")],
+    retrieval_reasoning_effort=KnowledgeRetrievalMinimalReasoningEffort(),
+    output_mode="extractiveData", include_activity=True)
+result = kb.retrieve(req)   # content + references + activity
+```
+
+With `minimal` effort, pass `intents` (no LLM). With `low` or `medium`, pass `messages` (chat history) or `intents`, not both. Indexed sources return citation URLs; remote sources (web, remote SharePoint) don't. Responses can be **206** (partial results). For a classic single query from a workflow step, call `SearchClient.search` with the hybrid + semantic parameters from D5.1.2.
+
+</Outside>
+
+<Trap>Choosing the Azure AI Search tool to ground an agent on three indexes plus SharePoint. The tool targets one index; multi-source grounding needs a Foundry IQ knowledge base attached through MCP.</Trap>
+
+<Trap>Using an API key connection to reach a search service behind a private endpoint. Over a private network only the project managed identity works, and the agent needs the standard setup with VNet injection.</Trap>
+
+</Item>

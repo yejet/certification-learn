@@ -1,0 +1,134 @@
+[
+  {
+    "id": "D5.2.1-c1",
+    "item": "D5.2.1",
+    "front": "Read vs layout model",
+    "back": "Read: printed + handwritten text, language per line. Layout: read + tables, selection marks, structure, optional keyValuePairs."
+  },
+  {
+    "id": "D5.2.1-c2",
+    "item": "D5.2.1",
+    "front": "Custom template vs custom neural",
+    "back": "Template: fixed layout, minutes, cheaper, 100+ languages. Neural: varying layouts, higher accuracy, longer and costlier, overlapping fields, table/row/cell confidence."
+  },
+  {
+    "id": "D5.2.1-c3",
+    "item": "D5.2.1",
+    "front": "Route several form types through one endpoint (Document Intelligence)",
+    "back": "Composed model, or a custom classifier in front of extraction models."
+  },
+  {
+    "id": "D5.2.1-c4",
+    "item": "D5.2.1",
+    "front": "REST training artifacts for a custom model",
+    "back": "Forms + ocr.json and labels.json per form + one fields.json in Blob; SAS URL → Build model → Get model. At least 5–6 samples."
+  },
+  {
+    "id": "D5.2.1-c5",
+    "item": "D5.2.1",
+    "front": "Document Intelligence input limits",
+    "back": "JPEG/PNG/BMP/PDF/TIFF (read also Office); under 500 MB standard, 4 MB free; 50×50 to 10,000×10,000 px; PDF up to 17×17 in; no passwords."
+  },
+  {
+    "id": "D5.2.1-c6",
+    "item": "D5.2.1",
+    "front": "Document Intelligence Python call",
+    "back": "DocumentIntelligenceClient(endpoint, AzureKeyCredential(key)).begin_analyze_document(model_id, AnalyzeDocumentRequest(url_source=url)).result()"
+  },
+  {
+    "id": "D5.2.1-c7",
+    "item": "D5.2.1",
+    "front": "Deprecated Document Intelligence general document model",
+    "back": "Deprecated in 2023-10-31-preview; key-value extraction moved into the layout model."
+  },
+  {
+    "id": "D5.2.1-c8",
+    "item": "D5.2.1",
+    "front": "Document Intelligence vs Content Understanding: one-line rule",
+    "back": "DI: deterministic extraction, prebuilt forms, trained template/neural models. CU: generative fields, all modalities, Markdown for RAG."
+  },
+  {
+    "id": "D5.2.2-c1",
+    "item": "D5.2.2",
+    "front": "Where is the Markdown in a Content Understanding result?",
+    "back": "result.contents[i].markdown (GitHub Flavored Markdown), alongside fields, pages, paragraphs, sections."
+  },
+  {
+    "id": "D5.2.2-c2",
+    "item": "D5.2.2",
+    "front": "Setting that returns confidence and source per field",
+    "back": "estimateFieldSourceAndConfidence (analyzer) or estimateSourceAndConfidence (field). Confidence 0–1, source = page + polygon."
+  },
+  {
+    "id": "D5.2.2-c3",
+    "item": "D5.2.2",
+    "front": "spans vs source",
+    "back": "spans: offset + length into the Markdown. source: D(page, polygon coordinates) on the page image."
+  },
+  {
+    "id": "D5.2.2-c4",
+    "item": "D5.2.2",
+    "front": "Content Understanding RAG analyzers",
+    "back": "prebuilt-documentSearch, prebuilt-imageSearch, prebuilt-audioSearch, prebuilt-videoSearch."
+  },
+  {
+    "id": "D5.2.2-c5",
+    "item": "D5.2.2",
+    "front": "Content extraction analyzers (no LLM)",
+    "back": "prebuilt-read, prebuilt-layout, prebuilt-layoutWithFigures, prebuilt-digitalParse (born-digital only)."
+  },
+  {
+    "id": "D5.2.2-c6",
+    "item": "D5.2.2",
+    "front": "Figure options in CU Markdown",
+    "back": "enableFigureDescription adds a text description; enableFigureAnalysis appends chart.js, a Markdown table or mermaid."
+  },
+  {
+    "id": "D5.2.3-c1",
+    "item": "D5.2.3",
+    "front": "Valid base analyzers for custom analyzers",
+    "back": "prebuilt-document, prebuilt-image, prebuilt-audio, prebuilt-video."
+  },
+  {
+    "id": "D5.2.3-c2",
+    "item": "D5.2.3",
+    "front": "Field methods extract / generate / classify",
+    "back": "extract: value printed in content; generate: inferred or summarized; classify: choose from an enum."
+  },
+  {
+    "id": "D5.2.3-c3",
+    "item": "D5.2.3",
+    "front": "Create vs analyze (REST)",
+    "back": "Create: PUT /contentunderstanding/analyzers/{id}. Analyze: POST /analyzers/{id}:analyze (or :analyzeBinary). Results: GET /analyzerResults/{operationId}."
+  },
+  {
+    "id": "D5.2.3-c4",
+    "item": "D5.2.3",
+    "front": "Content Understanding SDK package and client",
+    "back": "pip install azure-ai-contentunderstanding; ContentUnderstandingClient; begin_create_analyzer, begin_analyze(analyzer_id, inputs=[AnalysisInput(url=...)])."
+  },
+  {
+    "id": "D5.2.3-c5",
+    "item": "D5.2.3",
+    "front": "REST auth header for Content Understanding",
+    "back": "Ocp-Apim-Subscription-Key with a Foundry resource key (or Entra ID)."
+  },
+  {
+    "id": "D5.2.3-c6",
+    "item": "D5.2.3",
+    "front": "Default deployments Content Understanding needs (course)",
+    "back": "GPT-4.1, GPT-4.1-mini, text-embedding-3-large on the Foundry resource."
+  },
+  {
+    "id": "D5.2.3-c7",
+    "item": "D5.2.3",
+    "front": "Split a mixed PDF and route each part",
+    "back": "contentCategories (each with an analyzerId) + enableSegment: true. enableSegment false = classify the whole file."
+  },
+  {
+    "id": "D5.2.3-c8",
+    "item": "D5.2.3",
+    "front": "Old \"pro mode\" maps to what today?",
+    "back": "Reasoning and cross-checking: agentic mode (preview, config.workflow = \"agentic\"). Standard = schema extraction from one file."
+  }
+]

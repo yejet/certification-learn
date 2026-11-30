@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Progress data">
+  <div class="page prog">
+    <h1>Progress data</h1>
+    <p>Your progress (read, known, flagged, practice answers, flashcard schedule, exam date) lives in this browser's local storage only. Nothing is sent anywhere. To move it to another device, export it here and import it there.</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" data-export>Export progress file</button>
+      <label class="btn" for="import-file">Import progress file</label>
+      <input id="import-file" class="visually-hidden" type="file" accept="application/json,.json" data-import />
+      <button class="btn reset" type="button" data-reset>Reset all progress</button>
+    </div>
+    <p class="msg" role="status" data-msg></p>
+  </div>
+</Base>
+<script>
+  import { exportState, importState, reset } from '../lib/store';
+  const msg = document.querySelector<HTMLElement>('[data-msg]')!;
+  document.querySelector('[data-export]')!.addEventListener('click', () => {
+    const blob = new Blob([exportState()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ai103-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    msg.textContent = 'Progress file downloaded.';
+  });
+  document.querySelector<HTMLInputElement>('[data-import]')!.addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    try { importState(await f.text()); msg.textContent = 'Progress imported.'; }
+    catch (err) { msg.textContent = `Import failed: ${(err as Error).message} Choose a file exported from this app.`; }
+  });
+  document.querySelector('[data-reset]')!.addEventListener('click', () => {
+    if (confirm('Erase all progress in this browser? Export first if you want a copy.')) { reset(); msg.textContent = 'Progress reset.'; }
+  });
+</script>
+<style>
+  .prog { max-width: 46rem; }
+  h1 { font-size: 1.6rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s5); }
+  .reset { margin-left: auto; color: var(--wrong); border-color: var(--wrong); }
+  .reset:hover { background: var(--wrong-wash); color: var(--wrong); }
+  .msg { min-height: 1.5em; color: var(--ink-2); }
+</style>

@@ -1,0 +1,422 @@
+[
+  {
+    "id": "D3.2.1-q1",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "You call client.responses.create with a gpt-4.1 deployment and must include a local JPEG in the user message. Which content item is correct?",
+    "options": [
+      {"text": "{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,<data>\"}", "correct": true, "why": "The Responses API uses input_image with image_url as a string (web URL or Base64 data URL)."},
+      {"text": "{\"type\": \"image_url\", \"image_url\": {\"url\": \"data:image/jpeg;base64,<data>\"}}", "correct": false, "why": "That is the Chat Completions shape."},
+      {"text": "{\"type\": \"input_file\", \"data\": <raw bytes>}", "correct": false, "why": "Images are sent as input_image with a URL or data URL, not raw bytes."},
+      {"text": "{\"role\": \"system\", \"content\": \"<base64 image>\"}", "correct": false, "why": "The image belongs in a multi-part user message, not the system message."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q2",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "An app uses Phi-4-multimodal-instruct, which doesn't support the Responses API. How should it send an image with a question?",
+    "options": [
+      {"text": "client.chat.completions.create with a user message containing a text item and an image_url item with {\"url\": ...}", "correct": true, "why": "Chat Completions is the fallback for models without Responses support, with text and image_url items."},
+      {"text": "client.responses.create with input_text and input_image items", "correct": false, "why": "The model doesn't support the Responses API."},
+      {"text": "client.images.generate with the question as the prompt", "correct": false, "why": "The Images API generates images; it doesn't answer questions about them."},
+      {"text": "Two requests: the image first, then the question", "correct": false, "why": "The image and question must be in one multi-part user message."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q3",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "Which property holds the model's answer after a Responses API call with an image?",
+    "options": [
+      {"text": "response.output_text", "correct": true, "why": "Responses API results expose the text as output_text."},
+      {"text": "response.choices[0].message.content", "correct": false, "why": "That is the Chat Completions result shape."},
+      {"text": "response.data[0].b64_json", "correct": false, "why": "That is the Images API result shape."},
+      {"text": "response.contents[0].markdown", "correct": false, "why": "That is a Content Understanding result."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q4",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "A grocery assistant must identify fruit in a photo and suggest recipes. Which model type should you deploy?",
+    "options": [
+      {"text": "A multimodal model such as gpt-4.1-mini", "correct": true, "why": "Visual input needs a multimodal model that accepts images and reasons over them."},
+      {"text": "text-embedding-3-large", "correct": false, "why": "Embedding models return vectors and don't chat."},
+      {"text": "gpt-image-2", "correct": false, "why": "gpt-image models generate images; they don't answer questions about them."},
+      {"text": "sora-2", "correct": false, "why": "Sora 2 generates video."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q5",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "A vision app built with the OpenAI SDK fails to connect. The .env file contains the Foundry project endpoint. What should it contain instead?",
+    "options": [
+      {"text": "The Azure OpenAI endpoint https://<resource>.openai.azure.com/openai/v1", "correct": true, "why": "The OpenAI client needs the Azure OpenAI v1 endpoint, not the project endpoint."},
+      {"text": "The Content Understanding endpoint https://<resource>.services.ai.azure.com/", "correct": false, "why": "That endpoint is for Content Understanding, not OpenAI-compatible chat calls."},
+      {"text": "The Azure portal resource ID", "correct": false, "why": "A resource ID is not an inference endpoint."},
+      {"text": "The model catalog URL in the Foundry portal", "correct": false, "why": "The catalog is a portal page, not an API endpoint."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q1",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "An app must return a separate one-sentence caption for each of four product photos in a single call. How should you build the request?",
+    "options": [
+      {"text": "One user message with an instruction and four input_image items, asking for one numbered caption per image in input order", "correct": true, "why": "Several image items can go in the same multi-part message; the instruction controls length and mapping."},
+      {"text": "Four system messages, one per image", "correct": false, "why": "Images go in the user message, not system messages."},
+      {"text": "Concatenate the four images into one Base64 string", "correct": false, "why": "Each image is its own content item; one string would not be a valid image."},
+      {"text": "Call images.generate with n=4", "correct": false, "why": "That generates four new images instead of captioning existing ones."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q2",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "A media library of 500,000 photos needs a description and a list of tags for each image, in the same JSON shape every time, for indexing. What should you use?",
+    "options": [
+      {"text": "A Content Understanding image analyzer with Description and Tags fields using the generate method", "correct": true, "why": "A CU analyzer applies one schema to every image; descriptions and tags are inferred, so the method is generate."},
+      {"text": "A Content Understanding analyzer with Description and Tags fields using the extract method", "correct": false, "why": "extract only returns values that literally appear in the content."},
+      {"text": "prebuilt-receipt", "correct": false, "why": "prebuilt-receipt extracts receipt fields such as vendor and totals."},
+      {"text": "Content Safety Analyze Image", "correct": false, "why": "Analyze Image returns harm severities, not captions."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q3",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "Captions from a multimodal model are too long for a mobile gallery. What is the most direct fix?",
+    "options": [
+      {"text": "Add a length constraint to the developer instruction, for example \"one sentence, max 12 words\"", "correct": true, "why": "Caption length and style are controlled by the instruction."},
+      {"text": "Switch to the Chat Completions API", "correct": false, "why": "The API shape doesn't change caption length."},
+      {"text": "Reduce the image resolution", "correct": false, "why": "Resolution affects what the model can see, not how long the caption is."},
+      {"text": "Set a guardrail blocking level to High", "correct": false, "why": "Guardrails filter harmful content; they don't control length."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q4",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "A team wants to ingest images into a search index with descriptions, without designing a field schema. Which Content Understanding analyzer fits?",
+    "options": [
+      {"text": "prebuilt-imageSearch", "correct": true, "why": "RAG analyzers such as prebuilt-imageSearch produce search-ready descriptions without a schema."},
+      {"text": "prebuilt-idDocument", "correct": false, "why": "prebuilt-idDocument extracts fields from passports and licenses."},
+      {"text": "prebuilt-read", "correct": false, "why": "prebuilt-read only does OCR; it doesn't describe images."},
+      {"text": "prebuilt-invoice", "correct": false, "why": "prebuilt-invoice extracts invoice fields."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q1",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "An insurance app asks a vision model whether a car photo shows hail damage. Answers sometimes invent damage that isn't visible. What should you add?",
+    "options": [
+      {"text": "A developer instruction to answer only from what is visible, say \"Not visible in the image\" otherwise, and describe the evidence", "correct": true, "why": "Grounding instructions keep answers tied to visual evidence and make them checkable."},
+      {"text": "Move the image into the system message", "correct": false, "why": "The image and question belong together in the user message."},
+      {"text": "Send the question in a second request after the image", "correct": false, "why": "In a stateless app the second request has no image."},
+      {"text": "Use gpt-image-2 to regenerate the photo first", "correct": false, "why": "Regenerating the photo adds invented content rather than grounding."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q2",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "A quality-inspection pipeline classifies product photos as new, used or damaged with consistent labels, and every damaged item must go to a person. Which design fits?",
+    "options": [
+      {"text": "A CU analyzer with a classify field (enum new, used, damaged); route results labeled damaged to review", "correct": true, "why": "classify with an enum gives consistent labels that a rule can route; current docs return confidence scores only for document analyzers, so routing on image confidence isn't the safe design."},
+      {"text": "A generate field with no enum and no review step", "correct": false, "why": "Free text labels are inconsistent and there is no routing."},
+      {"text": "An extract field named Condition", "correct": false, "why": "The condition is not printed on the product; extract returns only literal values."},
+      {"text": "Content Safety Analyze Image with a severity threshold of 4", "correct": false, "why": "Analyze Image scores harm categories, not product condition."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q3",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "In a vision chat app, users upload a chart and then ask a follow-up question. The model answers as if it never saw the chart. What is the cause?",
+    "options": [
+      {"text": "The app doesn't keep conversation history, so the follow-up request has no image", "correct": true, "why": "Each request is independent unless the app resends prior turns."},
+      {"text": "Charts require the Chat Completions API", "correct": false, "why": "Both APIs accept images."},
+      {"text": "The image was sent as a data URL instead of a web URL", "correct": false, "why": "Both URL forms are supported."},
+      {"text": "The model only supports one question per day per image", "correct": false, "why": "There is no such limit."}
+    ]
+  },
+  {
+    "id": "D3.2.4-q1",
+    "item": "D3.2.4",
+    "kind": "single",
+    "stem": "A news site needs accessibility text for complex data charts. Which output should you ask the model to generate?",
+    "options": [
+      {"text": "A short alt text stating the chart's message plus an extended description with key values and trends", "correct": true, "why": "Complex images need concise alt text and a longer description that conveys the data."},
+      {"text": "A list of visual elements such as axis, bars and legend", "correct": false, "why": "An object list doesn't convey the information a reader needs."},
+      {"text": "Alt text that starts with \"Image of\"", "correct": false, "why": "Screen readers already announce images; the prefix adds noise."},
+      {"text": "A single 500-word alt attribute", "correct": false, "why": "Alt text should stay short; long content goes in an extended description."}
+    ]
+  },
+  {
+    "id": "D3.2.4-q2",
+    "item": "D3.2.4",
+    "kind": "single",
+    "stem": "Generated alt text for product images is accurate but ignores why the image is on the page. What should you change?",
+    "options": [
+      {"text": "Include the surrounding page context or the image's purpose in the prompt", "correct": true, "why": "Alt text should serve the reader's context, which the model only knows if you pass it."},
+      {"text": "Increase n to 5 and pick the longest result", "correct": false, "why": "n is an image-generation parameter, and longer isn't better alt text."},
+      {"text": "Switch to an embedding model", "correct": false, "why": "Embedding models don't generate text."},
+      {"text": "Lower the image resolution", "correct": false, "why": "Resolution doesn't add page context."}
+    ]
+  },
+  {
+    "id": "D3.2.4-q3",
+    "item": "D3.2.4",
+    "kind": "single",
+    "stem": "A publisher must produce consistent AltText and ExtendedDescription values for every image in a large archive. Which configuration fits best?",
+    "options": [
+      {"text": "A Content Understanding image analyzer with AltText and ExtendedDescription fields using the generate method", "correct": true, "why": "A schema gives the same fields for every image; descriptions are inferred, so generate."},
+      {"text": "A Content Understanding analyzer based on prebuilt-receipt", "correct": false, "why": "prebuilt-receipt is for receipts."},
+      {"text": "prebuilt-read", "correct": false, "why": "prebuilt-read returns OCR text only."},
+      {"text": "A classify field with enum short and long", "correct": false, "why": "classify picks a label; it doesn't write descriptions."}
+    ]
+  },
+  {
+    "id": "D3.2.5-q1",
+    "item": "D3.2.5",
+    "kind": "single",
+    "stem": "You define a CU image analyzer field that records whether a package is \"damaged\" or \"undamaged\". Which method should the field use?",
+    "options": [
+      {"text": "classify with an enum of damaged and undamaged", "correct": true, "why": "classify categorizes content from predefined enum options."},
+      {"text": "extract", "correct": false, "why": "extract reads values that literally appear in the image."},
+      {"text": "generate", "correct": false, "why": "generate creates free values; a fixed category set is classify."},
+      {"text": "segment", "correct": false, "why": "segment is not a field method; segmentation is an analyzer config option."}
+    ]
+  },
+  {
+    "id": "D3.2.5-q2",
+    "item": "D3.2.5",
+    "kind": "single",
+    "stem": "Complete the code to analyze a local image with a custom CU analyzer: poller = client.____(analyzer_id=analyzer_id, inputs=[AnalysisInput(data=file_bytes)])",
+    "options": [
+      {"text": "begin_analyze", "correct": true, "why": "begin_analyze submits content to an analyzer and returns a poller; .result() returns the AnalysisResult."},
+      {"text": "begin_create_analyzer", "correct": false, "why": "begin_create_analyzer creates an analyzer from a definition."},
+      {"text": "responses.create", "correct": false, "why": "That is the OpenAI Responses API."},
+      {"text": "analyze_image", "correct": false, "why": "analyze_image is the Content Safety client method."}
+    ]
+  },
+  {
+    "id": "D3.2.5-q3",
+    "item": "D3.2.5",
+    "kind": "single",
+    "stem": "A field-service app photographs receipts to capture vendor names, items, totals and dates. Which analyzer should you use first?",
+    "options": [
+      {"text": "prebuilt-receipt", "correct": true, "why": "prebuilt-receipt extracts vendor, items, totals and dates with no custom schema."},
+      {"text": "prebuilt-image", "correct": false, "why": "prebuilt-image is general-purpose and the base for custom image analyzers."},
+      {"text": "prebuilt-invoice", "correct": false, "why": "prebuilt-invoice targets invoices, not receipts."},
+      {"text": "A custom analyzer on prebuilt-video", "correct": false, "why": "The input is an image, and a prebuilt already covers it."}
+    ]
+  },
+  {
+    "id": "D3.2.5-q4",
+    "item": "D3.2.5",
+    "kind": "single",
+    "stem": "Your CU client uses the Azure OpenAI endpoint https://<resource>.openai.azure.com/openai/v1 and fails. Which endpoint should ContentUnderstandingClient use?",
+    "options": [
+      {"text": "The Foundry resource endpoint https://<resource>.services.ai.azure.com/", "correct": true, "why": "Content Understanding is called on the Foundry resource endpoint."},
+      {"text": "The Foundry project endpoint", "correct": false, "why": "The lab warns not to use the project endpoint."},
+      {"text": "https://contentunderstanding.ai.azure.com", "correct": false, "why": "That is Content Understanding Studio, a web UI."},
+      {"text": "The Content Safety endpoint", "correct": false, "why": "Content Safety is a different API."}
+    ]
+  },
+  {
+    "id": "D3.2.5-q5",
+    "item": "D3.2.5",
+    "kind": "multi",
+    "stem": "Which parts are returned for each content item when a CU image analyzer with a field schema completes? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "markdown, a text representation useful for search and RAG", "correct": true, "why": "CU returns Markdown for search and RAG scenarios."},
+      {"text": "fields with type-specific values such as valueString, with confidence", "correct": true, "why": "Each field returns a typed value and a confidence score."},
+      {"text": "b64_json with a regenerated image", "correct": false, "why": "CU analyzes content; it doesn't return images."},
+      {"text": "revised_prompt", "correct": false, "why": "revised_prompt was a DALL-E 3 response field."}
+    ]
+  },
+  {
+    "id": "D3.2.6-q1",
+    "item": "D3.2.6",
+    "kind": "single",
+    "stem": "A company records 45-minute training videos (about 1.5 GB each) and wants per-chapter summaries. The app uploads files with analyzeBinary and fails. What should you do?",
+    "options": [
+      {"text": "Host the video and submit its URL with analyze, which supports up to 4 GB and 2 hours", "correct": true, "why": "analyzeBinary is limited to 200 MB and 30 minutes; URL analysis supports up to 4 GB and 2 hours."},
+      {"text": "Convert the video to .avi", "correct": false, "why": "Supported formats are .mp4 and .m4v, and the limit is size and length."},
+      {"text": "Send frames to Content Safety Analyze Image", "correct": false, "why": "Analyze Image scores harm, not chapters."},
+      {"text": "Use prebuilt-audioSearch", "correct": false, "why": "That ignores the visual content and doesn't fix the upload limit."}
+    ]
+  },
+  {
+    "id": "D3.2.6-q2",
+    "item": "D3.2.6",
+    "kind": "single",
+    "stem": "A broadcaster wants each news program split into individual stories, each with a summary. How should you configure the CU video analyzer?",
+    "options": [
+      {"text": "enableSegment true with one contentCategories entry whose description says how to split into stories", "correct": true, "why": "Video segmentation is driven by one category whose natural-language description defines the segments."},
+      {"text": "enableSegment false", "correct": false, "why": "That treats the whole video as one segment."},
+      {"text": "200 contentCategories, one per possible story", "correct": false, "why": "Video analyzers support one content category; 200 is the document limit."},
+      {"text": "Set returnDetails false", "correct": false, "why": "returnDetails controls extra details such as shot times, not segmentation."}
+    ]
+  },
+  {
+    "id": "D3.2.6-q3",
+    "item": "D3.2.6",
+    "kind": "single",
+    "stem": "A compliance team needs a single verdict per recorded meeting, covering the whole video. Which setting fits?",
+    "options": [
+      {"text": "enableSegment false so the whole video is one segment", "correct": true, "why": "Without segmentation the analyzer treats the full video as one segment."},
+      {"text": "enableSegment true with segmentPerPage true", "correct": false, "why": "segmentPerPage applies to documents."},
+      {"text": "Use prebuilt-videoSearch", "correct": false, "why": "videoSearch produces per-segment Markdown for RAG, not one verdict."},
+      {"text": "Split the video into 4-second clips first", "correct": false, "why": "That fragments the meeting."}
+    ]
+  },
+  {
+    "id": "D3.2.6-q4",
+    "item": "D3.2.6",
+    "kind": "multi",
+    "stem": "Which outputs does Content Understanding content extraction produce for video? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "A WebVTT transcript with diarization", "correct": true, "why": "Video content extraction includes transcription in WebVTT and speaker diarization."},
+      {"text": "Key frames and camera shot boundaries", "correct": true, "why": "CU extracts key frames and shot detection (cameraShotTimesMs with returnDetails)."},
+      {"text": "A remixed video", "correct": false, "why": "Remix is a Sora 2 generation feature."},
+      {"text": "Harm severity scores from 0 to 7", "correct": false, "why": "Severity scores come from Content Safety, not CU extraction."}
+    ]
+  },
+  {
+    "id": "D3.2.6-q5",
+    "item": "D3.2.6",
+    "kind": "single",
+    "stem": "A team ingests product demo videos into a vector store for an agent and doesn't want to design a schema. What should they use?",
+    "options": [
+      {"text": "prebuilt-videoSearch", "correct": true, "why": "It returns per-segment Markdown with transcript, key frames and summaries, ready for a vector store."},
+      {"text": "prebuilt-layout", "correct": false, "why": "prebuilt-layout is a document content-extraction analyzer."},
+      {"text": "A custom analyzer on prebuilt-image", "correct": false, "why": "prebuilt-image is for still images."},
+      {"text": "sora-2", "correct": false, "why": "Sora 2 generates video; it doesn't analyze it."}
+    ]
+  },
+  {
+    "id": "D3.2.7-q1",
+    "item": "D3.2.7",
+    "kind": "single",
+    "stem": "A claims app must check each claim form against the policy document and prior claims, computing whether the payout is valid. The study guide calls this a pro-mode pipeline. What is the current Content Understanding equivalent?",
+    "options": [
+      {"text": "Agentic mode (preview), config.workflow set to \"agentic\", for reasoning and validation", "correct": true, "why": "GA 2025-11-01 dropped pro mode; agentic mode is the nearest current concept for multistep calculation and validation."},
+      {"text": "Pro mode on API version 2025-11-01", "correct": false, "why": "Pro mode existed only in 2025-05-01-preview; the GA API doesn't describe it."},
+      {"text": "prebuilt-read", "correct": false, "why": "prebuilt-read only performs OCR."},
+      {"text": "A Sora 2 remix", "correct": false, "why": "Sora is a video generation model."}
+    ]
+  },
+  {
+    "id": "D3.2.7-q2",
+    "item": "D3.2.7",
+    "kind": "single",
+    "stem": "Which statement about Content Understanding pro mode is correct?",
+    "options": [
+      {"text": "It was a 2025-05-01-preview feature for documents that reasoned over multiple inputs and an external knowledge base", "correct": true, "why": "Pro mode added reasoning, multiple input documents and knowledge-base validation, for documents only."},
+      {"text": "It is the GA default for video analyzers", "correct": false, "why": "Pro mode never applied to video and isn't in GA."},
+      {"text": "It is enabled with estimateFieldSourceAndConfidence", "correct": false, "why": "That option returns confidence and grounding."},
+      {"text": "It replaced standard mode in GA", "correct": false, "why": "GA kept standard extraction and dropped pro mode."}
+    ]
+  },
+  {
+    "id": "D3.2.7-q3",
+    "item": "D3.2.7",
+    "kind": "single",
+    "stem": "You create a custom analyzer through REST. Which request starts the creation?",
+    "options": [
+      {"text": "PUT {endpoint}/contentunderstanding/analyzers/{name}?api-version=2025-11-01 with the JSON definition", "correct": true, "why": "Analyzers are created with PUT, then you poll the Operation-Location header."},
+      {"text": "POST {endpoint}/contentunderstanding/analyzers/{name}:analyze", "correct": false, "why": ":analyze submits content to an existing analyzer."},
+      {"text": "GET {endpoint}/contentunderstanding/analyzerResults/{id}", "correct": false, "why": "That polls an analysis result."},
+      {"text": "PATCH {endpoint}/contentunderstanding/defaults", "correct": false, "why": "That sets default model deployments for the resource."}
+    ]
+  },
+  {
+    "id": "D3.2.7-q4",
+    "item": "D3.2.7",
+    "kind": "single",
+    "stem": "A single PDF contains an invoice, a receipt and a contract. Each part must be processed by its own analyzer. How do you configure this in the GA API?",
+    "options": [
+      {"text": "contentCategories with an analyzerId per category and enableSegment true", "correct": true, "why": "Segmentation splits the file, classifies each segment and routes it to the category's analyzer."},
+      {"text": "Pro mode with the three analyzers as knowledge bases", "correct": false, "why": "Pro mode isn't in GA and isn't a routing mechanism."},
+      {"text": "enableSegment false with three categories", "correct": false, "why": "Without segmentation the whole file gets one category."},
+      {"text": "The deprecated classifier API", "correct": false, "why": "Dedicated classifier APIs were deprecated at GA in favor of contentCategories."}
+    ]
+  },
+  {
+    "id": "D3.2.7-q5",
+    "item": "D3.2.7",
+    "kind": "single",
+    "stem": "Before calling Content Understanding through the API, which setup is required according to the course?",
+    "options": [
+      {"text": "Default model deployments: GPT-4.1, GPT-4.1-mini and text-embedding-3-large", "correct": true, "why": "Content Understanding uses your Foundry deployments for field extraction and embeddings."},
+      {"text": "A Sora 2 deployment", "correct": false, "why": "Sora generates video and isn't used by CU."},
+      {"text": "An Azure AI Search index", "correct": false, "why": "Search is a downstream consumer, not a CU prerequisite."},
+      {"text": "A Content Safety resource with Prompt Shields", "correct": false, "why": "CU integrates content filtering; a separate resource isn't a prerequisite."}
+    ]
+  },
+  {
+    "id": "D3.2.8-q1",
+    "item": "D3.2.8",
+    "kind": "single",
+    "stem": "A review UI must highlight where on a scanned label each extracted value was found. What should you enable in the CU analyzer?",
+    "options": [
+      {"text": "estimateFieldSourceAndConfidence, then read each field's source polygon", "correct": true, "why": "Grounding returns the region (page and polygon) where each value was found."},
+      {"text": "enableSegment", "correct": false, "why": "Segmentation splits content; it doesn't locate field values."},
+      {"text": "tableFormat set to markdown", "correct": false, "why": "That only changes how tables are rendered."},
+      {"text": "omitContent", "correct": false, "why": "omitContent removes content and returns only sub-analyzer fields."}
+    ]
+  },
+  {
+    "id": "D3.2.8-q2",
+    "item": "D3.2.8",
+    "kind": "single",
+    "stem": "What does the value \"D(1,100,50,300,50,300,80,100,80)\" in a CU field's source property represent?",
+    "options": [
+      {"text": "Page 1 and the polygon corner coordinates of the region where the value was found", "correct": true, "why": "source encodes the page number followed by polygon points."},
+      {"text": "A confidence score of 1.0", "correct": false, "why": "Confidence is a separate 0–1 property."},
+      {"text": "The video segment's start and end milliseconds", "correct": false, "why": "Video timing comes from segment times and cameraShotTimesMs."},
+      {"text": "A content-filter severity vector", "correct": false, "why": "Severity comes from Content Safety, not CU grounding."}
+    ]
+  },
+  {
+    "id": "D3.2.8-q3",
+    "item": "D3.2.8",
+    "kind": "single",
+    "stem": "A factory wants to know, for each photo of an assembled board, whether a specific capacitor is missing. Which CU field design fits?",
+    "options": [
+      {"text": "A classify field with enum present and missing, with a precise description of the component", "correct": true, "why": "Presence of a specific component is a fixed-category decision."},
+      {"text": "An extract field named Capacitor", "correct": false, "why": "extract returns printed text, not presence of a physical part."},
+      {"text": "prebuilt-read", "correct": false, "why": "OCR doesn't detect missing components."},
+      {"text": "A Sora 2 input_reference", "correct": false, "why": "That is for video generation."}
+    ]
+  },
+  {
+    "id": "D3.2.8-q4",
+    "item": "D3.2.8",
+    "kind": "single",
+    "stem": "A security team needs to know when in a recorded video a forklift enters a restricted zone. What should you use?",
+    "options": [
+      {"text": "A CU video analyzer with segmentation and fields describing the activity; read segment timestamps", "correct": true, "why": "Video analysis returns per-segment results with start and end times."},
+      {"text": "Analyze Image on the video file", "correct": false, "why": "Analyze Image takes images (first frame for animated ones) and scores harm."},
+      {"text": "A gpt-image edit with a mask", "correct": false, "why": "That edits images."},
+      {"text": "Prompt Shields with the video as a document", "correct": false, "why": "Prompt Shields detect prompt injection in text."}
+    ]
+  },
+  {
+    "id": "D3.2.8-q5",
+    "item": "D3.2.8",
+    "kind": "single",
+    "stem": "An Azure AI Search indexer must tag images with detected objects and brands during ingestion. Which skill should you add?",
+    "options": [
+      {"text": "Image Analysis skill with visualFeatures objects and brands", "correct": true, "why": "The Image Analysis skill returns objects, tags, brands, faces and more inside the indexer pipeline."},
+      {"text": "Text Split skill", "correct": false, "why": "Text Split chunks text."},
+      {"text": "Azure OpenAI Embedding skill", "correct": false, "why": "It creates vectors, not object tags."},
+      {"text": "OCR skill", "correct": false, "why": "OCR extracts text, not objects or brands."}
+    ]
+  }
+]

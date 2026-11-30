@@ -1,0 +1,266 @@
+[
+  {
+    "id": "D4.1.1-q1",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "A news publisher needs to tag each article with the people, places and dates it mentions so the archive can be searched by those values. The categories are standard and results must not include invented values. What should you use?",
+    "options": [
+      {"text": "Azure Language named entity recognition (recognize_entities)", "correct": true, "why": "NER returns Person, Location, DateTime and other prebuilt categories with confidence scores, which is exactly the indexing need, with no prompt to maintain."},
+      {"text": "Azure Language PII detection (recognize_pii_entities)", "correct": false, "why": "PII detection targets sensitive personal data for redaction. It is the wrong tool for building a search index of places and dates."},
+      {"text": "A gpt-4.1 agent with a function tool that matches names with a regular expression", "correct": false, "why": "Regex matching is brittle and an LLM can invent values. A prebuilt NER call does this job directly."},
+      {"text": "Azure Language language detection (detect_language)", "correct": false, "why": "Language detection only returns the language of the text, not the entities in it."}
+    ]
+  },
+  {
+    "id": "D4.1.1-q2",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "A downstream service parses model output into a typed object. Occasionally the model returns valid JSON that omits a required field, and the parser fails. You use a gpt-4.1 deployment. What should you do?",
+    "options": [
+      {"text": "Set response_format to a json_schema with strict set to true", "correct": true, "why": "Structured outputs constrain generation to the supplied schema, so required fields are always present."},
+      {"text": "Set response_format to {\"type\": \"json_object\"}", "correct": false, "why": "JSON mode guarantees syntactically valid JSON but not a particular shape, which is the problem you already have."},
+      {"text": "Add a format template listing the fields to the system message", "correct": false, "why": "Prompt instructions improve compliance but give no guarantee; fields can still be missing."},
+      {"text": "Raise the temperature to 0.9", "correct": false, "why": "Higher temperature makes output more varied, which makes schema violations more likely, not less."}
+    ]
+  },
+  {
+    "id": "D4.1.1-q3",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "You are building a new solution that must produce short abstractive summaries of support tickets and list the main topics in each. Which approach matches current Microsoft guidance?",
+    "options": [
+      {"text": "Prompt a generative model such as gpt-4.1 with the ticket text and a format template", "correct": true, "why": "Azure Language summarization and key phrase extraction are legacy capabilities, supported for existing implementations and retiring March 31, 2029; open-ended summaries and topics go to an LLM."},
+      {"text": "Call Azure Language key phrase extraction and summarization", "correct": false, "why": "These features still exist but are labeled legacy (existing implementations only), so they are not the choice for a new solution."},
+      {"text": "Call Azure Language recognize_entities and treat the entities as topics", "correct": false, "why": "Entities are people, places, organizations and similar; they are not a summary or a list of themes."},
+      {"text": "Use Text Analytics for Health through the Language MCP server", "correct": false, "why": "Text Analytics for Health extracts medical entities from clinical text, not general ticket summaries."}
+    ]
+  },
+  {
+    "id": "D4.1.1-q4",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "You call a Foundry agent connected to the Azure Language MCP server from Python. Complete the call: openai_client.responses.create(input=[...], ______).",
+    "options": [
+      {"text": "extra_body={\"agent_reference\": {\"name\": \"Text-Analysis-Agent\", \"type\": \"agent_reference\"}}", "correct": true, "why": "Agents are referenced by name in the agent_reference field of extra_body when using the Responses API through get_openai_client()."},
+      {"text": "model=\"Text-Analysis-Agent\"", "correct": false, "why": "The model parameter takes a model deployment, not an agent; the course pattern passes the agent in extra_body."},
+      {"text": "headers={\"Ocp-Apim-Subscription-Key\": agent_key}", "correct": false, "why": "That header authenticates the MCP connection to the Language resource; it does not select an agent."},
+      {"text": "tools=[MCPTool(server_label=\"azure-language\")]", "correct": false, "why": "MCPTool is used when defining the agent, not to reference an existing agent at call time."}
+    ]
+  },
+  {
+    "id": "D4.1.1-q5",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "A batch job sends hotel reviews to Azure Language for language detection. Some requests fail validation. Each request holds 1,500 reviews and some reviews are about 3,000 characters. What is the cause?",
+    "options": [
+      {"text": "A request can contain at most 1,000 documents", "correct": true, "why": "The limit is 1,000 documents (IDs) per collection; 3,000 characters is under the 5,120-character per-document limit."},
+      {"text": "Each document must be under 2,048 characters", "correct": false, "why": "The per-document limit is 5,120 characters, so 3,000-character reviews are fine."},
+      {"text": "Language detection accepts one document per call", "correct": false, "why": "The API accepts a collection of documents; one document per call is just a lab choice."},
+      {"text": "The client was created with the project endpoint instead of the resource endpoint", "correct": false, "why": "A wrong endpoint fails every request, not only the large ones."}
+    ]
+  },
+  {
+    "id": "D4.1.1-q6",
+    "item": "D4.1.1",
+    "kind": "multi",
+    "stem": "You add the Azure Language MCP server to an agent in code and want the agent to call only the entity recognition tool. Which two settings do you use? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "MCPTool server_url set to https://{foundry-resource-name}.cognitiveservices.azure.com/language/mcp?api-version=2025-11-15-preview", "correct": true, "why": "This is the remote Language MCP endpoint configured on the tool."},
+      {"text": "The allowed_tools property of MCPTool", "correct": true, "why": "allowed_tools restricts which Language tools the agent may call."},
+      {"text": "require_approval=\"never\"", "correct": false, "why": "Approval controls whether calls need confirmation, not which tools are available."},
+      {"text": "The categories_filter parameter of recognize_entities", "correct": false, "why": "That is an SDK call parameter, not part of an agent's MCP tool configuration."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q1",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "A company wants to publish extracts from customer testimonials on its website after removing names, email addresses and phone numbers. What should you do?",
+    "options": [
+      {"text": "Call recognize_pii_entities and publish the redacted_text property", "correct": true, "why": "The PII call returns both the detected entities and a redacted version of the text with personal details masked."},
+      {"text": "Call detect_language and publish only English testimonials", "correct": false, "why": "Language filtering does nothing to remove personal data."},
+      {"text": "Apply a Foundry guardrail with content filters set to block at low severity", "correct": false, "why": "Content filters classify harmful content (hate, sexual, violence, self-harm); they do not redact personal data."},
+      {"text": "Use gpt-4.1 to write new AI-generated testimonials", "correct": false, "why": "Inventing testimonials misrepresents customers and does not address the redaction requirement."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q2",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "A PII pipeline flags too many low-confidence matches, such as ordinary numbers labeled as phone numbers. You want to keep only strong detections without writing post-processing code. What should you configure?",
+    "options": [
+      {"text": "A confidence threshold on the PII request", "correct": true, "why": "With a threshold, only entities scoring at or above it are returned."},
+      {"text": "Switch from recognize_pii_entities to recognize_entities", "correct": false, "why": "NER is a different task and would still return numbers; it does not filter by PII confidence."},
+      {"text": "Lower the model temperature", "correct": false, "why": "Azure Language PII is not a generative model with a temperature setting."},
+      {"text": "Set the Language MCP tool approval to Always auto-approve", "correct": false, "why": "Approval settings control tool-call confirmation, not detection confidence."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q3",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "A support team wants each incoming email labeled with tone (calm, frustrated, angry, sarcastic) and urgency (low, medium, high) as JSON for routing. What is the best approach?",
+    "options": [
+      {"text": "Prompt a gpt-4.1 deployment with the fixed label sets, a few examples and a strict JSON schema", "correct": true, "why": "Tone and urgency are custom labels that prebuilt sentiment does not cover; an LLM with a closed label set and structured output fits."},
+      {"text": "Azure Language sentiment analysis", "correct": false, "why": "It returns positive, negative, neutral or mixed only (and is legacy); it cannot label sarcasm or urgency."},
+      {"text": "Azure AI Content Safety text analysis", "correct": false, "why": "Content Safety returns harm severities (hate, sexual, violence, self-harm), not tone or urgency."},
+      {"text": "Azure Language named entity recognition", "correct": false, "why": "NER finds entities, not emotional tone or priority."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q4",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "Users of a customer-service chat app built on a Foundry model deployment try to make the model ignore its system message. Which safety-system feature addresses this?",
+    "options": [
+      {"text": "Prompt shields in Foundry guardrails", "correct": true, "why": "Prompt shields detect abuse such as attempts to subvert the system prompt (jailbreaks)."},
+      {"text": "Content filter for the violence category at high severity", "correct": false, "why": "Harm-category filters score harmful content; they are not designed to catch instruction-override attempts."},
+      {"text": "Azure Language PII redaction", "correct": false, "why": "PII redaction masks personal data; it has nothing to do with jailbreaks."},
+      {"text": "Fine-tuning the model on refusal examples", "correct": false, "why": "Fine-tuning is a model-layer mitigation and gives no runtime detection; the scenario asks for the safety-system feature."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q5",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "A hospital wants an agent to pull diagnoses, medications and symptoms out of clinical notes. The agent already uses the Azure Language MCP server. Which capability should it call?",
+    "options": [
+      {"text": "Text Analytics for Health", "correct": true, "why": "The Language MCP server exposes Text Analytics for Health, which extracts and labels medical entities from clinical text."},
+      {"text": "Named Entity Recognition", "correct": false, "why": "General NER covers people, places, dates and organizations, not medical concepts such as medications."},
+      {"text": "PII Redaction", "correct": false, "why": "PII redaction masks patient identifiers; it does not extract diagnoses."},
+      {"text": "Language Detection", "correct": false, "why": "It only returns the language of the notes."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q6",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "A forum lets users post text to each other with no model involved. You must score each post for hate and violence and block posts that contain a list of banned terms. What should you use?",
+    "options": [
+      {"text": "Azure AI Content Safety text analysis with a custom blocklist", "correct": true, "why": "Content Safety is the standalone moderation API: it returns severities per harm category and supports blocklists, with no model deployment needed."},
+      {"text": "A Foundry guardrail attached to a model deployment", "correct": false, "why": "Guardrails filter prompts and completions of a deployment or agent; here no model is in the path."},
+      {"text": "Azure Language sentiment analysis", "correct": false, "why": "Negative sentiment is not the same as hate or violence, and sentiment has no blocklists."},
+      {"text": "Azure Language PII detection", "correct": false, "why": "PII detection finds personal data, not harmful content."}
+    ]
+  },
+  {
+    "id": "D4.1.3-q1",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "An app must convert the Russian word \"спасибо\" written in Cyrillic into \"spasibo\" in Latin characters. Which TextTranslationClient method should you call?",
+    "options": [
+      {"text": "transliterate", "correct": true, "why": "Same language, different script is transliteration (from_script and to_script)."},
+      {"text": "translate", "correct": false, "why": "translate changes the language, for example Russian to English \"thank you\"."},
+      {"text": "get_supported_languages", "correct": false, "why": "It lists languages and scripts; it converts nothing."},
+      {"text": "detect_language", "correct": false, "why": "That is an Azure Language method and only identifies the language."}
+    ]
+  },
+  {
+    "id": "D4.1.3-q2",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "User comments arrive in unknown languages. You need each comment in French and English in one request and need to know the source language. How should you call translate?",
+    "options": [
+      {"text": "Omit from_language and set to_language=[\"fr\", \"en\"]; read detected_language from each result", "correct": true, "why": "Omitting from_language enables auto-detection, and each listed target returns its own translation."},
+      {"text": "Set from_language=\"auto\" and call translate twice, once per target", "correct": false, "why": "Auto-detection is triggered by omitting from_language, and multiple targets fit in one call."},
+      {"text": "Call Azure Language detect_language first, then translate with from_language set", "correct": false, "why": "It works but adds a second service call; Translator already detects the source."},
+      {"text": "Call transliterate with to_script=\"Latn\"", "correct": false, "why": "Transliteration changes script, not language."}
+    ]
+  },
+  {
+    "id": "D4.1.3-q3",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "A manufacturer translates technical manuals into 40 languages, including several low-resource ones. Generic translation mistranslates product-specific terms. They have years of human-translated manuals. What should you do?",
+    "options": [
+      {"text": "Train a Custom Translator model on the parallel documents and call Translator with its category ID", "correct": true, "why": "Custom translation models learn domain terminology from aligned source/target documents and keep Translator's broad language coverage."},
+      {"text": "Fine-tune a gpt-4.1 model with SFT on the manuals", "correct": false, "why": "Costly to train and host, and an LLM is weaker on low-resource languages; Translator has a purpose-built customization path."},
+      {"text": "Use transliterate for the product terms", "correct": false, "why": "Transliteration changes script only; it does not fix terminology."},
+      {"text": "Prompt gpt-4.1 with a few example sentences per language", "correct": false, "why": "Few-shot prompting across 40 languages is hard to keep consistent and does not use the existing translation memory as well as a custom model."}
+    ]
+  },
+  {
+    "id": "D4.1.3-q4",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "A marketing team wants product blurbs translated from English to Spanish and rewritten in a playful, informal tone for teenagers, in one step. Which approach fits best?",
+    "options": [
+      {"text": "An LLM prompt that translates and adapts tone, with style rules in the system message", "correct": true, "why": "Combining translation with tone and register adaptation is where LLM translation is stronger than standard machine translation."},
+      {"text": "Azure Translator default model with transliteration", "correct": false, "why": "Transliteration changes script, and the default model does not rewrite tone."},
+      {"text": "Azure Translator document translation", "correct": false, "why": "Document translation preserves file layout; it does not restyle content."},
+      {"text": "Azure Language sentiment analysis followed by Translator", "correct": false, "why": "Sentiment detects tone; it does not produce a restyled translation."}
+    ]
+  },
+  {
+    "id": "D4.1.3-q5",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "You create a TextTranslationClient for a Foundry resource. Which endpoint format should you use?",
+    "options": [
+      {"text": "https://{foundry-resource-name}.cognitiveservices.azure.com/", "correct": true, "why": "Translator in a Foundry resource uses the Azure AI Services style cognitiveservices.azure.com endpoint, shown on the playground Code tab."},
+      {"text": "https://{foundry-resource-name}.services.ai.azure.com/api/projects/{project}", "correct": false, "why": "That is a project endpoint for the Foundry SDK and agents, not for the Translator client."},
+      {"text": "https://{resource}.openai.azure.com/openai/v1/", "correct": false, "why": "That is an OpenAI-compatible endpoint for model inference."},
+      {"text": "wss://{foundry-resource-name}.cognitiveservices.azure.com/voice-live/realtime", "correct": false, "why": "That is the Voice Live WebSocket endpoint."}
+    ]
+  },
+  {
+    "id": "D4.1.4-q1",
+    "item": "D4.1.4",
+    "kind": "single",
+    "stem": "A legal team uses gpt-4.1 to summarize contracts into a fixed set of sections. Despite a detailed system message and five examples, the output format drifts on about 10% of documents, and prompts are getting long and expensive. A baseline evaluation exists. What should you do next?",
+    "options": [
+      {"text": "Fine-tune the model with supervised fine-tuning on JSONL examples of the required format", "correct": true, "why": "Fine-tuning fits when prompt engineering cannot deliver consistent format and you want shorter prompts; a baseline already exists to compare against."},
+      {"text": "Add RAG over the contract library", "correct": false, "why": "RAG adds facts and context; the problem is format consistency, not missing knowledge."},
+      {"text": "Raise the temperature to 0.8", "correct": false, "why": "Higher temperature increases variation and makes format drift worse."},
+      {"text": "Switch to Azure Language summarization", "correct": false, "why": "It is a legacy capability and cannot produce a custom section structure."}
+    ]
+  },
+  {
+    "id": "D4.1.4-q2",
+    "item": "D4.1.4",
+    "kind": "single",
+    "stem": "A compliance summarizer must reflect the bank's current internal policies, which change every month. What should you implement?",
+    "options": [
+      {"text": "Retrieval-augmented generation over an Azure AI Search index of the policies", "correct": true, "why": "RAG suits private and frequently changing data: the prompt is grounded on the latest retrieved policy text."},
+      {"text": "Fine-tune the model monthly on the new policies", "correct": false, "why": "Fine-tuning teaches style and format, not reliable facts, and monthly retraining adds training and hosting cost."},
+      {"text": "Put all policies into few-shot examples", "correct": false, "why": "Examples teach a pattern; stuffing every policy into the prompt is costly and does not scale."},
+      {"text": "Lower top_p to 0.1", "correct": false, "why": "Sampling settings do not give the model new knowledge."}
+    ]
+  },
+  {
+    "id": "D4.1.4-q3",
+    "item": "D4.1.4",
+    "kind": "single",
+    "stem": "You prepare training data to fine-tune a chat model for domain extraction. Which statement about the data is correct?",
+    "options": [
+      {"text": "Use JSONL with a messages array (system, user, assistant) and the same system message you will use at inference", "correct": true, "why": "The course format is JSONL chat examples; a consistent system message matters, and a blank one gives lower accuracy."},
+      {"text": "Leave the system message blank so the model generalizes better", "correct": false, "why": "The course says a blank system message tends to produce lower-accuracy models."},
+      {"text": "Use a CSV of prompt and completion columns", "correct": false, "why": "Chat model fine-tuning uses JSONL conversations."},
+      {"text": "Ten examples are enough for SFT", "correct": false, "why": "The course recommends hundreds of high-quality examples or more."}
+    ]
+  },
+  {
+    "id": "D4.1.4-q4",
+    "item": "D4.1.4",
+    "kind": "single",
+    "stem": "You have a fine-tuned model and now want it to prefer concise compliance summaries over verbose ones. You have pairs of preferred and non-preferred responses. Which technique should you use?",
+    "options": [
+      {"text": "Direct preference optimization (DPO)", "correct": true, "why": "DPO trains on preferred vs non-preferred response pairs and can follow SFT."},
+      {"text": "Reinforcement fine-tuning (RFT)", "correct": false, "why": "RFT relies on a grader that scores responses, typically for complex reasoning tasks; you have preference pairs instead."},
+      {"text": "Supervised fine-tuning (SFT) only", "correct": false, "why": "SFT learns from single labeled responses and does not use the preferred/rejected signal."},
+      {"text": "Chain-of-thought prompting", "correct": false, "why": "It is a prompting technique for reasoning, not a training method for preferences."}
+    ]
+  },
+  {
+    "id": "D4.1.4-q5",
+    "item": "D4.1.4",
+    "kind": "single",
+    "stem": "A compliance summarization prompt sometimes invents penalty amounts that are not in the source document. Which change addresses this first, at the lowest cost?",
+    "options": [
+      {"text": "Ground on the delimited document text and add a rule to list anything not stated in an open_questions field instead of inferring it", "correct": true, "why": "System message boundaries plus a 'when unsure' rule and grounding are the first, cheapest mitigation for fabricated details."},
+      {"text": "Fine-tune with RFT", "correct": false, "why": "Fine-tuning is the most expensive option and should come after prompt engineering is exhausted."},
+      {"text": "Increase max output tokens", "correct": false, "why": "Output length does not stop the model from inventing values."},
+      {"text": "Switch to a reasoning model and add chain-of-thought instructions", "correct": false, "why": "Reasoning models handle step-by-step logic internally; CoT prompts do not stop fabrication without grounding rules."}
+    ]
+  }
+]

@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+import Icon from './Icon.astro';
+import { items, anchorOf, totalWeight } from '../lib/outline';
+
+interface Props { id: string }
+const { id } = Astro.props;
+const meta = items.find((i) => i.id === id);
+if (!meta) throw new Error(`Unknown item ${id}`);
+const skills = await getCollection('skills');
+const fm = skills.flatMap((s) => s.data.items).find((i) => i.id === id);
+const priority = fm?.priority ?? 'medium';
+const pct = ((meta.weight / totalWeight) * 100).toFixed(1);
+---
+<section class="item" id={anchorOf(id)} data-item={id} aria-labelledby={`${anchorOf(id)}-h`}>
+  <header class="item-head">
+    <div class="item-id mono">{id}</div>
+    <h2 id={`${anchorOf(id)}-h`}>{meta.title}</h2>
+    <dl class="item-meta">
+      <div><dt>Exam share</dt><dd class="mono">~{pct}%</dd></div>
+      <div><dt>Priority</dt><dd class={`prio prio-${priority}`}>{priority}</dd></div>
+    </dl>
+    <div class="item-actions">
+      <button type="button" class="btn btn-flag" data-act="flagged" aria-pressed="false"><Icon name="flag" />Flag for review</button>
+      <button type="button" class="btn btn-known" data-act="known" aria-pressed="false"><Icon name="check" />I know this</button>
+    </div>
+  </header>
+  <div class="item-body prose">
+    <slot />
+  </div>
+  <div class="item-end" data-end aria-hidden="true"></div>
+</section>

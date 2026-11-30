@@ -1,0 +1,420 @@
+---
+id: D1.3
+domain: D1
+title: Manage, monitor, and secure AI systems
+summary: Whether you can size and protect throughput (TPM/RPM quota, 429 handling, PTU, spillover, cost controls), pick the right metric, log or monitor for a model, agent or Azure AI Search problem, and lock a solution down with managed identity, keyless Entra ID auth, private endpoints and the exact least-privilege built-in roles.
+items:
+  - id: D1.3.1
+    title: Manage quotas, scaling, rate limits, and cost footprints for model and agent workloads
+    priority: high
+    sources: [genai/model-catalog-evaluate, agents/develop-ai-agents-azure-vs-code, agents/get-started-web-iq, vision-extraction/generate-video-with-foundry, D1.3.1-quotas-scaling-cost]
+  - id: D1.3.2
+    title: Monitor model performance, drift, safety events, and grounding quality
+    priority: medium
+    sources: [genai/responsible-ai-studio, agents/integrate-foundry-agent-with-m365, agents/introduction-foundry-iq, D1.3.2-D1.3.3-monitoring]
+  - id: D1.3.3
+    title: Monitor data ingestion quality, search index health, and relevance performance
+    priority: medium
+    sources: [agents/introduction-foundry-iq, vision-extraction/ai-knowldge-mining, D1.3.2-D1.3.3-monitoring, D1.3.3-ai-search-monitoring-index-health-relevance]
+  - id: D1.3.4
+    title: Configure security, including managed identity, private networking, keyless credentials, and role policies
+    priority: high
+    sources: [genai/foundry-sdk, agents/develop-ai-agents-azure-vs-code, agents/integrate-foundry-agent-with-m365, agents/build-agent-with-custom-tools, agents/get-started-web-iq, agents/develop-ai-agent-with-semantic-kernel, D1.3.4-security]
+---
+
+<Item id="D1.3.1">
+
+<Rules>
+- **Standard quota = TPM per subscription, per region, per model, per deployment type.** You split it across deployments; RPM is set proportionally from TPM (for most chat models 6 RPM per 1,000 TPM). **Global Standard has the highest default quota.**
+- **429 on Standard:** honor `retry-after-ms`, otherwise exponential backoff with jitter; the OpenAI Python SDK already retries (`max_retries=2` by default). If it is sustained, **raise the deployment's TPM** (if subscription quota is free), **request more quota**, spread across deployments/regions, or move to **PTU**.
+- **Bursts can 429 below the per-minute limit**: RPM is enforced over 1 s / 10 s windows. Failed requests still count toward the limit.
+- **Predictable, high, latency-sensitive volume → Provisioned (PTU) + Azure Reservation, with spillover to Standard.** Variable or dev/test → Standard / Global Standard. Offline bulk → **Batch (50% cheaper, 24 h target)**.
+- **PTU at 100% utilization → immediate 429.** Watch **Provisioned-managed Utilization V2**; set `max_tokens` realistically (PTU admission estimates prompt + `max_tokens`).
+- **Quota ≠ capacity** (PTU), and **reservations don't guarantee capacity**: deploy first, then buy the reservation. Don't scale PTU down to save money; the capacity may not come back.
+- **Hard caps on spend:** Foundry **cost controls** (preview, Block → 429 with `x-ms-budget-cause: budget_exceeded`) or the APIM **`llm-token-limit`** policy. Azure budgets only alert.
+</Rules>
+
+### Deployment types and throughput (course)
+
+| Type | Billing | Use when |
+|---|---|---|
+| Global Standard | Pay per token, any region | Default; highest quota; general and bursty traffic |
+| Data Zone Standard / Regional Standard | Pay per token | Data must stay in a zone (US/EU/APAC) or region; low volume |
+| Global / Data Zone / Regional **Provisioned** | Reserved PTU, hourly or reservation | Predictable high throughput, stable latency |
+| Global / Data Zone **Batch** | 50% discount, async, 24 h | Offline jobs that can wait |
+| Developer | Per token | Evaluating fine-tuned models only |
+| Managed compute | VM hours | Open models on dedicated VMs; needs Azure Machine Learning compute quota for the VM SKU |
+
+Course call-outs: agents should monitor token usage, set response length limits, rate-limit callers and retry with exponential backoff. Sora video generation allows **two jobs at a time** and keeps jobs **24 h**. Web IQ rate limits come from the **AppID** (paid subscription only).
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota">
+
+**Standard quota mechanics**
+- Example: 240K TPM of GPT-4o in East US can be one 240K deployment or two 120K deployments across any resources in that region. Up to **30 resources per region**.
+- RPM per capacity unit is model-specific: older chat models 6 RPM / 1,000 TPM; o1 1 RPM / 6,000 TPM; o3 and o4-mini 1 RPM / 1,000 TPM; o3-mini, o1-mini, o3-pro 1 RPM / 10,000 TPM.
+- TPM is **not** the context window. Standard rate limiting counts **actual** input + generated tokens.
+- View quota: **Cognitive Services Usages Reader** at **subscription** scope. Request more: Foundry portal **Manage > Quota > Request quota** (preview) or the quota form; may need **Quota Request Operator**. Free (Tier 0) subscriptions aren't eligible. Changes propagate in up to 15 minutes.
+
+**Rate-limit headers:** `x-ratelimit-limit-requests`, `x-ratelimit-limit-tokens`, `x-ratelimit-remaining-requests`, `x-ratelimit-remaining-tokens`, `x-ratelimit-reset-requests`, `x-ratelimit-reset-tokens`; on a 429, `retry-after-ms` (PTU also `retry-after`).
+
+**Diagnosing 429**
+| Symptom | Meaning | Action |
+|---|---|---|
+| Subscription quota free, one deployment saturated | Per-deployment TPM too low | Raise that deployment's TPM or add a deployment |
+| Subscription quota exhausted | Real quota limit | Request quota, other region, PTU |
+| `x-ratelimit-limit-tokens` lower than configured TPM | **Temporary rate-limit adjustment** on shared Standard capacity | Retry, spread load, or move to PTU; sustained in prod → support ticket |
+| Short bursts fail, minute total is fine | RPM window (1 s / 10 s) | Smooth the ramp-up, client-side throttling |
+
+```python
+from openai import AzureOpenAI
+client = AzureOpenAI(azure_endpoint="https://<res>.openai.azure.com/",
+                     azure_ad_token_provider=token_provider,
+                     api_version="2024-10-21", max_retries=5)      # default is 2
+resp = client.with_options(max_retries=8).chat.completions.create(
+    model="<deployment>", messages=[{"role": "user", "content": "Hi"}])
+```
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput">
+
+**Provisioned throughput (PTU)**
+- PTU is a model-independent unit; quota per subscription × region × deployment type (Global, Data Zone, Regional are separate pools). Capacity must exist in the region at deploy time (check in the portal or the model capacities API).
+- **Sizing:** normalized TPM = input TPM × (1 − cache rate) + output-to-input weight × output TPM; PTUs = normalized TPM ÷ input TPM per PTU, rounded up to the increment. Docs example: gpt-5.2 Data Zone, 1,000 RPM × 200 in / 20 out → 200,000 + 8 × 20,000 = 360,000 → ÷ 3,400 = 105.9 → **110 PTU**. Use the portal **capacity calculator**.
+- Output tokens weigh more (gpt-5: 1 output = 8 input). Cached tokens are deducted 100% for pre-GPT-6 models.
+- Minimums: Global and Data Zone **15 PTU, increments of 5**; Regional varies by model.
+- **Utilization:** leaky bucket. At 100% the service returns 429 immediately with `retry-after-ms`. The request cost is first estimated from prompt tokens + `max_tokens`, then corrected, so oversized `max_tokens` lowers concurrency.
+- **Spillover:** send overflow (429) to a **Standard deployment of the same model and version**, set by the deployment property `spilloverDeploymentName` or per request with header `x-ms-spillover-deployment`.
+- **Billing:** hourly $/PTU whether used or not, or **Azure Reservations** (1 month or 1 year) as a discount on the meter. Reservations don't reserve capacity; PTUs above the reservation bill hourly.
+
+| Need | Choose |
+|---|---|
+| Variable or bursty, dev/test | Standard / Global Standard |
+| Lower latency without commitment | Priority processing, `service_tier="priority"` |
+| Predictable high volume, low latency variance | Provisioned + reservation + spillover |
+| Delay-tolerant real-time at lowest price | Flex processing (preview, Global Standard), `service_tier="flex"` |
+| Offline bulk | Batch |
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/cost-controls">
+
+**Cost footprint (FinOps)**
+| Stage | Tool |
+|---|---|
+| Plan | Azure pricing calculator, billing meters |
+| Track | Foundry **Manage > Cost** (subscription, preview), project **Monitor > Cost** (project/agent/deployment, preview), **Azure Cost Management** cost analysis by meter or tag |
+| Control | **Cost controls** (preview), Azure budgets (alerts only), quota, APIM `llm-token-limit` |
+| Optimize | Model router, prompt caching (stable content first, watch `cached_tokens`), Batch, PTU + reservations, Flex, spillover, output caps, delete idle fine-tuned deployments (they bill hosting while deployed) |
+
+- Usage shows in minutes; **cost appears 8–24 h later**. Viewing cost needs **Cost Management Reader** (no Foundry role includes it).
+- **Cost controls (preview):** budget in USD or tokens, scope resource or project (filter by project, agent, deployment, session), reset daily/weekly/monthly, thresholds **Send alert** or **Block usage**. Blocked → **HTTP 429** + `x-ms-budget-cause: budget_exceeded`. Edit at resource scope: Foundry Account Owner, Foundry Owner, Owner, Contributor; at project scope also Foundry Project Manager.
+- **AI gateway (Azure API Management):** `llm-token-limit` with `counter-key` and `estimate-prompt-tokens`; `tokens-per-minute` exceeded → **429**; `token-quota` + `token-quota-period` (Hourly to Yearly) exceeded → **403**. Use it for per-consumer limits across apps. Token-limit settings are read-only in Foundry; edit the APIM policy.
+
+**Agent Service limits** (on top of the model deployment's TPM/RPM): 128 tools per agent, 100,000 messages per thread, 1,500,000 characters per message, 10,000 files per agent/thread, 512 MB per file, 1,000 versions per agent, 120 connections per project, 60-minute voice sessions. Errors: `token_limit_exceeded`, `message_limit_exceeded`, `tool_limit_exceeded` (400); `rate_limit_exceeded`, `session_quota_exceeded`, `regional_session_quota_exceeded` (429).
+
+</Outside>
+
+<Trap>"Increase `max_tokens`" or "use a bigger context model" to fix 429s. TPM quota is not the context window, and on PTU a larger `max_tokens` makes throttling worse because admission reserves it.</Trap>
+
+<Trap>Buying an Azure Reservation to guarantee PTU capacity. A reservation is only a billing discount; deploy the PTU first, then buy the reservation.</Trap>
+
+<Trap>Azure budgets to stop spending. Budgets only alert. To block, use Foundry cost controls (Block usage) or an APIM token quota.</Trap>
+
+</Item>
+
+<Item id="D1.3.2">
+
+<Rules>
+- **Model/deployment health → Azure Monitor platform metrics** (automatic, no setup). Per-request logs (status code, latency) need a **diagnostic setting** for **RequestResponse** logs to Log Analytics.
+- **Streaming responsiveness → Time to Response** (TTFT); end-to-end → **Time to Last Byte**; generation speed → **Time Between Tokens** / Tokens per second; throttling → **Azure OpenAI Requests split by status code (429)**; PTU saturation → **Provisioned-managed Utilization V2**.
+- **Safety events → `RAIHarmfulRequests` (Harmful Volume Detected, includes annotate-only) and `RAIRejectedRequests` (Blocked Volume)**, with alerts; plus continuous safety evaluators and scheduled red teaming.
+- **Grounding quality in production → continuous evaluation** (Groundedness, Relevance, Retrieval) on sampled live responses. **Drift → scheduled evaluation on a fixed dataset**, compared run to run, with evaluation alerts.
+- **Agents → Application Insights connected to the project** (traces, Agent Monitoring Dashboard). Agent run success rate below 95% or latency above 10 s → investigate.
+- **Viewing metrics → Monitoring Reader**; configuring diagnostic settings → **Monitoring Contributor**; log-based agent views → **Log Analytics Reader** on the workspace.
+</Rules>
+
+### Course coverage
+
+Manage stage of the responsible AI cycle: track privacy-compliant **telemetry** (satisfaction, functional gaps), let users report output as **inaccurate, incomplete, harmful or offensive**, be able to **immediately block** harmful responses and block users, apps or IPs on misuse. For published agents, Foundry metrics show request volume, response times, error rates and tool invocation statistics; Application Insights traces conversations, measures end-to-end latency and fires alerts. For knowledge agents, track **citation frequency, fallback frequency, query types and retrieval accuracy**. Agent-level evaluation and error analysis are covered in D2.2.6; RAG evaluators in D2.1.4 and D1.4.2.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/monitor-openai-reference">
+
+**Which metric answers which question** (prefer the **Models** metric category, which covers all Foundry Models, over the older Azure OpenAI category):
+| Question | Metric (internal name) |
+|---|---|
+| Request volume, errors, 429s (split by StatusCode, ModelDeploymentName) | Azure OpenAI Requests (`AzureOpenAIRequests`) |
+| Streaming first-token latency | Time to Response (`AzureOpenAITimeToResponse`) |
+| End-to-end latency | Time to Last Byte (`AzureOpenAITTLTInMS`) |
+| Generation speed | Time Between Tokens (`AzureOpenAINormalizedTBTInMS`), Tokens Per Second |
+| Token volume | Processed Prompt Tokens, Generated Completion Tokens, Processed Inference Tokens |
+| PTU saturation | Provisioned-managed Utilization V2 (`AzureOpenAIProvisionedManagedUtilizationV2`); 100% → 429 |
+| Prompt caching | Prompt Token Cache Match Rate |
+| Harmful content detected (Category, Severity, TextType dims) | Harmful Volume Detected (`RAIHarmfulRequests`) |
+| Content blocked | Blocked Volume (`RAIRejectedRequests`) |
+| Volume checked by safety system | Total Volume Sent For Safety Check (`RAITotalRequests`) |
+| Model router behavior | Model Router Fallback Count, Model Router Input/Cached Tokens |
+
+Image models report no latency metrics and count each request twice.
+
+**Resource logs** (need a diagnostic setting to Log Analytics, Storage or Event Hubs): **RequestResponse** (every inference call, status, latency), **Trace**, **Audit** (deployment, configuration and access-control changes).
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation">
+
+**Three pillars:** Evaluation (built-in, custom, red teaming scores), Monitoring (Azure Monitor + Application Insights dashboards and alerts), Tracing (OpenTelemetry GenAI spans to Application Insights). Lifecycle: model selection (benchmarks) → pre-production (dataset evals, AI Red Teaming Agent, CI gates) → post-production (operational metrics, continuous evaluation, scheduled evaluation for drift, scheduled red teaming, alerts).
+
+**Agent Monitoring Dashboard:** Build > Agents > agent > **Monitor** tab. Token usage, latency, run success rate, evaluation scores on **sampled** outputs, red teaming results. Settings: **Recurring evaluations**, **Scheduled red teaming runs (preview)**, **Evaluation alerts (preview)**. **Project-level Monitor (preview)** looks back up to 3 months and doesn't run evaluations. **Application Insights > Agents (preview)** gives one view of Foundry, Copilot Studio and third-party agents that emit OpenTelemetry GenAI conventions. Playground evaluations are on by default and **billed**.
+
+| Rule | Trigger | Data | Use |
+|---|---|---|---|
+| Continuous | `EvaluationRuleEventType.RESPONSE_COMPLETED` | Live agent responses, capped by `max_hourly_runs` | Ongoing quality/safety in production |
+| Scheduled (traces) | `TIMER_TRIGGER` + recurrence | Recent traces (`max_traces`) | Periodic sampling of real traffic |
+| Scheduled (dataset) | `TIMER_TRIGGER` | Fixed query set sent to the agent | **Drift detection** against a stable benchmark |
+
+Prerequisites: Application Insights connected, a judge model deployment, project **managed identity → Foundry User**, `azure-ai-projects>=2.11.0`.
+
+```python
+continuous_eval = openai_client.evals.create(
+    name="prod-safety",
+    data_source_config={"type": "azure_ai_source", "scenario": "responses"},
+    testing_criteria=[{"type": "azure_ai_evaluator", "name": "violence_detection",
+                       "evaluator_name": "builtin.violence"}])
+rule = project_client.evaluation_rules.create_or_update(
+    id="my-continuous-eval-rule",
+    evaluation_rule=EvaluationRule(
+        display_name="Continuous safety",
+        action=ContinuousEvaluationRuleAction(eval_id=continuous_eval.id, max_hourly_runs=100),
+        event_type=EvaluationRuleEventType.RESPONSE_COMPLETED,
+        filter=EvaluationRuleFilter(agent_name=agent.name),
+        enabled=True))
+```
+
+| Problem | Tool |
+|---|---|
+| Ungrounded answers in production | Continuous evaluation with Groundedness / Groundedness Pro / Relevance / Retrieval |
+| Quality drift over time | Scheduled dataset evaluation + evaluation alerts |
+| Safety events | `RAIHarmfulRequests` / `RAIRejectedRequests` + alerts, continuous safety evaluators, scheduled red teaming |
+| Performance regression | TTFT/TTLB, Time Between Tokens, 429 count, PTU utilization |
+| Cost or token anomalies | Token metrics, agent Insights tab, cost views |
+
+</Outside>
+
+<Trap>Using `RAIRejectedRequests` to count all harmful content. It counts only blocked requests; with annotate-only controls, detections appear in `RAIHarmfulRequests` (Harmful Volume Detected).</Trap>
+
+<Trap>Expecting request-level logs without setup. Metrics are automatic; RequestResponse, Trace and Audit logs only flow after you create a diagnostic setting.</Trap>
+
+<Trap>Detecting drift with continuous evaluation alone. Live traffic changes too; drift is measured with a scheduled evaluation on the same fixed dataset.</Trap>
+
+</Item>
+
+<Item id="D1.3.3">
+
+<Rules>
+- **Indexer health → Execution details** (last 50 runs, per-document errors, CSV) or **Get Indexer Status** (`lastResult`, `executionHistory`, `itemsFailed`, `errors`, `warnings`).
+- **Top-level `status: running` means the indexer object is healthy, not executing.** Check `lastResult.status` (`inProgress`, `success`, `transientFailure`, `reset`).
+- **"Success" with missing documents → per-document errors below `maxFailedItems`.** Raise `maxFailedItems` / `maxFailedItemsPerBatch` to tolerate a few bad docs; download the errors to fix them.
+- **Skill output wrong for a document → Debug Session.** Scanned PDFs with no text → `imageAction: generateNormalizedImages` + OCR skill. 429 from an embedding skill → raise Azure OpenAI TPM or lower `batchSize`.
+- **Query throttling (503, Throttled search queries percentage) → add replicas. Storage / vector index quota or indexing throttling → add partitions** (or quantize, reduce dimensions).
+- **Query text or more than 30 days of history → diagnostic settings to Log Analytics** (`AzureDiagnostics`); zero-result queries via `Documents_d == 0`.
+- **Best relevance → hybrid + semantic ranker** (`@search.rerankerScore` 0–4). Measure vector recall against `"exhaustive": true`.
+</Rules>
+
+### Course coverage
+
+Foundry IQ handles discovery, chunking, embedding, indexing and automatic reindexing; monitor a knowledge base by **citation frequency, fallback frequency, query types and retrieval accuracy**. The knowledge-mining module covers scoring and field attributes (searchable, filterable, sortable, facetable, retrievable) as relevance levers. Index design and query types are in D5.1.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/search-howto-monitor-indexers">
+
+**Indexer status values**
+| Field | Values | Meaning |
+|---|---|---|
+| Top-level `status` | `running`, `error` | Health of the indexer object |
+| `lastResult.status` / history | `inProgress`, `success`, `transientFailure`, `reset` | One execution; `transientFailure` is retryable (also when stopped by max run time) |
+| Portal run status | Success, Failed, Reset | Failed = errors exceeded `maxFailedItems` |
+
+`itemsProcessed` is per execution. Warnings aren't always problems (a skill warns when an image has no text). REST: `GET https://<svc>.search.windows.net/indexers('<name>')/search.status?api-version=2026-10-01` with token scope `https://search.azure.com/.default` and **Search Service Contributor**. Azure Monitor also exposes **Document processed count** and **Skill execution invocation count**.
+
+```python
+from azure.identity import DefaultAzureCredential
+from azure.search.documents.indexes import SearchIndexerClient, SearchIndexClient
+
+ixr = SearchIndexerClient(endpoint, DefaultAzureCredential())
+st = ixr.get_indexer_status("docs-indexer")
+print(st.status, st.last_result.status)
+for e in st.last_result.errors:
+    print(e.key, e.error_message)
+
+idx = SearchIndexClient(endpoint, DefaultAzureCredential())
+print(idx.get_index_statistics("docs-idx"))   # document count, storage size, vector index size
+```
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Fewer docs in index than source | Doc errors under threshold, unsupported types, parsing mode, no deletion detection | Read errors/warnings; configure a deletion detection policy |
+| Docs processed more than once | Change-detection high-water mark | Expected; make writes idempotent |
+| Run stops early | Max run time (2 h multitenant, 24 h private) | Keep a schedule (auto-continues); split across indexers |
+| 429 from skill or vectorizer | Azure OpenAI / Foundry Tools quota | Raise TPM; lower `batchSize` / `degreeOfParallelism` |
+| Fails near a limit | Storage or vector index size quota | Add partitions, quantize, reduce dimensions |
+| Managed identity / private endpoint errors | No shared private link, firewall, Conditional Access | Shared private link, trusted service exception |
+| Scanned PDFs return no text | `imageAction` not set, no OCR skill | `generateNormalizedImages` + OCR (+ Text Merge) or Layout skill |
+
+Recovery: **Reset indexer** (full rerun), **Reset Docs** (preview, specific keys), **Reset Skills** (preview, reruns changed skills using the enrichment cache), **Resync** (permissions only). **Debug Sessions** edit one live enriched document: inspect each skill's inputs/outputs and mappings, then push the fix to the skillset.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/monitor-azure-cognitive-search">
+
+**Service health metrics** (1-minute grain, **30 days** retained): **Search latency** (`SearchLatency`; a minimum of 0 suggests dropped queries), **Search queries per second** (`SearchQueriesPerSecond`), **Throttled search queries percentage** (`ThrottledSearchQueriesPercentage`). Recommended alerts: latency, throttled %, **storage usage** (split by index), compute usage, service deletion (activity log).
+
+Throttled queries and indexing return **HTTP 503**; indexing can return **207** (some docs failed). Indexing and queries share resources, so schedule big indexing runs off-peak. Benchmark on 1 replica / 1 partition. Semantic ranker concurrency is per search unit (Basic 2, S1 3, S2+ 4).
+
+```kusto
+AzureDiagnostics
+| where OperationName == "Query.Search"
+| summarize avg(DurationMs), throttled=countif(resultSignature_d == 503) by bin(TimeGenerated, 1m)
+```
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/search-relevance-overview">
+
+| Score | Range |
+|---|---|
+| `@search.score` BM25 text | 0 to unbounded |
+| `@search.score` vector (cosine) | 0.333–1.00 |
+| `@search.score` RRF (hybrid) | Small; depends on number of queries |
+| `@search.rerankerScore` semantic ranker | **0–4** (4 = fully answers) |
+| `@search.rerankerBoostedScore` | Semantic + scoring profile; can exceed 4 |
+
+Diagnostic techniques: `"debug": "vector"`, `"semantic"` or `"all"` splits hybrid scores into subscores; compare HNSW results with `"exhaustive": true` to measure ANN recall (tune `efSearch`, `efConstruction`, `m`, oversampling); agentic retrieval `includeActivity: true` shows subqueries and token counts; zero-result queries from logs → synonyms, fields, semantic configuration, scoring profiles. **Search explorer** doesn't support `semanticQuery`.
+
+Tuning levers, cheapest first: hybrid + semantic ranker (`k=50` on the vector query); semantic configuration field priority; chunk size and overlap; scoring profiles (nonvector fields only); vector `weight` and `maxTextRecallSize`; HNSW parameters or exhaustive KNN; synonym maps. Measure end to end with Foundry **Retrieval**, **Document Retrieval**, Groundedness and Relevance evaluators. Search traffic analytics is a previous-version feature; use service logs.
+
+</Outside>
+
+<Trap>Adding partitions to fix throttled queries. Partitions add storage and indexing capacity; query throughput scales with replicas.</Trap>
+
+<Trap>Reading indexer `status: running` as "currently indexing" or "healthy run". It only says the indexer object is available; the last run's result is in `lastResult`.</Trap>
+
+</Item>
+
+<Item id="D1.3.4">
+
+<Rules>
+- **Keyless = Microsoft Entra ID tokens via `DefaultAzureCredential`** (Azure CLI locally, managed identity in Azure). Scope for Foundry: **`https://ai.azure.com/.default`**. Agents, evaluations and published agent endpoints support **Entra ID only**, no API keys.
+- **Least-privilege developer on a Foundry project → Foundry User** (formerly Azure AI User). App that only calls an agent → **Foundry Agent Consumer**. Publish agents / create connections → **Foundry Project Manager**. Create resources and deploy models without data access → **Foundry Account Owner**. Everything → **Foundry Owner**.
+- **Owner and Contributor grant no data-plane access** (they can't call models or query indexes). Assigning roles needs **Owner** or **User Access Administrator**.
+- **Published agents get their own Entra agent identity**; permissions don't carry over from the project. Tools that worked in the playground and fail after publishing → assign RBAC to the agent identity. `403` calling the agent → caller lacks Foundry User.
+- **Azure AI Search:** app querying → **Search Index Data Reader**; pipeline loading docs → **Search Index Data Contributor**; creating indexes/indexers → **Search Service Contributor**. RBAC on the data plane only works after setting authentication to **Both** or **Role-based access control**.
+- **Search (or Foundry) calling Azure OpenAI for embeddings → the caller's managed identity gets Cognitive Services OpenAI User on the resource.** Reading blobs → **Storage Blob Data Reader**.
+- **Private access:** public network access **Disabled** + **private endpoint** + private DNS zones (`privatelink.cognitiveservices.azure.com`, `privatelink.openai.azure.com`, `privatelink.services.ai.azure.com`). A private endpoint secures **inbound only**; agent egress needs a BYO VNet or **managed VNet**; AI Search outbound to private resources needs **shared private links**.
+</Rules>
+
+### Course coverage
+
+- Use `DefaultAzureCredential`, sign in with `az login` locally, managed identity in production. If keys are unavoidable, keep them in **Azure Key Vault** (or a connection), never in code, instructions or the browser.
+- Every Foundry agent gets a stable endpoint and its own **Entra agent identity**; authentication policy is Entra ID only and callers need **Foundry User** on the agent resource.
+- M365 publishing: **Foundry Project Manager** (course also uses the old name Azure AI Project Manager) to publish and create connections; **Foundry User** (Azure AI User) to invoke; register the `Microsoft.BotService` provider; Work IQ uses delegated OAuth (`WorkIQAgent.Ask`, admin consent, no app-only auth).
+- OpenAPI tool auth types: **anonymous, API key, managed identity**. Web IQ: API key in `x-apikey` header or Entra ID token with a bound application (client) ID. A2A has no auth of its own; the Agent Card declares standard schemes (OAuth 2.0, API keys).
+
+```python
+from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+from openai import OpenAI
+from azure.ai.projects import AIProjectClient
+
+token_provider = get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default")
+client = OpenAI(base_url="https://<resource>.openai.azure.com/openai/v1/", api_key=token_provider)
+
+project = AIProjectClient(endpoint="https://<resource>.services.ai.azure.com/api/projects/<project>",
+                          credential=DefaultAzureCredential())
+```
+
+Older `AzureOpenAI(azure_ad_token_provider=...)` samples use the scope `https://cognitiveservices.azure.com/.default`.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry">
+
+Role rename: **Foundry User, Foundry Owner, Foundry Account Owner, Foundry Project Manager** were **Azure AI User, Azure AI Owner, Azure AI Account Owner, Azure AI Project Manager**. Same IDs and permissions; exam questions may use either name.
+
+| Role | Create resources/projects | Build in project (data actions) | Deploy models | Assign roles | Publish agents | Call agent endpoints |
+|---|---|---|---|---|---|---|
+| Foundry Agent Consumer | no | no | no | no | no | yes |
+| Foundry User | no | yes | no | no | no | yes |
+| Foundry Project Manager | no | yes | no | Foundry User only | yes | yes |
+| Foundry Account Owner | yes | no | yes | Foundry User, ACR, monitoring roles | no | no |
+| Foundry Owner | yes | yes | yes | Foundry User, ACR, monitoring roles | yes | yes |
+| Owner | yes | no | yes | any | yes | no |
+| Contributor | yes | no | yes | no | no | no |
+| Reader | no | no | no | no | no | no |
+
+- Fine-tune and deploy → Foundry Owner, or Foundry User (data) + Foundry Account Owner (control).
+- Quota visibility → **Cognitive Services Usages Reader** at **subscription** scope. Cost data → **Cost Management Reader**. Observability → Foundry User + **Azure Monitor Reader** on Application Insights.
+- Don't use **Azure AI Developer** for Foundry projects (it targets Azure Machine Learning hubs). Docs say avoid "Cognitive Services ..." roles for Foundry, except Usages Reader.
+- Foundry Agent Consumer can be scoped to a project or a single agent (CLI; portal only at account scope). Agent-scope roles control endpoint access only; use separate projects as data trust boundaries.
+- Sample mapping: IT admin = Owner (subscription); managers = Foundry Account Owner; team lead = Foundry Project Manager; developers = Foundry User (project) + Reader (resource); consumers = Foundry Agent Consumer.
+
+**Conflict in the docs:** the Foundry Models keyless page (and the Sora 2 troubleshooting table) assigns **Cognitive Services User** for inference, the Foundry RBAC and authentication pages say Foundry User, and the Voice Live how-to assigns both. Exam rule: Foundry resource/project → **Foundry User**; standalone Azure OpenAI resource, or AI Search calling Azure OpenAI → **Cognitive Services OpenAI User** (inference) / **Cognitive Services OpenAI Contributor** (also fine-tuning and deployments).
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/authentication-authorization-foundry">
+
+| | Entra ID (recommended) | API key |
+|---|---|---|
+| Header | Bearer token | `api-key` |
+| Granularity | Per role and scope (resource, project, agent) | All-or-nothing per resource |
+| Agents, evaluations, toolbox | Supported | Not supported |
+| Managed identity, Conditional Access, MFA, per-caller audit | Yes | No |
+| Revoke | Remove role / disable principal | Regenerate Key1/Key2 |
+
+- Token auth needs a **custom subdomain** on the resource. Role assignments take up to **5 minutes** to apply.
+- **Disable keys:** `disableLocalAuth: true` (Bicep/ARM) or `Set-AzCognitiveServicesAccount -DisableLocalAuth $true`; also **regenerate Key1 and Key2** so already-issued keys stop working.
+
+| Managed identity | Lifecycle | Use when |
+|---|---|---|
+| System-assigned | Tied to one resource, deleted with it | One resource, simplest setup |
+| User-assigned | Standalone resource, attach to many | Shared identity, roles pre-provisioned before deployment, survives redeploys |
+
+Typical assignments: project MI → **Foundry User** on the Foundry resource (auto-assigned only when created in the portal by someone who can assign roles); Foundry MI → **Storage Blob Data Reader** on BYO storage; AI Search MI → **Cognitive Services OpenAI User** on the Azure OpenAI/Foundry resource (not the project) for embedding skills and vectorizers, plus Storage Blob Data Reader on the data source (Search needs Basic tier or higher for MI); customer-managed keys → Foundry MI needs **Key Vault Crypto User** (vault in the same region, soft delete + purge protection); managed VNet → Foundry MI needs **Azure AI Enterprise Network Connection Approver**.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/search-security-rbac">
+
+| Role | Plane | Can |
+|---|---|---|
+| Owner / Contributor | Control | Manage service, network and keys; can't load or query documents (but can read admin keys) |
+| Reader | Control | View metrics and definitions |
+| Search Service Contributor | Control + objects | Create indexes, indexers, skillsets, knowledge bases; no document load or query |
+| Search Index Data Contributor | Data | Load documents, query, retrieve from knowledge bases |
+| Search Index Data Reader | Data | Query and retrieve only |
+
+Data roles apply to all indexes unless scoped to one index. Default authentication is **API keys**; switch to **Both** or **Role-based access control** before token requests work. Scope `https://search.azure.com/.default`.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link">
+
+**Inbound:** public network access = Enabled / Selected IP addresses and VNets / **Disabled + private endpoint**. Clients keep the same FQDN; DNS resolves through the `privatelink` zones to a private IP, so custom or on-prem DNS must forward those zones. Reach a private resource from on-prem through VPN gateway, ExpressRoute or Azure Bastion. **Trusted Azure services** exception lets Foundry Tools, Azure AI Search and Azure Machine Learning reach it with their managed identities. Fully private setups may need the SDK/CLI instead of the portal.
+
+**Outbound (agents, evaluations):**
+| Egress | Inbound | Use when |
+|---|---|---|
+| Public egress | Public or private endpoint | Prototyping; private endpoint protects inbound only |
+| BYO VNet (container injection) | Private endpoint | You control IPs, firewall, peering, on-prem; subnet delegated to `Microsoft.App/environments`, dedicated to one Foundry resource |
+| Managed VNet | Private endpoint | Full isolation without managing IP ranges |
+
+Managed VNet: modes **Allow Internet Outbound** or **Allow Only Approved Outbound** (service tags, private endpoints, FQDN rules through a managed Azure Firewall at extra cost). Modes are one-way, there is no upgrade from BYO VNet, and it can't be created in the portal (CLI `az cognitiveservices account managed-network`, Bicep template `18-managed-virtual-network`).
+
+**Azure AI Search:** private endpoint DNS zone `privatelink.search.windows.net`, Basic tier or higher; **shared private links** for indexers and skills reaching private storage or Azure OpenAI; same-region firewalled storage → system-assigned MI + trusted service exception. Foundry can also join a **network security perimeter**.
+
+</Outside>
+
+<Trap>Granting Contributor so an app can call a model or query an index. Contributor is control plane only; the app needs a data role such as Foundry User, Cognitive Services OpenAI User or Search Index Data Reader.</Trap>
+
+<Trap>Setting `disableLocalAuth` and assuming leaked keys are dead. Also regenerate both keys.</Trap>
+
+<Trap>Assuming a private endpoint stops an agent from reaching the internet. Private endpoints govern inbound traffic; egress needs a BYO VNet or a managed VNet with Allow Only Approved Outbound.</Trap>
+
+</Item>

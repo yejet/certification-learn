@@ -1,0 +1,533 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T16:18:21+00:00",
+  "title": "Design System: AI-103 Study Console",
+  "extensions": {
+    "colorMeta": {
+      "nav": {
+        "role": "primary",
+        "displayName": "Navigator Blue",
+        "canonical": "oklch(43% 0.12 255)",
+        "hexApprox": "#184f90",
+        "tonalRamp": [
+          "oklch(15% 0.072 255)",
+          "oklch(27% 0.120 255)",
+          "oklch(39% 0.120 255)",
+          "oklch(51% 0.120 255)",
+          "oklch(63% 0.120 255)",
+          "oklch(75% 0.120 255)",
+          "oklch(86% 0.072 255)",
+          "oklch(95% 0.072 255)"
+        ]
+      },
+      "nav-hover": {
+        "role": "primary",
+        "displayName": "Navigator Deep",
+        "canonical": "oklch(37% 0.12 255)",
+        "hexApprox": "#023e7d",
+        "tonalRamp": [
+          "oklch(15% 0.072 255)",
+          "oklch(27% 0.120 255)",
+          "oklch(39% 0.120 255)",
+          "oklch(51% 0.120 255)",
+          "oklch(63% 0.120 255)",
+          "oklch(75% 0.120 255)",
+          "oklch(86% 0.072 255)",
+          "oklch(95% 0.072 255)"
+        ]
+      },
+      "nav-wash": {
+        "role": "primary",
+        "displayName": "Navigator Wash",
+        "canonical": "oklch(93.5% 0.03 255)",
+        "hexApprox": "#ddebfe",
+        "tonalRamp": [
+          "oklch(15% 0.018 255)",
+          "oklch(27% 0.030 255)",
+          "oklch(39% 0.030 255)",
+          "oklch(51% 0.030 255)",
+          "oklch(63% 0.030 255)",
+          "oklch(75% 0.030 255)",
+          "oklch(86% 0.018 255)",
+          "oklch(95% 0.018 255)"
+        ]
+      },
+      "flag": {
+        "role": "secondary",
+        "displayName": "Review Amber",
+        "canonical": "oklch(77% 0.15 75)",
+        "hexApprox": "#eba42c",
+        "tonalRamp": [
+          "oklch(15% 0.090 75)",
+          "oklch(27% 0.150 75)",
+          "oklch(39% 0.150 75)",
+          "oklch(51% 0.150 75)",
+          "oklch(63% 0.150 75)",
+          "oklch(75% 0.150 75)",
+          "oklch(86% 0.090 75)",
+          "oklch(95% 0.090 75)"
+        ]
+      },
+      "flag-ink": {
+        "role": "secondary",
+        "displayName": "Amber Ink",
+        "canonical": "oklch(44% 0.1 65)",
+        "hexApprox": "#774500",
+        "tonalRamp": [
+          "oklch(15% 0.060 65)",
+          "oklch(27% 0.100 65)",
+          "oklch(39% 0.100 65)",
+          "oklch(51% 0.100 65)",
+          "oklch(63% 0.100 65)",
+          "oklch(75% 0.100 65)",
+          "oklch(86% 0.060 65)",
+          "oklch(95% 0.060 65)"
+        ]
+      },
+      "flag-wash": {
+        "role": "secondary",
+        "displayName": "Amber Wash",
+        "canonical": "oklch(95% 0.045 85)",
+        "hexApprox": "#fcedcd",
+        "tonalRamp": [
+          "oklch(15% 0.027 85)",
+          "oklch(27% 0.045 85)",
+          "oklch(39% 0.045 85)",
+          "oklch(51% 0.045 85)",
+          "oklch(63% 0.045 85)",
+          "oklch(75% 0.045 85)",
+          "oklch(86% 0.027 85)",
+          "oklch(95% 0.027 85)"
+        ]
+      },
+      "wrong": {
+        "role": "tertiary",
+        "displayName": "Wrong Red",
+        "canonical": "oklch(50% 0.16 28)",
+        "hexApprox": "#ac312a",
+        "tonalRamp": [
+          "oklch(15% 0.096 28)",
+          "oklch(27% 0.160 28)",
+          "oklch(39% 0.160 28)",
+          "oklch(51% 0.160 28)",
+          "oklch(63% 0.160 28)",
+          "oklch(75% 0.160 28)",
+          "oklch(86% 0.096 28)",
+          "oklch(95% 0.096 28)"
+        ]
+      },
+      "wrong-wash": {
+        "role": "tertiary",
+        "displayName": "Wrong Wash",
+        "canonical": "oklch(95.5% 0.025 28)",
+        "hexApprox": "#ffeae7",
+        "tonalRamp": [
+          "oklch(15% 0.015 28)",
+          "oklch(27% 0.025 28)",
+          "oklch(39% 0.025 28)",
+          "oklch(51% 0.025 28)",
+          "oklch(63% 0.025 28)",
+          "oklch(75% 0.025 28)",
+          "oklch(86% 0.015 28)",
+          "oklch(95% 0.015 28)"
+        ]
+      },
+      "right": {
+        "role": "tertiary",
+        "displayName": "Correct Green",
+        "canonical": "oklch(46% 0.1 155)",
+        "hexApprox": "#1b683e",
+        "tonalRamp": [
+          "oklch(15% 0.060 155)",
+          "oklch(27% 0.100 155)",
+          "oklch(39% 0.100 155)",
+          "oklch(51% 0.100 155)",
+          "oklch(63% 0.100 155)",
+          "oklch(75% 0.100 155)",
+          "oklch(86% 0.060 155)",
+          "oklch(95% 0.060 155)"
+        ]
+      },
+      "right-wash": {
+        "role": "tertiary",
+        "displayName": "Correct Wash",
+        "canonical": "oklch(95.5% 0.03 155)",
+        "hexApprox": "#e1f7e7",
+        "tonalRamp": [
+          "oklch(15% 0.018 155)",
+          "oklch(27% 0.030 155)",
+          "oklch(39% 0.030 155)",
+          "oklch(51% 0.030 155)",
+          "oklch(63% 0.030 155)",
+          "oklch(75% 0.030 155)",
+          "oklch(86% 0.018 155)",
+          "oklch(95% 0.018 155)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "oklch(96.4% 0.004 120)",
+        "hexApprox": "#f3f3f1",
+        "tonalRamp": [
+          "oklch(15% 0.004 120)",
+          "oklch(27% 0.004 120)",
+          "oklch(39% 0.004 120)",
+          "oklch(51% 0.004 120)",
+          "oklch(63% 0.004 120)",
+          "oklch(75% 0.004 120)",
+          "oklch(86% 0.004 120)",
+          "oklch(95% 0.004 120)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "oklch(98.8% 0.002 120)",
+        "hexApprox": "#fbfbfa",
+        "tonalRamp": [
+          "oklch(15% 0.002 120)",
+          "oklch(27% 0.002 120)",
+          "oklch(39% 0.002 120)",
+          "oklch(51% 0.002 120)",
+          "oklch(63% 0.002 120)",
+          "oklch(75% 0.002 120)",
+          "oklch(86% 0.002 120)",
+          "oklch(95% 0.002 120)"
+        ]
+      },
+      "chrome": {
+        "role": "neutral",
+        "displayName": "Console Grey",
+        "canonical": "oklch(92.6% 0.006 230)",
+        "hexApprox": "#e3e7ea",
+        "tonalRamp": [
+          "oklch(15% 0.006 230)",
+          "oklch(27% 0.006 230)",
+          "oklch(39% 0.006 230)",
+          "oklch(51% 0.006 230)",
+          "oklch(63% 0.006 230)",
+          "oklch(75% 0.006 230)",
+          "oklch(86% 0.006 230)",
+          "oklch(95% 0.006 230)"
+        ]
+      },
+      "chrome-2": {
+        "role": "neutral",
+        "displayName": "Read Grey",
+        "canonical": "oklch(88.5% 0.009 235)",
+        "hexApprox": "#d4dade",
+        "tonalRamp": [
+          "oklch(15% 0.009 235)",
+          "oklch(27% 0.009 235)",
+          "oklch(39% 0.009 235)",
+          "oklch(51% 0.009 235)",
+          "oklch(63% 0.009 235)",
+          "oklch(75% 0.009 235)",
+          "oklch(86% 0.009 235)",
+          "oklch(95% 0.009 235)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "oklch(24% 0.014 250)",
+        "hexApprox": "#1a2026",
+        "tonalRamp": [
+          "oklch(15% 0.014 250)",
+          "oklch(27% 0.014 250)",
+          "oklch(39% 0.014 250)",
+          "oklch(51% 0.014 250)",
+          "oklch(63% 0.014 250)",
+          "oklch(75% 0.014 250)",
+          "oklch(86% 0.014 250)",
+          "oklch(95% 0.014 250)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Graphite 2",
+        "canonical": "oklch(42% 0.014 250)",
+        "hexApprox": "#474e55",
+        "tonalRamp": [
+          "oklch(15% 0.014 250)",
+          "oklch(27% 0.014 250)",
+          "oklch(39% 0.014 250)",
+          "oklch(51% 0.014 250)",
+          "oklch(63% 0.014 250)",
+          "oklch(75% 0.014 250)",
+          "oklch(86% 0.014 250)",
+          "oklch(95% 0.014 250)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Graphite 3",
+        "canonical": "oklch(53% 0.012 250)",
+        "hexApprox": "#676c73",
+        "tonalRamp": [
+          "oklch(15% 0.012 250)",
+          "oklch(27% 0.012 250)",
+          "oklch(39% 0.012 250)",
+          "oklch(51% 0.012 250)",
+          "oklch(63% 0.012 250)",
+          "oklch(75% 0.012 250)",
+          "oklch(86% 0.012 250)",
+          "oklch(95% 0.012 250)"
+        ]
+      },
+      "seam": {
+        "role": "neutral",
+        "displayName": "Seam",
+        "canonical": "oklch(84% 0.008 240)",
+        "hexApprox": "#c6cbcf",
+        "tonalRamp": [
+          "oklch(15% 0.008 240)",
+          "oklch(27% 0.008 240)",
+          "oklch(39% 0.008 240)",
+          "oklch(51% 0.008 240)",
+          "oklch(63% 0.008 240)",
+          "oklch(75% 0.008 240)",
+          "oklch(86% 0.008 240)",
+          "oklch(95% 0.008 240)"
+        ]
+      },
+      "seam-strong": {
+        "role": "neutral",
+        "displayName": "Strong Seam",
+        "canonical": "oklch(70% 0.012 245)",
+        "hexApprox": "#989fa6",
+        "tonalRamp": [
+          "oklch(15% 0.012 245)",
+          "oklch(27% 0.012 245)",
+          "oklch(39% 0.012 245)",
+          "oklch(51% 0.012 245)",
+          "oklch(63% 0.012 245)",
+          "oklch(75% 0.012 245)",
+          "oklch(86% 0.012 245)",
+          "oklch(95% 0.012 245)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One page title per screen."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Item sheet titles and band, panel, and tier heads."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose at a 70ch measure; quiz stems and card fronts scale up from it."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nav links, legend, meta lists, stat labels, buttons."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Every skill ID, weight, count, percentage, and date; tabular mono."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Python samples and inline identifiers."
+      }
+    },
+    "shadows": [
+      {
+        "name": "none",
+        "value": "none",
+        "purpose": "Surfaces are flat; depth is tonal plus 1px seams."
+      },
+      {
+        "name": "mark-prio-tick",
+        "value": "inset 0 -3px 0 var(--ink)",
+        "purpose": "High-priority tick on an item square; a glyph mark, not elevation."
+      },
+      {
+        "name": "mark-flag-tab",
+        "value": "inset -0.55rem 0 0 -0.25rem var(--flag)",
+        "purpose": "Amber flag tab on a flagged item ID box."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--nav); outline-offset: 2px",
+        "purpose": "Global :focus-visible treatment."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-fade",
+        "value": "150ms ease-out",
+        "purpose": "Background and border color changes on buttons and squares."
+      },
+      {
+        "name": "press",
+        "value": "transform: scale(0.96), 150ms ease-out",
+        "purpose": "Item square active press."
+      },
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Band readiness bar fill (400ms) and flashcard answer drop (220ms, 4px)."
+      },
+      {
+        "name": "progress-fill",
+        "value": "250ms ease-out",
+        "purpose": "Quiz progress bar."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Disables the flashcard answer drop."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "26rem"
+      },
+      {
+        "name": "phone",
+        "value": "40rem"
+      },
+      {
+        "name": "item-reflow",
+        "value": "48rem"
+      },
+      {
+        "name": "stack",
+        "value": "60rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Secondary console control (Flag, Mark known, Back, Shuffle).",
+      "html": "<button class=\"ds-btn\">Back</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:.5rem;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;font-weight:700;font-size:.94rem;line-height:1;padding:.62rem 1rem;min-height:2.5rem;border:1px solid var(--seam-strong,#989fa6);border-radius:2px;background:var(--surface,#fbfbfa);color:var(--ink,#1a2026);cursor:pointer;transition:background-color 150ms ease-out,border-color 150ms ease-out}.ds-btn:hover{background:var(--chrome,#e3e7ea)}.ds-btn:focus-visible{outline:2px solid var(--nav,#184f90);outline-offset:2px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one navigator-blue action per region: Next item, Resume, Submit answer.",
+      "html": "<button class=\"ds-btn-primary\">Next: D2.1.3 <svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 8h10.5M9 4l4 4-4 4\"/></svg></button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:.5rem;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;font-weight:700;font-size:.94rem;line-height:1;padding:.62rem 1rem;min-height:2.5rem;border:1px solid var(--nav,#184f90);border-radius:2px;background:var(--nav,#184f90);color:var(--surface,#fbfbfa);cursor:pointer;transition:background-color 150ms ease-out,border-color 150ms ease-out}.ds-btn-primary:hover{background:var(--nav-hover,#023e7d);border-color:var(--nav-hover,#023e7d)}.ds-btn-primary:focus-visible{outline:2px solid var(--nav,#184f90);outline-offset:2px}"
+    },
+    {
+      "name": "Flag Toggle (pressed)",
+      "kind": "button",
+      "refersTo": "button-flag-pressed",
+      "description": "Flag for review, pressed state; the only amber control.",
+      "html": "<button class=\"ds-btn-flag\" aria-pressed=\"true\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14V2.5M4 2.5h7.5l-1.6 2.75 1.6 2.75H4\"/></svg>Flagged</button>",
+      "css": ".ds-btn-flag{display:inline-flex;align-items:center;gap:.5rem;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;font-weight:700;font-size:.94rem;line-height:1;padding:.62rem 1rem;min-height:2.5rem;border:1px solid var(--flag,#eba42c);border-radius:2px;background:var(--flag-wash,#fcedcd);color:var(--flag-ink,#774500);cursor:pointer}.ds-btn-flag:focus-visible{outline:2px solid var(--nav,#184f90);outline-offset:2px}"
+    },
+    {
+      "name": "Item Squares",
+      "kind": "custom",
+      "refersTo": "item-square",
+      "description": "Signature review-screen marks: unseen, read, known, flagged, high priority, where you stopped.",
+      "html": "<ul class=\"ds-sq-row\"><li><a class=\"ds-sq\" href=\"#\">1</a></li><li><a class=\"ds-sq ds-read\" href=\"#\">2</a></li><li><a class=\"ds-sq ds-known\" href=\"#\">3</a></li><li><a class=\"ds-sq ds-flag\" href=\"#\">4</a></li><li><a class=\"ds-sq ds-prio\" href=\"#\">5</a></li><li><a class=\"ds-sq ds-stop\" href=\"#\">6</a></li></ul>",
+      "css": ".ds-sq-row{list-style:none;display:flex;flex-wrap:wrap;gap:.375rem;padding:0;margin:0}.ds-sq{position:relative;display:grid;place-items:center;width:2.375rem;height:2.375rem;border:1.5px solid var(--ink-2,#474e55);border-radius:2px;background:var(--surface,#fbfbfa);color:var(--ink,#1a2026);text-decoration:none;font-family:'JetBrains Mono Variable',ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:.9rem;font-weight:700;transition:background-color 150ms ease-out,transform 150ms ease-out}.ds-sq:hover{background:var(--nav-wash,#ddebfe);border-color:var(--nav,#184f90);color:var(--nav,#184f90)}.ds-sq:active{transform:scale(.96)}.ds-sq:focus-visible{outline:2px solid var(--nav,#184f90);outline-offset:2px}.ds-read{background:var(--chrome-2,#d4dade)}.ds-known{background:var(--ink,#1a2026);border-color:var(--ink,#1a2026);color:var(--surface,#fbfbfa)}.ds-known::before{content:'';position:absolute;right:3px;bottom:3px;width:.5rem;height:.3rem;border:solid var(--surface,#fbfbfa);border-width:0 0 1.5px 1.5px;transform:rotate(-45deg)}.ds-flag::after{content:'';position:absolute;top:-1.5px;right:-1.5px;width:.95rem;height:.95rem;background:var(--flag,#eba42c);clip-path:polygon(0 0,100% 0,100% 100%)}.ds-prio{box-shadow:inset 0 -3px 0 var(--ink,#1a2026)}.ds-stop{outline:2px solid var(--nav,#184f90);outline-offset:2px}.ds-stop::after{content:'';position:absolute;left:-1.5px;bottom:-1.5px;width:.8rem;height:.8rem;background:var(--nav,#184f90);clip-path:polygon(0 0,0 100%,100% 100%)}"
+    },
+    {
+      "name": "Exam Bar",
+      "kind": "nav",
+      "refersTo": "exam-bar",
+      "description": "Sticky top bar: mono exam mark, section links, countdown and known readouts, primary Next.",
+      "html": "<header class=\"ds-bar\"><a class=\"ds-mark\" href=\"#\">AI-103</a><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Review</a><a href=\"#\">Cram path</a><a href=\"#\">Practice</a></nav><div class=\"ds-status\"><span class=\"ds-stat\"><b>11</b> days to exam</span><span class=\"ds-stat\"><b>4%</b> known</span></div></header>",
+      "css": ".ds-bar{display:flex;align-items:center;gap:1.5rem;min-height:3.25rem;padding:0 1.5rem;background:var(--chrome,#e3e7ea);border-bottom:1px solid var(--seam-strong,#989fa6);font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;}.ds-mark{font-family:'JetBrains Mono Variable',ui-monospace,monospace;font-variant-numeric:tabular-nums;font-weight:700;font-size:1rem;letter-spacing:.02em;color:var(--ink,#1a2026);text-decoration:none}.ds-nav{display:flex;gap:.25rem;align-self:stretch}.ds-nav a{display:flex;align-items:center;padding:0 .75rem;color:var(--ink-2,#474e55);text-decoration:none;font-size:.94rem;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}.ds-nav a:hover{color:var(--ink,#1a2026);background:var(--chrome-2,#d4dade)}.ds-nav a:focus-visible{outline:2px solid var(--nav,#184f90);outline-offset:2px}.ds-nav a[aria-current=page]{color:var(--ink,#1a2026);border-bottom-color:var(--nav,#184f90)}.ds-status{margin-left:auto;display:flex;gap:1rem;color:var(--ink-2,#474e55);font-size:.82rem}.ds-stat b{font-family:'JetBrains Mono Variable',ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:1.05rem;color:var(--ink,#1a2026);margin-right:.4rem}"
+    },
+    {
+      "name": "Item Sheet Head",
+      "kind": "card",
+      "refersTo": "item-sheet-head",
+      "description": "One sub-skill as an exam item: ID box, title, weight meta, then the decision-rules box.",
+      "html": "<article class=\"ds-item\"><div class=\"ds-item-head\"><span class=\"ds-item-id\">D2.1.3</span><div><h2>Implement retrieval-augmented generation</h2><p class=\"ds-meta\">Weight: <b>30-35%</b> Priority: <b>High</b></p></div></div><div class=\"ds-item-body\"><div class=\"ds-rules\"><p class=\"ds-rules-h\">Decision rules</p><ul><li>Use Azure AI Search when the scenario needs grounding on private data.</li></ul></div></div></article>",
+      "css": ".ds-item{background:var(--surface,#fbfbfa);border:1px solid var(--seam,#c6cbcf);border-radius:2px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;color:var(--ink,#1a2026)}.ds-item-head{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;padding:1rem 1.5rem;background:var(--chrome,#e3e7ea);border-bottom:1px solid var(--seam,#c6cbcf)}.ds-item-id{font-family:'JetBrains Mono Variable',ui-monospace,monospace;font-variant-numeric:tabular-nums;font-weight:700;font-size:.94rem;padding:.3rem .5rem;border:1px solid var(--ink,#1a2026);border-radius:2px;background:var(--surface,#fbfbfa);line-height:1.2;align-self:start}.ds-item-head h2{margin:.1rem 0 0;font-size:1.32rem;line-height:1.2;letter-spacing:-.012em}.ds-meta{margin:.25rem 0 0;font-size:.84rem;color:var(--ink-2,#474e55)}.ds-meta b{color:var(--ink,#1a2026)}.ds-item-body{padding:1rem 1.5rem 1.5rem}.ds-rules{padding:.75rem 1rem .5rem;border:1px solid var(--seam-strong,#989fa6);border-top:2px solid var(--ink,#1a2026);border-radius:2px}.ds-rules-h{margin:0 0 .25rem;font-weight:700}"
+    },
+    {
+      "name": "Answer Options",
+      "kind": "custom",
+      "refersTo": "answer-option",
+      "description": "Exam-style options: selected in navigator wash, then correct green / wrong red after checking.",
+      "html": "<ul class=\"ds-opts\"><li class=\"ds-opt\"><label><input type=\"radio\" name=\"q\"><b>A</b> Azure AI Language</label></li><li class=\"ds-opt ds-correct\"><label><input type=\"radio\" name=\"q\" checked><b>B</b> Azure AI Search</label></li><li class=\"ds-opt ds-wrong\"><label><input type=\"radio\" name=\"q\"><b>C</b> Azure Blob Storage</label></li></ul>",
+      "css": ".ds-opts{list-style:none;padding:0;margin:0;display:grid;gap:.5rem;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;}.ds-opt{border:1px solid var(--seam-strong,#989fa6);border-radius:2px;background:var(--surface,#fbfbfa)}.ds-opt label{display:flex;gap:.75rem;align-items:flex-start;padding:.75rem 1rem;cursor:pointer;color:var(--ink,#1a2026)}.ds-opt label:hover{background:var(--chrome,#e3e7ea)}.ds-opt b{color:var(--ink-2,#474e55)}.ds-opt:has(input:checked){border-color:var(--nav,#184f90);background:var(--nav-wash,#ddebfe)}.ds-opt input{accent-color:var(--nav,#184f90)}.ds-opt input:focus-visible{outline:2px solid var(--nav,#184f90);outline-offset:2px}.ds-correct,.ds-correct:has(input:checked){border-color:var(--right,#1b683e);background:var(--right-wash,#e1f7e7)}.ds-correct b{color:var(--right,#1b683e)}.ds-wrong{border-color:var(--wrong,#ac312a);background:var(--wrong-wash,#ffeae7)}.ds-wrong b{color:var(--wrong,#ac312a)}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Select and date inputs: sheet white, strong seam, 2px corners.",
+      "html": "<label class=\"ds-field\"><span>Exam date</span><input type=\"date\"></label>",
+      "css": ".ds-field{display:grid;gap:.5rem;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;color:var(--ink,#1a2026)}.ds-field span{font-weight:700}.ds-field input{font:inherit;font-family:'JetBrains Mono Variable',ui-monospace,monospace;font-variant-numeric:tabular-nums;padding:.5rem;border:1px solid var(--seam-strong,#989fa6);border-radius:2px;background:var(--surface,#fbfbfa);color:var(--ink,#1a2026)}.ds-field input:focus-visible{outline:2px solid var(--nav,#184f90);outline-offset:2px}"
+    },
+    {
+      "name": "Exam Trap Callout",
+      "kind": "card",
+      "refersTo": "trap-callout",
+      "description": "Red-bordered warning for the wrong answer the exam baits you toward.",
+      "html": "<aside class=\"ds-trap\"><p class=\"ds-trap-h\">Exam trap</p><p>Content filters are configured on the deployment, not on the project.</p></aside>",
+      "css": ".ds-trap{padding:.75rem 1rem;border:1px solid var(--wrong,#ac312a);border-radius:2px;background:var(--wrong-wash,#ffeae7);font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;color:var(--ink,#1a2026)}.ds-trap p{margin:0}.ds-trap-h{font-weight:700;color:var(--wrong,#ac312a);margin-bottom:.25rem!important}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Exam Console",
+    "overview": "You study inside the grammar of the exam itself. The site borrows the chrome of a proctored-exam delivery screen: a sticky top exam bar, a review grid of numbered item squares, and item sheets with an ID box, a weight, and Flag / Mark known controls. The organizing idea is the exam outline, not a docs sidebar; the 64 sub-skills are items, and each item carries a state that is read by the form of its mark, not by its color.\n\nThe material is flat and quiet. A cool off-white ground, graphite ink, hairline 1px seams, 2px corners, no shadows and no gradients. Chroma is rationed: one navigator blue does every primary and active job, amber means only \"flagged for review\", red appears only for wrong answers and traps, green only for correct answers. Every ID, weight, count, percentage, and date is set in a monospaced face with tabular figures, so the numbers read as instrument readouts.\n\nDensity is high and scannable. Decision rules lead an item; basics fold away behind a dashed `<details>`; long prose holds a 70ch measure inside wide sheets.",
+    "keyCharacteristics": [
+      "Flat exam-delivery chrome: hairline seams, 2px corners, zero elevation.",
+      "State by mark form: empty outline, filled, inverted with check, corner flag, folded corner.",
+      "One navigator blue for action and selection; amber reserved for flags.",
+      "Monospaced tabular figures for every ID and number.",
+      "Exam weight sets size and order (domain bands sized by weight midpoint)."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Navigator blue is the only color that means \"act here\" or \"you are here\". Never introduce a second action hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reserved Signal Rule",
+        "body": "Amber means flagged, red means wrong, green means correct. A signal hue never decorates.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readout Rule",
+        "body": "Any number or exam ID is mono with tabular figures. Prose words never are.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Shouting Rule",
+        "body": "No uppercase labels and no tracked-out small caps; hierarchy comes from weight and size alone.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Separation is a 1px seam or a tonal step, never a shadow. Inset box-shadow is allowed only as a mark inside an item glyph.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** express item state through mark form (outline, fill, inversion, corner triangle, fold) so it reads without color.",
+      "**Do** set every ID, weight, count, percentage, and date in JetBrains Mono with tabular figures.",
+      "**Do** keep every corner at 2px and every container edge at 1px.",
+      "**Do** size and order by exam weight: band widths use the weight midpoint, cram order puts high weight first.",
+      "**Do** use dashed borders only for folded, secondary, or out-of-course material.",
+      "**Do** keep prose to the 70ch measure inside wider sheets."
+    ],
+    "donts": [
+      "**Don't** add drop shadows, gradients, or glow; depth is tonal and seamed.",
+      "**Don't** use navigator blue for anything but action, selection, focus, and \"where you stopped\".",
+      "**Don't** use amber, red, or green outside flag, wrong/trap, and correct.",
+      "**Don't** organize a surface as a docs site (left sidebar, prose, right TOC); the review grid and item sheets are the structure.",
+      "**Don't** set labels in uppercase or tracked small caps."
+    ]
+  }
+}

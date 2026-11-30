@@ -1,0 +1,45 @@
+---
+title: "Deployment types: Standard (Global, Data Zone, Regional) vs Provisioned vs Batch vs Developer; serverless vs managed compute"
+items: [D1.2.2, D1.2.3, D1.3.1, D2.1.1]
+---
+
+**Verdict:** default to **Global Standard**. Residency rules → **Data Zone** or **Regional**. Predictable high volume with low latency variance → **Provisioned (PTU)**. Offline bulk at half price → **Batch**. Testing a fine-tuned model → **Developer**. Open-source or custom weights on GPUs → **managed compute**.
+
+| Type | `sku.name` | Inference runs | Billing | Best for |
+|---|---|---|---|---|
+| Global Standard | `GlobalStandard` | Any Azure region | Per token | Default: newest models first, highest default quota |
+| Data Zone Standard | `DataZoneStandard` | Inside the data zone (US, EU, APAC) | Per token | Data-zone compliance |
+| Standard (regional) | `Standard` | Inside the resource's geography | Per token | Geography compliance, low or bursty volume |
+| Global / Data Zone / Regional Provisioned | `GlobalProvisionedManaged`, `DataZoneProvisionedManaged`, `ProvisionedManaged` | As above | Reserved **PTU**, hourly or Azure Reservation | Predictable throughput, low latency variance |
+| Global / Data Zone Batch | `GlobalBatch`, `DataZoneBatch` | As above | **50% off** Global Standard, 24-hour target | Large async jobs |
+| Developer | `DeveloperTier` | Any region, no residency guarantee | Per token, no hosting fee | **Fine-tuned model evaluation only**; 24-hour lifetime, no SLA |
+| Managed compute | n/a (VM SKU + instance count) | Dedicated GPUs | **Hourly per accelerator** | Open-source, partner or custom-weight models (Hugging Face, NVIDIA NIM) |
+
+Source for the current names and rules: [deployment types](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types), [deployment overview](https://learn.microsoft.com/en-us/azure/foundry/concepts/deployments-overview).
+
+## Pick Standard (pay per token) when
+- Traffic is variable or bursty, or you're in dev/test. Rate limiting uses actual tokens; quota is **TPM per subscription, region, model and deployment type**.
+
+## Pick Provisioned when
+- Volume is high and predictable and latency must be stable. Size with the capacity calculator; set realistic `max_tokens`. Add **spillover** (`spilloverDeploymentName` or header `x-ms-spillover-deployment`) to a Standard deployment of the **same model and version** for overflow ([PTU](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput)).
+- Buy **reservations** after deploying: a reservation is a discount, not guaranteed capacity.
+
+## Pick Batch when
+- Millions of requests can wait up to 24 hours: JSONL input with a required `custom_id` (results aren't in input order), separate **enqueued-token quota**, and **no fine-tuned models**.
+
+## Pick Developer when
+- You want to evaluate a fine-tuned model cheaply. It's deleted after 24 hours.
+
+## Pick serverless API (the umbrella for all types above) vs managed compute
+- **Serverless API**: Microsoft-hosted Foundry Models (all Azure OpenAI and selected partner models), per token or PTU, guardrails built in and customizable.
+- **Managed compute**: models not offered serverless, billed per GPU hour, **no content filtering**, quota per accelerator SKU separate from VM quota.
+
+## Exam traps
+- Data **at rest** always stays in the resource's geography; only **where inference runs** changes by type. New models launch Global first, then Data Zone, then regional (maybe never).
+- No automatic cross-region failover: deploy separate Foundry resources per region.
+- PTU at 100% utilization returns **429** immediately with `retry-after-ms`; Standard 429s should be retried with backoff (OpenAI SDK default `max_retries=2`).
+- Scaling PTU down to "save money" can lose capacity that may not come back.
+- Older docs: pay-per-token partner models = "serverless API (MaaS)", GPU-hosted = "managed compute (MaaP)". Older pages also say managed compute needs a hub; the current overview (Nov 2026) puts it in a **Foundry project** with no hub.
+- Global Standard also offers request-level tiers: `service_tier: "priority"` (faster) and `service_tier: "flex"` (preview, cheaper, no SLA).
+- Restrict allowed deployment types with **Azure Policy** on `Microsoft.CognitiveServices/accounts/deployments/sku.name`.
+- The `model` parameter in code is the **deployment name**, not the catalog name.

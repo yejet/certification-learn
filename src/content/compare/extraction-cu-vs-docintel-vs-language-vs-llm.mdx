@@ -1,0 +1,46 @@
+---
+title: "Extraction: Content Understanding vs Document Intelligence vs Azure Language vs an LLM prompt"
+items: [D5.2.1, D5.2.2, D5.2.3, D3.2.5, D3.2.7, D4.1.1, D1.1.2]
+---
+
+**Verdict:** files in any modality with your own schema, Markdown for RAG, and confidence plus grounding (document analyzers only) → **Content Understanding**. Fixed form layouts with trained, deterministic models → **Document Intelligence**. Plain text and prebuilt categories (entities, PII, language) → **Azure Language**. Open-ended fields from text you already have → **an LLM prompt with structured outputs**.
+
+| | Content Understanding | Document Intelligence | Azure Language | LLM prompt (structured outputs) |
+|---|---|---|---|---|
+| Input | Documents, images, audio, video | Documents and images (JPEG, PNG, BMP, PDF, TIFF, Office for Read) | Plain text (each document under 5,120 chars, max 1,000 per request) | Text or images in the prompt |
+| How fields are produced | OCR, layout and transcription, then **your Foundry chat and embedding deployments** fill a field schema | Read, Layout, prebuilt models, or **custom template or neural** models trained on labeled samples | Fixed, non-generative categories | The model follows your JSON Schema (`strict`) |
+| Field methods | `extract`, `generate`, `classify` (with `enum`) | Labeled fields; **query fields** add-on | NER categories, PII categories | Whatever you describe |
+| Output | JSON fields plus **GitHub Flavored Markdown** (`contents[].markdown`) | `analyzeResult` (pages, tables, key-value pairs, fields) | Entities, `redacted_text`, detected language | JSON |
+| Confidence and grounding | Confidence 0–1 plus source polygon when `estimateFieldSourceAndConfidence` is on | Per-field confidence; neural adds table, row and cell confidence | Confidence scores | None built in |
+| Training needed | No (zero-shot from the schema); optional labeled examples | Prebuilt: no. Custom: 5–6 labeled samples or more | No (custom NER and classification are separate trainable options) | No; few-shot examples in the prompt |
+| Python | `ContentUnderstandingClient.begin_analyze` | `DocumentIntelligenceClient.begin_analyze_document` | `TextAnalyticsClient.recognize_entities` / `recognize_pii_entities` | `client.beta.chat.completions.parse` or `responses.parse` |
+
+## Pick Content Understanding when
+- One pipeline must handle **documents, images, audio and video** (call summaries, video segments, defect photos).
+- You need **Markdown with tables, figure descriptions and summaries** to feed RAG or agents: `prebuilt-documentSearch`, `prebuilt-videoSearch`, or the Content Understanding skill in Azure AI Search.
+- Fields are **inferred or classified**, not only copied: `method: generate` for a summary, `method: classify` with an `enum` for a risk level.
+- You need **confidence and source per field** to route low-confidence results to human review. The course uses 0.9 and above to automate, 0.7–0.9 to consider review, below 0.7 for manual checks.
+- A mixed PDF bundle must be split and routed: `contentCategories` plus `enableSegment: true` sends each segment to a sub-analyzer ([classifier docs](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/classifier)).
+
+## Pick Document Intelligence when
+- The document type has a **prebuilt model** (invoice, receipt, ID, W-2, mortgage forms) and you want deterministic extraction.
+- Layouts are **fixed** (custom **template**: trains in minutes, cheaper, 100+ languages) or **vary** (custom **neural**: higher accuracy, longer training, overlapping fields).
+- Several form types arrive together: a **custom classifier** or a **composed model** routes each input to the right custom model.
+- You need OCR or layout inside an AI Search skillset: the **Document Layout skill** uses the Document Intelligence layout model and emits Markdown ([skill reference](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-content-understanding)).
+
+## Pick Azure Language when
+- The input is **text** and the categories are standard: people, places, dates, organizations (NER), personal data with redaction (PII), language detection, clinical entities (Text Analytics for Health).
+- You want no prompt to maintain and no hallucinated entities.
+
+## Pick an LLM prompt when
+- Fields are **open-ended or change often** (topics, themes, tone, abstractive summaries, custom labels) and the text is already extracted.
+- Downstream code parses the result: use `response_format` `json_schema` with `strict: true` (or a Pydantic model), not JSON mode or a format template.
+
+## Exam traps
+- **"Pro mode"** in the exam outline came from preview API `2025-05-01-preview` (reasoning across several input documents plus an external knowledge base). GA API `2025-11-01` has no pro mode; the closest current feature is **agentic mode** (`workflow: "agentic"`, preview `2026-06-01-preview`, one file per request). Map "pro mode" to cross-document reasoning and validation, and "standard / single-task" to schema extraction from one file ([Content Understanding what's new](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new)).
+- Since GA, Content Understanding uses **your own** chat and embedding deployments (the course lab sets defaults to GPT-4.1, GPT-4.1-mini and text-embedding-3-large). `prebuilt-read`, `prebuilt-layout` and `prebuilt-digitalParse` need no LLM.
+- `method: extract` requires `estimateSourceAndConfidence: true` on that field. Custom analyzers can only derive from `prebuilt-document`, `prebuilt-image`, `prebuilt-audio` or `prebuilt-video`.
+- Azure Language **summarization, key phrases and sentiment are legacy** (supported for existing implementations, retiring March 31, 2029); for new work, topics and summaries go to an LLM.
+- **NER** is for indexing and tagging; **PII** is for finding or removing personal data. Content filters block harmful content but never redact PII.
+- Document Intelligence's **general document model** was deprecated (`2023-10-31-preview`); key-value pairs moved into **Layout**.
+- Document Intelligence free tier accepts files up to **4 MB** (standard 500 MB); Content Understanding async document analysis handles up to **2,000 pages**, sync only 5.

@@ -1,0 +1,154 @@
+---
+import Base from '../layouts/Base.astro';
+import { domains, domainShort } from '../lib/outline';
+import { cards } from '../lib/bank';
+const base = import.meta.env.BASE_URL;
+const countBy = (prefix: string) => cards.filter((c) => c.item.startsWith(prefix + '.')).length;
+---
+<Base title="Flashcards" current="cards">
+  <div class="page cards-page">
+    <div class="head">
+      <h1>Flashcards</h1>
+      <p class="sub">Hard facts: names, limits, parameters, which service does what. Cards you miss come back in this session. Cards you get right come back after 1, 2, 4, then 8 days.</p>
+      <div class="controls">
+        <label class="visually-hidden" for="scope">Deck</label>
+        <select id="scope" data-scope>
+          <option value="all">All cards ({cards.length})</option>
+          <option value="flagged">Flagged items</option>
+          {domains.map((d) => (
+            <optgroup label={`${d.id} ${domainShort[d.id]}`}>
+              <option value={d.id}>All of {d.id} ({countBy(d.id)})</option>
+              {d.groups.map((g) => <option value={g.slug}>{g.id} {g.title} ({countBy(g.id)})</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <label class="due-only"><input type="checkbox" data-due checked /> Due only</label>
+      </div>
+    </div>
+
+    <div class="deck" data-deck>
+      <p class="counter mono" data-counter aria-live="polite"></p>
+      <div class="card" data-card tabindex="-1">
+        <p class="card-item mono" data-card-item></p>
+        <div class="card-front" data-front></div>
+        <div class="card-back" data-back hidden></div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-primary" type="button" data-reveal>Show answer <kbd>Space</kbd></button>
+        <button class="btn" type="button" data-again hidden>Missed it <kbd>1</kbd></button>
+        <button class="btn btn-primary" type="button" data-good hidden>Got it <kbd>2</kbd></button>
+      </div>
+    </div>
+    <div class="empty" data-empty hidden>
+      <h2>Nothing due in this deck</h2>
+      <p>Turn off <strong>Due only</strong> to review every card, or pick another deck.</p>
+    </div>
+  </div>
+</Base>
+
+<script is:inline define:vars={{ base }}>window.__BASE = base;</script>
+<script>
+  import { load, update } from '../lib/store';
+  type Card = { id: string; item: string; front: string; back: string };
+  const base = (window as any).__BASE as string;
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const fmt = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  const DAY = 86_400_000;
+  const interval = [0, DAY, 2 * DAY, 4 * DAY, 8 * DAY];
+
+  let all: Card[] = [];
+  let queue: Card[] = [];
+  let cur: Card | null = null;
+  let done = 0;
+
+  function build() {
+    const s = load();
+    const scope = $<HTMLSelectElement>('[data-scope]').value;
+    const dueOnly = $<HTMLInputElement>('[data-due]').checked;
+    let pool = all;
+    if (scope === 'flagged') pool = all.filter((c) => s.items[c.item]?.flagged);
+    else if (/^D\d$/.test(scope)) pool = all.filter((c) => c.item.startsWith(scope + '.'));
+    else if (/^d\d-\d$/.test(scope)) { const g = scope.toUpperCase().replace('-', '.'); pool = all.filter((c) => c.item.startsWith(g + '.')); }
+    if (dueOnly) pool = pool.filter((c) => (s.cards[c.id]?.due ?? 0) <= Date.now());
+    queue = pool.sort(() => Math.random() - 0.5);
+    done = 0;
+    next();
+  }
+
+  function next() {
+    cur = queue.shift() ?? null;
+    $('[data-deck]').hidden = !cur;
+    $('[data-empty]').hidden = !!cur;
+    if (!cur) return;
+    $('[data-counter]').textContent = `${done} done · ${queue.length + 1} left`;
+    $('[data-card-item]').textContent = cur.item;
+    $('[data-front]').innerHTML = fmt(cur.front);
+    $('[data-back]').innerHTML = fmt(cur.back);
+    $('[data-back]').hidden = true;
+    $('[data-card]').dataset.side = 'front';
+    $('[data-reveal]').hidden = false;
+    $('[data-again]').hidden = true;
+    $('[data-good]').hidden = true;
+    $('[data-reveal]').focus();
+  }
+
+  function reveal() {
+    if (!cur) return;
+    $('[data-back]').hidden = false;
+    $('[data-card]').dataset.side = 'back';
+    $('[data-reveal]').hidden = true;
+    $('[data-again]').hidden = false;
+    $('[data-good]').hidden = false;
+    $('[data-good]').focus();
+  }
+
+  function rate(good: boolean) {
+    if (!cur) return;
+    const c = cur;
+    update((s) => {
+      const box = good ? Math.min((s.cards[c.id]?.box ?? 0) + 1, 4) : 0;
+      s.cards[c.id] = { box, due: Date.now() + interval[box] };
+    });
+    if (!good) queue.splice(Math.min(3, queue.length), 0, c);
+    else done++;
+    next();
+  }
+
+  $('[data-reveal]').addEventListener('click', reveal);
+  $('[data-again]').addEventListener('click', () => rate(false));
+  $('[data-good]').addEventListener('click', () => rate(true));
+  $('[data-scope]').addEventListener('change', build);
+  $('[data-due]').addEventListener('change', build);
+  document.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+    if (e.key === ' ' && !$('[data-reveal]').hidden) { e.preventDefault(); reveal(); }
+    else if (e.key === '1' && !$('[data-again]').hidden) rate(false);
+    else if (e.key === '2' && !$('[data-good]').hidden) rate(true);
+  });
+
+  const g = new URLSearchParams(location.search).get('g');
+  if (g) { const sel = $<HTMLSelectElement>('[data-scope]'); if ([...sel.options].some((o) => o.value === g)) sel.value = g; }
+  fetch(`${base}api/cards.json`).then((r) => r.json()).then((c: Card[]) => { all = c; build(); });
+</script>
+
+<style>
+  .cards-page { max-width: 46rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 var(--s2); }
+  .sub { color: var(--ink-2); margin: 0 0 var(--s4); }
+  .controls { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; margin-bottom: var(--s5); }
+  select { font: inherit; flex: 1 1 18rem; min-width: 0; max-width: 100%; padding: 0.55rem var(--s3); border: 1px solid var(--seam-strong); border-radius: var(--r); background: var(--surface); color: var(--ink); }
+  .due-only { display: flex; gap: var(--s2); align-items: center; font-size: 0.94rem; }
+  .counter { margin: 0 0 var(--s2); color: var(--ink-2); font-size: 0.9rem; }
+  .card { background: var(--surface); border: 1px solid var(--seam-strong); border-radius: var(--r); min-height: 15rem; padding: var(--s5); display: flex; flex-direction: column; outline: none; }
+  .card-item { margin: 0 0 var(--s4); font-size: 0.84rem; color: var(--ink-2); }
+  .card-front { font-size: 1.3rem; font-weight: 700; line-height: 1.4; }
+  .card-back { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px dashed var(--seam-strong); font-size: 1.08rem; animation: drop 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { .card-back { animation: none; } }
+  .card-actions { display: flex; gap: var(--s2); margin-top: var(--s4); flex-wrap: wrap; }
+  kbd { font-size: 0.74rem; padding: 0.05rem 0.3rem; border: 1px solid currentColor; border-radius: var(--r); opacity: 0.7; }
+  @media (hover: none) { kbd { display: none; } }
+  .empty { padding: var(--s5); background: var(--surface); border: 1px dashed var(--seam-strong); }
+  .empty h2 { margin-top: 0; font-size: 1.1rem; }
+</style>

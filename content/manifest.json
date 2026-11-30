@@ -1,0 +1,584 @@
+[
+  {
+    "key": "genai",
+    "title": "Develop generative AI apps in Azure",
+    "url": "https://learn.microsoft.com/en-us/training/paths/develop-generative-ai-apps/",
+    "modules": [
+      {
+        "n": 1,
+        "slug": "prepare-azure-ai-development",
+        "title": "Plan and prepare to develop AI solutions on Azure",
+        "url": "https://learn.microsoft.com/en-us/training/modules/prepare-azure-ai-development/",
+        "minutes": 60,
+        "unit_uids": [
+          "learn.wwl.prepare-azure-ai-development.introduction",
+          "learn.wwl.prepare-azure-ai-development.what-is-ai",
+          "learn.wwl.prepare-azure-ai-development.azure-ai-foundry",
+          "learn.wwl.prepare-azure-ai-development.azure-ai-services",
+          "learn.wwl.prepare-azure-ai-development.tools-and-sdks",
+          "learn.wwl.prepare-azure-ai-development.responsible-ai",
+          "learn.wwl.prepare-azure-ai-development.exercise-explore-ai-foundry",
+          "learn.wwl.prepare-azure-ai-development.knowledge-check",
+          "learn.wwl.prepare-azure-ai-development.summary"
+        ],
+        "file": "content/raw/genai/01-prepare-azure-ai-development.md"
+      },
+      {
+        "n": 2,
+        "slug": "model-catalog-evaluate",
+        "title": "Select, deploy, and evaluate Microsoft Foundry models",
+        "url": "https://learn.microsoft.com/en-us/training/modules/model-catalog-evaluate/",
+        "minutes": 63,
+        "unit_uids": [
+          "learn.wwl.model-catalog-evaluate.introduction",
+          "learn.wwl.model-catalog-evaluate.explore-model-catalog",
+          "learn.wwl.model-catalog-evaluate.select-models-benchmarks",
+          "learn.wwl.model-catalog-evaluate.deploy-models",
+          "learn.wwl.model-catalog-evaluate.evaluate-performance",
+          "learn.wwl.model-catalog-evaluate.exercise",
+          "learn.wwl.model-catalog-evaluate.knowledge-check",
+          "learn.wwl.model-catalog-evaluate.summary"
+        ],
+        "file": "content/raw/genai/02-model-catalog-evaluate.md"
+      },
+      {
+        "n": 3,
+        "slug": "foundry-sdk",
+        "title": "Develop a generative AI chat app with Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/foundry-sdk/",
+        "minutes": 53,
+        "unit_uids": [
+          "learn.wwl.foundry-sdk.introduction",
+          "learn.wwl.foundry-sdk.chat-playground",
+          "learn.wwl.foundry-sdk.microsoft-foundry-sdk",
+          "learn.wwl.foundry-sdk.responses-api",
+          "learn.wwl.foundry-sdk.openai-api",
+          "learn.wwl.foundry-sdk.exercise",
+          "learn.wwl.foundry-sdk.knowledge-check",
+          "learn.wwl.foundry-sdk.summary"
+        ],
+        "file": "content/raw/genai/03-foundry-sdk.md"
+      },
+      {
+        "n": 4,
+        "slug": "use-generative-ai-tools",
+        "title": "Develop generative AI apps that use tools",
+        "url": "https://learn.microsoft.com/en-us/training/modules/use-generative-ai-tools/",
+        "minutes": 60,
+        "unit_uids": [
+          "learn.wwl.generative-ai-tools.introduction",
+          "learn.wwl.generative-ai-tools.tools",
+          "learn.wwl.generative-ai-tools.code-interpreter",
+          "learn.wwl.generative-ai-tools.web-search",
+          "learn.wwl.generative-ai-tools.file-search",
+          "learn.wwl.generative-ai-tools.functions",
+          "learn.wwl.generative-ai-tools.exercise",
+          "learn.wwl.generative-ai-tools.knowledge-check",
+          "learn.wwl.generative-ai-tools.summary"
+        ],
+        "file": "content/raw/genai/04-use-generative-ai-tools.md"
+      },
+      {
+        "n": 5,
+        "slug": "optimize-generative-ai-model-performance",
+        "title": "Optimize generative AI model performance with Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/optimize-generative-ai-model-performance/",
+        "minutes": 131,
+        "unit_uids": [
+          "learn.wwl.optimize-generative-ai-model-performance.introduction",
+          "learn.wwl.optimize-generative-ai-model-performance.prompt-engineering",
+          "learn.wwl.optimize-generative-ai-model-performance.retrieval-augmented-generation",
+          "learn.wwl.optimize-generative-ai-model-performance.fine-tune-model",
+          "learn.wwl.optimize-generative-ai-model-performance.compare-combine-strategies",
+          "learn.wwl.optimize-generative-ai-model-performance.exercise",
+          "learn.wwl.optimize-generative-ai-model-performance.knowledge-check",
+          "learn.wwl.optimize-generative-ai-model-performance.summary"
+        ],
+        "file": "content/raw/genai/05-optimize-generative-ai-model-performance.md"
+      },
+      {
+        "n": 6,
+        "slug": "responsible-ai-studio",
+        "title": "Implement a responsible generative AI solution in Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/responsible-ai-studio/",
+        "minutes": 45,
+        "unit_uids": [
+          "learn.wwl.responsible-ai-studio.introduction",
+          "learn.wwl.responsible-ai-studio.plan-responsible-ai",
+          "learn.wwl.responsible-ai-studio.identify-harms",
+          "learn.wwl.responsible-ai-studio.measure-harms",
+          "learn.wwl.responsible-ai-studio.mitigate-harms",
+          "learn.wwl.responsible-ai-studio.operate-responsibly",
+          "learn.wwl.responsible-ai-studio.exercise-content-filters",
+          "learn.wwl.responsible-ai-studio.knowledge-check",
+          "learn.wwl.responsible-ai-studio.summary"
+        ],
+        "file": "content/raw/genai/06-responsible-ai-studio.md"
+      }
+    ]
+  },
+  {
+    "key": "vision-extraction",
+    "title": "Extract insights from visual data on Azure",
+    "url": "https://learn.microsoft.com/en-us/training/paths/insight-visual-data/",
+    "modules": [
+      {
+        "n": 1,
+        "slug": "develop-generative-ai-vision-apps",
+        "title": "Develop a vision-enabled generative AI application",
+        "url": "https://learn.microsoft.com/en-us/training/modules/develop-generative-ai-vision-apps/",
+        "minutes": 43,
+        "unit_uids": [
+          "learn.wwl.develop-generative-ai-vision-apps.introduction",
+          "learn.wwl.develop-generative-ai-vision-apps.deploy-multimodal-models",
+          "learn.wwl.develop-generative-ai-vision-apps.develop-visual-chat-apps",
+          "learn.wwl.develop-generative-ai-vision-apps.exercise",
+          "learn.wwl.develop-generative-ai-vision-apps.knowledge-check",
+          "learn.wwl.develop-generative-ai-vision-apps.summary"
+        ],
+        "file": "content/raw/vision-extraction/01-develop-generative-ai-vision-apps.md"
+      },
+      {
+        "n": 2,
+        "slug": "generate-images-azure-openai",
+        "title": "Generate images with AI",
+        "url": "https://learn.microsoft.com/en-us/training/modules/generate-images-azure-openai/",
+        "minutes": 33,
+        "unit_uids": [
+          "learn.wwl.generate-images-azure-openai.introduction",
+          "learn.wwl.generate-images-azure-openai.what-is-dall-e",
+          "learn.wwl.generate-images-azure-openai.dall-e-in-openai-studio",
+          "learn.wwl.generate-images-azure-openai.dall-e-rest-api",
+          "learn.wwl.generate-images-azure-openai.exercise-use-dall-e",
+          "learn.wwl.generate-images-azure-openai.knowledge-check",
+          "learn.wwl.generate-images-azure-openai.summary"
+        ],
+        "file": "content/raw/vision-extraction/02-generate-images-azure-openai.md"
+      },
+      {
+        "n": 3,
+        "slug": "generate-video-with-foundry",
+        "title": "Generate videos with Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/generate-video-with-foundry/",
+        "minutes": 48,
+        "unit_uids": [
+          "learn.wwl.generate-video-with-foundry.introduction",
+          "learn.wwl.generate-video-with-foundry.deploy-video-model",
+          "learn.wwl.generate-video-with-foundry.generate-video-from-prompt",
+          "learn.wwl.generate-video-with-foundry.generate-video-in-python",
+          "learn.wwl.generate-video-with-foundry.exercise",
+          "learn.wwl.generate-video-with-foundry.knowledge-check",
+          "learn.wwl.generate-video-with-foundry.summary"
+        ],
+        "file": "content/raw/vision-extraction/03-generate-video-with-foundry.md"
+      },
+      {
+        "n": 4,
+        "slug": "analyze-images-with-content-understanding",
+        "title": "Analyze images with Content Understanding",
+        "url": "https://learn.microsoft.com/en-us/training/modules/analyze-images-with-content-understanding/",
+        "minutes": 43,
+        "unit_uids": [
+          "learn.wwl.analyze-images-with-content-understanding.introduction",
+          "learn.wwl.analyze-images-with-content-understanding.what-is-content-understanding",
+          "learn.wwl.analyze-images-with-content-understanding.analyze-images-with-content-understanding",
+          "learn.wwl.analyze-images-with-content-understanding.exercise",
+          "learn.wwl.analyze-images-with-content-understanding.knowledge-check",
+          "learn.wwl.analyze-images-with-content-understanding.summary"
+        ],
+        "file": "content/raw/vision-extraction/04-analyze-images-with-content-understanding.md"
+      },
+      {
+        "n": 5,
+        "slug": "analyze-content-ai",
+        "title": "Create a multimodal analysis solution with Azure Content Understanding",
+        "url": "https://learn.microsoft.com/en-us/training/modules/analyze-content-ai/",
+        "minutes": 60,
+        "unit_uids": [
+          "learn.wwl.analyze-content-ai.introduction",
+          "learn.wwl.analyze-content-ai.content-understanding",
+          "learn.wwl.analyze-content-ai.create-analyzer",
+          "learn.wwl.analyze-content-ai.use-api",
+          "learn.wwl.analyze-content-ai.exercise",
+          "learn.wwl.analyze-content-ai.knowledge-check",
+          "learn.wwl.analyze-content-ai.summary"
+        ],
+        "file": "content/raw/vision-extraction/05-analyze-content-ai.md"
+      },
+      {
+        "n": 6,
+        "slug": "analyze-content-ai-api",
+        "title": "Create an Azure Content Understanding client application",
+        "url": "https://learn.microsoft.com/en-us/training/modules/analyze-content-ai-api/",
+        "minutes": 60,
+        "unit_uids": [
+          "learn.wwl.analyze-content-ai-api.introduction",
+          "learn.wwl.analyze-content-ai-api.prepare-content-understanding",
+          "learn.wwl.analyze-content-ai-api.create-analyzer",
+          "learn.wwl.analyze-content-ai-api.analyze",
+          "learn.wwl.analyze-content-ai-api.exercise",
+          "learn.wwl.analyze-content-ai-api.knowledge-check",
+          "learn.wwl.analyze-content-ai-api.summary"
+        ],
+        "file": "content/raw/vision-extraction/06-analyze-content-ai-api.md"
+      },
+      {
+        "n": 7,
+        "slug": "extract-data-with-document-intelligence",
+        "title": "Extract data with Azure Document Intelligence",
+        "url": "https://learn.microsoft.com/en-us/training/modules/extract-data-with-document-intelligence/",
+        "minutes": 71,
+        "unit_uids": [
+          "learn.wwl.extract-data-with-document-intelligence.introduction",
+          "learn.wwl.extract-data-with-document-intelligence.what-is-document-intelligence",
+          "learn.wwl.extract-data-with-document-intelligence.use-document-intelligence-studio",
+          "learn.wwl.extract-data-with-document-intelligence.use-prebuilt-models",
+          "learn.wwl.extract-data-with-document-intelligence.train-custom-models",
+          "learn.wwl.extract-data-with-document-intelligence.exercise",
+          "learn.wwl.extract-data-with-document-intelligence.knowledge-check",
+          "learn.wwl.extract-data-with-document-intelligence.summary"
+        ],
+        "file": "content/raw/vision-extraction/07-extract-data-with-document-intelligence.md"
+      },
+      {
+        "n": 8,
+        "slug": "ai-knowldge-mining",
+        "title": "Create a knowledge mining solution with Azure AI Search",
+        "url": "https://learn.microsoft.com/en-us/training/modules/ai-knowldge-mining/",
+        "minutes": 68,
+        "unit_uids": [
+          "learn.wwl.ai-knowledge-mining.introduction",
+          "learn.wwl.ai-knowledge-mining.azure-ai-search",
+          "learn.wwl.ai-knowledge-mining.indexing",
+          "learn.wwl.ai-knowledge-mining.ai-skills",
+          "learn.wwl.ai-knowledge-mining.search-index",
+          "learn.wwl.ai-knowledge-mining.knowledge-store",
+          "learn.wwl.ai-knowledge-mining.exercise",
+          "learn.wwl.ai-knowledge-mining.knowledge-check",
+          "learn.wwl.ai-knowledge-mining.summary"
+        ],
+        "file": "content/raw/vision-extraction/08-ai-knowldge-mining.md"
+      }
+    ]
+  },
+  {
+    "key": "language-speech",
+    "title": "Develop natural language solutions in Azure",
+    "url": "https://learn.microsoft.com/en-us/training/paths/develop-language-solutions-azure-ai/",
+    "modules": [
+      {
+        "n": 1,
+        "slug": "analyze-text-ai-language",
+        "title": "Analyze text with Azure Language in Foundry Tools",
+        "url": "https://learn.microsoft.com/en-us/training/modules/analyze-text-ai-language/",
+        "minutes": 46,
+        "unit_uids": [
+          "learn.wwl.analyze-text-ai-language.introduction",
+          "learn.wwl.analyze-text-ai-language.provision-resource",
+          "learn.wwl.analyze-text-ai-language.detect-language",
+          "learn.wwl.analyze-text-ai-language.extract-entitites",
+          "learn.wwl.analyze-text-ai-language.extract-personal-information",
+          "learn.wwl.analyze-text-ai-language.exercise",
+          "learn.wwl.analyze-text-ai-language.knowledge-check",
+          "learn.wwl.analyze-text-ai-language.summary"
+        ],
+        "file": "content/raw/language-speech/01-analyze-text-ai-language.md"
+      },
+      {
+        "n": 2,
+        "slug": "develop-text-analysis-agent-language-mcp",
+        "title": "Develop a text analysis agent with the Azure Language MCP server",
+        "url": "https://learn.microsoft.com/en-us/training/modules/develop-text-analysis-agent-language-mcp/",
+        "minutes": 52,
+        "unit_uids": [
+          "learn.wwl.develop-text-analysis-agent-language-mcp.introduction",
+          "learn.wwl.develop-text-analysis-agent-language-mcp.understand-language-mcp",
+          "learn.wwl.develop-text-analysis-agent-language-mcp.connect-use-language-mcp",
+          "learn.wwl.develop-text-analysis-agent-language-mcp.exercise",
+          "learn.wwl.develop-text-analysis-agent-language-mcp.knowledge-check",
+          "learn.wwl.develop-text-analysis-agent-language-mcp.summary"
+        ],
+        "file": "content/raw/language-speech/02-develop-text-analysis-agent-language-mcp.md"
+      },
+      {
+        "n": 3,
+        "slug": "develop-generative-ai-audio-apps",
+        "title": "Develop a speech-capable generative AI application",
+        "url": "https://learn.microsoft.com/en-us/training/modules/develop-generative-ai-audio-apps/",
+        "minutes": 43,
+        "unit_uids": [
+          "learn.wwl.develop-generative-ai-audio-apps.introduction",
+          "learn.wwl.develop-generative-ai-audio-apps.deploy-multimodal-models",
+          "learn.wwl.develop-generative-ai-audio-apps.develop-audio-chat-apps",
+          "learn.wwl.develop-generative-ai-audio-apps.develop-speech-apps",
+          "learn.wwl.develop-generative-ai-audio-apps.exercise",
+          "learn.wwl.develop-generative-ai-audio-apps.knowledge-check",
+          "learn.wwl.develop-generative-ai-audio-apps.summary"
+        ],
+        "file": "content/raw/language-speech/03-develop-generative-ai-audio-apps.md"
+      },
+      {
+        "n": 4,
+        "slug": "create-speech-enabled-apps",
+        "title": "Create speech-enabled apps with Azure Speech in Microsoft Foundry Tools",
+        "url": "https://learn.microsoft.com/en-us/training/modules/create-speech-enabled-apps/",
+        "minutes": 53,
+        "unit_uids": [
+          "learn.wwl.create-speech-enabled-apps.introduction",
+          "learn.wwl.create-speech-enabled-apps.create-speech-resource",
+          "learn.wwl.create-speech-enabled-apps.speech-to-text",
+          "learn.wwl.create-speech-enabled-apps.text-to-speech",
+          "learn.wwl.create-speech-enabled-apps.audio-format-voices",
+          "learn.wwl.create-speech-enabled-apps.speech-synthesis-markup",
+          "learn.wwl.create-speech-enabled-apps.exercise-speech-app",
+          "learn.wwl.create-speech-enabled-apps.knowledge-check",
+          "learn.wwl.create-speech-enabled-apps.summary"
+        ],
+        "file": "content/raw/language-speech/04-create-speech-enabled-apps.md"
+      },
+      {
+        "n": 5,
+        "slug": "develop-speech-agent-speech-mcp",
+        "title": "Develop a speech agent with the Azure Speech MCP server",
+        "url": "https://learn.microsoft.com/en-us/training/modules/develop-speech-agent-speech-mcp/",
+        "minutes": 52,
+        "unit_uids": [
+          "learn.wwl.develop-speech-agent-speech-mcp.introduction",
+          "learn.wwl.develop-speech-agent-speech-mcp.understand-speech-mcp",
+          "learn.wwl.develop-speech-agent-speech-mcp.connect-use-speech-mcp",
+          "learn.wwl.develop-speech-agent-speech-mcp.exercise",
+          "learn.wwl.develop-speech-agent-speech-mcp.knowledge-check",
+          "learn.wwl.develop-speech-agent-speech-mcp.summary"
+        ],
+        "file": "content/raw/language-speech/05-develop-speech-agent-speech-mcp.md"
+      },
+      {
+        "n": 6,
+        "slug": "develop-voice-live-agent",
+        "title": "Develop an Azure Speech Voice Live Agent in Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/develop-voice-live-agent/",
+        "minutes": 52,
+        "unit_uids": [
+          "learn.wwl.develop-voice-live-agent.introduction",
+          "learn.wwl.develop-voice-live-agent.voice-live-api",
+          "learn.wwl.develop-voice-live-agent.voice-live-sdk",
+          "learn.wwl.develop-voice-live-agent.voice-live-agent",
+          "learn.wwl.develop-voice-live-agent.exercise-develop-agent",
+          "learn.wwl.develop-voice-live-agent.knowledge-check",
+          "learn.wwl.develop-voice-live-agent.summary"
+        ],
+        "file": "content/raw/language-speech/06-develop-voice-live-agent.md"
+      },
+      {
+        "n": 7,
+        "slug": "translate-text-speech",
+        "title": "Translate text and speech with Microsoft Foundry Tools",
+        "url": "https://learn.microsoft.com/en-us/training/modules/translate-text-speech/",
+        "minutes": 48,
+        "unit_uids": [
+          "learn.wwl.translate-text-speech.introduction",
+          "learn.wwl.translate-text-speech.translation-in-foundry",
+          "learn.wwl.translate-text-speech.azure-translator",
+          "learn.wwl.translate-text-speech.speech-translation",
+          "learn.wwl.translate-text-speech.exercise-translate",
+          "learn.wwl.translate-text-speech.knowledge-check",
+          "learn.wwl.translate-text-speech.summary"
+        ],
+        "file": "content/raw/language-speech/07-translate-text-speech.md"
+      }
+    ]
+  },
+  {
+    "key": "agents",
+    "title": "Develop AI agents on Azure",
+    "url": "https://learn.microsoft.com/en-us/training/paths/develop-ai-agents-azure/",
+    "modules": [
+      {
+        "n": 1,
+        "slug": "develop-ai-agents-azure-vs-code",
+        "title": "Develop AI agents with Microsoft Foundry and Visual Studio Code",
+        "url": "https://learn.microsoft.com/en-us/training/modules/develop-ai-agents-azure-vs-code/",
+        "minutes": 95,
+        "unit_uids": [
+          "learn.wwl.develop-ai-agents-azure-vs-code.introduction",
+          "learn.wwl.develop-ai-agents-azure-vs-code.understand-ai-agents-foundry",
+          "learn.wwl.develop-ai-agents-azure-vs-code.explore-development-approaches",
+          "learn.wwl.develop-ai-agents-azure-vs-code.build-agent-azure-portal",
+          "learn.wwl.develop-ai-agents-azure-vs-code.set-up-vs-code",
+          "learn.wwl.develop-ai-agents-azure-vs-code.configure-manage-agents",
+          "learn.wwl.develop-ai-agents-azure-vs-code.extend-agent-capabilities",
+          "learn.wwl.develop-ai-agents-azure-vs-code.test-deploy-integrate",
+          "learn.wwl.develop-ai-agents-azure-vs-code.exercise",
+          "learn.wwl.develop-ai-agents-azure-vs-code.knowledge-check",
+          "learn.wwl.develop-ai-agents-azure-vs-code.summary"
+        ],
+        "file": "content/raw/agents/01-develop-ai-agents-azure-vs-code.md"
+      },
+      {
+        "n": 2,
+        "slug": "build-agent-with-custom-tools",
+        "title": "Integrate custom tools into your agent",
+        "url": "https://learn.microsoft.com/en-us/training/modules/build-agent-with-custom-tools/",
+        "minutes": 53,
+        "unit_uids": [
+          "learn.wwl.build-agent-with-custom-tools.introduction",
+          "learn.wwl.build-agent-with-custom-tools.why-use-custom-tools",
+          "learn.wwl.build-agent-with-custom-tools.custom-tool-options",
+          "learn.wwl.build-agent-with-custom-tools.how-use-custom-tools",
+          "learn.wwl.build-agent-with-custom-tools.exercise",
+          "learn.wwl.build-agent-with-custom-tools.knowledge-check",
+          "learn.wwl.build-agent-with-custom-tools.summary"
+        ],
+        "file": "content/raw/agents/02-build-agent-with-custom-tools.md"
+      },
+      {
+        "n": 3,
+        "slug": "connect-agent-to-mcp-tools",
+        "title": "Integrate MCP Tools with Azure AI Agents",
+        "url": "https://learn.microsoft.com/en-us/training/modules/connect-agent-to-mcp-tools/",
+        "minutes": 51,
+        "unit_uids": [
+          "learn.wwl.connect-agent-to-mcp-tools.introduction",
+          "learn.wwl.connect-agent-to-mcp-tools.understand-mcp-tool-discovery",
+          "learn.wwl.connect-agent-to-mcp-tools.mcp-client-server-setup",
+          "learn.wwl.connect-agent-to-mcp-tools.use-azure-ai-agents-with-mcp",
+          "learn.wwl.connect-agent-to-mcp-tools.exercise",
+          "learn.wwl.connect-agent-to-mcp-tools.knowledge-check",
+          "learn.wwl.connect-agent-to-mcp-tools.summary"
+        ],
+        "file": "content/raw/agents/03-connect-agent-to-mcp-tools.md"
+      },
+      {
+        "n": 4,
+        "slug": "introduction-foundry-iq",
+        "title": "Build knowledge-enhanced AI agents with Foundry IQ",
+        "url": "https://learn.microsoft.com/en-us/training/modules/introduction-foundry-iq/",
+        "minutes": 71,
+        "unit_uids": [
+          "learn.wwl.introduction-foundry-iq.introduction",
+          "learn.wwl.introduction-foundry-iq.understand-rag",
+          "learn.wwl.introduction-foundry-iq.foundry-iq",
+          "learn.wwl.introduction-foundry-iq.data-requirements",
+          "learn.wwl.introduction-foundry-iq.configure-retrieval",
+          "learn.wwl.introduction-foundry-iq.exercise",
+          "learn.wwl.introduction-foundry-iq.knowledge-check",
+          "learn.wwl.introduction-foundry-iq.summary"
+        ],
+        "file": "content/raw/agents/04-introduction-foundry-iq.md"
+      },
+      {
+        "n": 5,
+        "slug": "get-started-web-iq",
+        "title": "Integrate web-based knowledge into your agent with Web IQ",
+        "url": "https://learn.microsoft.com/en-us/training/modules/get-started-web-iq/",
+        "minutes": 50,
+        "unit_uids": [
+          "learn.wwl.get-started-web-iq.introduction",
+          "learn.wwl.get-started-web-iq.explore-web-iq",
+          "learn.wwl.get-started-web-iq.configure-web-iq",
+          "learn.wwl.get-started-web-iq.use-web-iq-foundry",
+          "learn.wwl.get-started-web-iq.exercise",
+          "learn.wwl.get-started-web-iq.knowledge-check",
+          "learn.wwl.get-started-web-iq.summary"
+        ],
+        "file": "content/raw/agents/05-get-started-web-iq.md"
+      },
+      {
+        "n": 6,
+        "slug": "integrate-foundry-agent-with-m365",
+        "title": "Integrate your agent with Microsoft 365",
+        "url": "https://learn.microsoft.com/en-us/training/modules/integrate-foundry-agent-with-m365/",
+        "minutes": 74,
+        "unit_uids": [
+          "learn.wwl.integrate-foundry-agent-with-m365.introduction",
+          "learn.wwl.integrate-foundry-agent-with-m365.understand-publishing-options",
+          "learn.wwl.integrate-foundry-agent-with-m365.publish-agent-foundry-portal",
+          "learn.wwl.integrate-foundry-agent-with-m365.agents-toolkit-advanced",
+          "learn.wwl.integrate-foundry-agent-with-m365.access-m365-data-workiq",
+          "learn.wwl.integrate-foundry-agent-with-m365.test-iterate-agent",
+          "learn.wwl.integrate-foundry-agent-with-m365.exercise",
+          "learn.wwl.integrate-foundry-agent-with-m365.knowledge-check",
+          "learn.wwl.integrate-foundry-agent-with-m365.summary"
+        ],
+        "file": "content/raw/agents/06-integrate-foundry-agent-with-m365.md"
+      },
+      {
+        "n": 7,
+        "slug": "build-agent-workflows-microsoft-foundry",
+        "title": "Build agent-driven workflows using Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/build-agent-workflows-microsoft-foundry/",
+        "minutes": 64,
+        "unit_uids": [
+          "learn.wwl.build-agent-workflows-microsoft-foundry.introduction",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.understand-workflows",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.identify-workflow-patterns",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.create-workflows-microsoft-foundry",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.add-agents-to-workflow",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.apply-power-fx",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.maintain-workflows",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.use-workflows-in-code",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.exercise",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.knowledge-check",
+          "learn.wwl.build-agent-workflows-microsoft-foundry.summary"
+        ],
+        "file": "content/raw/agents/07-build-agent-workflows-microsoft-foundry.md"
+      },
+      {
+        "n": 8,
+        "slug": "develop-ai-agent-with-semantic-kernel",
+        "title": "Develop an AI agent with Microsoft Agent Framework",
+        "url": "https://learn.microsoft.com/en-us/training/modules/develop-ai-agent-with-semantic-kernel/",
+        "minutes": 55,
+        "unit_uids": [
+          "learn.wwl.develop-ai-agent-with-semantic-kernel.introduction",
+          "learn.wwl.develop-ai-agent-with-semantic-kernel.understand-semantic-kernel-agents",
+          "learn.wwl.develop-ai-agent-with-semantic-kernel.create-azure-ai-agent",
+          "learn.wwl.develop-ai-agent-with-semantic-kernel.add-plugins-to-agent",
+          "learn.wwl.develop-ai-agent-with-semantic-kernel.exercise",
+          "learn.wwl.develop-ai-agent-with-semantic-kernel.knowledge-check",
+          "learn.wwl.develop-ai-agent-with-semantic-kernel.summary"
+        ],
+        "file": "content/raw/agents/08-develop-ai-agent-with-semantic-kernel.md"
+      },
+      {
+        "n": 9,
+        "slug": "orchestrate-semantic-kernel-multi-agent-solution",
+        "title": "Orchestrate a multi-agent solution using the Microsoft Agent Framework",
+        "url": "https://learn.microsoft.com/en-us/training/modules/orchestrate-semantic-kernel-multi-agent-solution/",
+        "minutes": 73,
+        "unit_uids": [
+          "learn.wwl.orchestrate-sk-multi-agent-solution.introduction",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.understand-agent-framework",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.understand-agent-orchestration",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.use-concurrent-orchestration",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.use-sequential-orchestration",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.use-group-chat-orchestration",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.use-handoff-orchestration",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.use-magentic-orchestration",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.exercise",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.knowledge-check",
+          "learn.wwl.orchestrate-sk-multi-agent-solution.summary"
+        ],
+        "file": "content/raw/agents/09-orchestrate-semantic-kernel-multi-agent-solution.md"
+      },
+      {
+        "n": 10,
+        "slug": "discover-agents-with-a2a",
+        "title": "Discover Microsoft Foundry agents with A2A",
+        "url": "https://learn.microsoft.com/en-us/training/modules/discover-agents-with-a2a/",
+        "minutes": 56,
+        "unit_uids": [
+          "learn.wwl.discover-agents-with-a2a.introduction",
+          "learn.wwl.discover-agents-with-a2a.define-a2a-agent",
+          "learn.wwl.discover-agents-with-a2a.implement-agent-executor",
+          "learn.wwl.discover-agents-with-a2a.host-a2a-agent-server",
+          "learn.wwl.discover-agents-with-a2a.connect-to-a2a-agent",
+          "learn.wwl.discover-agents-with-a2a.exercise",
+          "learn.wwl.discover-agents-with-a2a.knowledge-check",
+          "learn.wwl.discover-agents-with-a2a.summary"
+        ],
+        "file": "content/raw/agents/10-discover-agents-with-a2a.md"
+      }
+    ]
+  }
+]

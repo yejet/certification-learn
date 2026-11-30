@@ -1,0 +1,348 @@
+---
+id: D1.2
+domain: D1
+title: Set up AI solutions in Foundry
+summary: Designing the Foundry resource, project and connected-resource layout, choosing deployment options and deployment types for models and agents, configuring deployments and agent publishing, and automating it all with IaC, azd and evaluation gates in CI/CD.
+items:
+  - id: D1.2.1
+    title: Design Azure infrastructure for AI apps and agent-based solutions
+    priority: medium
+    sources: [genai/01-prepare-azure-ai-development, agents/01-develop-ai-agents-azure-vs-code, agents/06-integrate-foundry-agent-with-m365, agents/10-discover-agents-with-a2a, D1.2.1-D1.2.3-infrastructure-deployments, D5.1.1-D5.1.5-ai-search-indexers-skillsets-agents]
+  - id: D1.2.2
+    title: Choose appropriate deployment options
+    priority: high
+    sources: [genai/02-model-catalog-evaluate, agents/01-develop-ai-agents-azure-vs-code, agents/06-integrate-foundry-agent-with-m365, D1.2.1-D1.2.3-infrastructure-deployments]
+  - id: D1.2.3
+    title: Configure model and agent deployments
+    priority: medium
+    sources: [genai/02-model-catalog-evaluate, agents/01-develop-ai-agents-azure-vs-code, agents/06-integrate-foundry-agent-with-m365, agents/07-build-agent-workflows-microsoft-foundry, vision-extraction/06-analyze-content-ai-api, genai/06-responsible-ai-studio, D1.2.1-D1.2.3-infrastructure-deployments]
+  - id: D1.2.4
+    title: Integrate Foundry projects with CI/CD pipelines
+    priority: medium
+    sources: [genai/01-prepare-azure-ai-development, agents/01-develop-ai-agents-azure-vs-code, agents/06-integrate-foundry-agent-with-m365, agents/07-build-agent-workflows-microsoft-foundry, D1.2.4-cicd]
+---
+
+<Item id="D1.2.1">
+
+<Rules>
+- **Hierarchy: Foundry resource → one or more projects** (the first is the *default* project). The resource is the governance boundary (networking, security, encryption, model deployments, connections, quota); the project is the development boundary (agents, files, evaluations, datasets, indexes) and reuses the parent's deployments and connections.
+- **Use a Foundry project, not a hub-based project**, for agents and models. Hub-based (classic) projects only for features missing in Foundry projects, such as **prompt flow**. New agent and model features land only on Foundry projects.
+- **Minimum for an agent:** a Foundry project + a model deployment. Add **Foundry IQ (Azure AI Search)** for knowledge, **Storage** for files, **Key Vault** for secrets, **Azure Functions** for custom tool logic, **Application Insights** for tracing.
+- **Production: one Foundry resource per workload (isolation by default).** Co-locating many projects in one resource is for exploration; it shares the blast radius, including **quota exhaustion**.
+- **Agent data control: standard agent setup** = bring your own **Storage, Cosmos DB and Azure AI Search**, isolated per project; **basic setup** uses Microsoft-managed multitenant storage. Private networking and private search require standard setup.
+- **No automatic cross-region failover.** For multi-region, deploy one Foundry resource per region and route yourself.
+- **Owner or Contributor is not enough to build agents.** Add a data-plane role: **Foundry User** (formerly **Azure AI User**).
+</Rules>
+
+### Resource model
+
+| Resource | ARM type | Role in the design |
+|---|---|---|
+| Foundry resource | `Microsoft.CognitiveServices/accounts`, kind `AIServices` | Model deployments, connections, quota, networking, CMK; hosts Agents, Evaluations, Azure OpenAI, Speech, Vision, Language, Content Understanding |
+| Foundry project | `Microsoft.CognitiveServices/accounts/projects` | Agents, files, evaluations, datasets, indexes; one per use case or team |
+| Foundry IQ (Azure AI Search) | `Microsoft.Search/searchServices` | Knowledge retrieval; separate resource, separate RBAC and networking |
+| Storage, Key Vault, Cosmos DB, Application Insights | Their own providers | Connected resources; secured separately |
+| Single-service Speech, Language, Vision | `Microsoft.CognitiveServices/accounts` kind `Speech` / `Language` / `Vision` | Only when you need a standalone service |
+
+Endpoints:
+- Resource: `https://<resource>.services.ai.azure.com` (Foundry Tools shared across projects).
+- Project: `https://<resource>.services.ai.azure.com/api/projects/<project>` (Foundry SDK, Agent Service, Responses API).
+- OpenAI: `https://<resource>.openai.azure.com/openai/v1/` (no `api-version` needed on `/openai/v1/`).
+
+Foundry shares the `Microsoft.CognitiveServices` namespace with Azure OpenAI, so existing Azure Policy definitions and RBAC actions keep working when an Azure OpenAI resource is upgraded to Foundry.
+
+### Topology
+
+| Pattern | Setup | Best for | Trade-off |
+|---|---|---|---|
+| Co-located | One Foundry resource, many projects | Exploration, prototypes, sharing deployments and connections | Incidents, misconfiguration and quota exhaustion hit every project |
+| Fully isolated | One Foundry resource per production workload | Independent access control, quota and cost boundaries | More resources to manage |
+
+Connections created at resource level are visible to all projects; project-level connections are scoped to one project.
+
+### Scope quirks that drive design
+
+- Most new APIs are **project scope**; some legacy APIs (for example Translator) are **resource scope only**.
+- **Fine-tuning training runs in the default project only**, and fine-tuned deployments are shared across the resource's projects.
+- OpenAI image, video and batch have **no project-level isolation**.
+- Control plane (create deployments, projects, connections) and data plane (build agents, run evaluations, upload files) are separate RBAC action sets; assign roles at resource or project scope.
+
+### Roles (current names, old names in brackets)
+
+| Role | Typical holder | Can |
+|---|---|---|
+| **Foundry User** (Azure AI User) | Developers, project managed identity, callers of agent endpoints | Data plane: build and run agents, call models, evaluations |
+| **Foundry Project Manager** (Azure AI Project Manager) | Team lead | Create projects and connections, publish agents, assign Foundry User |
+| **Foundry Account Owner** (Azure AI Account Owner) | Resource manager | Control plane: deployments, resource settings; assign Foundry User |
+| **Foundry Owner** (Azure AI Owner) | Admin | Both planes |
+| **Foundry Agent Consumer** | App that only invokes an agent | Invoke agents at project or agent scope |
+
+Role IDs and permissions did not change with the rename; the exam may use either name.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture">
+**Hub-based vs Foundry project.** Hub-based projects sit on a Foundry **hub** (Azure Machine Learning based), support **prompt flow**, reach models through connections, need several SDK packages (`azure-ai-inference`, `azure-ai-ml`, `AzureOpenAI`) and 5+ endpoints, and appear only in the classic portal; agents there were preview only. Foundry projects use `azure-ai-projects` 2.x plus `OpenAI()` against one project endpoint, have GA agents and appear in the new Foundry portal. A migration path exists. Docs conflict: older pages say managed-compute deployments need a hub; the current deployment overview (2026-11) says managed compute is created in a Foundry project, no hub required.
+
+**Networking for agents (outbound):** customer-managed VNet (subnet delegated to `Microsoft.App/environments`, platform injects agent containers) for full control, or a **managed VNet** for simplicity. Some fully private setups (private endpoint + public access disabled) must be configured with SDK or CLI, not the portal.
+
+**Encryption:** Microsoft-managed keys by default. **Customer-managed keys** need a Key Vault in the **same region** with **soft delete and purge protection** enabled, and a managed identity with key permissions (for example **Key Vault Crypto User**). API-key connection secrets live in a managed Key Vault by default; you can bring your own Key Vault (one Key Vault connection serves all connections).
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/foundry-iq-connect">
+Agents and private search: key-based auth to Azure AI Search isn't supported over a private VNet (use the project managed identity), basic agent setup can't reach a private search service (use standard setup with VNet injection), and the search service and agent must be in the same tenant.
+</Outside>
+
+Agent-specific infrastructure from the course:
+- Publishing an agent to Teams or Microsoft 365 Copilot creates an **Azure Bot Service** resource, so the **`Microsoft.BotService`** resource provider must be registered in the subscription, and you need permission to register Entra applications.
+- Each agent gets its own **Entra agent identity**; give it RBAC on every resource its tools use (for example the search index).
+- Remote A2A agents run as their own HTTP servers (Starlette app on the Uvicorn ASGI server) and publish an Agent Card at `/.well-known/agent-card.json`.
+
+<Trap>Granting a developer **Contributor** on the Foundry resource and expecting them to build agents. Contributor is control plane only; they also need **Foundry User** (Azure AI User).</Trap>
+
+<Trap>Putting three production workloads as projects in one Foundry resource "to save management overhead". They share quota and blast radius. The rollout guidance is one resource per production workload.</Trap>
+
+<Trap>Choosing a hub-based project for a new agent solution. Hubs are legacy; use one only for prompt flow or other hub-only features.</Trap>
+
+<Basics title="Creating a project in the portal">
+In `https://ai.azure.com` with **New Foundry** on, create a project; under **Advanced options** set the Foundry resource name (default `<project>-resource`), subscription, resource group and region. Find the key, project endpoint and Azure OpenAI endpoint on the project home page; resource-level settings are under **Manage**.
+</Basics>
+
+</Item>
+
+<Item id="D1.2.2">
+
+<Rules>
+- **Default model deployment: Global Standard** (any region, pay per token, highest default quota, newest models first). The portal recommends it whenever possible.
+- **Data must stay in the EU, US or APAC → Data Zone** (Standard, Provisioned or Batch). **Must stay in one geography → Regional** Standard or Provisioned.
+- **Predictable high throughput, low latency variance → Provisioned (PTU).** Bursty or low volume → Standard.
+- **Large offline jobs, cost first → Global Batch or Data Zone Batch** (**50% off**, 24-hour target, async).
+- **Developer** deployment type = **fine-tuned model evaluation only** (24-hour lifetime, no SLA, no residency guarantee).
+- **Open-source or custom weights on dedicated GPUs → managed compute** (billed hourly per accelerator, **no content filtering**). Everything sold by Azure → **Serverless API** (preferred option).
+- **Agents:** prompt agents are saved in the project (**Save**); hosted agents deploy as **ZIP code deploy** or **container (BYOI) from Azure Container Registry**. Distribute to **Teams and Microsoft 365 Copilot**, **web app preview**, **stable API endpoint**, or **Azure Bot Service channels** (Slack, Telegram, Twilio SMS, Facebook).
+</Rules>
+
+### Deployment options (where the model runs)
+
+| Option | What runs | Billing | Content filtering | Choose when |
+|---|---|---|---|---|
+| **Serverless API** | Foundry Models sold by Azure (all Azure OpenAI + selected partners) and select partner models | Per token or PTU | Built-in, customizable | Default for almost everything |
+| **Managed compute** | Open-source, partner, industry and custom-weight models (Hugging Face, Qwen, NVIDIA NIM, selected Meta and Mistral) on A100, H100 or MI300X GPUs | **Hourly per accelerator SKU** | **Not available** | Model not offered serverless, or custom weights |
+| Foundry Local on Azure Local (preview) | Eligible models on your Azure Arc-enabled Kubernetes | Your infra | Guardrail setting at deployment | Must run on-premises |
+| Instant access (preview) | Call supported models by name, no deployment | Per token | Resource's instant-access filter | Quick trials |
+
+Older names: pay-per-token partner models were "serverless API (MaaS)" and VM-hosted models "managed compute (MaaP)". The course summary also lists the options as serverless API, provisioned, managed compute and batch.
+
+### Deployment types (Serverless API SKUs)
+
+| Type | `sku.name` | Inference location | Billing | Best for |
+|---|---|---|---|---|
+| Global Standard | `GlobalStandard` | Any Azure region | Pay per token | Default, highest quota |
+| Global Provisioned | `GlobalProvisionedManaged` | Any region | Reserved PTU | Predictable throughput |
+| Global Batch | `GlobalBatch` | Any region | 50% off | Large async jobs |
+| Data Zone Standard | `DataZoneStandard` | Data zone (US, EU, APAC) | Pay per token | Data-zone compliance |
+| Data Zone Provisioned | `DataZoneProvisionedManaged` | Data zone | Reserved PTU | Zone + throughput |
+| Data Zone Batch | `DataZoneBatch` | Data zone | 50% off | Zone + async |
+| Standard (Regional) | `Standard` | One geography | Pay per token | Geography residency, low volume |
+| Regional Provisioned | `ProvisionedManaged` | One geography | Reserved PTU | Geography + throughput |
+| Developer | `DeveloperTier` | Any region | Pay per token | Fine-tuned model evaluation only |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types">
+- Data **at rest** always stays in the resource's geography; the deployment type only changes where **inference** runs.
+- The EU data zone follows the **EU Data Boundary**. New models launch **Global first, then Data Zone, then regional** (regional may never arrive).
+- Standard types are best effort; Provisioned types give guaranteed throughput and low latency variance.
+- Global Standard supports per-request tiers: **Flex** (`service_tier: "flex"`, preview, cheaper, no SLA) and **Priority** (`service_tier: "priority"`, faster). Data Zone Standard supports Priority.
+- Restrict allowed types with **Azure Policy** on `Microsoft.CognitiveServices/accounts/deployments/sku.name`.
+- Batch: separate **enqueued-token quota**, JSONL input with required `custom_id`, **fine-tuned models not supported**; enable dynamic quota on Global Batch to avoid enqueue failures.
+- Developer: deployments are **auto-deleted after 24 hours**.
+- Managed compute quota is per accelerator SKU per region through the **Foundry quota process**, separate from Azure VM quota. (The course says the VM SKU needs Azure Machine Learning compute quota; the current docs describe the separate Foundry quota.)
+</Outside>
+
+### Agent deployment and distribution options
+
+| Option | What it is | Choose when |
+|---|---|---|
+| **Save** (portal) / **Save to Foundry** (VS Code) | Stores a declarative agent version in the project | Prompt or workflow agents |
+| **ZIP Code Deploy** | Packages source code, no container image | Hosted agent, simplest path |
+| **Container (BYOI)** | Pre-built image from Azure Container Registry | Hosted agent with custom runtime or dependencies |
+| Teams and Microsoft 365 Copilot | Direct publishing from the Foundry portal | Users work in Microsoft 365 |
+| Microsoft 365 Agents Toolkit proxy | Custom Engine Agent app between Teams/Copilot and the Foundry agent | Custom SSO, middleware, multi-environment pipelines, advanced debugging |
+| Web application preview | Browser UI | Demos and stakeholder testing |
+| Stable API endpoint | REST, Responses API protocol | Embed in custom apps |
+| Azure Bot Service channels | Slack, Telegram, Twilio SMS, Facebook | Users outside Microsoft 365 |
+
+Publish scopes for Microsoft 365: **Shared** (immediate, no admin approval, under **Your agents**; pilots) vs **Organization** (tenant-wide under **Built by your org**, needs **admin approval**; production).
+
+<Trap>Choosing **Regional Standard** "for the highest quota". Global Standard has the highest default quota; Regional is for residency or low volume.</Trap>
+
+<Trap>Choosing **Developer** for a cheap production deployment. It is for evaluating fine-tuned models only, has no SLA, and is deleted after 24 hours.</Trap>
+
+<Trap>Choosing managed compute and relying on the built-in content filters. Managed compute has no content filtering; Serverless API deployments do.</Trap>
+
+<Trap>Picking Global Batch for a chatbot because it's 50% cheaper. Batch is asynchronous with a 24-hour target; interactive traffic needs Standard or Provisioned.</Trap>
+
+</Item>
+
+<Item id="D1.2.3">
+
+<Rules>
+- **A model deployment = model + version + deployment type (SKU) + capacity (TPM for Standard, PTUs for Provisioned) + guardrail (content filter) + version-upgrade policy.**
+- **The deployment name is what code passes as `model`.** It defaults to the model name; rename it for multiple deployments of one model (for example `support-chat-prod`).
+- **Partner and community models** show Marketplace terms on deploy: **Agree and Proceed**. Models sold by Azure don't.
+- **Managed compute** also needs a **VM SKU** (with quota) and an **instance count** for load distribution and redundancy.
+- **Provisioned overflow → spillover**: `spilloverDeploymentName` on the deployment (all requests) or header `x-ms-spillover-deployment` per request, pointing to a pay-as-you-go deployment of the **same model and version** in the same resource.
+- **Agent deployments**: every agent gets a **stable endpoint** that routes to the latest saved version, its own **Entra agent identity**, and **Entra-only auth** (callers need **Foundry User**; no API keys). Assign the agent identity RBAC on resources its tools use.
+- **Publishing roles:** **Foundry Project Manager** (Azure AI Project Manager) to publish; **Foundry User** (Azure AI User) to invoke or chat.
+</Rules>
+
+### Configure a model deployment
+
+Portal: open the model card in **Discover > Models**, **Deploy** with **Default settings** or **Custom settings**, then manage under **Build > Models** (endpoint, keys, monitoring, adjust or delete). Status must show **Succeeded**. Each deployment gets a **default guardrail**; you can create a custom guardrail (Guardrails > Create > Add controls > Risk > blocking threshold per category, for prompts and completions) and assign it to the deployment.
+
+In the playground, tune **temperature** (creativity vs consistency), **max tokens** (response length) and **top-p** (nucleus sampling); the **Code** tab gives sample client code.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/deployments-overview">
+Deployments can be created in the portal, Azure CLI, Bicep/ARM (`Microsoft.CognitiveServices/accounts/deployments`) or REST:
+
+```bash
+az cognitiveservices account deployment create \
+  --name <resource> --resource-group <rg> \
+  --deployment-name gpt-4o-mini-prod \
+  --model-name gpt-4o-mini --model-version 2024-07-18 --model-format OpenAI \
+  --sku-name GlobalStandard --sku-capacity 50
+```
+
+Provisioned deployment with spillover (REST body):
+
+```json
+{"sku": {"name": "GlobalProvisionedManaged", "capacity": 100},
+ "properties": {"spilloverDeploymentName": "spillover-standard-deployment",
+   "model": {"format": "OpenAI", "name": "gpt-4o-mini", "version": "2024-07-18"}}}
+```
+
+If both the deployment property and the request header are set, the deployment property wins. Response headers `x-ms-spillover-from-deployment` and `x-ms-spillover-error` mark spilled requests. Spillover is for Azure OpenAI models only.
+
+**Model router deployment:** choose routing mode (Balanced default, Quality, Cost) and optionally a **model subset**; deploy as Global Standard or Data Zone Standard. One rate limit and **one content filter** cover all underlying models. Callers with Entra ID need **Foundry User**.
+
+**Managed compute:** served at `<project endpoint>/managed-deployments/<deployment-name>/` (chat runtimes also on `/openai/v1/`), on Microsoft-curated vLLM, SGLang or NVIDIA NIM runtimes.
+</Outside>
+
+Other deployment prerequisites from the course: **Content Understanding** needs default deployments of **GPT-4.1, GPT-4.1-mini and text-embedding-3-large** configured on the resource.
+
+### Configure an agent deployment
+
+Declarative agent configuration (portal designer or YAML in the Foundry Toolkit for VS Code): name, description, **model deployment** (dropdown shows only deployed models), instructions, agent ID, **temperature** (0.1–0.3 focused, 0.7–1.0 creative), **top_p** (default 1.0), tools.
+
+```yaml
+version: 1.0.0
+name: healthcare-assistant
+description: Assists staff with appointment scheduling
+model:
+  id: 'gpt-4.1'
+  options:
+    temperature: 0.5
+    top_p: 1
+instructions: |
+  You're a healthcare assistant ...
+tools: []
+```
+
+Versioning and endpoint:
+- Saving creates a new version; workflows are **not saved automatically**, and each save is a **new immutable version**.
+- Stable endpoint (Responses API protocol): `https://<resource>.services.ai.azure.com/api/projects/<project>/agents/<agent>/endpoint/protocols/openai/responses`. Saving a new version reroutes traffic; the URL doesn't change.
+- Get a token with `az account get-access-token --resource https://ai.azure.com`; **403** means the caller lacks **Foundry User** on the agent resource.
+- The published endpoint is stateless (Responses API): the client keeps conversation history.
+
+Publishing creates an **Agent Application** resource: dedicated invocation URL, distinct agent identity, **user data isolation**. Publishing to Microsoft 365 also creates an **Azure Bot Service** resource, registers an Entra application and generates a Microsoft 365 package. Prerequisites: Foundry Project Manager on the project, Foundry User on the agent application scope, permission to create Bot Service resources and register Entra apps, a tenant that allows custom apps, and a **Microsoft Agent 365 license** for agent security features. After an update, **republish** so Teams and Copilot get the new version.
+
+<Trap>Tools that worked in the playground fail after publishing. The published agent runs under its own Entra agent identity; development permissions don't transfer. Assign RBAC (for example Search Index Data Reader) to the agent identity.</Trap>
+
+<Trap>Calling the agent endpoint with an API key. Agent endpoints accept only Microsoft Entra ID tokens.</Trap>
+
+<Trap>Configuring spillover to a deployment of a different model version, or to a deployment in another resource. Spillover requires the same model and version in the same resource.</Trap>
+
+</Item>
+
+<Item id="D1.2.4">
+
+<Rules>
+- **Infrastructure as code:** Bicep (`Microsoft.CognitiveServices/accounts` kind `AIServices` + `accounts/projects` + `accounts/deployments`), Terraform or ARM. You can **export** an existing resource as Bicep (Automation > Export template) and parameterize it.
+- **Provision and deploy apps and agents with the Azure Developer CLI (`azd`)**: `azd provision`, `azd deploy`, `microsoft.foundry` extension (`azd ai agent init`). Use **azd environments** for dev, test and prod.
+- **Pipeline identity: OIDC workload identity federation** (GitHub Actions `azure/login@v2` with `id-token: write`) or an **Azure Resource Manager service connection** (Azure DevOps). No keys or secrets in the repo.
+- **Quality gate before release:** GitHub Action **`microsoft/ai-agent-evals`**, Azure DevOps task **`AIAgentEvaluation@2`**, or **`azd ai eval run start --fail-on ...`**. Compare candidate agent versions against a baseline.
+- **Agents and workflows are versioned and have YAML definitions**: commit the YAML to Git for review, rollback and CI testing.
+- **Microsoft 365 Agents Toolkit** integrates with GitHub Actions and Azure DevOps for multi-environment Teams/Copilot deployments.
+</Rules>
+
+### Building blocks
+
+| Concern | Tooling |
+|---|---|
+| Infrastructure | Bicep (templates in `microsoft-foundry/foundry-samples` → `infrastructure/infrastructure-setup-bicep`, e.g. `00-basic`), Terraform, ARM |
+| Provision + deploy | `azd` with `microsoft.foundry`; `azd ai agent init --infra=terraform` for Terraform |
+| Starter apps | AI solution templates (`Azure-Samples/get-started-with-ai-chat`, `get-started-with-ai-agents`) on Azure Verified Modules |
+| Project automation from code | Foundry SDK (create agents, versions, connections, evaluations in scripts) |
+| Auth from the pipeline | OIDC federated credentials / ARM service connection |
+| Release gate | Agent evaluation action or task, `azd ai eval` |
+| Teams / Copilot pipelines | Microsoft 365 Agents Toolkit with GitHub Actions or Azure DevOps |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template">
+Bicep deployment:
+
+```bash
+az group create --name exampleRG --location eastus
+az deployment group create --resource-group exampleRG --template-file main.bicep \
+  --parameters aiFoundryName=myai aiProjectName=myai-proj
+```
+
+Put security add-ons in the template: private endpoints, CMK, RBAC assignments, agent **capability settings** (bring-your-own Storage, Cosmos DB, AI Search), custom Azure Policy. If the template sets capability settings, the deploying principal needs **Storage Blob Data Contributor** on each storage account and **Cosmos DB Operator** on each Cosmos DB account, and a role that can create role assignments (for example **Owner**).
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action">
+Evaluation in pipelines (preview): the GitHub Action and the Azure DevOps extension run a dataset of queries against one or more Foundry agents, score them with catalog evaluators, and report **confidence intervals** and **pairwise statistical significance** against a baseline.
+
+Inputs: `azure-ai-project-endpoint`, `deployment-name` (the judge model), `agent-ids` (`name:version`, comma-separated), `data-path`, optional `baseline-agent-id` (otherwise the first agent).
+
+```json
+{"name": "test-data",
+ "evaluators": ["builtin.fluency", "builtin.task_adherence", "builtin.violence"],
+ "data": [{"query": "How do I install Python?"}]}
+```
+
+```yaml
+permissions:
+  id-token: write
+  contents: read
+steps:
+  - uses: actions/checkout@v4
+  - uses: azure/login@v2
+    with:
+      client-id: ${{ vars.AZURE_CLIENT_ID }}
+      tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  - uses: microsoft/ai-agent-evals@v3-beta
+    with:
+      azure-ai-project-endpoint: "<project-endpoint>"
+      deployment-name: "<judge-deployment>"
+      agent-ids: "my-agent:1,my-agent:2"
+      data-path: ${{ github.workspace }}/evals/data.json
+```
+
+Azure DevOps: install the **AI Agent Evaluation** extension, use `AzureCLI@2` (ARM service connection) and then `AIAgentEvaluation@2` with the same inputs. Docs advice: don't evaluate on every commit (cost); run on PRs to main, release branches, or manually.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/azure-developer-cli-evaluation">
+`azd ai eval` (preview, extension `azure.ai.evaluations`, azd 1.33.0+): `init` → `generate` (optional synthetic dataset, billed) → `create` → `run start`. Config lives in `evals/azure.eval.yaml` (commit it). Gate the build with `--fail-on pass-rate=0.8` or `--fail-on any-failure`; **without `--fail-on` a run with failing samples still exits 0**. The caller needs Foundry User.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/set-up-cicd-hosted-agent">
+Hosted agent pipeline (GitHub Actions): checkout → `Azure/setup-azd@v2` → `azd ext install microsoft.foundry` → `azure/login@v2` (OIDC) → `azd config set auth.useAzCliAuth true` → select azd environment → `azd deploy` → show agent status → **smoke test** (invoke the agent). Run `azd provision` and `azd deploy` once first. The workflow identity needs **Foundry User + Contributor** on the project for code deployment; container deployment also needs rights to build and push to the container registry. Store non-secret config (subscription, tenant and client IDs, project endpoint, model deployment name) as GitHub Actions **variables**.
+</Outside>
+
+Continuous evaluation and monitoring after deployment belong to D1.3; the CI gate is the **pre-production** check.
+
+<Trap>Storing the Foundry API key as a pipeline secret to "authenticate the deployment". The documented pattern is OIDC federated credentials or an ARM service connection, then Entra-based calls.</Trap>
+
+<Trap>Assuming `azd ai eval run start` fails the build when quality drops. Gating is opt-in: add `--fail-on`.</Trap>
+
+<Trap>Running the agent evaluation on every commit. It calls a judge model on every row; run it on PRs to main, release branches or on demand.</Trap>
+
+</Item>

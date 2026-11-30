@@ -1,0 +1,290 @@
+[
+  {
+    "id": "D3.1.1-q1",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "A marketing team needs an app that creates original product illustrations from text descriptions. You are browsing the Microsoft Foundry model catalog. Which inference task should you filter on?",
+    "options": [
+      {"text": "Text to image", "correct": true, "why": "Image-generation models such as the gpt-image series and FLUX are listed under the text to image inference task."},
+      {"text": "Image to text", "correct": false, "why": "Image to text covers models that read images and describe them, not models that create images."},
+      {"text": "Chat completion", "correct": false, "why": "Chat completion models such as gpt-4.1 return text; they can read images but don't generate them."},
+      {"text": "Embeddings", "correct": false, "why": "Embedding models return vectors and neither chat nor generate images."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q2",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "You call client.images.generate(model=\"gpt-image-2\", prompt=\"A robot eating pizza\", n=1). Which code completes saving the image to a PNG file?",
+    "options": [
+      {"text": "Decode img.data[0].b64_json with base64.b64decode and write the bytes", "correct": true, "why": "gpt-image models always return the image as base64 in b64_json."},
+      {"text": "Download the file from img.data[0].url with requests.get", "correct": false, "why": "URL responses were a DALL-E option; gpt-image models have no URL output."},
+      {"text": "Read img.output_text and write it to the file", "correct": false, "why": "output_text is the text result of the Responses API, not image data from the Images API."},
+      {"text": "Call client.images.download_content(img.id)", "correct": false, "why": "download_content belongs to the videos API for Sora jobs; image generation returns the data inline."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q3",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "A legacy app generates images with a dall-e-3 deployment using style=\"vivid\" and quality=\"hd\". The deployment has stopped working. What should you do?",
+    "options": [
+      {"text": "Deploy a gpt-image model, call images.generate, and remove the DALL-E 3 style and hd settings", "correct": true, "why": "DALL-E 3 was retired on 2026-03-04 and existing deployments are non-functional; gpt-image models replace it and don't use style or hd."},
+      {"text": "Redeploy dall-e-3 in another region", "correct": false, "why": "The retirement applies everywhere; no new DALL-E 3 deployments can be created."},
+      {"text": "Switch the deployment to gpt-4.1 and keep the same parameters", "correct": false, "why": "gpt-4.1 is a multimodal chat model that reads images; it doesn't generate them."},
+      {"text": "Change response_format to b64_json on the dall-e-3 deployment", "correct": false, "why": "The output format isn't the problem; the model itself is retired."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q4",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "An e-commerce app must create lifestyle images that show the company's actual product (from three studio photos) placed in a kitchen scene. Which approach should you use?",
+    "options": [
+      {"text": "Call the images edit endpoint with the product photos as image inputs and a prompt describing the kitchen scene", "correct": true, "why": "Generating from reference images uses the edits endpoint with up to 16 input images plus a prompt."},
+      {"text": "Call images.generate with a long text description of the product", "correct": false, "why": "Text alone can't reproduce the exact product; reference images must be passed as inputs."},
+      {"text": "Send the photos to gpt-4.1 with the Responses API and ask it to draw the scene", "correct": false, "why": "gpt-4.1 returns text about images, not new images."},
+      {"text": "Use client.videos.create with input_reference set to a product photo", "correct": false, "why": "That creates a video whose first frame is the image, not a still lifestyle image."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q5",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "A designer needs 4K marketing banners at an unusual wide aspect ratio. Which model fits best?",
+    "options": [
+      {"text": "GPT-Image-2", "correct": true, "why": "GPT-Image-2 supports high-resolution/4K output and custom sizes with ratios up to 3:1."},
+      {"text": "GPT-Image-1-Mini", "correct": false, "why": "Mini is for cheap, fast bulk work and only supports 1024x1024, 1024x1536 and 1536x1024."},
+      {"text": "GPT-Image-1", "correct": false, "why": "GPT-Image-1 is limited to the three fixed 1024/1536 sizes."},
+      {"text": "Phi-4-multimodal-instruct", "correct": false, "why": "Phi-4-multimodal-instruct takes image input but doesn't generate images."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q1",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "You submit a Sora 2 job with client.videos.create. The returned object has status \"queued\". What should the app do next?",
+    "options": [
+      {"text": "Poll client.videos.retrieve(video.id) until the status is completed, failed or cancelled, then call download_content", "correct": true, "why": "Video generation is asynchronous: create, poll retrieve, then download the MP4."},
+      {"text": "Read the MP4 bytes from video.data[0].b64_json", "correct": false, "why": "That is the shape of an Images API result; video jobs don't return content inline."},
+      {"text": "Call client.videos.create again with the same prompt", "correct": false, "why": "That starts a second job and counts against the two-concurrent-job limit."},
+      {"text": "Call client.videos.remix to finalize the video", "correct": false, "why": "Remix modifies a completed video; it doesn't finalize a pending job."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q2",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "A team wants a 1280x720 Sora 2 video whose first frame is a 1024x1024 product render. The request fails. What should you do?",
+    "options": [
+      {"text": "Resize the reference image to exactly 1280x720", "correct": true, "why": "input_reference must match the target video size exactly."},
+      {"text": "Set seconds to 12", "correct": false, "why": "Duration doesn't affect the reference-image resolution rule."},
+      {"text": "Switch the model to sora-2-pro", "correct": false, "why": "Both models require the reference to match the output size."},
+      {"text": "Convert the image to GIF", "correct": false, "why": "Supported reference formats are JPEG, PNG and WebP; the problem is resolution."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q3",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "You call client.videos.create with model=\"sora-2\" and must control the clip length. Which parameter completes the call?",
+    "options": [
+      {"text": "seconds (a string such as \"8\")", "correct": true, "why": "The videos API sets duration with seconds; the documented parameter table lists 4, 8 or 12 with 4 as the default."},
+      {"text": "n_seconds", "correct": false, "why": "n_seconds belongs to the older /video/generations/jobs REST shape, not client.videos."},
+      {"text": "duration_ms", "correct": false, "why": "Not a Sora parameter; duration_ms is not part of the videos API."},
+      {"text": "remix_video_id", "correct": false, "why": "remix_video_id reuses a completed video's structure; it doesn't set length."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q4",
+    "item": "D3.1.2",
+    "kind": "multi",
+    "stem": "Which Sora 2 requests will be rejected by the service? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Image-to-video using a photo of the company CEO as input_reference", "correct": true, "why": "Input images with human faces are rejected, and real people can't be generated."},
+      {"text": "A prompt asking for a well-known copyrighted cartoon character", "correct": true, "why": "Copyrighted characters and music are rejected."},
+      {"text": "A landscape timelapse at 720x1280 for 8 seconds", "correct": false, "why": "720x1280 and 8 seconds are documented values and the content is allowed."},
+      {"text": "An animated robot character with background audio", "correct": false, "why": "Original animated characters are allowed and Sora 2 generates audio."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q5",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "A batch app submits ten Sora 2 jobs at once and only some start. Completed videos also disappear after a day. Which limits explain this?",
+    "options": [
+      {"text": "Sora 2 accepts only two video jobs at a time by default, and jobs are available for 24 hours", "correct": true, "why": "The docs cap Sora 2 at two jobs (two running at once in the limitations section; 2 job requests per minute in the quota table) and keep jobs for 24 hours."},
+      {"text": "Five images per minute per deployment and 7-day retention", "correct": false, "why": "Five per minute is the gpt-image quota, and video retention is 24 hours."},
+      {"text": "One job per deployment and 1-hour retention", "correct": false, "why": "The documented limits are two jobs and 24-hour retention."},
+      {"text": "Ten jobs per minute and no retention limit", "correct": false, "why": "Neither matches the documented Sora 2 limits."}
+    ]
+  },
+  {
+    "id": "D3.1.3-q1",
+    "item": "D3.1.3",
+    "kind": "single",
+    "stem": "A real-estate app must replace only the sofa in a living-room photo and leave the rest untouched. What should you send to the images edit endpoint?",
+    "options": [
+      {"text": "The photo, a PNG mask of the same size with the sofa area fully transparent, and a prompt describing the new sofa", "correct": true, "why": "Inpainting uses a same-size PNG mask where alpha = 0 marks the editable area."},
+      {"text": "The photo and a mask where the sofa is painted black", "correct": false, "why": "Only transparent pixels mark the edit area; black pixels are preserved."},
+      {"text": "The photo and a prompt only, with no mask", "correct": false, "why": "Without a mask the whole image can change; a mask restricts the edit to one region."},
+      {"text": "A text prompt to images.generate describing the room with a new sofa", "correct": false, "why": "generate creates a new image and won't preserve the original room."}
+    ]
+  },
+  {
+    "id": "D3.1.3-q2",
+    "item": "D3.1.3",
+    "kind": "single",
+    "stem": "You call the images/edits REST endpoint with a JSON body containing the image as base64 and get a 400 error. What should you change?",
+    "options": [
+      {"text": "Send the request as multipart/form-data with the image and mask as file parts", "correct": true, "why": "The edits endpoint takes multipart/form-data, not JSON."},
+      {"text": "Add response_format=url to the JSON body", "correct": false, "why": "gpt-image has no URL output, and the body format is the issue."},
+      {"text": "Call the generations endpoint instead", "correct": false, "why": "Generations doesn't edit an input image."},
+      {"text": "Base64-encode the mask as well", "correct": false, "why": "The mask is a PNG file part in a multipart request, not a JSON field."}
+    ]
+  },
+  {
+    "id": "D3.1.3-q3",
+    "item": "D3.1.3",
+    "kind": "single",
+    "stem": "A photo-retouching app makes several edits to portraits and must keep each person's face recognizable. Which setting should you use?",
+    "options": [
+      {"text": "input_fidelity high on a full (non-mini) gpt-image model", "correct": true, "why": "High input fidelity preserves faces and style of the inputs for subtle edits."},
+      {"text": "quality low", "correct": false, "why": "quality trades detail for speed; it doesn't preserve input features."},
+      {"text": "GPT-Image-1-Mini with input_fidelity high", "correct": false, "why": "gpt-image-1-mini supports neither input_fidelity nor face preservation."},
+      {"text": "background transparent", "correct": false, "why": "background controls transparency of the output, not face preservation."}
+    ]
+  },
+  {
+    "id": "D3.1.3-q4",
+    "item": "D3.1.3",
+    "kind": "single",
+    "stem": "Which input constraints apply to the images edit endpoint for gpt-image models?",
+    "options": [
+      {"text": "Up to 16 PNG or JPG images, each under 50 MB", "correct": true, "why": "Those are the documented limits for edit inputs."},
+      {"text": "One PNG image under 4 MB", "correct": false, "why": "gpt-image accepts up to 16 input images, PNG or JPG, each under 50 MB. 4 MB is the Content Safety Analyze Image limit."},
+      {"text": "Up to 10 WebP images", "correct": false, "why": "1–10 is the n range for outputs; inputs are PNG or JPG."},
+      {"text": "Any format up to 200 MB", "correct": false, "why": "200 MB is a Content Understanding image limit, not an image-edit limit."}
+    ]
+  },
+  {
+    "id": "D3.1.3-q5",
+    "item": "D3.1.3",
+    "kind": "single",
+    "stem": "A user asks to turn an entire photo into a watercolor painting while keeping its composition. Which configuration is simplest?",
+    "options": [
+      {"text": "images edit with the photo and a prompt, no mask", "correct": true, "why": "A prompt-driven modification of the whole image needs no mask."},
+      {"text": "images edit with a fully opaque mask", "correct": false, "why": "An opaque mask marks nothing as editable."},
+      {"text": "images.generate with the prompt \"watercolor painting\"", "correct": false, "why": "generate ignores the original photo and creates a new image."},
+      {"text": "videos.remix with the prompt \"watercolor style\"", "correct": false, "why": "Remix edits generated videos, not photos."}
+    ]
+  },
+  {
+    "id": "D3.1.4-q1",
+    "item": "D3.1.4",
+    "kind": "single",
+    "stem": "A Sora 2 video is approved except its color palette. You must change only the palette and keep the shot structure. What should you do?",
+    "options": [
+      {"text": "Call client.videos.remix with the video ID and a prompt describing only the palette change", "correct": true, "why": "Remix makes targeted changes while keeping structure, motion and framing."},
+      {"text": "Call client.videos.create again with the original prompt plus the new palette", "correct": false, "why": "Regenerating from scratch loses the approved shot structure."},
+      {"text": "Call client.images.edit on each frame with a mask", "correct": false, "why": "The images edit endpoint edits images, not video files."},
+      {"text": "Use input_reference with a recolored screenshot", "correct": false, "why": "input_reference only anchors the first frame of a new video."}
+    ]
+  },
+  {
+    "id": "D3.1.4-q2",
+    "item": "D3.1.4",
+    "kind": "single",
+    "stem": "Which remix prompt follows the documented guidance for best fidelity?",
+    "options": [
+      {"text": "\"Same shot, switch to an 85mm lens.\"", "correct": true, "why": "One clearly articulated change keeps the rest of the source."},
+      {"text": "A full rewrite of the original scene description with five changes", "correct": false, "why": "Many changes at once reduce fidelity to the source video."},
+      {"text": "\"Make it better.\"", "correct": false, "why": "Vague prompts don't state the targeted adjustment."},
+      {"text": "An empty prompt with a new size value", "correct": false, "why": "Remix needs a prompt describing the change."}
+    ]
+  },
+  {
+    "id": "D3.1.4-q3",
+    "item": "D3.1.4",
+    "kind": "single",
+    "stem": "A reviewer tries to remix a Sora 2 video two days after it was generated and the job can't find the source. Why?",
+    "options": [
+      {"text": "Completed videos are only available for 24 hours", "correct": true, "why": "Videos are kept for download for 24 hours; remix needs the source within that window."},
+      {"text": "Remix only works on videos shorter than 4 seconds", "correct": false, "why": "Remix supports any generated duration."},
+      {"text": "Remix requires sora-2-pro", "correct": false, "why": "Remix is available with Sora 2."},
+      {"text": "The remix prompt exceeded 32,000 characters", "correct": false, "why": "That is an image prompt limit and not the cause."}
+    ]
+  },
+  {
+    "id": "D3.1.4-q4",
+    "item": "D3.1.4",
+    "kind": "single",
+    "stem": "After calling client.videos.remix(video_id=\"video_abc123\", prompt=...), what does the app receive?",
+    "options": [
+      {"text": "A new video job with its own ID that must be polled and downloaded", "correct": true, "why": "Remix starts a new job; poll it with retrieve and download it with download_content."},
+      {"text": "The edited MP4 bytes inline", "correct": false, "why": "Video operations are asynchronous jobs."},
+      {"text": "The original video_abc123 updated in place", "correct": false, "why": "Remix produces a new video; the source is unchanged."},
+      {"text": "A revised_prompt to resubmit with videos.create", "correct": false, "why": "revised_prompt was a DALL-E 3 behavior, not part of remix."}
+    ]
+  },
+  {
+    "id": "D3.1.5-q1",
+    "item": "D3.1.5",
+    "kind": "single",
+    "stem": "A game studio needs sticker assets with transparent backgrounds from a gpt-image model. Which settings should you use?",
+    "options": [
+      {"text": "background=\"transparent\" and output_format=\"png\"", "correct": true, "why": "Transparency needs PNG output."},
+      {"text": "background=\"transparent\" and output_format=\"jpeg\"", "correct": false, "why": "JPEG has no alpha channel, so transparency requires PNG."},
+      {"text": "style=\"natural\"", "correct": false, "why": "style was a DALL-E 3 parameter and doesn't control transparency."},
+      {"text": "output_compression=0", "correct": false, "why": "Compression applies to JPEG quality, not transparency."}
+    ]
+  },
+  {
+    "id": "D3.1.5-q2",
+    "item": "D3.1.5",
+    "kind": "single",
+    "stem": "Users complain that the image app shows a blank screen for 20 seconds while an image generates. You want to show progress. What should you configure?",
+    "options": [
+      {"text": "stream=True with partial_images set between 1 and 3", "correct": true, "why": "Streaming partial images improves perceived latency."},
+      {"text": "n=10", "correct": false, "why": "n returns more final images and adds work; it doesn't show progress."},
+      {"text": "quality=\"max\"", "correct": false, "why": "Higher quality is slower, not faster."},
+      {"text": "output_compression=100", "correct": false, "why": "Compression doesn't stream intermediate images."}
+    ]
+  },
+  {
+    "id": "D3.1.5-q3",
+    "item": "D3.1.5",
+    "kind": "single",
+    "stem": "A prototyping tool generates thousands of rough concept images per day and cost matters more than fidelity. Which combination fits?",
+    "options": [
+      {"text": "GPT-Image-1-Mini or GPT-Image-2.5-Flare with quality=\"low\" and a square size", "correct": true, "why": "Low quality, square sizes and the fast/cheap models minimize latency and cost."},
+      {"text": "GPT-Image-2.5-Sunburst with quality=\"max\"", "correct": false, "why": "Sunburst at max quality is the most capable and slowest option."},
+      {"text": "GPT-Image-2 at 3840x2160", "correct": false, "why": "4K output is the opposite of cheap drafts."},
+      {"text": "dall-e-3 with quality=\"standard\"", "correct": false, "why": "DALL-E 3 is retired."}
+    ]
+  },
+  {
+    "id": "D3.1.5-q4",
+    "item": "D3.1.5",
+    "kind": "multi",
+    "stem": "Which parameter values are valid for a Sora 2 client.videos.create request? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "size=\"720x1280\"", "correct": true, "why": "Portrait 720x1280 is supported (and is the documented default)."},
+      {"text": "seconds=\"12\"", "correct": true, "why": "The parameter table lists 4, 8 or 12 seconds."},
+      {"text": "style=\"vivid\"", "correct": false, "why": "style was a DALL-E 3 image option; the videos API has no style parameter."},
+      {"text": "n_seconds=10", "correct": false, "why": "n_seconds belongs to the older Sora preview jobs API, not client.videos."}
+    ]
+  },
+  {
+    "id": "D3.1.5-q5",
+    "item": "D3.1.5",
+    "kind": "single",
+    "stem": "Your image app hits HTTP 429 errors during a launch event. The deployment uses default settings. What is the most likely cause?",
+    "options": [
+      {"text": "The default quota of 5 images per minute per deployment was exceeded", "correct": true, "why": "gpt-image deployments default to 5 images per minute; retry with backoff or request more quota."},
+      {"text": "The prompts were blocked by the content filter", "correct": false, "why": "Content filter blocks return a contentFilter error, not 429."},
+      {"text": "output_format was set to png", "correct": false, "why": "PNG is the default and valid."},
+      {"text": "The Sora 2 two-concurrent-job limit was reached", "correct": false, "why": "That limit applies to video jobs, not image generation."}
+    ]
+  }
+]

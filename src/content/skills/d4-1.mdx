@@ -1,0 +1,318 @@
+---
+id: D4.1
+domain: D4
+title: Apply language model text analysis
+summary: Choosing between Azure Language, Azure Translator and LLM prompting for extraction, sentiment, safety, translation and domain-specific output, and knowing the exact SDK calls, MCP tools and limits behind each choice.
+items:
+  - id: D4.1.1
+    title: Extract entities, topics, summaries, and structured JSON with prompting and Foundry Tools
+    priority: medium
+    sources: [language-speech/01-analyze-text-ai-language, language-speech/02-develop-text-analysis-agent-language-mcp, genai/05-optimize-generative-ai-model-performance, vision-extraction/04-analyze-images-with-content-understanding]
+  - id: D4.1.2
+    title: Detect sentiment, tone, safety issues, and sensitive content
+    priority: medium
+    sources: [language-speech/01-analyze-text-ai-language, language-speech/02-develop-text-analysis-agent-language-mcp, genai/06-responsible-ai-studio]
+  - id: D4.1.3
+    title: Translate text with Azure Translator or LLM-powered translation flows
+    priority: high
+    sources: [language-speech/07-translate-text-speech]
+  - id: D4.1.4
+    title: Customize language model outputs for domain tasks
+    priority: medium
+    sources: [genai/05-optimize-generative-ai-model-performance, genai/06-responsible-ai-studio]
+---
+
+<Item id="D4.1.1">
+
+<Rules>
+- **Use Azure Language NER (`recognize_entities`) when** you need people, places, dates, organizations for indexing or tagging: fixed categories, confidence scores, no prompt to maintain, no hallucinated entities.
+- **Use Azure Language PII (`recognize_pii_entities`) when** the goal is finding or removing personal data. NER is for indexing, PII is for sensitive data. Same split on the exam every time.
+- **Use an LLM prompt (gpt-4.1 and similar) when** the output is open-ended: topics, themes, abstractive summaries, custom fields that no prebuilt category covers, or several tasks in one call. Azure Language sentiment, summarization and key phrase extraction are **legacy capabilities** (supported for existing implementations, retiring **March 31, 2029**; docs direct new projects to Foundry models), so new summarization and topic work goes to an LLM.
+- **Use structured outputs (`json_schema` with `strict`) when** downstream code parses the result. A format template in the prompt or JSON mode gives valid-looking JSON but does not guarantee your schema.
+- **Use the Azure Language MCP server when** an agent should pick text-analysis tools at runtime from a natural-language request, with no per-capability code.
+- **Use Content Understanding (not this item) when** the input is a file (document, image, audio, video) and you want schema-defined fields as JSON or Markdown.
+</Rules>
+
+### Azure Language in Foundry Tools: the three core capabilities the course uses
+
+Docs list the **core capabilities** (recommended for new development) as PII detection, language detection, NER (prebuilt and custom) and text analytics for health. Everything else (CLU, custom text classification, entity linking, key phrase extraction, orchestration workflow, question answering, sentiment and opinion mining, summarization) is **legacy**: supported for existing implementations.
+
+| Capability | Method on `TextAnalyticsClient` | Returns |
+|---|---|---|
+| Language detection | `detect_language(documents=...)` | `primary_language.name`, `.iso6391_name`, `.confidence_score` (0–1) |
+| Named entity recognition | `recognize_entities(documents=...)` | `entities[]` with `.text`, `.category` (Person, PersonType, Location, DateTime, Organization, Address, Email, URL…), subcategory, confidence |
+| PII detection and redaction | `recognize_pii_entities(documents=..., language="en")` | `entities[]` **and** `redacted_text` from the same call |
+
+Package `azure-ai-textanalytics` (.NET `Azure.AI.TextAnalytics`, JS `@azure/ai-text-analytics`). Course name is "Azure Language in Foundry Tools"; the SDK still uses the old "Text Analytics" name.
+
+Limits: each document under **5,120 characters**; at most **1,000 documents (IDs)** per request. Input is a list of documents, each with an `id` and `text`; the response is always a collection, so a single-document call reads `[0]`.
+
+Language detection edge cases:
+- Mixed languages in one document: the dominant language, with a lower score.
+- Unparseable text: name and ISO code `(unknown)`, score `0`.
+
+```python
+from azure.identity import DefaultAzureCredential
+from azure.ai.textanalytics import TextAnalyticsClient
+
+client = TextAnalyticsClient(endpoint="https://<resource>.services.ai.azure.com",
+                             credential=DefaultAzureCredential())
+
+lang = client.detect_language(documents=[text])[0].primary_language
+for e in client.recognize_entities(documents=[text])[0].entities:
+    print(e.text, e.category)
+```
+
+Endpoint: the **resource** endpoint. A project endpoint is resource endpoint + `/api/projects/{project_name}`; strip that suffix for the Language SDK. Project and resource keys are the same. Key auth uses `AzureKeyCredential`; Microsoft recommends Entra ID (`DefaultAzureCredential`) for production.
+
+### Azure Language MCP server (public preview)
+
+- Remote endpoint: `https://{foundry-resource-name}.cognitiveservices.azure.com/language/mcp?api-version=2025-11-15-preview`. A local, self-hosted MCP server also exists.
+- Tools exposed: **Language Detection, Named Entity Recognition, PII Redaction, Text Analytics for Health** (medical entities: diagnoses, medications, symptoms). Legacy tasks (sentiment, summarization, key phrases) are still exposed for existing apps.
+- Tool names seen in tool-call JSON: `detect_language_from_text`, `extract_named_entities_from_text`, `detect_sentiment_from_text`. The course unit lists `detect_language_from_text` for a sentiment prompt; the lab output shows `detect_sentiment_from_text`, which is correct.
+- The agent matches the prompt against **tool descriptions** from the server (dynamic tool discovery). No routing code. It can call several tools in one turn, each call independent, then merges the results.
+- Portal: **Tools > Connect a tool > Azure Language in Foundry Tools**, Key-based auth with header `Ocp-Apim-Subscription-Key` (Entra ID if keys are disabled by policy), then **Use in an agent**. First tool call asks for approval; choose **Always approve all Azure Language in Foundry Tools tools**, or set the per-agent setting **Always auto-approve all tools**.
+- Code: `MCPTool(server_label="azure-language", server_url=..., require_approval="always")` from `azure.ai.projects.models`; restrict tools with `allowed_tools`.
+- Lab prerequisite: MCP tools in Foundry Agent Service need the **Enterprise** tier.
+
+```python
+from azure.identity import DefaultAzureCredential
+from azure.ai.projects import AIProjectClient
+
+project_client = AIProjectClient(endpoint=project_endpoint, credential=DefaultAzureCredential())
+openai_client = project_client.get_openai_client()
+response = openai_client.responses.create(
+    input=[{"role": "user", "content": prompt}],
+    extra_body={"agent_reference": {"name": "Text-Analysis-Agent", "type": "agent_reference"}},
+)
+print(response.output_text)                 # answer
+print(response.model_dump_json(indent=2))   # shows which MCP tools ran
+```
+
+The agent name in `agent_reference` is case-sensitive.
+
+### Generative extraction: topics, summaries, custom fields
+
+Prompt patterns from the course that apply to extraction:
+- **Format template**: list the fields you want ("Format the result to show: hotel name, location, star rating…").
+- **Few-shot**: one or more input/output examples of the extraction.
+- **Task decomposition**: extract facts first, then answer from those facts.
+- Low temperature (about 0.2) for factual, repeatable extraction. Adjust temperature or top_p, not both.
+- Grounding: put the source text (or RAG results) in the prompt and tell the model to use only that text.
+
+<Outside source="https://learn.microsoft.com/azure/foundry/openai/how-to/structured-outputs">
+Structured outputs make the model follow a JSON Schema you supply.
+
+| Option | Guarantees |
+|---|---|
+| Format instructions in the prompt | Nothing. The model usually complies. |
+| JSON mode, `response_format={"type": "json_object"}` | Syntactically valid JSON, any shape. The messages must contain the word "JSON" or the call fails with a 400. Still supported, but structured outputs is recommended. |
+| Structured outputs, `response_format={"type": "json_schema", ...}` with `"strict": true` | Valid JSON that matches your schema. Every property must be in `required` (emulate optional with a `["string", "null"]` union) and every object needs `"additionalProperties": false`. Limits: up to 100 object properties, 5 nesting levels. |
+
+```python
+from pydantic import BaseModel
+
+class Review(BaseModel):
+    hotel: str
+    city: str
+    topics: list[str]
+    summary: str
+
+completion = client.beta.chat.completions.parse(
+    model=deployment,                       # deployment name
+    messages=[{"role": "system", "content": "Extract fields from the review."},
+              {"role": "user", "content": review_text}],
+    response_format=Review,                 # SDK builds the strict json_schema
+)
+review = completion.choices[0].message.parsed
+```
+
+In the Responses API the same thing is `text={"format": {"type": "json_schema", "name": ..., "schema": ..., "strict": True}}` (SDK helper `client.responses.parse(text_format=Review)`, result in `output_parsed`). Structured outputs is a per-model feature (gpt-4o 2024-08-06 and later, gpt-4.1, o-series, gpt-5 family); API version `2024-08-01-preview` was the first to support it, and the GA `v1` API supports it. The page lists it as not supported with bring-your-own-data, Assistants or Foundry Agents Service, and `gpt-audio`/`gpt-audio-mini`.
+</Outside>
+
+<Trap>"Extract PII entities" is the wrong answer for "extract people, places and dates for indexing": that is NER. And "use a generative model with a regex function tool" is wrong when a prebuilt NER call does the job. Conversely, Azure Language is the wrong answer for "summarize" or "identify topics" in a new solution: those features are legacy (retiring March 31, 2029), and an LLM prompt is the current path.</Trap>
+
+<Basics title="Foundry portal: where the resource endpoint lives">
+The Foundry home page shows the project endpoint and key. The parent resource endpoint is under Operate > Admin. Lab setup (venv, `pip install -r requirements.txt`, `az login`) is the same in every module.
+</Basics>
+
+</Item>
+
+<Item id="D4.1.2">
+
+<Rules>
+- **Personal or sensitive data (names, SSNs, emails, phone numbers, passwords, PINs, zip codes) → Azure Language PII** `recognize_pii_entities`. One call returns both `entities` and `redacted_text` (masked with asterisks or a chosen character). Use a confidence threshold to drop weak matches.
+- **Clinical text (diagnoses, medications, symptoms) → Text Analytics for Health**, not generic NER or PII.
+- **Harmful content (hate and fairness, sexual, violence, self-harm) → Foundry guardrails / content filters**, or Azure AI Content Safety for standalone moderation. Not Azure Language.
+- **Jailbreak or prompt-injection attempts → prompt shields.** Agents drifting from user intent → **task adherence**.
+- **Sentiment**: Azure Language sentiment analysis still exists but is a **legacy** capability (retiring March 31, 2029). **Tone, intent, sarcasm, urgency, custom labels → LLM prompt** with a fixed label set and structured output.
+</Rules>
+
+### Sensitive content: PII detection and redaction
+
+```python
+result = client.recognize_pii_entities(documents=[text], language="en")[0]
+for e in result.entities:
+    print(e.text, e.category, round(e.confidence_score, 2))   # e.g. USSocialSecurityNumber 0.99
+print(result.redacted_text)   # "Patient *************, SSN ***********, ..."
+```
+
+- Categories include Person, Organization, Email, PhoneNumber, USSocialSecurityNumber, credit card numbers, addresses, and extra types such as passwords, PIN codes and zip codes. DateTime can come back as PII too.
+- **Confidence threshold**: only entities with score **at or above** the threshold are returned.
+- Use for: customer testimonials before publishing, medical or legal records before sharing, reviews before display.
+- Through an agent: the Language MCP server exposes **PII Redaction** as a tool ("Identify the PII entities in this article, and generate a redacted version").
+
+### Sentiment and tone
+
+| Need | Use |
+|---|---|
+| Positive/negative/neutral on existing apps | Azure Language sentiment analysis (legacy, MCP tool `detect_sentiment_from_text`) |
+| Tone (formal, angry, sarcastic), urgency, intent, emotion, custom labels | LLM prompt: system message with the label set, few-shot examples, low temperature, JSON schema output |
+| Sentiment of recorded calls | Content Understanding audio analyzer, or transcribe then prompt (D4.2.3) |
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/language-service/sentiment-opinion-mining/overview">
+Language sentiment analysis labels each document and each sentence as `positive`, `negative` or `neutral`; a document can also be `mixed` (at least one positive and one negative sentence). Confidence scores (0 to 1, summing to 1) are returned for positive, neutral and negative. **Opinion mining** (`show_opinion_mining=True` in `client.analyze_sentiment(...)`; `opinionMining=true` in REST) links targets (nouns or verbs, such as "room") to assessments (adjectives, such as "dirty"). Azure Language lists sentiment analysis and opinion mining as legacy capabilities that retire on March 31, 2029.
+</Outside>
+
+### Safety issues: guardrails in Foundry
+
+From the responsible AI module, the **safety system layer**:
+- **Content filters**: four harm categories (**hate and fairness, sexual, violence, self-harm**) at four severity levels (**safe, low, medium, high**). A guardrail sets a blocking threshold per category for prompts and completions and is applied to a model deployment or agent.
+- **Prompt shields**: detect systematic abuse, such as attempts to subvert the system prompt (jailbreaks).
+- **Task adherence**: keeps agent actions aligned with user intent.
+- A guardrail can block tool output too: in the Speech MCP lab a built-in guardrail blocks transcription of one sample file.
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/content-safety/overview">
+**Azure AI Content Safety** is the standalone moderation API. Use it over Foundry guardrails when the content or model is outside Foundry or spans platforms, or when you need moderation beyond model and agent calls (forums, chat between users).
+
+- Text and image analysis: `ContentSafetyClient.analyze_text(AnalyzeTextOptions(text=...))` (package `azure-ai-contentsafety`) returns a severity per category (hate, sexual, violence, self-harm). The Analyze image API does the same for images.
+- **Blocklists**: custom term lists (`AnalyzeTextOptions(..., blocklist_names=[...], halt_on_blocklist_hit=False)`).
+- **Prompt Shields**: user prompt attacks and document (indirect) attacks. The API only reports; your app decides what to block.
+- **Protected material detection**: known copyrighted text (lyrics, articles, recipes) and code from GitHub repositories in model output.
+- **Task adherence**: flags agent tool use that is misaligned with the user's request.
+- **Groundedness detection** (preview): whether a response is supported by the source material. Retires April 30, 2027.
+- **Custom categories** (preview): standard (train your own category for text) and rapid (text and image patterns; rapid retires April 30, 2027).
+</Outside>
+
+<Trap>Language detection is not a safety tool. Filtering testimonials "to English only" does not remove personal data. Also, content filters do not redact PII: they block harmful content. PII removal is Azure Language PII.</Trap>
+
+</Item>
+
+<Item id="D4.1.3">
+
+<Rules>
+- **Use Azure Translator when** you need many languages (90+ in the course text; the API lists 130+), predictable cost and output, high volume, auto-detection, transliteration, document translation that keeps formatting, or **custom translation models** for domain terms.
+- **Use LLM translation when** the job needs tone or register adaptation, cultural rewriting, or translation combined with another task (translate and summarize) in one prompt, for a few common languages. Translator can also run with an LLM instead of its default model; compare both in the Translator playground.
+- **`translate` changes the language; `transliterate` keeps the language and changes the script** (Cyrillic → Latin, Jpan → Latn).
+- **Omit `from_language` to auto-detect** the source. Pass several codes in `to_language` to get every target in one call.
+- **Domain terminology Translator gets wrong → Custom Translator model** (or a dictionary/glossary), not fine-tuning a GPT model.
+</Rules>
+
+### Azure Translator in Foundry Tools
+
+Capabilities: translate or transliterate text with the **default translation model or an LLM**; **translate documents** synchronously or asynchronously, **preserving document structure**; **custom translation models**. The Foundry portal has **text translation** and **document translation** playgrounds that compare the default model with LLMs and show sample code.
+
+SDKs: Python `azure-ai-translation-text`, .NET `Azure.AI.Translation.Text`, Java `com.azure:azure-ai-translation-text`, JS `@azure-rest/ai-translation-text`.
+
+| Endpoint type | Host |
+|---|---|
+| Global | `api.cognitive.microsofttranslator.com` |
+| Regional | `api-nam.`, `api-apc.`, `api-eur.cognitive.microsofttranslator.com` |
+| Foundry resource | `{foundry-resource-name}.cognitiveservices.azure.com/` |
+
+The Foundry-resource host uses the older Azure AI Services format (`cognitiveservices.azure.com`); it is still the one to use for Translator and also works for Speech.
+
+```python
+from azure.identity import DefaultAzureCredential
+from azure.ai.translation.text import TextTranslationClient
+from azure.ai.translation.text.models import InputTextItem
+
+client = TextTranslationClient(credential=DefaultAzureCredential(), endpoint=foundry_endpoint)
+# key auth alternative: TextTranslationClient(credential=AzureKeyCredential(key), region="eastus")
+
+langs = client.get_supported_languages(scope="translation")       # langs.translation: code -> name
+
+results = client.translate(body=[InputTextItem(text="Hola")], to_language=["fr", "en"])
+for r in results:
+    print(r.detected_language.language)            # "es" (auto-detected)
+    for t in r.translations:
+        print(t.to, t.text)
+
+tr = client.transliterate(body=[InputTextItem(text="こんにちは")],
+                          language="ja", from_script="Jpan", to_script="Latn")
+print(tr[0].text, tr[0].script)                     # "Kon'nichiwa", "Latn"
+```
+
+Method map: `get_supported_languages(scope="translation")`, `translate(body, to_language, from_language=optional)`, `transliterate(body, language, from_script, to_script)`. Results: `detected_language.language`, `translations[].to`, `translations[].text`.
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/translator/custom-translator/overview">
+**Custom Translator**: train a domain-specific neural model from **parallel documents** (previously translated content, for example past translated manuals; sentences are matched automatically even across separate documents), optionally with dictionary data for terms that must always translate a fixed way. A model can also be trained on dictionary data alone. Custom systems translate to and from English. After publishing, call Translator Text API v3 `translate` with the model's **category ID** (`category` parameter; the ID combines workspace ID, project label and category code).
+</Outside>
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/translator/document-translation/overview">
+**Document translation** translates whole files (Word, PDF, PowerPoint, Excel, HTML…) keeping layout, and can use custom models and glossaries. Asynchronous batch mode handles many or large files and reads from and writes to Azure Blob Storage containers (SAS tokens or managed identity). Synchronous mode handles a single file, needs no Blob Storage and returns the translated document in the response.
+</Outside>
+
+### Translator vs LLM translation
+
+| | Azure Translator | LLM prompt (gpt-4.1, gpt-4o…) |
+|---|---|---|
+| Language coverage | Broad, including low-resource languages | Strong for major languages, weaker for rare ones |
+| Consistency | Deterministic per model version | Varies with prompt and temperature |
+| Domain terms | Custom Translator models, dictionaries | Glossary in the system message, few-shot examples |
+| Extras | Transliteration, auto-detect, document translation with layout | Tone and style rewrite, combine with summarization or extraction |
+| Cost model | Per character | Per token, input and output |
+
+<Trap>"Use transliterate" is wrong for Chinese "你好" → English "Hello" (different language means `translate`). "Use translate" is wrong for "спасибо" → "spasibo" (same language, new script means `transliterate`). And `get_supported_languages` translates nothing.</Trap>
+
+</Item>
+
+<Item id="D4.1.4">
+
+<Rules>
+- **Start with prompt engineering, add RAG if accuracy depends on your data, fine-tune if consistency of format or style still fails.** Cost and complexity: prompt engineering low, RAG medium, fine-tuning high.
+- **Compliance summarization**: system message with role, boundaries, required output format and a "when unsure" rule; ground on the source text; low temperature; JSON schema for required sections; evaluate against a baseline.
+- **Domain extraction with your own field list**: few-shot examples plus structured outputs first. Fine-tune (SFT) when few-shot examples are not enough or the prompt gets too long.
+- **Fine-tune when** you need consistent style or tone, a reliable output format, shorter prompts, **distillation** (large model → small), or better tool calling. **Not** for new or changing facts: that is RAG.
+- **SFT** = labeled prompt/response pairs. **DPO** = preferred vs non-preferred responses. **RFT** = a grader rewards better answers, for complex reasoning tasks. SFT then DPO is a valid combination.
+</Rules>
+
+### Prompt-level customization
+
+System message checklist (course): **role → boundaries → output format → what to do when unsure**. A system message influences behavior but does not guarantee compliance; layer it with guardrails and evaluation.
+
+Patterns:
+- **Persona**: "You're a compliance analyst for a European bank."
+- **Format template**: list the sections or fields.
+- **Few-shot**: examples of input and the exact output you want (zero-shot = none, one-shot = one).
+- **Chain of thought / task decomposition**: for non-reasoning models only; o-series reasoning models do it internally.
+- **Recency bias**: repeat key instructions at the end of the prompt.
+- **Delimiters** separate instructions from the document text.
+- **Temperature**: about 0.2 for factual, repeatable output; about 0.7 for creative. Change temperature or top_p, not both.
+
+```text
+System: You are a compliance analyst. Summarize only from the document between ### markers.
+Output JSON with fields: obligations[], deadlines[], penalties[], open_questions[].
+If the document does not state something, put it in open_questions. Never infer amounts.
+###
+{document}
+###
+```
+
+### Grounding (RAG)
+
+Use RAG when answers must reflect private, domain-specific, frequently changing or post-cutoff data: retrieve (Azure AI Search, hybrid recommended), augment the prompt with the results, generate. RAG optimizes the **context**; fine-tuning optimizes the **model**.
+
+### Fine-tuning
+
+- Uses **LoRA** (updates a small subset of parameters): faster and cheaper than full training.
+- Training data: **JSONL**, each line `{"messages": [system, user, assistant]}`; hundreds of examples or more. Use the **same system message** in training and at inference; a blank system message gives lower accuracy.
+- Costs: training plus **hourly hosting** of the fine-tuned deployment. Risks: overfitting, drift (worse at general tasks), retraining when data or base models change. Always measure a **baseline** first.
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/language-service/overview">
+Azure Language also offers trainable, non-generative options for domain text: **custom named entity recognition** (label your own entity types on your documents) and **custom text classification** (custom classes you define). Custom NER is listed as a core capability recommended for new development; custom text classification is listed as legacy, supported for existing implementations. A reasonable rule (not stated on the page): pick a custom model for a fixed, labeled task when you have labeled data; pick an LLM with few-shot examples when the field list changes often or there is little labeled data.
+</Outside>
+
+<Trap>Fine-tuning is the wrong answer when the problem is outdated or missing facts (use RAG) or when nobody has tried a better system message and few-shot examples yet. RAG is the wrong answer when the model knows the facts but keeps ignoring the output format: that is structured outputs or fine-tuning.</Trap>
+
+</Item>

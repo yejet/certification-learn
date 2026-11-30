@@ -1,0 +1,314 @@
+---
+id: D3.1
+domain: D3
+title: Design and implement image- and video-generation solutions
+summary: Picking the right generation model and API (gpt-image Images API for pictures, Sora 2 videos API for clips), editing images with masks and reference inputs, remixing generated videos, and choosing the size, quality, duration and safety controls a scenario calls for.
+items:
+  - id: D3.1.1
+    title: Generate images from text prompts and reference media
+    priority: medium
+    sources: [vision-extraction/02-generate-images-azure-openai, D3.1-image-video-generation, D3.1.3-gpt-image-editing-inpainting]
+  - id: D3.1.2
+    title: Generate videos from text prompts and reference media
+    priority: medium
+    sources: [vision-extraction/03-generate-video-with-foundry, D3.1-image-video-generation]
+  - id: D3.1.3
+    title: Configure image-editing workflows (inpainting, mask-based edits, prompt-driven modifications)
+    priority: medium
+    sources: [vision-extraction/02-generate-images-azure-openai, D3.1.3-gpt-image-editing-inpainting, D3.1-image-video-generation]
+  - id: D3.1.4
+    title: Implement workflows to edit generated videos
+    priority: low
+    sources: [vision-extraction/03-generate-video-with-foundry, D3.1-image-video-generation]
+  - id: D3.1.5
+    title: Select and apply generation and editing controls
+    priority: medium
+    sources: [vision-extraction/02-generate-images-azure-openai, vision-extraction/03-generate-video-with-foundry, D3.1-image-video-generation, D3.1.3-gpt-image-editing-inpainting]
+---
+
+<Item id="D3.1.1">
+
+<Rules>
+- **Text to image = an image-generation model + the OpenAI Images API:** `client.images.generate(model=, prompt=, n=, size=)`. Not the Responses or Chat Completions API, and not a multimodal chat model like gpt-4.1 (those read images, they don't draw them).
+- **Image-generation models in Foundry:** OpenAI **gpt-image** family (course: `gpt-image-1` series; lab: `gpt-image-2`) and Black Forest Labs **FLUX** (for example `FLUX.1-Kontext-pro`). Find them by filtering the model catalog on the **Text to image** inference task.
+- **DALL-E 3 is retired (2026-03-04).** No new deployments, existing ones stop working. Any answer that relies on `dall-e-3`, `style: vivid|natural`, `quality: hd` or `response_format: url` is obsolete.
+- **gpt-image output is always base64** in `data[0].b64_json`. Decode with `base64.b64decode` and write the bytes to a .png. There is no URL option.
+- **Reference media for an image:** the playground lets you attach a reference image (subject to model support). In code, generation from reference photos ("put this product in a kitchen scene") goes through the **edits endpoint** with the reference images as `image` inputs (see D3.1.3).
+- **Generated images are original.** The model is not a search system that retrieves catalog images.
+</Rules>
+
+Image generation in Foundry is one call to the Images API against the Azure OpenAI endpoint of the Foundry resource (`https://<resource>.openai.azure.com/openai/v1/`), not the project endpoint.
+
+```python
+from openai import OpenAI
+from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+import base64
+
+token_provider = get_bearer_token_provider(
+    DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default")
+client = OpenAI(base_url=endpoint, api_key=token_provider())   # endpoint = .../openai/v1/
+
+img = client.images.generate(
+    model=model_deployment,          # deployment name, e.g. gpt-image-2 or FLUX.1-Kontext-pro
+    prompt="A robot eating a cheeseburger.",
+    n=1,
+    size="1024x1024",
+)
+image_bytes = base64.b64decode(img.data[0].b64_json)
+with open("image.png", "wb") as f:
+    f.write(image_bytes)
+```
+
+| Course says | Lab uses | Docs today (Nov 2026) |
+|---|---|---|
+| `gpt-image-1` series, FLUX series | `gpt-image-2` | GPT-Image-2.5-Sunburst and GPT-Image-2.5-Flare (GA), GPT-Image-2 (GA), GPT-Image-1.5 / GPT-Image-1 / GPT-Image-1-Mini (limited access preview) |
+
+Playground: deploy the model, open its **Images playground**, set the size (resolution) and optionally attach a reference image, then iterate with follow-up prompts ("Show the robot in a restaurant").
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e">
+
+| Model | Status | Pick it when | Sizes | Notes |
+|---|---|---|---|---|
+| **GPT-Image-2.5-Sunburst** | GA | Highest quality, best **editing precision** | Custom `WxH` (multiples of 16, ratio 1:3 to 3:1, edge up to 3,840 px) | quality adds `xhigh`, `max`, `auto` |
+| **GPT-Image-2.5-Flare** | GA | **Fastest** high-quality everyday generation | Same as Sunburst | |
+| **GPT-Image-2** | GA | **4K / high resolution**, unusual aspect ratios, improved editing | Custom (multiples of 16, long edge up to 3,840, ratio up to 3:1) | Face preservation |
+| GPT-Image-1.5 | Limited access preview | Realism, faster and cheaper than 1 | `1024x1024`, `1024x1536`, `1536x1024` | Default quality high |
+| GPT-Image-1 | Limited access preview (apply) | Realism, instruction following | Same 3 sizes | Face preservation, `background: transparent` |
+| GPT-Image-1-Mini | Limited access preview | Cheap, fast, bulk or prototyping | Same 3 sizes | Default quality **medium**; **no face preservation, no `input_fidelity`** |
+
+All gpt-image models: text and image input, image output, **1–10 images per request** (`n`, default 1), default quota **5 images per minute per deployment**, typical generation **10–30 s**.
+
+**Image generation inside agents (preview):** `ImageGenTool(model=<gpt-image-1 deployment>, quality=..., size=...)` on a prompt agent. It needs an orchestrator chat model (for example gpt-5) **and** a `gpt-image-1` deployment in the same project; requests carry the header `x-ms-oai-image-generation-deployment: <deployment>`; output is base64.
+
+</Outside>
+
+<Trap>"Use gpt-4.1 (or Phi-4-multimodal-instruct) to create the image" is wrong: multimodal chat models take images as input and return text. Image output needs an image-generation model through `images.generate`. And "set `response_format` to `url`" is a DALL-E-era option; gpt-image only returns `b64_json`.</Trap>
+
+<Basics title="Lab flow">
+Create a Foundry project, deploy `gpt-image-2`, test in the playground at the smallest size, then in `image-client.py` build an `OpenAI` client with a bearer token provider and call `images.generate`. The lab reads `json.loads(img.model_dump_json())["data"][0]["b64_json"]`. Endpoint: `https://<resource>.openai.azure.com/openai/v1/`. The vision lab uses token scope `https://ai.azure.com/.default`, the image and video labs `https://cognitiveservices.azure.com/.default`; both work with the v1 endpoint.
+</Basics>
+
+</Item>
+
+<Item id="D3.1.2">
+
+<Rules>
+- **Video generation = Sora 2** (`sora-2`, or `sora-2-pro`) through the OpenAI SDK **videos API** on the Azure OpenAI v1 endpoint: `client.videos.create` → poll `client.videos.retrieve` → `client.videos.download_content(id, variant="video").write_to_file("out.mp4")`.
+- **It is asynchronous.** Create returns a job with an `id` and `status`; poll until `completed`, `failed` or `cancelled` (also `queued`, `in_progress`). On failure read `video.error`. Generation takes 1–5 minutes.
+- **Modalities:** text to video, **image to video** (`input_reference`), video to video (**remix**), and the output includes **audio**.
+- **`input_reference` = the first frame.** One JPEG, PNG or WebP image whose resolution **must exactly match `size`** (`1280x720` or `720x1280`). Images containing **human faces are rejected**.
+- **Limits:** `seconds` = `4`, `8` or `12` (default 4) per the API parameter table; **two video jobs running at once** (quota table: 2 job requests per minute); jobs available for **24 hours**. Sora 2 is **preview** and may need subscription registration; availability varies by region.
+- **Content restrictions:** only content suitable for **under-18 audiences**; **copyrighted characters and copyrighted music rejected**; **no real people, including public figures**; harmful prompts return no video.
+</Rules>
+
+```python
+import time
+
+video = client.videos.create(
+    model="sora-2",                       # deployment name
+    prompt="A robot walks through a rainy city street at dusk, neon signs reflecting in puddles",
+    size="1280x720",
+    seconds="4",
+)
+while video.status not in ["completed", "failed", "cancelled"]:
+    time.sleep(20)
+    video = client.videos.retrieve(video.id)
+
+if video.status == "completed":
+    client.videos.download_content(video.id, variant="video").write_to_file("output.mp4")
+else:
+    print(video.error)
+
+# Image to video: the image is the first frame and must match size exactly
+video = client.videos.create(
+    model="sora-2",
+    prompt="The camera slowly pans across the landscape as clouds drift overhead",
+    size="1280x720",
+    seconds="4",
+    input_reference=open("landscape.png", "rb"),
+)
+```
+
+| Parameter | Values |
+|---|---|
+| `prompt` | Required. Natural-language shot description |
+| `model` | `sora-2` or `sora-2-pro` (deployment name) |
+| `size` | `1280x720` (landscape), `720x1280` (portrait) |
+| `seconds` | `4`, `8`, `12` (default `4`) |
+| `input_reference` | First-frame image (JPEG, PNG, WebP), same resolution as `size` |
+| `remix_video_id` | ID of a completed video to remix (see D3.1.4) |
+
+**Prompt anatomy** (brief it like a cinematographer): camera framing (shot type, angle), subject with distinctive details, action in beats ("pedals three times, brakes, stops"), lighting and palette, style ("90s documentary"). Keep one camera move and one subject action per shot; reuse character phrasing across shots for continuity. Dialogue in quotes gives the model words to sync. **Two 4-second clips stitched together follow instructions better than one 8-second clip.**
+
+Playground: the **Video playground** on the deployed model lets you set resolution and duration, select **Generate**, and **View code** shows prefilled cURL samples.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation">
+
+- Docs list the default `size` as **`720x1280` (portrait)**. The course only says both are supported. Sora 2 is **billed per second** of video.
+- Endpoints: Create video, Get video status, Download video (MP4), List videos, Delete video; the REST reference also lists remix, character, edit and extend operations.
+- Prompts in English or Latin script work best. Known quality limits: complex physics, cause and effect, left/right spatial reasoning, precise timing and camera sequencing.
+- **Docs conflict:** the API parameter table gives `seconds` 4/8/12 and sizes `720x1280`/`1280x720`, but the same page's technical-limitations section (also labeled Sora 2) lists 480x480 to 1920x1080 and 1–20 s, and its REST samples use the older `/openai/v1/video/generations/jobs` shape with `width`, `height`, `n_seconds`. Use the parameter-table values for `client.videos`; `n_seconds` signals the jobs REST shape. Don't rely on the exact range of valid sizes or durations.
+
+</Outside>
+
+<Trap>"Call the endpoint once and read the MP4 from the response" is wrong: video is a job. You create, poll `retrieve`, then `download_content`. And a reference image at a different resolution than `size` (for example 1024x1024 for a 1280x720 video) fails; resize it first. A reference photo of a person fails because input images with human faces are rejected.</Trap>
+
+<Basics title="Lab flow">
+Deploy `Sora-2` (access may need registration), test in the video playground with a 4-second clip, then in `video-app.py` implement `videos.create`, a `poll_video_status` helper (`retrieve` every 20 s), `generate_video_from_image` (`input_reference`), `remix_video` and `download_video`. The lab passes the token provider itself as `api_key=token_provider`.
+</Basics>
+
+</Item>
+
+<Item id="D3.1.3">
+
+<Rules>
+- **Edit an existing image = the edits endpoint** (`client.images.edit`, REST `/images/edits`), **not** `images.generate`. The REST body is **`multipart/form-data`**, not JSON.
+- **Inpainting (change one region only) = `image` + `mask` + `prompt`.** The mask is a **PNG with the same dimensions** as the input; **fully transparent pixels (alpha = 0) mark the area to edit**; everything opaque is preserved.
+- **Prompt-driven modification of the whole image = `image` + `prompt`, no mask.**
+- **Compose from reference images:** pass several images in `image` (**up to 16**, each **under 50 MB**, PNG or JPG) and refer to them in the prompt ("place the product from the second image on the table in the first").
+- **Keep faces and style consistent across edits = `input_fidelity` high** on GPT-Image-2 / 1.5 / 1. **GPT-Image-1-Mini supports neither `input_fidelity` nor face preservation.**
+- **Highest editing precision = GPT-Image-2.5-Sunburst**; bulk cheap edits = GPT-Image-1-Mini or GPT-Image-2.5-Flare. DALL-E 3 is retired, and "variations" were a DALL-E 2 feature.
+</Rules>
+
+The course covers generation only; editing is entirely from the docs.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e">
+
+| Operation | Endpoint | Body |
+|---|---|---|
+| Generate | `POST .../openai/v1/images/generations` (or `/openai/deployments/{deployment}/images/generations?api-version=...`) | JSON |
+| **Edit** | `POST .../openai/v1/images/edits` (or `/openai/deployments/{deployment}/images/edits?api-version=...`) | **multipart/form-data** |
+
+| Edit parameter | Rule |
+|---|---|
+| `image` (`image[]`) | Up to **16** images, each under **50 MB**, **PNG or JPG** |
+| `mask` | PNG, **same size as the input**, **alpha 0 = editable** |
+| `prompt` | The desired result; up to **32,000 characters** for gpt-image-1 series |
+| `input_fidelity` | Preserve style and features (especially faces) of the inputs; high = subtle edits without touching unrelated areas. Not on gpt-image-1-mini |
+| `n`, `size`, `quality`, `output_format`, `output_compression`, `background`, `stream`, `partial_images`, `user` | Same as generation (see D3.1.5) |
+
+| Goal | Configure |
+|---|---|
+| Replace the sofa only | `image` + `mask` (transparent over the sofa) + prompt describing the new sofa |
+| Restyle the whole photo | `image` + prompt, no mask |
+| Product shot in a new scene | Several `image` inputs + prompt naming them |
+| Same person across a series of edits | `input_fidelity` high, a model with face preservation |
+| Transparent sticker or logo | `background="transparent"` + `output_format="png"` |
+
+```python
+from openai import OpenAI
+from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+import base64
+
+tp = get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default")
+client = OpenAI(base_url="https://<resource>.openai.azure.com/openai/v1/", api_key=tp)
+
+# Inpainting: only the transparent area of mask.png changes
+res = client.images.edit(
+    model="gpt-image-1.5",                       # deployment name
+    image=[open("room.png", "rb")],
+    mask=open("mask.png", "rb"),
+    prompt="Replace the sofa with a green velvet armchair",
+)
+open("edited.png", "wb").write(base64.b64decode(res.data[0].b64_json))
+
+# Reference-image composition: no mask, several inputs
+res = client.images.edit(
+    model="gpt-image-1.5",
+    image=[open("scene.png", "rb"), open("product.png", "rb")],
+    prompt="Place the product from the second image on the table in the first image",
+)
+```
+
+Safety: prompts **and input images** are screened. A blocked request fails with `error.code = "contentFilter"` ("Your task failed as a result of our safety system"); a blocked output returns "Generated image was filtered as a result of our safety system". Over quota (5 images/min default) returns **429**: retry with backoff or request more quota.
+
+**Docs inconsistencies to know:** the how-to says WEBP output is not supported in Azure, while the v1 preview reference lists webp (safe answer: PNG or JPEG). Default `quality` is high in the how-to and `auto` in the v1 reference.
+
+</Outside>
+
+<Trap>A mask with the region painted **black** (or white) does nothing special: only **transparent** pixels (alpha 0) are editable, and the mask must have the input's exact dimensions. Also, sending the edit as a JSON body fails: edits are multipart/form-data. And `input_fidelity` on gpt-image-1-mini is not supported, so "use mini with high input fidelity to keep the face" is wrong.</Trap>
+
+</Item>
+
+<Item id="D3.1.4">
+
+<Rules>
+- **Change part of a generated video without regenerating = remix:** `client.videos.remix(video_id=<completed video id>, prompt=<the change>)`. It keeps scene transitions, layout, structure, motion and framing.
+- **The remix creates a new job** with a new video ID; poll it and download it like any video job.
+- **Remix prompts describe only the change, one change at a time:** "same shot, switch to 85mm lens", "same lighting, new palette: teal, sand, rust". Narrow edits keep more fidelity to the source.
+- **Remix needs the ID of a completed video**, and completed videos are kept only **24 hours**; download or remix within that window.
+- **To animate a still instead,** use `input_reference` on `videos.create` (D3.1.2), not remix.
+</Rules>
+
+Workflow: generate → note `video.id` → `videos.remix(video_id, prompt)` → poll the new ID → `download_content(new_id, variant="video")`. You can also pass `remix_video_id` as a parameter. In the playground, you edit a generated video by typing instructions in the video details pane (the lab adds "Use an inviting instrumental as the background music").
+
+```python
+remix = client.videos.remix(
+    video_id=video.id,
+    prompt="Change the color palette to warm sunset tones",
+)
+print(remix.id, remix.status)            # a new job
+while remix.status not in ["completed", "failed", "cancelled"]:
+    time.sleep(20)
+    remix = client.videos.retrieve(remix.id)
+client.videos.download_content(remix.id, variant="video").write_to_file("remixed.mp4")
+```
+
+Longer sequences: generate short clips (two 4 s clips beat one 8 s clip), keep character phrasing identical across prompts for continuity, and stitch them afterwards.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation">
+Docs describe Sora 2 as text→video, image→video and **video (generated)→video**: remix works on videos Sora generated, not on arbitrary uploaded footage. The REST reference also lists edit, extend and character operations, but the documented Sora 2 editing path is remix.
+</Outside>
+
+<Trap>"Combine several videos into one" and "add a soundtrack in post-processing" are not what remix does; remix makes a targeted change to one generated video while keeping its structure. And rewriting the whole scene in the remix prompt loses fidelity: describe only the delta.</Trap>
+
+</Item>
+
+<Item id="D3.1.5">
+
+<Rules>
+- **Transparent asset** (logo, sticker) → `background="transparent"` with `output_format="png"`.
+- **Fast, cheap drafts** → `quality="low"`, a square size, GPT-Image-1-Mini or GPT-Image-2.5-Flare. **Best quality** → `quality="high"` (2.5 models add `xhigh`, `max`).
+- **4K or unusual aspect ratio** → GPT-Image-2 or a 2.5 model with a custom `WxH` (multiples of 16, long edge up to 3,840 px, ratio up to 3:1). gpt-image-1 series only offers `1024x1024`, `1024x1536`, `1536x1024`.
+- **Show progress in the UI** → `stream=True` with `partial_images` = 1–3.
+- **Several candidates per prompt** → `n` (1–10 for images). Video: `seconds` 4/8/12, `size` `1280x720` or `720x1280`, `sora-2` vs `sora-2-pro`.
+- **Edit one region** → `mask`; **keep a face** → `input_fidelity` high; **change a generated video** → remix; **start a video from an image** → `input_reference` matching `size`.
+</Rules>
+
+Course-level controls: image playground and SDK expose **size (resolution)**, **`n`**, and a reference image; Sora 2 exposes **`model`**, **`size`**, **`seconds`**, **`input_reference`**, **`remix_video_id`**. Both run behind a **content moderation filter** that you cannot skip: a harmful prompt returns no image or video.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e">
+
+| Image parameter | Values and effect |
+|---|---|
+| `prompt` | Content plus visual style; up to 32,000 chars (gpt-image-1 series) |
+| `size` | gpt-image-1 series: `1024x1024`, `1024x1536`, `1536x1024`, `auto`. GPT-Image-2 / 2.5: custom `WxH`, multiples of 16, 655,360–8,294,400 total pixels (above 2560x1440 is experimental on 2.5). Square is fastest |
+| `quality` | `low`, `medium`, `high` (2.5 adds `xhigh`, `max`, `auto`). Lower = faster. Mini defaults to `medium` |
+| `n` | 1–10, default 1 |
+| `output_format` | `png` (default) or `jpeg`. WEBP is not supported in Azure (per the how-to) |
+| `output_compression` | 0–100 for JPEG, default 100 |
+| `background` | `transparent`, `opaque`, `auto`. Transparent needs PNG |
+| `stream` + `partial_images` | Stream 1–3 intermediate images for perceived latency |
+| `input_fidelity` | Edits only; preserve faces and style. Not on mini |
+| `mask` | Edits only; PNG, same size, alpha 0 = edit |
+| `user` | End-user ID for abuse monitoring |
+
+```python
+img = client.images.generate(
+    model="gpt-image-2", prompt="Watercolor lighthouse at dusk",
+    size="1024x1024", quality="medium", output_format="png", n=1)
+
+for event in client.images.generate(
+        model="gpt-image-2", prompt="A product hero shot", stream=True, partial_images=2):
+    ...   # render each partial image as it arrives
+```
+
+**Obsolete DALL-E 3 controls** (do not pick them for gpt-image): `style` (`vivid` / `natural`), `quality` `standard` / `hd`, `response_format: url`. **Prompt transformation** (`revised_prompt`, an LLM rewriting your prompt for safety and quality) was a DALL-E 3 behavior; only models that return `revised_prompt` do it.
+
+**Platform safety controls on generation:** the DefaultV2 guardrail for image models applies the four harm categories at **Medium**, **jailbreak** and **profanity** on prompts, and **content credentials (C2PA)** on outputs. Photorealistic images of **minors are blocked by default** (request access; enterprise tier is auto-approved).
+
+</Outside>
+
+<Trap>`quality="hd"` and `style="vivid"` look like valid controls but belong to retired DALL-E 3. For a transparent background, `output_format="jpeg"` fails: JPEG has no alpha channel. For video, `n_seconds` is not a `client.videos` parameter (the duration parameter is `seconds`).</Trap>
+
+</Item>

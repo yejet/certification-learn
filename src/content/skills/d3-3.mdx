@@ -1,0 +1,160 @@
+---
+id: D3.3
+domain: D3
+title: Implement responsible AI for multimodal content
+summary: Filtering unsafe images on input and output (Foundry guardrails, Content Safety Analyze Image, built-in generation restrictions), stopping prompt injection hidden as text inside images (OCR to Prompt Shields documents, spotlighting), and enforcing visual policies such as provenance watermarks, prohibited symbols and brand rules.
+items:
+  - id: D3.3.1
+    title: Filters to classify unsafe or disallowed visual content
+    priority: medium
+    sources: [D3.3.2-D1.4.1-prompt-shields-indirect-injection-image-safety, D3.1-image-video-generation, vision-extraction/03-generate-video-with-foundry, vision-extraction/04-analyze-images-with-content-understanding, genai/06-responsible-ai-studio]
+  - id: D3.3.2
+    title: Detect and mitigate indirect prompt injection using embedded text in images
+    priority: medium
+    sources: [D3.3.2-D1.4.1-prompt-shields-indirect-injection-image-safety]
+  - id: D3.3.3
+    title: Enforce visual policy rules (watermarks, prohibited symbols, brand usage, inappropriate content)
+    priority: low
+    sources: [D3.3.2-D1.4.1-prompt-shields-indirect-injection-image-safety, D1.4-responsible-ai-guardrails-evaluation, D3.1-image-video-generation, D3.2.7-D5.2-content-understanding-analyzers, vision-extraction/04-analyze-images-with-content-understanding]
+---
+
+<Item id="D3.3.1">
+
+<Rules>
+- **Moderate user-uploaded images in your own app = Azure AI Content Safety Analyze Image** (`image:analyze`, GA): categories **Hate, Sexual, Violence, SelfHarm**, severities **0, 2, 4, 6 only**. You compare the severity to your own threshold and decide.
+- **Filter images going into or out of a Foundry model = a guardrail** on the deployment. **DefaultV2** applies the four harms at **Medium** to **vision-enabled chat models** and **image-generation models** (prompts and completions); image generation adds **profanity** on prompts and **content credentials** on outputs.
+- **Blocking levels:** **Low** blocks high only (least restrictive), **Medium** blocks medium + high (default), **High** blocks low + medium + high (most restrictive). Turning output filtering **Off** needs an approved **Modified Guardrails** (limited access) application.
+- **Generation refusals:** gpt-image returns `error.code = "contentFilter"` for a blocked prompt or input image, and "Generated image was filtered..." for a blocked output; Sora 2 returns no video. Photorealistic minors are blocked by default.
+- **Sora 2 hard restrictions:** under-18-suitable content only, no copyrighted characters or music, no real people (including public figures), input images with human faces rejected.
+- **Content Understanding** integrates Content Safety and filters harmful material; face description and other **biometric processing needs notice and consent**.
+</Rules>
+
+From the course: generation APIs include a content moderation filter (a harmful prompt returns nothing); Azure adds input and output moderation, content filtering and **abuse monitoring** across image generation models. The responsible AI module frames these as the **safety system** layer of the four mitigation layers (model, safety system, system message and grounding, user experience), with guardrail severities safe / low / medium / high for hate and fairness, sexual, violence and self-harm.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-image">
+
+- **Analyze Image:** `POST {endpoint}/contentsafety/image:analyze?api-version=2024-09-01`. Input is base64 **or** a blob URL (not both). Max **7,200 × 7,200 px** and **4 MB**. For animated images only the **first frame** is analyzed. Output type `FourSeverityLevels` is the only option for images (0, 2, 4, 6); text supports 0–7.
+- S0 rate: **1000 requests per 10 seconds** for moderation APIs; F0: 5 RPS.
+
+```python
+from azure.ai.contentsafety import ContentSafetyClient
+from azure.ai.contentsafety.models import AnalyzeImageOptions, ImageData, ImageCategory
+from azure.core.credentials import AzureKeyCredential
+
+client = ContentSafetyClient(endpoint, AzureKeyCredential(key))
+with open("upload.jpg", "rb") as f:
+    resp = client.analyze_image(AnalyzeImageOptions(image=ImageData(content=f.read())))
+sev = {c.category: c.severity for c in resp.categories_analysis}
+if sev.get(ImageCategory.SEXUAL, 0) >= 4 or sev.get(ImageCategory.VIOLENCE, 0) >= 4:
+    reject()
+```
+
+- **Multimodal API** `imageWithText:analyze` (preview, `2024-09-15-preview`): image + OCR text inside it (`"enableOcr": true`) + associated caption text, four harm categories, full 0–7 scale. **Retires April 30, 2027**; migrate to Analyze Image + OCR (Document Intelligence or Content Understanding) + Analyze Text. It checks harm, **not** prompt injection.
+- Guardrails apply to all Foundry Models sold by Azure except audio transcription models. In the API, a blocked prompt gives **HTTP 400** `content_filter`; a blocked completion gives `finish_reason: "content_filter"`.
+
+</Outside>
+
+<Trap>Image severity is **not** 0–7: Analyze Image only returns 0, 2, 4, 6, so a threshold like "block at 5" never matches a value. And setting a guardrail blocking level to **High** is the **strictest** setting (blocks from low severity up), not the most permissive.</Trap>
+
+</Item>
+
+<Item id="D3.3.2">
+
+<Rules>
+- **Text written inside an image is untrusted third-party content.** A screenshot, scanned form or meme can carry "ignore your instructions..." that the vision model reads; this is an **indirect** prompt injection (document attack, **XPIA**).
+- **Prompt Shields analyze text, not pixels.** Mitigation: **OCR the image** (Content Understanding `prebuilt-read` / `prebuilt-layout`, Document Intelligence Read/Layout, or the AI Search OCR skill) and send the extracted text as a **`documents`** entry to Prompt Shields.
+- **User's own message → `userPrompt`; third-party content (OCR text, retrieved chunks, emails, tool output) → `documents`. Never send your system prompt** to Prompt Shields (false positives).
+- **In Foundry guardrails, indirect attack detection is off by default; enable it.** User prompt attack (jailbreak) detection is on by default. Add **spotlighting** (base64-encodes document content as lower trust) for Chat Completions; for agents, add the **tool response** intervention point (preview).
+- **Prompt Shields only detect.** With the Content Safety API your code decides to block, drop the document, or escalate; in a Foundry guardrail the action can be block or annotate.
+- **Defense in depth:** moderate the image itself (Analyze Image) and the OCR text (Analyze Text), keep instructions in the system role, apply least privilege and approval to agent tools.
+</Rules>
+
+The course does not cover injection through images; everything below is from the docs.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection">
+
+| | User prompt attack (direct, jailbreak, UPIA) | Document attack (indirect, XPIA) |
+|---|---|---|
+| Source | The user's own message | Content the app feeds the model: documents, emails, web pages, tool results, **text extracted from images** |
+| API field | `userPrompt` | `documents` |
+| Foundry default | **On** | **Off: enable it** |
+
+Pipeline for an image upload:
+1. OCR the image to text.
+2. `POST {endpoint}/contentsafety/text:shieldPrompt?api-version=2024-09-01` with the user text in `userPrompt` and the OCR text in `documents`.
+3. If `documentsAnalysis[i].attackDetected` is true, drop or quarantine that content (or block the request).
+4. Moderate the image with Analyze Image and the text with Analyze Text.
+5. For agents: guardrail controls at **tool call** and **tool response** (preview), human approval for risky tools.
+
+```python
+import os, requests
+resp = requests.post(
+    f"{os.environ['CONTENT_SAFETY_ENDPOINT']}/contentsafety/text:shieldPrompt",
+    params={"api-version": "2024-09-01"},
+    headers={"Ocp-Apim-Subscription-Key": os.environ["CONTENT_SAFETY_KEY"]},
+    json={"userPrompt": user_msg, "documents": [ocr_text_from_image]})
+r = resp.json()
+if r["userPromptAnalysis"]["attackDetected"] or any(d["attackDetected"] for d in r["documentsAnalysis"]):
+    ...   # block, exclude the document, or escalate; the API never blocks by itself
+```
+
+Per-request guardrail config on Azure OpenAI chat completions:
+
+```json
+"prompt_shield": {
+  "user_prompt": {"enabled": true, "action": "annotate"},
+  "documents":   {"enabled": true, "action": "block", "spotlighting_enabled": true}
+}
+```
+
+Annotation on a response: `"jailbreak": {"detected": true, "filtered": false}` means the classifier fired but the action was annotate, not block.
+
+**Spotlighting (preview):** off by default; toggle it in the document attack control or with `spotlighting_enabled`. Costs more tokens (base64), so large documents can exceed input limits; **Chat Completions only**, **models only, not agents**; the model may mention that content was base64-encoded. Classic document tagging: wrap document content in `"""<documents> … </documents>"""` and JSON-escape it so the safety system treats it as a document.
+
+Document attack subtypes: manipulated content, access to infrastructure, information gathering, availability, fraud, malware, plus the user-attack subtypes (changing system rules, conversation mockup, role-play, encoding attacks). Prompt Shields models are trained mainly on English; test each language. Prompt Shields was formerly called **Jailbreak risk detection**, and Foundry content filters are now **Guardrails and controls**.
+
+</Outside>
+
+<Trap>The multimodal `imageWithText:analyze` API does read text in images, but it scores **harm categories**, not injection; it won't flag "ignore previous instructions". Sending the OCR text as `userPrompt` is also wrong: third-party content goes in `documents`. And putting your system prompt into Prompt Shields to "check it" creates false positives.</Trap>
+
+</Item>
+
+<Item id="D3.3.3">
+
+<Rules>
+- **Inappropriate content** (nudity, violence, hate, self-harm) → Content Safety **Analyze Image** with a severity threshold, or a Foundry guardrail on the vision or image-generation deployment.
+- **Provenance / watermark on AI-generated images** → **Content Credentials (C2PA)**, applied by default on image-generation outputs, plus invisible watermarks. You don't add them yourself.
+- **Company-specific rules the built-in classifiers don't know** (prohibited symbol, competitor logo, correct brand usage, required watermark present) → a **Content Understanding image analyzer** with `classify` fields (`enum`, for example `compliant` / `violation`) or `generate` fields describing what's visible, then route violations to block or human review.
+- **Prohibited words or brand names in text** (prompts, OCR text from images) → **blocklists** on the guardrail or `text:analyze` with `blocklistNames` and `haltOnBlocklistHit`.
+- **Generation-side rules** are built in: Sora 2 rejects copyrighted characters, real people and faces in input images; image models carry protected-art mitigations.
+</Rules>
+
+The course does not cover visual policy enforcement directly; the study guide expects you to combine the controls above.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/content-safety/provenance-disclosure">
+**Content Credentials (C2PA)** are cryptographically signed metadata on supported generated content (AI-generated flag, service, time). The default image-generation guardrail includes content credentials on completions. **Invisible watermarks** are also embedded in generated content. Use these to prove or check that an image came from the service; they don't block anything.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-blocklist">
+**Blocklists** hold custom terms (exact match or `isRegex`) and attach to a guardrail or to Content Safety `text:analyze` via `blocklistNames` and `haltOnBlocklistHit`. Edits take about **5 minutes** to apply. They match text, so for images apply them to OCR output and prompts. **Custom categories (rapid)** cover text and image patterns in preview and **retire April 30, 2027**.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-103">
+
+A conservative policy pipeline the study guide implies:
+
+| Rule | Check | Action |
+|---|---|---|
+| No sexual or violent imagery | Analyze Image severity at or above your threshold (for example 4) | Reject |
+| No prohibited symbols / competitor logos | CU `classify` field, `enum` such as `none`, `prohibited_symbol`, `competitor_logo`, with a precise field `description` | Block or send to review |
+| Brand used correctly (logo placement, colors) | CU `classify` (`compliant` / `noncompliant`) + `generate` field explaining why | Review queue |
+| Banned terms printed in the image | OCR text → blocklist | Reject |
+| Generated asset must be traceable | Content Credentials on output | Keep metadata intact |
+
+Field descriptions act as the policy prompt: name the symbol or rule precisely and include an "Other" or "none" option. Keep humans in the loop for borderline decisions.
+
+</Outside>
+
+<Trap>Harm classifiers (hate, sexual, violence, self-harm) don't know your brand guidelines or a competitor's logo; "raise the guardrail blocking level" does not enforce a brand rule. Blocklists only match text, so they can't detect a symbol drawn in an image unless you OCR or classify it first. And content credentials label provenance; they are not a filter.</Trap>
+
+</Item>

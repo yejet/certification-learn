@@ -1,0 +1,266 @@
+[
+  {
+    "id": "D4.2.1-q1",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "A voicemail app must transcribe recorded .wav messages with the Azure Speech SDK. Which object do you use to specify that the input is an audio file?",
+    "options": [
+      {"text": "AudioConfig, created with filename=", "correct": true, "why": "AudioConfig defines the input source: the default microphone or a file."},
+      {"text": "SpeechConfig", "correct": false, "why": "SpeechConfig holds connection details (endpoint or region, key or token credential) and synthesis settings, not the input source."},
+      {"text": "SpeechRecognizer", "correct": false, "why": "The recognizer is the client that calls the API; it receives the AudioConfig rather than defining the source."},
+      {"text": "AudioOutputConfig", "correct": false, "why": "AudioOutputConfig sets where synthesized audio goes, not the recognition input."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q2",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "An app synthesizes speech with the Speech SDK. Product owners want a different voice, en-US-Brian:DragonHDLatestNeural. What should you change?",
+    "options": [
+      {"text": "Set speech_synthesis_voice_name on the SpeechConfig object", "correct": true, "why": "The voice is selected through the speech_synthesis_voice_name property of SpeechConfig."},
+      {"text": "Call set_speech_synthesis_output_format with a different SpeechSynthesisOutputFormat", "correct": false, "why": "Output format controls file type, sample rate and bit depth, not the voice."},
+      {"text": "Pass a different filename to AudioOutputConfig", "correct": false, "why": "The filename only decides where the audio is written."},
+      {"text": "Pass voice=\"Brian\" to speak_text_async", "correct": false, "why": "speak_text_async takes the text; it has no voice parameter."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q3",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "You call recognize_once_async().get() on a file that contains only background music. The call does not error. Which ResultReason do you expect?",
+    "options": [
+      {"text": "NoMatch", "correct": true, "why": "NoMatch means the audio was parsed successfully but no speech was recognized."},
+      {"text": "RecognizedSpeech", "correct": false, "why": "That indicates success with a transcript in Text, which there is none of here."},
+      {"text": "Canceled", "correct": false, "why": "Canceled signals an error (check CancellationReason); the call did not fail."},
+      {"text": "SynthesizingAudioCompleted", "correct": false, "why": "That is the success reason for text to speech, not recognition."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q4",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "An accessibility feature reads notifications aloud. Speech must sound excited for good news and serious for alerts, controlled by plain-English style instructions, and the team already uses the OpenAI SDK. Which model and parameter fit?",
+    "options": [
+      {"text": "A gpt-4o-mini-tts deployment with the instructions parameter", "correct": true, "why": "The tts models accept an instructions parameter that controls tone in natural language through audio.speech."},
+      {"text": "A gpt-4o-mini-transcribe deployment with response_format=\"text\"", "correct": false, "why": "transcribe models convert speech to text, not text to speech."},
+      {"text": "A gpt-4o-mini deployment with temperature 0.9", "correct": false, "why": "gpt-4o-mini is a chat model; it does not synthesize speech through this API."},
+      {"text": "The Speech SDK with SpeechSynthesisOutputFormat.Riff24Khz16BitMonoPcm", "correct": false, "why": "Output format sets audio encoding, not tone; Speech SDK styles need SSML, not plain-English instructions."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q5",
+    "item": "D4.2.1",
+    "kind": "multi",
+    "stem": "You connect the Azure Speech MCP server to a Foundry agent so it can synthesize speech files and transcribe recordings stored in Azure. Which two values must you provide in the connection? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The Foundry resource key in Ocp-Apim-Subscription-Key", "correct": true, "why": "The Speech MCP server uses key-based auth with the resource key (Entra ID only if keys are disabled by policy)."},
+      {"text": "A blob container SAS URL in X-Blob-Container-Url", "correct": true, "why": "Generated audio is written to the container and recordings are read from it, so the server needs a container SAS URL."},
+      {"text": "The Azure subscription ID and resource group name", "correct": false, "why": "These are not connection parameters for the MCP tool."},
+      {"text": "The default voice name", "correct": false, "why": "Voice, language, phrase hints and profanity options are given in the natural-language prompt, not in the connection."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q6",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "You generate a SAS for the container used by the Speech MCP server. Which permission set does the course require?",
+    "options": [
+      {"text": "Read, Add, Create, Write, List", "correct": true, "why": "The server must read input audio, create and write output files and list the container."},
+      {"text": "Read and List only", "correct": false, "why": "Without write permissions the server cannot save synthesized audio."},
+      {"text": "Read, Write, Delete", "correct": false, "why": "Delete is not required and Add/Create/List are missing."},
+      {"text": "Full account-level SAS with all services", "correct": false, "why": "SAS URLs should be scoped to a single container with the shortest practical expiry."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q1",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "A voice agent built with Voice Live keeps talking for several seconds after the user interrupts it. How should you fix this?",
+    "options": [
+      {"text": "Handle ServerEventType.INPUT_AUDIO_BUFFER_SPEECH_STARTED and clear the client playback queue", "correct": true, "why": "When the user starts speaking the client must stop playback immediately; otherwise queued audio keeps playing until the interrupt is processed."},
+      {"text": "Reset the Voice Live session and clear the conversation history", "correct": false, "why": "That loses context and still does not stop audio already queued on the client."},
+      {"text": "Lower silence_duration_ms to 100", "correct": false, "why": "That changes end-of-turn detection, not the playback of a response already streaming."},
+      {"text": "Switch input_audio_format to G.711", "correct": false, "why": "Audio encoding has nothing to do with barge-in handling."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q2",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "A team wants a real-time spoken assistant with noise suppression, echo cancellation and natural turn-taking, without building their own STT → LLM → TTS chain. What should they use?",
+    "options": [
+      {"text": "The Voice Live API in Azure Speech", "correct": true, "why": "Voice Live provides low-latency speech-to-speech over WebSocket with built-in noise reduction, echo cancellation and semantic VAD."},
+      {"text": "The Azure Speech MCP server", "correct": false, "why": "The MCP server transcribes or synthesizes files on request; it is not a live bidirectional conversation channel."},
+      {"text": "gpt-4o-mini-transcribe plus gpt-4o-mini-tts", "correct": false, "why": "That is exactly the manual chain they want to avoid, with no built-in turn detection."},
+      {"text": "Speech SDK recognize_once_async in a loop", "correct": false, "why": "Single-utterance recognition gives no speech output, barge-in or turn detection."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q3",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "A browser client connects to Voice Live. Security requires no keys in the client and access granted through RBAC. What should you do?",
+    "options": [
+      {"text": "Use Microsoft Entra tokens with scope https://ai.azure.com/.default and assign the Cognitive Services User and Foundry User roles", "correct": true, "why": "Keyless Entra auth is recommended; the token is sent as Authorization: Bearer, and the Voice Live docs assign Cognitive Services User and Foundry User."},
+      {"text": "Send the key in the api-key connection header", "correct": false, "why": "The api-key header is not available in a browser, and it is key-based anyway."},
+      {"text": "Send the key as an api-key query string parameter", "correct": false, "why": "It works in a browser but puts a key in the client, which violates the requirement."},
+      {"text": "Assign Storage Blob Data Contributor to the user", "correct": false, "why": "That role is for the Speech MCP blob container, not Voice Live access."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q4",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "You create a Foundry agent in code and want Voice Live settings (voice, semantic VAD, noise suppression) stored with the agent so clients need no session configuration. The JSON is 1,400 characters. Where do you store it?",
+    "options": [
+      {"text": "In agent metadata under microsoft.voice-live.configuration, split into .1, .2 chunks of 512 characters", "correct": true, "why": "Voice Live config is read from that metadata key, and metadata values are limited to 512 characters, so long JSON is chunked."},
+      {"text": "In the agent instructions text", "correct": false, "why": "Instructions guide model behavior; Voice Live does not read session settings from them."},
+      {"text": "In a single metadata value named voice-live", "correct": false, "why": "The key name is microsoft.voice-live.configuration and a single 1,400-character value exceeds the 512-character limit."},
+      {"text": "In the client's RequestSession only", "correct": false, "why": "That keeps settings in client code, which the requirement rules out."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q5",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "A pharmacy voice bot misrecognizes drug names and regional accents across most calls. A phrase list helped a little. You have 50 hours of recorded calls with human transcripts. What should you do?",
+    "options": [
+      {"text": "Train a custom speech model on the audio and transcripts, compare word error rate, deploy it and use its endpoint ID", "correct": true, "why": "Custom speech adapts recognition to domain vocabulary and acoustics; audio plus human-labeled transcripts is the strongest training data."},
+      {"text": "Create a custom neural voice", "correct": false, "why": "Custom voice changes text-to-speech output, not recognition accuracy."},
+      {"text": "Fine-tune the gpt-4.1 model behind the agent", "correct": false, "why": "The errors happen before the LLM sees the text; tuning the LLM does not fix recognition."},
+      {"text": "Add SSML phoneme tags", "correct": false, "why": "SSML controls synthesis pronunciation, not speech recognition."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q6",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "How do you configure and test a Voice Live agent in the Foundry portal?",
+    "options": [
+      {"text": "Enable Voice mode in the agent playground and adjust its Configuration settings", "correct": true, "why": "Voice mode in the agent playground integrates Voice Live, with settings for language, VAD, audio enhancement, voice, interim response and avatar."},
+      {"text": "You can't; Voice Live is only reachable through the REST API or Python SDK", "correct": false, "why": "The portal integrates Voice Live through the agent playground."},
+      {"text": "Use the Azure Translator text translation playground", "correct": false, "why": "That playground compares translation models."},
+      {"text": "Connect the Azure Speech MCP server and test it in the chat playground", "correct": false, "why": "The MCP server offers file-based STT/TTS tools, not a live voice session."}
+    ]
+  },
+  {
+    "id": "D4.2.3-q1",
+    "item": "D4.2.3",
+    "kind": "single",
+    "stem": "A call center needs, for each recorded call, a summary that attributes statements to the agent or the customer, plus a JSON list of follow-up actions. Which approach fits best?",
+    "options": [
+      {"text": "Transcribe with gpt-4o-transcribe-diarize, then prompt an LLM with a JSON schema for the summary and actions", "correct": true, "why": "Diarization separates speakers, and the LLM reasons over the speaker-labeled transcript to produce structured output."},
+      {"text": "Synthesize the call with gpt-4o-mini-tts and analyze the output", "correct": false, "why": "TTS produces audio from text; it does not analyze recordings."},
+      {"text": "Run Azure Language sentiment analysis on the audio file", "correct": false, "why": "Language works on text, not audio, and returns only sentiment labels."},
+      {"text": "Use gpt-4o-mini-transcribe and print the transcript", "correct": false, "why": "It does not separate speakers and produces no summary or actions."}
+    ]
+  },
+  {
+    "id": "D4.2.3-q2",
+    "item": "D4.2.3",
+    "kind": "single",
+    "stem": "An insurer receives thousands of voicemails daily and wants the same fields (caller name, policy number, callback number, reason) extracted from each into JSON, using a no-code schema editor. What should you use?",
+    "options": [
+      {"text": "A Content Understanding custom analyzer built from the Audio analysis template", "correct": true, "why": "Content Understanding analyzers transcribe audio and extract user-defined fields, output as JSON."},
+      {"text": "Azure Language named entity recognition on the audio", "correct": false, "why": "NER needs text and returns generic categories, not a custom field schema."},
+      {"text": "Voice Live with semantic VAD", "correct": false, "why": "Voice Live is for live conversations, not batch extraction from recordings."},
+      {"text": "Document Intelligence prebuilt models", "correct": false, "why": "Document Intelligence extracts fields from documents and forms, not audio."}
+    ]
+  },
+  {
+    "id": "D4.2.3-q3",
+    "item": "D4.2.3",
+    "kind": "single",
+    "stem": "You define a Content Understanding schema from a sample voicemail and select the Audio analysis template. What do you have to do next?",
+    "options": [
+      {"text": "Define the fields to extract, because the template has no predefined fields", "correct": true, "why": "The Audio analysis template has no predefined fields; you add the ones you want before building the analyzer."},
+      {"text": "Nothing; the template extracts caller name and phone number automatically", "correct": false, "why": "No fields are predefined in this template."},
+      {"text": "Upload a JSONL fine-tuning dataset", "correct": false, "why": "Analyzers are built from a schema, not by fine-tuning."},
+      {"text": "Deploy gpt-4o-mini-tts to the project", "correct": false, "why": "TTS is unrelated; the service needs its default GPT-4.1, GPT-4.1-mini and embedding deployments."}
+    ]
+  },
+  {
+    "id": "D4.2.3-q4",
+    "item": "D4.2.3",
+    "kind": "single",
+    "stem": "A coaching app must judge whether a sales rep sounded hesitant or confident in short recorded pitches. The judgment depends on how things are said, not only the words. What should you use?",
+    "options": [
+      {"text": "An audio-capable chat model such as gpt-audio that takes the audio as input_audio", "correct": true, "why": "Audio-input chat models reason over the audio itself, so delivery cues are available; a transcript would lose them."},
+      {"text": "Transcribe with the Speech SDK, then run Azure Language sentiment", "correct": false, "why": "The transcript drops vocal delivery, and sentiment labels do not measure hesitation."},
+      {"text": "gpt-4o-mini-tts with instructions=\"assess confidence\"", "correct": false, "why": "TTS models produce speech and cannot analyze input audio."},
+      {"text": "Speech MCP server profanity filtering", "correct": false, "why": "Profanity filtering masks words in a transcript; it does not assess delivery."}
+    ]
+  },
+  {
+    "id": "D4.2.3-q5",
+    "item": "D4.2.3",
+    "kind": "single",
+    "stem": "A Foundry agent already has the Azure Speech MCP server connected. A user asks: 'Transcribe the recording at this SAS URL and tell me what the customer is asking for.' What happens?",
+    "options": [
+      {"text": "The agent calls the speech-to-text tool, then its own model reasons over the returned transcript to answer", "correct": true, "why": "The MCP tool returns text, and the agent's model combines the tool result into a natural-language answer."},
+      {"text": "The Speech MCP server summarizes the request itself", "correct": false, "why": "The server only exposes recognize and synthesize tools; reasoning is done by the agent's model."},
+      {"text": "The request fails because MCP tools cannot read blob URLs", "correct": false, "why": "Speech-to-text reads public URLs or blob SAS URLs."},
+      {"text": "The agent must be connected through Voice Live first", "correct": false, "why": "Voice Live is for live speech sessions; file transcription uses the MCP tool."}
+    ]
+  },
+  {
+    "id": "D4.2.4-q1",
+    "item": "D4.2.4",
+    "kind": "single",
+    "stem": "Which Azure Speech SDK object do you use to specify the languages into which spoken input is translated?",
+    "options": [
+      {"text": "SpeechTranslationConfig", "correct": true, "why": "Targets are added with add_target_language on SpeechTranslationConfig."},
+      {"text": "SpeechConfig", "correct": false, "why": "SpeechConfig is for recognition and synthesis; it has no target-language list."},
+      {"text": "AudioConfig", "correct": false, "why": "AudioConfig only sets the audio source."},
+      {"text": "TextTranslationClient", "correct": false, "why": "That is the Azure Translator text client, not the Speech SDK."}
+    ]
+  },
+  {
+    "id": "D4.2.4-q2",
+    "item": "D4.2.4",
+    "kind": "single",
+    "stem": "A conference app must speak an English presenter's words aloud in French, Spanish and Hindi. Which approach works?",
+    "options": [
+      {"text": "TranslationRecognizer with three targets, then a SpeechSynthesizer per language with a language-specific voice", "correct": true, "why": "Manual synthesis loops over the translations and synthesizes each; it supports many target languages."},
+      {"text": "Event-based synthesis with the synthesizing event", "correct": false, "why": "Event-based synthesis only works for 1:1 translation, not multiple targets."},
+      {"text": "Set voice_name to fr-FR-HenriNeural and add three targets", "correct": false, "why": "voice_name drives event-based synthesis for a single target; it cannot voice three languages."},
+      {"text": "Azure Translator transliterate followed by TTS", "correct": false, "why": "Transliteration changes script, not language, and Translator does not take speech input."}
+    ]
+  },
+  {
+    "id": "D4.2.4-q3",
+    "item": "D4.2.4",
+    "kind": "single",
+    "stem": "Complete the code to set the source language for speech translation: translation_cfg.______ = 'en-US'",
+    "options": [
+      {"text": "speech_recognition_language", "correct": true, "why": "The source is set as a locale on speech_recognition_language; targets use add_target_language."},
+      {"text": "add_target_language", "correct": false, "why": "That is a method for target languages, and it takes a code like 'fr'."},
+      {"text": "from_language", "correct": false, "why": "from_language is a Translator text translate parameter."},
+      {"text": "voice_name", "correct": false, "why": "voice_name sets the voice for event-based synthesis."}
+    ]
+  },
+  {
+    "id": "D4.2.4-q4",
+    "item": "D4.2.4",
+    "kind": "single",
+    "stem": "You translate English speech into French only and want the translated audio as a byte stream with minimal code. What should you do?",
+    "options": [
+      {"text": "Set voice_name on SpeechTranslationConfig and handle the TranslationRecognizer synthesizing event, reading evt.result.audio", "correct": true, "why": "Event-based synthesis returns the translated audio stream for a single target language."},
+      {"text": "Create a second SpeechConfig and a SpeechSynthesizer per language", "correct": false, "why": "That is manual synthesis; it works but is more code than needed for one target."},
+      {"text": "Call client.audio.translations.create with a Whisper deployment", "correct": false, "why": "That endpoint translates speech into English text only."},
+      {"text": "Use AudioOutputConfig on the TranslationRecognizer", "correct": false, "why": "The recognizer takes an input AudioConfig; synthesized output comes through the synthesizing event."}
+    ]
+  },
+  {
+    "id": "D4.2.4-q5",
+    "item": "D4.2.4",
+    "kind": "single",
+    "stem": "A support center records Spanish calls and wants a short English summary of each call read aloud to supervisors, in a calm tone. Which flow fits best?",
+    "options": [
+      {"text": "gpt-4o-transcribe → LLM prompt that translates and summarizes → gpt-4o-mini-tts with tone instructions", "correct": true, "why": "Translation is combined with summarization, which is an LLM task, and the tts model takes tone instructions."},
+      {"text": "TranslationRecognizer with event-based synthesis to English", "correct": false, "why": "It produces a full literal translation, not a summary."},
+      {"text": "Azure Translator document translation on the audio files", "correct": false, "why": "Document translation handles documents, not audio."},
+      {"text": "Voice Live with semantic VAD", "correct": false, "why": "Voice Live is for live conversations, not batch processing of recordings."}
+    ]
+  }
+]

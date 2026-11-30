@@ -1,0 +1,290 @@
+[
+  {
+    "id": "D2.1.1-c1",
+    "item": "D2.1.1",
+    "front": "LLM vs SLM: which for edge devices, low cost, fast common NLP tasks?",
+    "back": "SLM (Phi-4, Mistral OSS, Llama 3 8B). LLMs (GPT-5, Mistral Large, Llama 3 70B) for deep reasoning and long context."
+  },
+  {
+    "id": "D2.1.1-c2",
+    "item": "D2.1.1",
+    "front": "What goes in the `model` parameter of responses.create / chat.completions.create?",
+    "back": "The deployment name (defaults to the model name, but can be renamed)."
+  },
+  {
+    "id": "D2.1.1-c3",
+    "item": "D2.1.1",
+    "front": "Multimodal (image input) models named in the course",
+    "back": "gpt-4.1, gpt-4.1-mini, Phi-4-multimodal-instruct."
+  },
+  {
+    "id": "D2.1.1-c4",
+    "item": "D2.1.1",
+    "front": "Responses API image content item vs ChatCompletions image content item",
+    "back": "Responses: `{\"type\": \"input_image\", \"image_url\": url}` + `input_text`. ChatCompletions: `{\"type\": \"image_url\", \"image_url\": {\"url\": url}}` + `text`."
+  },
+  {
+    "id": "D2.1.1-c5",
+    "item": "D2.1.1",
+    "front": "How do you send a local image file in a prompt?",
+    "back": "Base64-encode it as a data URL: `data:image/jpeg;base64,<data>` (or pass a web URL)."
+  },
+  {
+    "id": "D2.1.1-c6",
+    "item": "D2.1.1",
+    "front": "Audio models: STT, STT with speakers, TTS",
+    "back": "`gpt-4o-transcribe` / `gpt-4o-mini-transcribe`; `gpt-4o-transcribe-diarize`; `gpt-4o-tts` / `gpt-4o-mini-tts`."
+  },
+  {
+    "id": "D2.1.1-c7",
+    "item": "D2.1.1",
+    "front": "Benchmarks that measure code generation",
+    "back": "HumanEval+ and MBPP+ (plus the coding scenario leaderboard)."
+  },
+  {
+    "id": "D2.1.1-c8",
+    "item": "D2.1.1",
+    "front": "Default deployment type with the highest quota",
+    "back": "Global Standard: any region, pay per token. Developer = fine-tuned model evaluation only."
+  },
+  {
+    "id": "D2.1.2-c1",
+    "item": "D2.1.2",
+    "front": "The three RAG steps",
+    "back": "Retrieve relevant data → Augment the prompt with it → Generate a grounded response."
+  },
+  {
+    "id": "D2.1.2-c2",
+    "item": "D2.1.2",
+    "front": "RAG vs fine-tuning: which optimizes context and which optimizes the model?",
+    "back": "RAG = optimize for context (knowledge, accuracy). Fine-tuning = optimize the model (style, tone, format consistency)."
+  },
+  {
+    "id": "D2.1.2-c3",
+    "item": "D2.1.2",
+    "front": "Search technique recommended for generative AI apps in Azure AI Search",
+    "back": "Hybrid search (keyword + vector, plus semantic). Merged with Reciprocal Rank Fusion."
+  },
+  {
+    "id": "D2.1.2-c4",
+    "item": "D2.1.2",
+    "front": "What does cosine similarity near 1 mean?",
+    "back": "The two embedding vectors point the same way: the texts are semantically very similar."
+  },
+  {
+    "id": "D2.1.2-c5",
+    "item": "D2.1.2",
+    "front": "Data sources you can add to build an Azure AI Search index from Foundry",
+    "back": "Azure Blob Storage, Azure Data Lake Storage Gen2, Microsoft OneLake, or direct upload."
+  },
+  {
+    "id": "D2.1.2-c6",
+    "item": "D2.1.2",
+    "front": "Code to create a vector store and upload one file for file_search",
+    "back": "`vs = client.vector_stores.create(name=...)`; `client.vector_stores.files.upload_and_poll(vector_store_id=vs.id, file=open(..., \"rb\"))`. Many files: `file_batches.upload_and_poll`."
+  },
+  {
+    "id": "D2.1.2-c7",
+    "item": "D2.1.2",
+    "front": "Foundry IQ in one line",
+    "back": "Managed knowledge platform on Azure AI Search: domain knowledge bases shared by many agents over MCP (`{search_endpoint}/knowledgebases/<kb>/mcp`)."
+  },
+  {
+    "id": "D2.1.2-c8",
+    "item": "D2.1.2",
+    "front": "Three things effective retrieval instructions specify",
+    "back": "When to retrieve (always, never from training data), how to cite (exact format), what to do when unsure (fixed fallback)."
+  },
+  {
+    "id": "D2.1.3-c1",
+    "item": "D2.1.3",
+    "front": "Four Responses API tool types in the course",
+    "back": "`code_interpreter`, `web_search`, `file_search` (vector_store_ids), `function`."
+  },
+  {
+    "id": "D2.1.3-c2",
+    "item": "D2.1.3",
+    "front": "Function-calling round trip item types",
+    "back": "Model returns `function_call` (name, arguments, call_id) → app runs it → app sends `function_call_output` with the same call_id → model answers."
+  },
+  {
+    "id": "D2.1.3-c3",
+    "item": "D2.1.3",
+    "front": "code_interpreter key limitation",
+    "back": "Sandboxed Python with no external network access; timeout and memory limits."
+  },
+  {
+    "id": "D2.1.3-c4",
+    "item": "D2.1.3",
+    "front": "Foundry workflow node categories",
+    "back": "Invoke (agent), Flow (If/Else, Go To, For Each), Data transformation (Set/Reset variable, Parse value), Basic chat, End."
+  },
+  {
+    "id": "D2.1.3-c5",
+    "item": "D2.1.3",
+    "front": "Language used for workflow conditions and variables",
+    "back": "Power Fx, e.g. `Local.Confidence > 0.8`, `If(...)`, `Count()`, `IsBlank()`, `ForAll()`."
+  },
+  {
+    "id": "D2.1.3-c6",
+    "item": "D2.1.3",
+    "front": "Foundry workflow patterns",
+    "back": "Sequential, Human-in-the-loop, Group chat."
+  },
+  {
+    "id": "D2.1.3-c7",
+    "item": "D2.1.3",
+    "front": "Agent Framework workflow building blocks",
+    "back": "Executors, edges (direct, conditional, switch-case, fan-out, fan-in), events, checkpointing."
+  },
+  {
+    "id": "D2.1.3-c8",
+    "item": "D2.1.3",
+    "front": "Are Foundry workflows saved automatically?",
+    "back": "No. Save manually; each save creates a new immutable version. Canvas and YAML stay in sync."
+  },
+  {
+    "id": "D2.1.4-c1",
+    "item": "D2.1.4",
+    "front": "Evaluator that detects fabrication against the provided context",
+    "back": "Groundedness (Groundedness Pro = binary grounded / not grounded)."
+  },
+  {
+    "id": "D2.1.4-c2",
+    "item": "D2.1.4",
+    "front": "Relevance vs Coherence vs Fluency",
+    "back": "Relevance: answers the question. Coherence: logical flow. Fluency: linguistic correctness."
+  },
+  {
+    "id": "D2.1.4-c3",
+    "item": "D2.1.4",
+    "front": "NLP metrics and their typical use",
+    "back": "F1 (shared words), BLEU (translation n-grams), METEOR (BLEU + synonyms/stemming), ROUGE (recall, summarization), GLEU (sentence-level BLEU). All need ground truth."
+  },
+  {
+    "id": "D2.1.4-c4",
+    "item": "D2.1.4",
+    "front": "Risk and safety evaluators",
+    "back": "Self-harm, hateful and unfair, violent, sexual, protected material, indirect attack (jailbreak)."
+  },
+  {
+    "id": "D2.1.4-c5",
+    "item": "D2.1.4",
+    "front": "Defect rate",
+    "back": "% of responses above the severity threshold (typically Medium). Protected material / indirect attack: true instances / total × 100."
+  },
+  {
+    "id": "D2.1.4-c6",
+    "item": "D2.1.4",
+    "front": "Evaluation targets in Foundry",
+    "back": "Model (outputs generated during the run), Agent, Dataset (outputs already in the file)."
+  },
+  {
+    "id": "D2.1.4-c7",
+    "item": "D2.1.4",
+    "front": "No test data for an evaluation?",
+    "back": "Synthetic generation: choose a generating deployment, number of rows, a prompt, optional seed files."
+  },
+  {
+    "id": "D2.1.4-c8",
+    "item": "D2.1.4",
+    "front": "What AI-assisted evaluation requires",
+    "back": "A GPT model acting as the judge (evaluator model)."
+  },
+  {
+    "id": "D2.1.5-c1",
+    "item": "D2.1.5",
+    "front": "Responses API vs ChatCompletions on state",
+    "back": "Responses is stateful (`previous_response_id`, conversations). ChatCompletions is stateless: resend the full `messages` history."
+  },
+  {
+    "id": "D2.1.5-c2",
+    "item": "D2.1.5",
+    "front": "Python package for the Foundry SDK",
+    "back": "`azure-ai-projects` (includes `openai` and `azure-identity`). .NET `Azure.AI.Projects`, JS `@azure/ai-projects`."
+  },
+  {
+    "id": "D2.1.5-c3",
+    "item": "D2.1.5",
+    "front": "Response object properties",
+    "back": "`output_text`, `id`, `status`, `usage` (token counts), `model`."
+  },
+  {
+    "id": "D2.1.5-c4",
+    "item": "D2.1.5",
+    "front": "Streaming events to handle",
+    "back": "`response.output_text.delta` → print `event.delta`; `response.completed` → `event.response.id`."
+  },
+  {
+    "id": "D2.1.5-c5",
+    "item": "D2.1.5",
+    "front": "How to call a Foundry agent or workflow by name",
+    "back": "`responses.create(conversation=conv.id, extra_body={\"agent_reference\": {\"name\": ..., \"type\": \"agent_reference\"}}, input=...)`."
+  },
+  {
+    "id": "D2.1.5-c6",
+    "item": "D2.1.5",
+    "front": "When does AsyncOpenAI actually help?",
+    "back": "Only with concurrency, e.g. `asyncio.gather()` over several requests."
+  },
+  {
+    "id": "D2.1.5-c7",
+    "item": "D2.1.5",
+    "front": "MCPTool require_approval default",
+    "back": "`always`. Handle `mcp_approval_request` → send `mcp_approval_response` (approval_request_id, approve), or set `never`."
+  },
+  {
+    "id": "D2.1.5-c8",
+    "item": "D2.1.5",
+    "front": "Foundry SDK vs OpenAI SDK",
+    "back": "Foundry SDK: agents, tool approval, evaluations, tracing, connections, Foundry direct models. OpenAI SDK: plain inference, full OpenAI compatibility and portability."
+  },
+  {
+    "id": "D2.1.6-c1",
+    "item": "D2.1.6",
+    "front": "Project endpoint format and client",
+    "back": "`https://<resource>.services.ai.azure.com/api/projects/<project>` → `AIProjectClient(endpoint=..., credential=DefaultAzureCredential())`."
+  },
+  {
+    "id": "D2.1.6-c2",
+    "item": "D2.1.6",
+    "front": "Azure OpenAI endpoint format and client",
+    "back": "`https://<resource>.openai.azure.com/openai/v1` → `OpenAI(base_url=..., api_key=token_provider)`."
+  },
+  {
+    "id": "D2.1.6-c3",
+    "item": "D2.1.6",
+    "front": "Token scope for keyless auth to Foundry",
+    "back": "`https://ai.azure.com/.default` in `get_bearer_token_provider(DefaultAzureCredential(), ...)`."
+  },
+  {
+    "id": "D2.1.6-c4",
+    "item": "D2.1.6",
+    "front": "When to use AzureOpenAI instead of OpenAI",
+    "back": "Only to pin a specific Azure OpenAI API version (needs `azure_endpoint` + `api_version`)."
+  },
+  {
+    "id": "D2.1.6-c5",
+    "item": "D2.1.6",
+    "front": "Get an OpenAI-compatible client from a project",
+    "back": "`project_client.get_openai_client()`."
+  },
+  {
+    "id": "D2.1.6-c6",
+    "item": "D2.1.6",
+    "front": "Three connection details on the project Home page",
+    "back": "Key, project endpoint, Azure OpenAI endpoint."
+  },
+  {
+    "id": "D2.1.6-c7",
+    "item": "D2.1.6",
+    "front": "Env vars that let you call OpenAI() with no arguments",
+    "back": "`OPENAI_BASE_URL` and `OPENAI_API_KEY`."
+  },
+  {
+    "id": "D2.1.6-c8",
+    "item": "D2.1.6",
+    "front": "403 when calling a published agent endpoint",
+    "back": "The caller lacks the Foundry User role. Agent endpoints accept Entra ID only, no API keys."
+  }
+]

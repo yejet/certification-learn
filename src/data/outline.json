@@ -1,0 +1,412 @@
+{
+  "exam": "AI-103",
+  "title": "Developing AI Apps and Agents on Azure",
+  "asOf": "2026-04-16",
+  "source": "https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-103",
+  "domains": [
+    {
+      "id": "D1",
+      "title": "Plan and manage an Azure AI solution",
+      "weight": [
+        25,
+        30
+      ],
+      "groups": [
+        {
+          "id": "D1.1",
+          "slug": "d1-1",
+          "title": "Choose the appropriate Foundry services for generative AI and agents",
+          "items": [
+            {
+              "id": "D1.1.1",
+              "title": "Choose an appropriate model for each task, including LLMs, small language models, multimodal models, and Foundry Tools"
+            },
+            {
+              "id": "D1.1.2",
+              "title": "Choose the appropriate Foundry services for generative tasks, grounding, vector search, agent workflows, or multimodal processing"
+            },
+            {
+              "id": "D1.1.3",
+              "title": "Choose an appropriate method for retrieval and indexing"
+            },
+            {
+              "id": "D1.1.4",
+              "title": "Choose appropriate memory, tool, and knowledge integration services for agent solutions"
+            }
+          ]
+        },
+        {
+          "id": "D1.2",
+          "slug": "d1-2",
+          "title": "Set up AI solutions in Foundry",
+          "items": [
+            {
+              "id": "D1.2.1",
+              "title": "Design Azure infrastructure for AI apps and agent-based solutions"
+            },
+            {
+              "id": "D1.2.2",
+              "title": "Choose appropriate deployment options"
+            },
+            {
+              "id": "D1.2.3",
+              "title": "Configure model and agent deployments"
+            },
+            {
+              "id": "D1.2.4",
+              "title": "Integrate Foundry projects with CI/CD pipelines"
+            }
+          ]
+        },
+        {
+          "id": "D1.3",
+          "slug": "d1-3",
+          "title": "Manage, monitor, and secure AI systems",
+          "items": [
+            {
+              "id": "D1.3.1",
+              "title": "Manage quotas, scaling, rate limits, and cost footprints for model and agent workloads"
+            },
+            {
+              "id": "D1.3.2",
+              "title": "Monitor model performance, drift, safety events, and grounding quality"
+            },
+            {
+              "id": "D1.3.3",
+              "title": "Monitor data ingestion quality, search index health, and relevance performance"
+            },
+            {
+              "id": "D1.3.4",
+              "title": "Configure security, including managed identity, private networking, keyless credentials, and role policies"
+            }
+          ]
+        },
+        {
+          "id": "D1.4",
+          "slug": "d1-4",
+          "title": "Implement responsible AI across generative AI and agentic systems",
+          "items": [
+            {
+              "id": "D1.4.1",
+              "title": "Configure safety filters, guardrails, risk detection, and content moderation"
+            },
+            {
+              "id": "D1.4.2",
+              "title": "Apply responsible AI instrumentation, including evaluators, safety evaluations, and explanation tooling"
+            },
+            {
+              "id": "D1.4.3",
+              "title": "Implement auditing through trace logging, provenance metadata, and approval workflows"
+            },
+            {
+              "id": "D1.4.4",
+              "title": "Govern agent behavior with oversight modes, constraints, and tool-access controls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "Implement generative AI and agentic solutions",
+      "weight": [
+        30,
+        35
+      ],
+      "groups": [
+        {
+          "id": "D2.1",
+          "slug": "d2-1",
+          "title": "Build generative applications by using Foundry",
+          "items": [
+            {
+              "id": "D2.1.1",
+              "title": "Deploy and consume LLMs, small models, code models, and multimodal models"
+            },
+            {
+              "id": "D2.1.2",
+              "title": "Implement retrieval-augmented generation (RAG) in an application"
+            },
+            {
+              "id": "D2.1.3",
+              "title": "Design workflows, tool-augmented flows, and multistep reasoning pipelines"
+            },
+            {
+              "id": "D2.1.4",
+              "title": "Evaluate models and apps, including detecting fabrications, relevance, quality, and safety"
+            },
+            {
+              "id": "D2.1.5",
+              "title": "Integrate generative workflows into applications by using Foundry SDKs and connectors"
+            },
+            {
+              "id": "D2.1.6",
+              "title": "Configure an application to connect to a Foundry project"
+            }
+          ]
+        },
+        {
+          "id": "D2.2",
+          "slug": "d2-2",
+          "title": "Build agents by using Foundry",
+          "items": [
+            {
+              "id": "D2.2.1",
+              "title": "Define agent roles, goals, conversation-tracking approach, and tool schemas"
+            },
+            {
+              "id": "D2.2.2",
+              "title": "Build agents that integrate retrieval, function-calling, and conversation memory"
+            },
+            {
+              "id": "D2.2.3",
+              "title": "Integrate agent tools, including APIs, knowledge stores, search, content understanding, and custom functions"
+            },
+            {
+              "id": "D2.2.4",
+              "title": "Implement orchestrated multi-agent solutions"
+            },
+            {
+              "id": "D2.2.5",
+              "title": "Build autonomous or semiautonomous workflows with safeguards and approval flow controls"
+            },
+            {
+              "id": "D2.2.6",
+              "title": "Integrate monitoring into deployed agents, evaluate agent behavior, and perform error analysis"
+            }
+          ]
+        },
+        {
+          "id": "D2.3",
+          "slug": "d2-3",
+          "title": "Optimize and operationalize generative AI systems",
+          "items": [
+            {
+              "id": "D2.3.1",
+              "title": "Tune generation behavior, such as prompt engineering and adjusting model parameters"
+            },
+            {
+              "id": "D2.3.2",
+              "title": "Implement model reflection, chain-of-thought evaluations, and self-critique loops"
+            },
+            {
+              "id": "D2.3.3",
+              "title": "Set up observability by implementing tracing, token analytics, safety signals, and latency breakdowns"
+            },
+            {
+              "id": "D2.3.4",
+              "title": "Orchestrate multiple models, flows, or hybrid LLM and rules engines"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D3",
+      "title": "Implement computer vision solutions",
+      "weight": [
+        10,
+        15
+      ],
+      "groups": [
+        {
+          "id": "D3.1",
+          "slug": "d3-1",
+          "title": "Design and implement image- and video-generation solutions",
+          "items": [
+            {
+              "id": "D3.1.1",
+              "title": "Generate images from text prompts and reference media"
+            },
+            {
+              "id": "D3.1.2",
+              "title": "Generate videos from text prompts and reference media"
+            },
+            {
+              "id": "D3.1.3",
+              "title": "Configure image-editing workflows, including inpainting, mask-based edits, and prompt-driven modifications"
+            },
+            {
+              "id": "D3.1.4",
+              "title": "Implement workflows to edit generated videos"
+            },
+            {
+              "id": "D3.1.5",
+              "title": "Select and apply appropriate generation and editing controls provided by the platform"
+            }
+          ]
+        },
+        {
+          "id": "D3.2",
+          "slug": "d3-2",
+          "title": "Design and implement multimodal understanding workflows",
+          "items": [
+            {
+              "id": "D3.2.1",
+              "title": "Analyze visual context by using multimodal models"
+            },
+            {
+              "id": "D3.2.2",
+              "title": "Produce concise or detailed captions for single or multiple images"
+            },
+            {
+              "id": "D3.2.3",
+              "title": "Question-answering grounded in visual evidence"
+            },
+            {
+              "id": "D3.2.4",
+              "title": "Generate alt-text and extended image descriptions aligned to accessibility guidelines"
+            },
+            {
+              "id": "D3.2.5",
+              "title": "Visual understanding with Azure Content Understanding in Foundry Tools to extract visual characteristics"
+            },
+            {
+              "id": "D3.2.6",
+              "title": "Video analysis workflows to process and interpret video segments"
+            },
+            {
+              "id": "D3.2.7",
+              "title": "Configure single-task and pro-mode Content Understanding pipelines"
+            },
+            {
+              "id": "D3.2.8",
+              "title": "Identify objects, components, or regions within images or video"
+            }
+          ]
+        },
+        {
+          "id": "D3.3",
+          "slug": "d3-3",
+          "title": "Implement responsible AI for multimodal content",
+          "items": [
+            {
+              "id": "D3.3.1",
+              "title": "Filters to classify unsafe or disallowed visual content"
+            },
+            {
+              "id": "D3.3.2",
+              "title": "Detect and mitigate indirect prompt injection using embedded text in images"
+            },
+            {
+              "id": "D3.3.3",
+              "title": "Enforce visual policy rules (watermarks, prohibited symbols, brand usage, inappropriate content)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D4",
+      "title": "Implement text analysis solutions",
+      "weight": [
+        10,
+        15
+      ],
+      "groups": [
+        {
+          "id": "D4.1",
+          "slug": "d4-1",
+          "title": "Apply language model text analysis",
+          "items": [
+            {
+              "id": "D4.1.1",
+              "title": "Extract entities, topics, summaries, and structured JSON outputs using generative prompting and Foundry Tools"
+            },
+            {
+              "id": "D4.1.2",
+              "title": "Detect sentiment, tone, safety issues, and sensitive content"
+            },
+            {
+              "id": "D4.1.3",
+              "title": "Translate text with Azure Translator in Foundry Tools or LLM-powered translation flows"
+            },
+            {
+              "id": "D4.1.4",
+              "title": "Customize language model outputs for domain tasks (compliance summarization, domain extraction)"
+            }
+          ]
+        },
+        {
+          "id": "D4.2",
+          "slug": "d4-2",
+          "title": "Implement speech solutions",
+          "items": [
+            {
+              "id": "D4.2.1",
+              "title": "Speech to text and text to speech for agentic interactions"
+            },
+            {
+              "id": "D4.2.2",
+              "title": "Speech as an agent modality, including custom speech models"
+            },
+            {
+              "id": "D4.2.3",
+              "title": "Multimodal reasoning from audio inputs"
+            },
+            {
+              "id": "D4.2.4",
+              "title": "Translate speech using language models and Foundry Tools"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D5",
+      "title": "Implement information extraction solutions",
+      "weight": [
+        10,
+        15
+      ],
+      "groups": [
+        {
+          "id": "D5.1",
+          "slug": "d5-1",
+          "title": "Build retrieval and grounding pipelines",
+          "items": [
+            {
+              "id": "D5.1.1",
+              "title": "Ingest and index content (documents, images, audio, video)"
+            },
+            {
+              "id": "D5.1.2",
+              "title": "Configure semantic, hybrid, and vector search for grounding"
+            },
+            {
+              "id": "D5.1.3",
+              "title": "Enrichment with custom or built-in skills for text, images, and layout"
+            },
+            {
+              "id": "D5.1.4",
+              "title": "Configure RAG ingestion flow, including documents and OCR"
+            },
+            {
+              "id": "D5.1.5",
+              "title": "Connect retrieval pipelines directly to workflows and agent tools"
+            }
+          ]
+        },
+        {
+          "id": "D5.2",
+          "slug": "d5-2",
+          "title": "Extract content from documents",
+          "items": [
+            {
+              "id": "D5.2.1",
+              "title": "Multimodal pipelines combining OCR, layout analysis, and field extraction"
+            },
+            {
+              "id": "D5.2.2",
+              "title": "Produce clean, grounded representations for agents and RAG using Content Understanding"
+            },
+            {
+              "id": "D5.2.3",
+              "title": "Analyzers generating structured or markdown outputs for downstream reasoning using Content Understanding"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

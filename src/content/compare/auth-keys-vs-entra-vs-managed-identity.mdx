@@ -1,0 +1,53 @@
+---
+title: "Auth and security: API key vs Entra ID keyless (DefaultAzureCredential) vs managed identity; built-in roles"
+items: [D1.3.4, D2.1.6, D1.2.1]
+---
+
+**Verdict:** use **Microsoft Entra ID (keyless)** everywhere; in Azure the identity behind it is a **managed identity**, on a dev machine it's your Azure CLI sign-in, and `DefaultAzureCredential` picks the right one. Use API keys only where a feature requires them, stored in Key Vault, and disable them with `disableLocalAuth` when you can.
+
+| | API key | Entra ID (keyless) | Managed identity |
+|---|---|---|---|
+| What it is | Shared secret (Key1/Key2) in the `api-key` header (`Ocp-Apim-Subscription-Key` for Foundry Tools REST) | OAuth bearer token; Foundry scope `https://ai.azure.com/.default` | An Entra identity for an Azure resource, used to get Entra tokens without secrets |
+| Granularity | All-or-nothing per resource | Per role, per scope (resource, project, agent) | Same as Entra ID |
+| Agents, evaluations, toolboxes | **Not supported** | Required | Supported |
+| Revoke | Regenerate keys | Remove the role or disable the principal | Remove the role |
+| Code | `AzureKeyCredential(key)` or `api_key=` | `DefaultAzureCredential()` / `get_bearer_token_provider(...)` | Same code; `DefaultAzureCredential` finds it in Azure |
+
+Source: [authentication and authorization](https://learn.microsoft.com/en-us/azure/foundry/concepts/authentication-authorization-foundry).
+
+## Pick API keys when
+- A quick prototype or a feature that still needs them (some Foundry Tools MCP connections in the labs). Never in code; keep them in Key Vault.
+
+## Pick Entra ID keyless when
+- Always for production, and mandatory for agents and evaluations. Token auth needs a **custom subdomain** on the resource; role assignments take up to 5 minutes.
+
+## Pick system-assigned vs user-assigned managed identity
+- **System-assigned**: one resource, deleted with it. Required for the trusted-service path to same-region storage behind a firewall.
+- **User-assigned**: shared across resources, survives redeploys, roles can be assigned before the resource exists.
+
+## Built-in roles (current name, old name)
+
+| Role | Old name | Can |
+|---|---|---|
+| **Foundry User** | Azure AI User | Build in a project (data actions), call agents. Least privilege for developers |
+| **Foundry Project Manager** | Azure AI Project Manager | Foundry User + publish agents + assign Foundry User |
+| **Foundry Account Owner** | Azure AI Account Owner | Create projects, deploy models, assign Foundry User; no data actions |
+| **Foundry Owner** | Azure AI Owner | Everything above |
+| **Foundry Agent Consumer** | (new) | Only call agent endpoints |
+| Cognitive Services OpenAI User / Contributor | (classic) | Inference / inference + fine-tuning on a standalone Azure OpenAI resource; AI Search's identity calling embeddings |
+| Search Index Data Reader / Contributor | | Query / load and query a search index |
+| Search Service Contributor | | Create indexes, indexers, skillsets, knowledge bases (no data) |
+| Cognitive Services Usages Reader | | View quota (assign at **subscription** scope) |
+
+Role IDs didn't change in the rename; questions may use either name ([Foundry RBAC](https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry)).
+
+## Exam traps
+- **Owner and Contributor don't grant data-plane access**: you can't build or chat with agents without Foundry User.
+- `disableLocalAuth: true` stops new key use, but also **regenerate Key1 and Key2** to revoke keys already handed out.
+- Azure AI Search uses **API keys by default**; set authentication to **Both** or **Role-based access control** before RBAC tokens work. Search scope: `https://search.azure.com/.default`.
+- Project managed identity gets Foundry User automatically only when created in the portal by someone who can assign roles, not via SDK or CLI.
+- Don't use **Azure AI Developer** for Foundry projects (it's for hubs and Azure ML).
+- Older samples use token scope `https://cognitiveservices.azure.com/.default`; Foundry docs use `https://ai.azure.com/.default`.
+- 403 on a published agent endpoint → caller lacks **Foundry User** (or Foundry Agent Consumer).
+- Viewing traces needs Log Analytics Reader (or Azure Monitor Reader) on Application Insights; cost data needs **Cost Management Reader**; neither is in a Foundry role.
+- Private networking: Foundry private DNS zones are `privatelink.cognitiveservices.azure.com`, `privatelink.openai.azure.com`, `privatelink.services.ai.azure.com`. A private endpoint secures **inbound only**; AI Search reaches private sources through **shared private links**.

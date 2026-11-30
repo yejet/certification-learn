@@ -1,0 +1,8 @@
+---
+interface Props { title?: string }
+const { title = 'Basics' } = Astro.props;
+---
+<details class="basics">
+  <summary><span class="basics-tag mono">basics</span> {title}</summary>
+  <div class="basics-body"><slot /></div>
+</details>

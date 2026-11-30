@@ -1,0 +1,98 @@
+# Authoring guide: AI-103 study content
+
+This app replaces course AI-103T00 for one developer cramming for exam AI-103 in under two weeks.
+They already know AI/LLM basics, Azure fundamentals, portal navigation and lab setup.
+Read PRODUCT.md (repo root) first.
+
+## Inputs
+- `content/study-guide-ai-103.md`: the official outline. IDs: domain D1–D5, group D1.1, item D1.1.1.
+- `content/raw/<path>/<NN>-<module>.md`: faithful course extractions, each ending with "Exam mapping".
+- `content/gaps/*.md`: official-doc research on skills the course covers thinly, with sources.
+- `content/manifest.json`: module titles and URLs.
+
+## Output files (one skill group = one set)
+For group `D1.1` the slug is `d1-1`.
+
+### 1. `src/content/skills/d1-1.mdx`
+Frontmatter (YAML, exact keys):
+```yaml
+id: D1.1
+domain: D1
+title: Choose the appropriate Foundry services for generative AI and agents   # verbatim from the study guide
+summary: One sentence on what the exam tests in this group.
+items:
+  - id: D1.1.1
+    title: Choose an appropriate model for each task   # short, from the study guide
+    priority: high        # high | medium | low: how likely and how tricky on the exam
+    sources: [genai/02-model-catalog-evaluate]   # raw module keys "<path>/<NN-slug without NN->" or gap file names
+```
+Body: one `<Item>` per item, in outline order. Components are available globally (do not import):
+
+```mdx
+<Item id="D1.1.1">
+
+<Rules>
+- **Use a small language model (Phi family) when** … not an LLM because …
+- **Choose X over Y when** …
+</Rules>
+
+Dense explanation in plain English. Tables for comparisons. Python code fenced as ```python.
+Keep exact names: services, SDK packages, classes, methods, parameters, roles, limits.
+
+<Trap>The wrong answer the exam likes to offer, and why it is wrong.</Trap>
+
+<Basics title="What an embedding is">
+Material the user already knows (AI/LLM basics, Azure fundamentals, portal click-paths, lab setup).
+Collapsed by default. Keep it short.
+</Basics>
+
+<Outside source="https://learn.microsoft.com/...">
+Material not in the course, from content/gaps. Always set `source` to the official URL.
+</Outside>
+
+</Item>
+```
+Rules:
+- English only. Be concise and use decision rules. Write no filler, no "In this section we will", no marketing language.
+- Start each Item with `<Rules>` (3–7 bullets): the decision rules and facts an exam scenario hinges on.
+- Then cover everything exam-relevant from the sources: the full list of options, parameters, limits, and code shapes. Leave nothing out that the exam could ask, and cut the walkthrough prose.
+- Code: Python only, minimal, from the course or labs. Where the course shows old and new API names, show the current one and note the old name in one line.
+- Wrap trivial content in `<Basics>`. Do not put lab setup steps anywhere except inside `<Basics>`.
+- Wrap anything taken from content/gaps in `<Outside source="…">`.
+- No HTML comments, no imports, no emojis. Escape `{` `}` and `<` in prose (MDX), or put them in code spans.
+- If an item has no course coverage and no gap file, write what the official study guide implies, mark it `<Outside source="https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-103">` and keep claims conservative.
+
+### 2. `src/content/quiz/d1-1.json`
+Exam-style practice questions, about 5 per item. JSON array:
+```json
+[{
+  "id": "D1.1.1-q1",
+  "item": "D1.1.1",
+  "kind": "single",
+  "stem": "Scenario … Which should you use?",
+  "options": [
+    {"text": "…", "correct": true,  "why": "Why it is right."},
+    {"text": "…", "correct": false, "why": "Why it is wrong, specifically."}
+  ]
+}]
+```
+- `kind`: "single" (exactly 1 correct) or "multi" (2+ correct; the stem says "Each correct answer presents part of the solution. Choose two.").
+- Most questions should be scenarios ("A company needs… You need to… What should you do?"), like real Microsoft exams. Mix in a few code-completion questions ("Which method completes the code?") where the content has SDK code.
+- Use 4 options. Distractors must be real Azure or Foundry services, options, or parameters, and plausible. Every option needs a `why`.
+- The questions are authored practice, not official ones. Never claim otherwise.
+
+### 3. `src/content/cards/d1-1.json`
+Flashcards for hard facts: names, limits, parameters, "which service does X". About 5–8 per item.
+```json
+[{"id": "D1.1.1-c1", "item": "D1.1.1", "front": "Question or term", "back": "Answer, 1–3 lines"}]
+```
+
+### 4. Comparison sheets (only when asked): `src/content/compare/<slug>.mdx`
+```yaml
+title: Content Understanding vs Document Intelligence
+items: [D5.2.1, D3.2.5]
+```
+Body: a one-line verdict, a markdown comparison table, then "Pick X when / Pick Y when" bullets.
+
+## Validation
+Run `npm run check:content` from the repo root after writing. It must pass.

@@ -1,0 +1,63 @@
+---
+title: "Image and video generation and editing: gpt-image family vs Sora 2; generate vs edit vs inpaint vs remix"
+items: [D3.1.1, D3.1.2, D3.1.3, D3.1.4, D3.1.5]
+---
+
+**Verdict:** images → a **gpt-image** model through `images.generate`; change an existing image → `images.edit` (add a **mask** to inpaint one region); video → **Sora 2** through `videos.create`, and change a finished video with **remix**. DALL-E 3 is retired.
+
+## Image models
+
+| Model | Status | Pick for | Notes |
+|---|---|---|---|
+| GPT-Image-2.5-Sunburst | GA | Highest editing precision | Custom sizes; quality up to `xhigh`, `max`, `auto`; inpainting |
+| GPT-Image-2.5-Flare | GA | Fastest high-quality everyday generation | Same sizes and qualities |
+| GPT-Image-2 | GA | 4K and unusual aspect ratios, improved editing; the course lab model | Custom sizes (multiples of 16, long edge up to 3,840 px, ratio up to 3:1) |
+| GPT-Image-1.5 | Limited access preview | Realism, faster and cheaper than 1 | 1024x1024, 1024x1536, 1536x1024 |
+| GPT-Image-1 | Limited access preview | Realism, instruction following, transparent backgrounds | Required by the agent image generation tool (preview) |
+| GPT-Image-1-Mini | Limited access preview | Cheap bulk drafts | **No `input_fidelity`, no face preservation** |
+| FLUX (Black Forest Labs, for example `FLUX.1-Kontext-pro`) | Catalog | Alternative text-to-image | Named in the course module |
+
+Source: [image generation how-to](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e).
+
+## Operations
+
+| | Generate | Edit (prompt-driven) | Inpaint | Reference images | Video create | Video remix |
+|---|---|---|---|---|---|---|
+| Call | `images.generate` | `images.edit` | `images.edit` + `mask` | `images.edit` with several images | `videos.create` | `videos.remix(video_id, prompt)` |
+| Input | Prompt | Image + prompt | Image + mask PNG (same size; **alpha 0 = area to edit**) + prompt | Up to **16** images, each under 50 MB, PNG or JPG | Prompt; optional `input_reference` first frame | A completed video + prompt |
+| Body | JSON | **multipart/form-data** | multipart/form-data | multipart/form-data | JSON | JSON |
+| Output | `data[].b64_json` (base64 only) | base64 | base64 | base64 | Async job → download MP4 | New video |
+
+## Controls
+
+| Need | Control |
+|---|---|
+| Speed or low cost | `quality="low"`, square size, Flare or 1-Mini |
+| Transparent asset | `background="transparent"` + `output_format="png"` |
+| Keep a face or brand style across edits | `input_fidelity` high (not on 1-Mini) |
+| Show progress | `stream=True`, `partial_images` 1–3 |
+| Several options | `n` 1–10 |
+| Video orientation and length | `size` `720x1280` (default) or `1280x720`; `seconds` 4 (default), 8, 12 |
+| Animate a still image | `input_reference`, which must **match `size` exactly** |
+
+## Pick generate when
+- You create a new image from text (optionally choosing size, quality, background, format).
+
+## Pick edit or inpaint when
+- You change an existing image: whole-image restyle without a mask, one region with a mask, or composing products from several reference images.
+
+## Pick Sora 2 when
+- You need video (with audio) from text, an image, or an earlier generated video. `sora-2-pro` is the higher-end variant in the course.
+
+## Pick remix when
+- A generated video is close: keep its structure, motion and framing and change one aspect. Make one focused change per remix.
+
+## Exam traps
+- **DALL-E 3 was retired on 2026-03-04**; its `style` (`vivid`/`natural`), `quality` (`standard`/`hd`) and URL responses are obsolete. gpt-image returns base64 only ([image generation](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)).
+- `output_format` is PNG or JPEG; WEBP isn't supported in Azure (the v1 preview reference disagrees, so PNG/JPEG is the safe answer).
+- In the mask, **transparent** pixels are edited, everything else is preserved.
+- Default image quota is about **5 images per minute** per deployment; 429 means retry or request quota.
+- Sora 2 is **preview** and async: `queued` → `in_progress` → `completed` or `failed`; poll `videos.retrieve`, then `download_content(id, variant="video")`. Two jobs running at once (quota table: 2 job requests per minute); jobs kept 24 hours.
+- Sora rejects input images with **human faces**, real people, copyrighted characters and music; content must suit under-18 audiences.
+- Docs conflict: the Sora 2 page's parameter table says `seconds` 4/8/12 and two sizes, while its limitations section lists 1–20 s and sizes up to 1920x1080, and its REST samples use `/video/generations/jobs` with `width`, `height`, `n_seconds`. For `client.videos` questions use the parameter-table values ([video generation](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)).
+- Default image guardrails add **content credentials (C2PA)** to outputs; prompts are blocked with `contentFilter`. Photorealistic images of minors are blocked by default.

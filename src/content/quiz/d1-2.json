@@ -1,0 +1,266 @@
+[
+  {
+    "id": "D1.2.1-q1",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "Three business units will each run a production agent solution. Each unit needs its own access control, quota and cost reporting, and an incident in one must not affect the others. How should you design the Foundry resources?",
+    "options": [
+      {"text": "One Foundry resource per production workload, each with its own project", "correct": true, "why": "Full isolation gives independent RBAC, quota and cost boundaries; Microsoft's rollout guidance is isolation by default for production."},
+      {"text": "One Foundry resource with three projects", "correct": false, "why": "Co-location shares deployments, quota and blast radius; it suits exploration, not isolated production."},
+      {"text": "One hub-based project per business unit under a shared hub", "correct": false, "why": "Hubs are the legacy architecture and still share the hub's resources; new agent features land only on Foundry projects."},
+      {"text": "One Foundry resource with one project and three agents", "correct": false, "why": "Everything shares one boundary, so no separate access control, quota or cost tracking."}
+    ]
+  },
+  {
+    "id": "D1.2.1-q2",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "A bank requires that agent conversation threads, files and vector stores live in its own Azure resources, and that the agent can reach an Azure AI Search service that only has a private endpoint. Which agent setup should you choose?",
+    "options": [
+      {"text": "Standard agent setup with bring-your-own Storage, Cosmos DB and Azure AI Search, plus VNet injection", "correct": true, "why": "Standard setup stores agent state in your resources per project, and private search access requires standard setup with VNet injection."},
+      {"text": "Basic agent setup", "correct": false, "why": "Basic setup uses Microsoft-managed multitenant storage and can't reach a private search service."},
+      {"text": "Basic setup with an API key connection to the search service", "correct": false, "why": "Key auth to search isn't supported over a private VNet; the project managed identity is required."},
+      {"text": "A hub-based project with a managed VNet", "correct": false, "why": "Hub-based projects are legacy and agents there were preview only."}
+    ]
+  },
+  {
+    "id": "D1.2.1-q3",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "A developer has the Contributor role on the Foundry resource. They can see the project in the portal but get authorization errors when creating and chatting with agents. What should you assign, following least privilege?",
+    "options": [
+      {"text": "Foundry User (formerly Azure AI User) on the project", "correct": true, "why": "Contributor covers the control plane only; building and running agents is data plane, which Foundry User grants."},
+      {"text": "Owner on the subscription", "correct": false, "why": "Owner is far broader than needed and is still control plane for this purpose."},
+      {"text": "Foundry Account Owner", "correct": false, "why": "Account Owner manages the resource (control plane) and doesn't grant data actions like building agents."},
+      {"text": "Cognitive Services Contributor", "correct": false, "why": "A control-plane role; the Foundry RBAC guidance is to use the Foundry roles for project data actions."}
+    ]
+  },
+  {
+    "id": "D1.2.1-q4",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "A team must encrypt its Foundry resource with customer-managed keys. Which Key Vault configuration is required?",
+    "options": [
+      {"text": "A Key Vault in the same region with soft delete and purge protection enabled, and a managed identity with key permissions", "correct": true, "why": "Those are the documented CMK prerequisites (for example Key Vault Crypto User for the identity)."},
+      {"text": "Any Key Vault in the subscription, with an access policy for the developers", "correct": false, "why": "The vault must be in the same region with soft delete and purge protection; the resource's identity, not developers, needs key access."},
+      {"text": "A managed HSM in a paired region for failover", "correct": false, "why": "Same-region is required; Foundry has no automatic cross-region failover anyway."},
+      {"text": "No Key Vault: enable CMK on the project instead of the resource", "correct": false, "why": "Encryption is a resource-level setting and CMK needs a Key Vault."}
+    ]
+  },
+  {
+    "id": "D1.2.1-q5",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "A new solution needs agents with tools and GA support, plus Foundry Models sold by Azure through the OpenAI SDK against a single endpoint. A colleague proposes a hub-based project. What should you recommend?",
+    "options": [
+      {"text": "A Foundry project on a Foundry resource", "correct": true, "why": "Foundry projects have GA agents, native Foundry Models and one project endpoint used by azure-ai-projects 2.x and OpenAI()."},
+      {"text": "A hub-based project, because it supports prompt flow", "correct": false, "why": "Prompt flow is the main reason to keep a hub; it isn't a requirement here, and agents on hubs were preview only."},
+      {"text": "A standalone Azure OpenAI resource only", "correct": false, "why": "It has no Foundry Agent Service projects, evaluations or connections."},
+      {"text": "An Azure Machine Learning workspace", "correct": false, "why": "That's the base for hubs, not for Foundry agents and models."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q1",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "A European retailer's legal team requires that prompts and completions are processed only inside the EU. Traffic is variable. Which deployment type should you use?",
+    "options": [
+      {"text": "Data Zone Standard (EU)", "correct": true, "why": "Data Zone keeps inference inside the EU data zone, and Standard is pay per token for variable traffic."},
+      {"text": "Global Standard", "correct": false, "why": "Inference may run in any Azure region worldwide."},
+      {"text": "Global Provisioned", "correct": false, "why": "Still global processing, and reserved PTUs don't suit variable traffic."},
+      {"text": "Developer", "correct": false, "why": "For fine-tuned model evaluation only, with no residency guarantee."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q2",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "Every night a company classifies 3 million support tickets. Results are needed by the next business day, and cost is the top priority. There are no residency constraints. Which deployment type should you choose?",
+    "options": [
+      {"text": "Global Batch", "correct": true, "why": "Batch is asynchronous with a 24-hour target at 50% off Global Standard pricing."},
+      {"text": "Global Standard", "correct": false, "why": "Pay-per-token synchronous calls cost twice as much and hit rate limits at this volume."},
+      {"text": "Global Provisioned", "correct": false, "why": "Reserved PTUs suit steady interactive throughput, not a cheapest-possible nightly job."},
+      {"text": "Regional Standard", "correct": false, "why": "Regional is for residency or low volume and has lower quota."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q3",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "A trading desk's assistant needs guaranteed throughput and consistent latency during market hours, at a predictable cost. Which deployment type fits?",
+    "options": [
+      {"text": "Global Provisioned (PTU)", "correct": true, "why": "Provisioned deployments reserve throughput units and give low latency variance."},
+      {"text": "Global Standard", "correct": false, "why": "Standard is best effort; latency varies with load."},
+      {"text": "Global Batch", "correct": false, "why": "Batch is asynchronous with a 24-hour target."},
+      {"text": "Developer", "correct": false, "why": "No SLA and deleted after 24 hours."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q4",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "A research team wants to host a fine-tuned open-source model with custom weights from Hugging Face on dedicated GPUs. Which deployment option should you choose, and what must they plan for?",
+    "options": [
+      {"text": "Managed compute; plan GPU quota per accelerator SKU and add your own content safety because built-in filtering isn't available", "correct": true, "why": "Managed compute runs custom and open-source weights on dedicated GPUs, billed hourly, without content filtering."},
+      {"text": "Serverless API Global Standard; content filters apply automatically", "correct": false, "why": "Serverless covers models sold by Azure and select partners, not arbitrary custom weights."},
+      {"text": "Developer deployment type", "correct": false, "why": "Developer is for evaluating models fine-tuned in Foundry, not hosting custom Hugging Face weights."},
+      {"text": "Instant access by model name", "correct": false, "why": "Instant access (preview) calls supported catalog models without deployment; it can't load your weights."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q5",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "You publish an HR agent to Microsoft 365 Copilot. First, ten people in HR should try it without involving tenant admins. Later, everyone in the company should get it. Which publish scopes should you use?",
+    "options": [
+      {"text": "Shared for the pilot, then Organization for the rollout", "correct": true, "why": "Shared is immediate with no admin approval (Your agents); Organization lists it under Built by your org after admin approval."},
+      {"text": "Organization for the pilot, then Shared for the rollout", "correct": false, "why": "Reversed: Organization needs admin approval and targets the whole tenant."},
+      {"text": "Web application preview for both", "correct": false, "why": "That's a browser demo channel, not distribution inside Microsoft 365 Copilot."},
+      {"text": "Azure Bot Service Slack channel", "correct": false, "why": "Slack is outside Microsoft 365."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q6",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "You deploy a hosted agent from the Foundry Toolkit for VS Code. It needs native libraries and a custom OS package that your team already builds into an image in Azure Container Registry. Which deployment method should you choose?",
+    "options": [
+      {"text": "Container (BYOI)", "correct": true, "why": "Bring-your-own-image deploys a pre-built container from ACR, so custom runtime dependencies are included."},
+      {"text": "Code (ZIP Code Deploy)", "correct": false, "why": "ZIP deploy packages source code without a container image, so you can't control OS-level packages."},
+      {"text": "Save to Foundry", "correct": false, "why": "Saves declarative agent configuration; it doesn't deploy hosted agent code."},
+      {"text": "Publish to Teams", "correct": false, "why": "Publishing distributes an existing agent; it doesn't deploy its code."}
+    ]
+  },
+  {
+    "id": "D1.2.3-q1",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "You deploy gpt-4.1 twice in one project, naming the deployments chat-prod and chat-test. Your code must send requests to the test deployment. What value should the model parameter contain?",
+    "options": [
+      {"text": "chat-test", "correct": true, "why": "The model parameter takes the deployment name, which routes the request to that deployment."},
+      {"text": "gpt-4.1", "correct": false, "why": "The catalog model name doesn't identify which of the two deployments to use."},
+      {"text": "The deployment's resource ID", "correct": false, "why": "Inference calls use the deployment name, not an ARM ID."},
+      {"text": "The project endpoint URL", "correct": false, "why": "The endpoint goes in the client configuration, not in the model parameter."}
+    ]
+  },
+  {
+    "id": "D1.2.3-q2",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "A Global Provisioned deployment of gpt-4o-mini (2024-07-18) occasionally gets more traffic than its PTUs allow. You want excess requests to go to pay-as-you-go capacity automatically for all requests. What should you configure?",
+    "options": [
+      {"text": "Set spilloverDeploymentName on the provisioned deployment to a Standard deployment of gpt-4o-mini 2024-07-18 in the same resource", "correct": true, "why": "Spillover needs a pay-as-you-go deployment of the same model and version in the same resource; the deployment property applies to all requests."},
+      {"text": "Set spilloverDeploymentName to a gpt-4o Standard deployment", "correct": false, "why": "Spillover requires the same model and version."},
+      {"text": "Add the x-ms-spillover-deployment header pointing to a deployment in another region's resource", "correct": false, "why": "The target must be in the same resource, and the header is per request rather than for all requests."},
+      {"text": "Switch the deployment type to Global Batch", "correct": false, "why": "Batch is asynchronous with a 24-hour target; it doesn't absorb interactive overflow."}
+    ]
+  },
+  {
+    "id": "D1.2.3-q3",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "An agent uses the Azure AI Search tool. It worked in the Foundry playground, but after publishing, every search call fails with an authorization error. What is the most likely fix?",
+    "options": [
+      {"text": "Assign the search RBAC roles to the published agent's Entra agent identity", "correct": true, "why": "Each agent gets its own Entra identity; development permissions don't transfer, so tools fail until the agent identity has RBAC."},
+      {"text": "Regenerate the search admin key and paste it into the instructions", "correct": false, "why": "Secrets never go into instructions, and the problem is the agent identity's missing role."},
+      {"text": "Redeploy the model with a Provisioned deployment type", "correct": false, "why": "Deployment type affects throughput and billing, not authorization to search."},
+      {"text": "Grant the end users Foundry Project Manager", "correct": false, "why": "Users need Foundry User to invoke; the failing call is from the agent identity to Azure AI Search."}
+    ]
+  },
+  {
+    "id": "D1.2.3-q4",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "A client app calls a published agent's stable endpoint with a valid Entra token and receives 403 Forbidden. What should you check first?",
+    "options": [
+      {"text": "That the caller has the Foundry User (Azure AI User) role on the agent resource", "correct": true, "why": "Agent endpoints use Entra auth, and callers need Foundry User; a 403 points to that missing role."},
+      {"text": "That the app sends the project API key in an api-key header", "correct": false, "why": "Agent endpoints don't support API key authentication."},
+      {"text": "That the endpoint URL changed after the latest version was saved", "correct": false, "why": "The stable endpoint keeps the same URL across versions."},
+      {"text": "That the Microsoft.BotService provider is registered", "correct": false, "why": "That's required to publish to Microsoft 365, not to call the REST endpoint."}
+    ]
+  },
+  {
+    "id": "D1.2.3-q5",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "You try to deploy a partner model from the catalog and the portal shows terms of use. Models like GPT-4o-mini didn't show this. Why, and what should you do?",
+    "options": [
+      {"text": "Partner and community models require an Azure Marketplace subscription; review the terms and select Agree and Proceed", "correct": true, "why": "Partner models carry their own licensing through Marketplace; models sold directly by Azure don't."},
+      {"text": "The model needs a Developer deployment type first", "correct": false, "why": "Developer is for fine-tuned model evaluation; it's unrelated to Marketplace terms."},
+      {"text": "You must request quota through Azure Machine Learning", "correct": false, "why": "Quota is a separate matter; the terms come from Marketplace licensing."},
+      {"text": "The model must be deployed to a hub-based project", "correct": false, "why": "Partner models deploy in Foundry projects; the terms are a licensing step."}
+    ]
+  },
+  {
+    "id": "D1.2.3-q6",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "A team publishes an agent to Teams. The publish wizard fails while creating resources. The user has Foundry Project Manager on the project. What is the most likely missing prerequisite?",
+    "options": [
+      {"text": "The Microsoft.BotService resource provider isn't registered in the subscription", "correct": true, "why": "Publishing to Microsoft 365 creates an Azure Bot Service resource, which requires the Microsoft.BotService provider."},
+      {"text": "The model deployment isn't Global Provisioned", "correct": false, "why": "Publishing doesn't depend on the deployment type."},
+      {"text": "The agent has no Memory tool", "correct": false, "why": "Tools are optional for publishing."},
+      {"text": "The project isn't the resource's default project", "correct": false, "why": "Any Foundry project can publish agents."}
+    ]
+  },
+  {
+    "id": "D1.2.4-q1",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "A GitHub Actions workflow must deploy a Foundry resource and project from Bicep and run agent evaluations. Security policy forbids long-lived secrets in GitHub. How should the workflow authenticate to Azure?",
+    "options": [
+      {"text": "azure/login@v2 with OIDC federated credentials and permissions id-token: write", "correct": true, "why": "Workload identity federation issues short-lived tokens with no stored secret."},
+      {"text": "Store the Foundry API key as a repository secret", "correct": false, "why": "That is a long-lived secret and doesn't authorize ARM deployments anyway."},
+      {"text": "Store a service principal client secret as a repository secret", "correct": false, "why": "Still a long-lived secret, which the policy forbids."},
+      {"text": "Use az login with a developer's personal account in the runner", "correct": false, "why": "Interactive personal credentials don't belong in pipelines."}
+    ]
+  },
+  {
+    "id": "D1.2.4-q2",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "A pull request changes an agent's instructions. Before merging, you want an automated comparison of the new agent version against the current one on fluency, task adherence and violence, with statistical significance. What should you add to the GitHub workflow?",
+    "options": [
+      {"text": "microsoft/ai-agent-evals with agent-ids set to both versions and a baseline-agent-id", "correct": true, "why": "The action runs the dataset against several agents and reports confidence intervals and pairwise significance against the baseline."},
+      {"text": "Continuous evaluation on the production agent", "correct": false, "why": "Continuous evaluation monitors after deployment; the requirement is a pre-merge gate."},
+      {"text": "An Application Insights availability test", "correct": false, "why": "It checks that an endpoint responds, not answer quality or safety."},
+      {"text": "azd deploy followed by a smoke test", "correct": false, "why": "A smoke test checks that the agent answers, not quality metrics compared with a baseline."}
+    ]
+  },
+  {
+    "id": "D1.2.4-q3",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "Your pipeline runs azd ai eval run start --eval release-gate. Several samples fail, but the pipeline continues to deploy. What should you change?",
+    "options": [
+      {"text": "Add --fail-on pass-rate=0.8 (or --fail-on any-failure)", "correct": true, "why": "Gating is opt-in; without --fail-on the command exits 0 even when samples fail."},
+      {"text": "Switch the judge model to a Provisioned deployment", "correct": false, "why": "The deployment type of the judge doesn't affect the exit code."},
+      {"text": "Run azd ai eval generate before each run", "correct": false, "why": "Generate creates a synthetic dataset; it doesn't make the run fail the build."},
+      {"text": "Move the evaluation after azd deploy", "correct": false, "why": "That would gate even later; the fix is the --fail-on threshold."}
+    ]
+  },
+  {
+    "id": "D1.2.4-q4",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "You need identical Foundry environments (resource, project, model deployments, private endpoints, RBAC) for dev, test and prod. An admin built the dev environment by hand in the portal. What is the most efficient approach?",
+    "options": [
+      {"text": "Export the dev resource as Bicep, parameterize names, regions and SKUs, and deploy it per environment from the pipeline", "correct": true, "why": "Export template gives a starting Bicep file; parameterized IaC reproduces environments consistently."},
+      {"text": "Recreate each environment manually in the Foundry portal using a checklist", "correct": false, "why": "Manual steps drift and aren't repeatable or reviewable."},
+      {"text": "Copy the project to another resource with the Foundry Toolkit", "correct": false, "why": "The toolkit manages project assets; it doesn't reproduce infrastructure, networking and RBAC."},
+      {"text": "Use one Foundry resource with three projects named dev, test and prod", "correct": false, "why": "That shares quota and blast radius across environments, which isolation guidance advises against for production."}
+    ]
+  },
+  {
+    "id": "D1.2.4-q5",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "A pipeline deploys a Bicep template that configures agent capability settings with bring-your-own Storage and Cosmos DB. The deployment fails with authorization errors on those resources. Which roles does the deploying principal need?",
+    "options": [
+      {"text": "Storage Blob Data Contributor on each storage account and Cosmos DB Operator on each Cosmos DB account", "correct": true, "why": "Those are the documented requirements when a template sets agent capability settings."},
+      {"text": "Search Index Data Reader on the search service", "correct": false, "why": "The docs say AI Search needs no caller role for this step; the failures are on Storage and Cosmos DB."},
+      {"text": "Foundry Agent Consumer on the project", "correct": false, "why": "That role only invokes agents."},
+      {"text": "Key Vault Crypto User on the Key Vault", "correct": false, "why": "That's for customer-managed keys, not agent capability settings."}
+    ]
+  }
+]

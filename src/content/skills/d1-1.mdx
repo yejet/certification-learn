@@ -1,0 +1,340 @@
+---
+id: D1.1
+domain: D1
+title: Choose the appropriate Foundry services for generative AI and agents
+summary: Given a scenario, pick the right model type, the right Foundry service (Models, Agent Service, Foundry IQ, Foundry Tools), the right retrieval and indexing method, and the right memory, tool and knowledge integration for an agent.
+items:
+  - id: D1.1.1
+    title: Choose an appropriate model for each task, including LLMs, small language models, multimodal models, and Foundry Tools
+    priority: high
+    sources: [genai/01-prepare-azure-ai-development, genai/02-model-catalog-evaluate, vision-extraction/01-develop-generative-ai-vision-apps, vision-extraction/02-generate-images-azure-openai, vision-extraction/03-generate-video-with-foundry, language-speech/03-develop-generative-ai-audio-apps, language-speech/06-develop-voice-live-agent, vision-extraction/07-extract-data-with-document-intelligence, D1.2.1-D1.2.3-infrastructure-deployments, D3.1-image-video-generation]
+  - id: D1.1.2
+    title: Choose the appropriate Foundry services for generative tasks, grounding, vector search, agent workflows, or multimodal processing
+    priority: high
+    sources: [genai/01-prepare-azure-ai-development, genai/03-foundry-sdk, genai/04-use-generative-ai-tools, genai/05-optimize-generative-ai-model-performance, agents/01-develop-ai-agents-azure-vs-code, agents/04-introduction-foundry-iq, agents/07-build-agent-workflows-microsoft-foundry, agents/08-develop-ai-agent-with-semantic-kernel, agents/10-discover-agents-with-a2a, vision-extraction/05-analyze-content-ai, vision-extraction/07-extract-data-with-document-intelligence, D5.1.2-ai-search-vector-hybrid-semantic-agentic]
+  - id: D1.1.3
+    title: Choose an appropriate method for retrieval and indexing
+    priority: high
+    sources: [genai/05-optimize-generative-ai-model-performance, genai/04-use-generative-ai-tools, agents/04-introduction-foundry-iq, vision-extraction/08-ai-knowldge-mining, D5.1.2-ai-search-vector-hybrid-semantic-agentic, D5.1.1-D5.1.5-ai-search-indexers-skillsets-agents]
+  - id: D1.1.4
+    title: Choose appropriate memory, tool, and knowledge integration services for agent solutions
+    priority: high
+    sources: [agents/01-develop-ai-agents-azure-vs-code, agents/02-build-agent-with-custom-tools, agents/03-connect-agent-to-mcp-tools, agents/04-introduction-foundry-iq, agents/05-get-started-web-iq, agents/06-integrate-foundry-agent-with-m365, agents/08-develop-ai-agent-with-semantic-kernel, agents/10-discover-agents-with-a2a, genai/03-foundry-sdk, genai/04-use-generative-ai-tools, D5.1.1-D5.1.5-ai-search-indexers-skillsets-agents]
+---
+
+<Item id="D1.1.1">
+
+<Rules>
+- **Use a Foundry Tool (Language, Speech, Translator, Document Intelligence, Content Understanding) when** a prebuilt API already does the task (sentiment, NER, PII, translation, invoice fields, transcription). The course calls this **more cost-effective and predictable** than an LLM or agent alone.
+- **Use an LLM (GPT-5, Mistral Large, Llama 3 70B) when** the task needs deep reasoning, complex generation or long context. **Use an SLM (Phi-4, Mistral OSS, Llama 3 8B) when** speed, cost, or edge and low-end hardware matter more than the hardest reasoning.
+- **Use a reasoning model (Claude Opus 4.6, o-series) for** math, coding, science, strategy and logistics. Plain chat-completion models cover conversation and content generation.
+- **Multimodal input (text + image in, text out) → an image-analysis model such as GPT-4.1 or Phi-4-multimodal-instruct.** Images out → **gpt-image** family (DALL-E 3 is retired). Video out → **Sora 2**. Vectors → **embedding model** (`text-embedding-3-large` / `-small`); embedding models never generate text.
+- **Speech:** `gpt-4o-transcribe` (STT), `gpt-4o-transcribe-diarize` (STT + who spoke), `gpt-4o-tts` / `gpt-4o-mini-tts` (TTS); real-time speech-to-speech voice agent → **Voice Live**; SSML control, custom voices, batch transcription → **Azure Speech**.
+- **Can't decide per prompt, or want cost/quality balanced automatically → model router** (`model-router` deployment, or `model="auto"` in preview).
+- **Domain or language-specific data (medical, legal, one language) → filter the catalog by Industry**; specialized models often beat general ones in their domain.
+</Rules>
+
+### Model type by task
+
+| Task in the scenario | Choose | Not this, because |
+|---|---|---|
+| Chatbot, drafting, summarizing with nuance, long documents | LLM (GPT-5, GPT-4.1, Mistral Large, Llama 3 70B) | SLM loses on hard reasoning and long context |
+| High-volume simple classification or extraction, tight budget, on-device | SLM (Phi-4, Phi-4-mini, Llama 3 8B, Mistral OSS) | LLM costs more and needs more compute |
+| Multi-step math, code generation, planning, logistics | Reasoning model (Claude Opus 4.6, o-series) | Chat models need chain-of-thought prompting to approach this |
+| Code generation specifically | Compare on **HumanEval+** and **MBPP+** or the coding scenario leaderboard | MMLU-Pro measures general knowledge |
+| Describe or answer questions about an image, chart, photo | Multimodal model (GPT-4.1, GPT-4.1-mini, Phi-4-multimodal-instruct) | Embedding models return vectors only |
+| Generate or edit images | gpt-image models (GPT-image-1 in the course) | DALL-E 3 is retired |
+| Generate video | Sora 2 (async: create, poll, download) | Image models output still images |
+| Semantic search, recommendations, RAG retrieval | Embedding model (`text-embedding-3-large`, `text-embedding-3-small`, Cohere embeddings) | Chat models don't produce index vectors |
+| Transcribe recordings | `gpt-4o-transcribe` / `gpt-4o-mini-transcribe`; add speaker labels with `gpt-4o-transcribe-diarize` | Plain `gpt-4o-mini` neither transcribes nor speaks |
+| Read text aloud | `gpt-4o-tts` / `gpt-4o-mini-tts`, or Azure Speech TTS with SSML | |
+| Live voice conversation with barge-in | Voice Live (WebSocket speech-to-speech, model or agent) | Chaining STT → LLM → TTS by hand adds latency and code |
+
+### Generative model or Foundry Tool?
+
+Foundry Tools (formerly **Azure AI Services**, before that **Azure Cognitive Services**; old names still appear in SDKs) are prebuilt APIs hosted in the Foundry resource and called on the tool-specific resource endpoint.
+
+| Need | Foundry Tool | Why not an LLM |
+|---|---|---|
+| Sentiment, key phrases, NER, PII detection and redaction, language detection, summarization, CLU, question answering | **Azure Language** | Deterministic output, cheaper per call, confidence scores |
+| STT, TTS, real-time live speech, SSML, custom voice | **Azure Speech** | Purpose-built audio pipeline |
+| Text translation across many languages, document translation | **Azure Translator** | Consistent terminology, no prompt engineering |
+| Fields from invoices, receipts, IDs, tax forms; custom forms (template or neural) | **Azure Document Intelligence** | Prebuilt schemas, bounding boxes, confidence |
+| Schema-based extraction from documents, images, audio and video; generative fields | **Azure Content Understanding** | Multimodal analyzers; grounding and confidence on document analyzers |
+
+Rule of thumb: an open-ended task ("write", "reason", "converse") points to a generative model; a fixed, repeatable extraction or analysis task points to a Foundry Tool. Agents can call Language and Speech through their **MCP servers** in the tool catalog.
+
+### Picking among candidates: catalog and benchmarks
+
+- Catalog: **1,900+ models**. **Sold directly by Azure** (billed to your subscription, no Marketplace terms; includes Azure OpenAI) vs **partners and community** (own license; Marketplace terms, **Agree and Proceed**).
+- Filters: **Collection**, **Capabilities** (reasoning, tool calling, multimodal), **Source**, **Inference tasks**, **Fine-tuning methods**, **Industry**.
+- Benchmarks (scores normalized 0–1, higher better): Arena-Hard (adversarial QA), BIG-Bench Hard (reasoning), GPQA (graduate-level), HumanEval+ / MBPP+ (code), MATH, MMLU-Pro (general knowledge), IFEval (instruction following).
+- Safety: HarmBench **attack success rate, lower is safer**; ToxiGen F1, higher is better detection; WMDP, higher means more hazardous knowledge.
+- Cost: per 1M input and 1M output tokens, estimate at a **3:1 input:output** ratio. Performance: latency (mean, P50–P99), **time to first token (TTFT)**, throughput (GTPS, TTPS).
+- Leaderboards: scenario leaderboards, trade-off charts (top-right is good on both axes), side-by-side comparison of 2–3 models.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router">
+**Model router** is a Microsoft-trained model that routes each prompt to the best model in a pool (OpenAI, Anthropic, Microsoft AI, xAI, DeepSeek, Meta and others). Version `2025-11-18` is GA. Routing modes: **Balanced** (default, cheapest model within about 1–2% of best quality), **Quality** (best model, ignores cost), **Cost** (wider band, cheapest). Deploy your own `model-router` (Global Standard or Data Zone Standard) when you need a custom mode, a **model subset**, your own rate limit or content filter, or data-zone processing; `model="auto"` (preview) needs no deployment and uses Balanced. Limits: effective context window is the **smallest** in the pool, routing reads **text only**, **no audio**. `response.model` names the model that actually answered.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e">
+Image generation: **DALL-E 3 (`dall-e-3`) was retired on 2026-03-04**; existing deployments stop working. Current models are the **gpt-image** family (GPT-Image-2.5-Sunburst and -Flare GA, GPT-Image-2 GA for 4K, GPT-Image-1 / 1.5 / 1-Mini in limited access). They return base64 only (no URL), support edits and inpainting, and generate 1–10 images per request. **Sora 2** (video) is preview. Treat DALL-E 3 parameters (`style: vivid|natural`, `quality: hd`) as obsolete if they show up in an answer.
+</Outside>
+
+<Trap>Picking GPT-5 for "extract the total and vendor from 50,000 scanned receipts every night". A prebuilt Document Intelligence receipt model (or a Content Understanding analyzer) is cheaper, deterministic and returns confidence per field. LLMs are the answer when the task is open-ended.</Trap>
+
+<Trap>Picking an SLM because "it's cheaper" when the scenario stresses multi-step reasoning or long-context analysis. SLMs win on cost, latency and edge deployment, not on hard reasoning.</Trap>
+
+<Trap>Picking DALL-E 3 for a new image feature. It is retired; choose a gpt-image model.</Trap>
+
+<Basics title="LLM, SLM, multimodal in one line each">
+LLM: large general model, best reasoning, highest cost. SLM: fewer parameters, fast and cheap, runs on smaller hardware. Multimodal: accepts more than text (images, audio) in the prompt. Embedding model: text in, vector out.
+</Basics>
+
+</Item>
+
+<Item id="D1.1.2">
+
+<Rules>
+- **Generative task (chat, summarize, generate) → Foundry Models**: deploy a model in the project and call it with the Responses API (Foundry SDK or OpenAI SDK).
+- **Grounding on private data for agents → Foundry IQ** (knowledge bases built on **Foundry IQ (Azure AI Search)**, formerly just "Azure AI Search"), shared across agents through MCP. A few files for one app or agent → the **File Search** tool over a vector store.
+- **Vector search, hybrid search, semantic ranking at enterprise scale → Foundry IQ (Azure AI Search)**. It is a separate `Microsoft.Search` resource, not part of the Foundry resource.
+- **Agent with tools and managed state → Foundry Agent Service.** Single agent → **prompt agent**; multi-agent orchestration defined declaratively → **workflow agent** (YAML, visual designer); your own code and framework in a container → **hosted agent**.
+- **Orchestration in code (sequential, concurrent, group chat, handoff, magentic) → Microsoft Agent Framework** (successor to Semantic Kernel and AutoGen). Agents on different platforms or vendors → **A2A**.
+- **Multimodal processing:** image understanding in a prompt → multimodal model; structured extraction from documents, images, audio, video → **Content Understanding**; forms with fixed schemas → **Document Intelligence**; speech → **Azure Speech** or **Voice Live**.
+- **Foundry Tools vs Foundry Models vs Foundry IQ** is a common exam distinction: Tools = prebuilt AI services; Models = the model catalog and deployments; IQ = knowledge.
+</Rules>
+
+### Service map
+
+| Scenario need | Foundry service | Key detail |
+|---|---|---|
+| Generate text, chat, summarize, reason | **Foundry Models** + Responses API | `model` = deployment name; project endpoint or Azure OpenAI v1 endpoint |
+| Simple app with current web info | Responses API `web_search` tool | No agent needed |
+| Simple app grounded in uploaded files | Responses API `file_search` + vector store | Lightweight RAG; scope stores per domain |
+| Calculations, data analysis, charts | `code_interpreter` tool | Sandboxed Python, **no network access** |
+| Agent with instructions, tools, managed conversation state | **Foundry Agent Service** (prompt agent) | Automatic tool calling, state through the Responses API, observability, keyless auth, content filters |
+| Shared, governed knowledge for many agents | **Foundry IQ** knowledge base | Organized by business domain; one MCP endpoint per knowledge base |
+| Existing enterprise search index | Azure AI Search tool on the agent | One index per tool; `vector_semantic_hybrid` default |
+| Multi-agent process with branching, loops, human approval, low code | **Foundry workflow** (workflow agent) | Nodes: Invoke agent, If/Else, Go To, For Each, Set Variable, Parse value, Ask question, End; Power Fx expressions; YAML |
+| Multi-agent orchestration in Python with full control | **Microsoft Agent Framework** | Workflows, middleware, context providers, Foundry as provider |
+| Custom agent code (any framework) run by the platform | **Hosted agent** | Containerized; deploy by ZIP code deploy or container image (BYOI) from ACR |
+| Agents across vendors discovering each other | **A2A protocol** | Agent Card at `/.well-known/agent-card.json` |
+| Text analytics, translation, speech, document fields | **Foundry Tools** | Resource endpoint; also MCP servers for agents |
+| Multimodal extraction to a schema (docs, images, audio, video) | **Content Understanding** | Analyzers; needs default deployments GPT-4.1, GPT-4.1-mini, text-embedding-3-large |
+| Speech-to-speech voice agent | **Voice Live** | WebSocket API; can target a model or an agent |
+| Pick the best model per request automatically | **Model router** | One deployment, one content filter |
+
+### Grounding: which layer
+
+Grounding options rise in scope:
+
+1. **Prompt context**: paste the relevant facts into instructions or input (small, static data).
+2. **`file_search` + vector store**: uploaded files, one app or agent. The course says to move to Foundry IQ for "enterprise-scale agents that need to access large quantities of data in multiple data stores".
+3. **Azure AI Search index you manage** (keyword, semantic, vector, **hybrid recommended**) wired into an app (classic RAG) or the Azure AI Search agent tool.
+4. **Foundry IQ knowledge base**: multiple sources (Azure AI Search index, Blob, Web, SharePoint remote or indexed, OneLake), automatic chunking, embedding and reindexing, built-in query planning, citations, shared by many agents.
+5. **Web grounding**: Web search / Bing grounding tool or **Web IQ** for public, current information.
+
+RAG vs fine-tuning: RAG = *optimize for context* (private, changing, post-cutoff facts); fine-tuning = *optimize the model* (consistent style, format, behavior). Start with prompt engineering, add RAG when accuracy matters, add fine-tuning when consistency matters.
+
+### Agent workflows: which build style
+
+| Style | Defined in | Choose when |
+|---|---|---|
+| Prompt agent (declarative) | Portal or YAML in Foundry Toolkit for VS Code | One agent, model + instructions + tools. The most common type |
+| Workflow agent (declarative) | Foundry portal visual designer, synced YAML | Several agents in sequential, human-in-the-loop or group chat patterns; low code; each save = new immutable version |
+| Hosted agent | Your code in a container | Full control of logic (Agent Framework, LangGraph, custom), platform-managed hosting |
+| Agent Framework workflow (in app) | Python executors and edges | Orchestration logic belongs in your application; you run the process |
+
+### Foundry SDK vs OpenAI SDK
+
+| Use the Foundry SDK (`azure-ai-projects`, `AIProjectClient`) for | Use the OpenAI SDK (`OpenAI`) for |
+|---|---|
+| Agent Service, tool approvals, workflows | Full OpenAI API compatibility and portability |
+| Cloud evaluations, tracing, connections, datasets and indexes | Chat Completions, Responses, Images |
+| Foundry direct models (Phi, DeepSeek) | Minimal Foundry dependency |
+
+They combine: `project_client.get_openai_client()` returns an OpenAI client bound to the project.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture">
+Resource boundaries matter when choosing services: the **Foundry resource** (`Microsoft.CognitiveServices/accounts`, kind `AIServices`) hosts model deployments, Agents, Evaluations, Azure OpenAI, Speech, Vision, Language and Content Understanding. **Foundry IQ (Azure AI Search)** is a separate `Microsoft.Search` resource with its own networking and RBAC. Learn now titles the search product "Foundry IQ (Azure AI Search)"; the endpoint (`https://<service>.search.windows.net`) and the Python package (`azure-search-documents`) are unchanged, and exam questions may use either name.
+</Outside>
+
+<Trap>Choosing File Search for "several agents must share knowledge from SharePoint, Blob Storage and an existing index". File Search is per-app RAG over files you upload to a vector store; shared multi-source knowledge is a Foundry IQ knowledge base.</Trap>
+
+<Trap>Choosing Foundry Tools when the question asks where to find and deploy models, or Foundry IQ when it asks for prebuilt sentiment analysis. Models = catalog, Tools = prebuilt APIs, IQ = knowledge.</Trap>
+
+<Trap>Using a workflow agent for one agent that just needs a tool. Workflows are for multi-agent or multistep orchestration; a prompt agent with tools is enough.</Trap>
+
+</Item>
+
+<Item id="D1.1.3">
+
+<Rules>
+- **Hybrid search (keyword + vector, merged with RRF) plus the semantic ranker is the recommended default for generative AI.** Keyword alone misses paraphrases; vector alone misses exact codes, names, dates and jargon.
+- **Vector search needs the same embedding model for documents and queries.** Use **integrated vectorization** (indexer + skillset at index time, **vectorizer** at query time) to avoid writing embedding code; push your own vectors when you already have a pipeline or a custom model.
+- **Push API when** the source is unsupported or updates must land more often than every **5 minutes** (the indexer minimum). **Pull (indexer) when** the source is supported (Blob, ADLS Gen2, SQL, Cosmos DB, SharePoint, OneLake) and you want change detection and AI enrichment.
+- **HNSW (approximate) for large indexes** and low latency; **exhaustive KNN** for small sets, maximum precision, or ground truth to measure recall.
+- **Agentic retrieval (Foundry IQ knowledge base) when** questions are complex, multi-part or conversational, or span several sources and need citations. A single fast lookup is a classic query.
+- **SharePoint: Remote** = real time, no index, respects SharePoint permissions automatically. **Indexed** = faster, full search features (custom analyzers, enrichment), freshness depends on the indexing schedule.
+- **Chunk long documents** before embedding (Text Split, Document Layout by headings, Content Understanding for semantic chunks); semantic ranker inputs are capped at about 2,048 tokens per document.
+</Rules>
+
+### Query method: which one
+
+| Method | How it matches | Choose when | Weakness |
+|---|---|---|---|
+| Keyword (full text, BM25) | Exact terms after lexical analysis (lowercasing, stemming, stop words) | Product codes, IDs, names, filters, faceting | No synonyms or paraphrase |
+| Semantic ranker | Reranks the top 50 results with Bing-derived models; captions and answers | Better ordering of a keyword or hybrid result set | Doesn't search the corpus again; text only |
+| Vector | Similarity between embeddings (cosine for Azure OpenAI embeddings) | Meaning, paraphrase, multilingual, image-text | Always returns k results even if irrelevant; weak on exact codes |
+| Hybrid | Keyword and vector in parallel, merged with **Reciprocal Rank Fusion** | Default for RAG | More compute than one method |
+| Hybrid + semantic ranker | Hybrid, then L2 reranking | Best relevance in Microsoft benchmarks | Semantic billing beyond free allowance |
+| Agentic retrieval | LLM query planning → parallel subqueries → semantic rerank per subquery → merged grounding with references | Complex or chat-history-dependent questions across sources | Extra latency and token cost |
+
+The course lists four Azure AI Search techniques: keyword, semantic, vector, and **hybrid (recommended for generative AI)**. Foundry IQ picks the strategy itself: keyword for simple factual questions, semantic search with query expansion for complex ones.
+
+### Retrieval layer for the solution
+
+| Situation | Choose |
+|---|---|
+| A handful of files for one app or agent | `file_search` tool + vector store |
+| One existing index, simple RAG from an agent | Azure AI Search tool (one index per tool; query types `simple`, `vector`, `semantic`, `vector_simple_hybrid`, `vector_semantic_hybrid` (default)) |
+| Multi-source, shared, governed knowledge with citations | Foundry IQ knowledge base via MCP (`knowledge_base_retrieve`) |
+| Full control over query, lowest latency | Classic query from your app with `SearchClient` (hybrid + semantic) |
+| Public, current facts | Web knowledge source (Bing), Web search tool, or Web IQ |
+
+### Indexing method
+
+| Decision | Options | Rule |
+|---|---|---|
+| How data gets in | **Push** (`upload_documents`, `merge_or_upload_documents`) vs **pull** (indexer on a schedule) | Push for any source or more often than every 5 minutes; pull for supported sources with change detection |
+| Where embeddings come from | Your code vs **integrated vectorization** | Integrated = skillset embedding skill + index vectorizer, less code |
+| Chunking | Text Split (fixed size), Document Layout (Markdown sections by heading), Content Understanding skill (semantic chunks, tables and figures across pages) | Choose by document structure |
+| Scanned PDFs or images | OCR skill (+ Text Merge), Document Layout, or Content Understanding | Text must exist before embedding |
+| Chunk-level index | **Index projections** (one parent document → many chunk documents) | Standard for RAG |
+| Vector algorithm | HNSW vs exhaustive KNN | Large → HNSW; small or ground truth → eKNN |
+| Index too big for vector quota | Scalar quantization (int8, ~4x smaller), binary quantization (~28x, best above 1,024 dims), `stored: false`, fewer dimensions | Rescoring with oversampling recovers quality |
+| Business ranking | **Scoring profiles** (freshness, distance, magnitude, tag functions; field weights) | Only affect nonvector fields |
+
+Foundry IQ shortcut: adding a Blob, OneLake or indexed SharePoint knowledge source **auto-generates the whole pipeline** (data source, skillset, indexer, chunked index), and document changes trigger reindexing.
+
+### Foundry IQ knowledge source types
+
+| Source | Access | Choose when |
+|---|---|---|
+| Azure AI Search Index | Indexed | You already run an index with custom pipelines, semantic ranking, scoring profiles |
+| Azure Blob Storage | Direct | Files (PDF, .docx, .txt, .md, HTML) in containers, simplest path |
+| Web | Real time (Bing) | Current, public information; less control over sources |
+| SharePoint (Remote) | Real time | Simple setup, always current, SharePoint permissions respected |
+| SharePoint (Indexed) | Indexed | Advanced search, custom analyzers, enrichment, combine with other sources |
+| OneLake | Direct | Unstructured data in a Microsoft Fabric lakehouse |
+
+One knowledge base can combine several sources (for example SharePoint as primary plus Web as a supplement).
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview">
+**Agentic retrieval** runs on a **knowledge base** (formerly "knowledge agent" in `2025-08-01-preview`) that references **knowledge sources**. Retrieval reasoning effort: **`minimal`** (no LLM; you pass `intents`; no query planning; cheapest, deterministic), **`low`** (LLM planning, up to 3 sources), **`medium`** (deeper planning, up to 5 sources). Output mode: **`extractiveData`** (raw chunks for your own model) or **`answerSynthesis`** (answer with citations; needs an LLM). GA REST `2026-10-01` supports all three efforts, answer synthesis, citations and streaming. Indexed sources return citation URLs; remote sources (Web, Remote SharePoint, MCP) don't. Limit: 10 knowledge sources per knowledge base on S1 and higher. Agentic retrieval is billed in tokens; classic semantic ranking per query.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/vector-search-overview">
+Vector facts the exam likes: vector fields are `Collection(Edm.Single)`, **searchable = true**, not filterable, sortable or facetable; `dimensions` must match the model (ada-002 = 1536, text-embedding-3-small up to 1536, text-embedding-3-large up to 3072; service max 4096). Keep a text field next to each vector field (no vector-to-text conversion). Use **cosine** for Azure OpenAI embeddings. Vector search costs nothing extra in any tier. With semantic ranking set `k = 50`, because the ranker takes at most 50 inputs. `orderby` combined with semantic ranking returns HTTP 400.
+</Outside>
+
+<Trap>"Use vector search only, because it understands meaning" for a parts catalog searched by SKU codes. Vectors blur exact identifiers. Hybrid keeps the keyword match for codes and adds vector recall for descriptions.</Trap>
+
+<Trap>"Configure the indexer to run every minute" for near-real-time updates. The minimum indexer schedule is 5 minutes; use the push API.</Trap>
+
+<Trap>"The semantic ranker searches the whole index with AI." It only reranks the top 50 results from the keyword or hybrid query, and it works on text fields, not vectors.</Trap>
+
+<Basics title="Embeddings and RRF in one line each">
+An embedding is a vector that places text with similar meaning close together; cosine similarity measures closeness. Reciprocal Rank Fusion adds 1/(rank + 60) from each result list, so documents ranked well by several queries rise to the top.
+</Basics>
+
+</Item>
+
+<Item id="D1.1.4">
+
+<Rules>
+- **Knowledge:** few uploaded files → **File Search** (vector store). One existing index → **Azure AI Search tool**. Shared multi-source knowledge for many agents → **Foundry IQ** knowledge base via `MCPTool`. Current public info → **Web search / Bing grounding**; news, images, videos, a known URL, or tunable results → **Web IQ**. User's Microsoft 365 mail, meetings, files, Teams, people → **Work IQ**.
+- **Custom tools:** function in your app → **function calling** (`FunctionTool`; your code runs it). Serverless, event-driven code (queues) → **Azure Functions** tool. Existing REST API with a spec → **OpenAPI 3.0 tool** (auth: anonymous, API key, managed identity only). Low-code connectors → **Azure Logic Apps**.
+- **Tools that change often or belong to another team → MCP server** (dynamic discovery, no agent redeploy). Same governed tool set for many agents → **toolbox** (one managed MCP endpoint, versioned).
+- **Delegate to another agent → Agent-to-Agent tool**; across vendors or platforms → **A2A** remote agent.
+- **Conversation memory within a session:** service-side state (Foundry conversation, `previous_response_id`, Agent Framework session on the Foundry provider). **Across sessions** (user preferences, facts learned earlier) → the **Memory** tool. Chat Completions and the published agent endpoint are stateless: the client resends history.
+- **Microsoft Agent Framework: Foundry Agent Service is the recommended production provider** because it has **service-side chat history**. Chat Completion, Anthropic, Bedrock, GitHub Copilot and Ollama providers keep history locally (lost on restart).
+</Rules>
+
+### Knowledge integration
+
+| Scenario | Service | Wiring |
+|---|---|---|
+| HR handbook PDFs uploaded for one agent | File Search | Vector store, `vector_store_ids` |
+| Search team already maintains an index with scoring profiles | Azure AI Search tool | Project connection + index name + query type |
+| Product, HR and support knowledge reused by several agents, from SharePoint, Blob, OneLake | Foundry IQ knowledge base | `MCPTool(server_url=f"{search_endpoint}/knowledgebases/<kb>/mcp")` |
+| Latest prices, news, events with citations | Web search tool (Bing grounding, `connection_id`) | Automatic citations |
+| Dedicated news, image or video search, Browse a URL, configurable result count and content length, reuse across apps | Web IQ | Separate Web IQ resource + connection; MCP tools `web`, `news`, `images`, `videos`, `browse` |
+| The user's emails, meetings, documents, Teams chats | Work IQ MCP | Delegated OAuth (`WorkIQAgent.Ask`), admin consent; no app-only auth |
+| SharePoint document libraries | SharePoint tool, or Foundry IQ SharePoint source | Remote for always-current with permissions; Indexed for advanced search |
+| Analytics answers from Fabric | Microsoft Fabric tool (Fabric data agents) | |
+
+```python
+from azure.ai.projects.models import PromptAgentDefinition, MCPTool
+
+knowledge_tool = MCPTool(
+    server_label="product-docs",
+    server_url=f"{search_endpoint}/knowledgebases/product-documentation/mcp",
+)
+agent = project_client.agents.create_version(
+    agent_name="product-support-agent",
+    definition=PromptAgentDefinition(
+        model="gpt-4o-mini",
+        instructions="Answer product questions using the knowledge base. Always cite your sources.",
+        tools=[knowledge_tool],
+    ),
+)
+```
+
+### Tool integration
+
+| Need | Tool | Notes |
+|---|---|---|
+| Math, data analysis, charts, file processing | Code Interpreter | Sandboxed Python, no external network |
+| Logic already in your app | Function calling | Service returns `function_call`; you run it and send `function_call_output` with the `call_id` |
+| Event-driven or queue-based processing in Azure | Azure Functions | Triggers (when it runs) + bindings (input/output, for example storage queues) |
+| Third-party or internal REST API with a spec | OpenAPI tool | OpenAPI 3.0; anonymous, API key or managed identity |
+| No-code workflows across SaaS connectors | Azure Logic Apps | |
+| Tools shared across apps and models, change without redeploy | MCP server (`MCPTool`) | `server_label`, `server_url`, `allowed_tools`, `require_approval` (default `always`) |
+| Central, versioned tool bundle for many agents | Toolbox | One managed MCP endpoint; updates reach agents without redeployment |
+| Web pages: click, fill forms | Browser Automation | |
+| Desktop applications | Computer Use | |
+| Images on request | Image Generation tool | Needs an orchestrator model and a gpt-image deployment |
+| Multi-source in-depth research | Deep Research | |
+| Language or Speech features in an agent | Azure Language / Azure Speech MCP servers | Foundry Tools in the catalog |
+
+Tool catalog categories: **Configured** (Code Interpreter, File Search), **Catalog** (Bing Web Search, Azure AI Search, SharePoint, MCP servers, Web IQ, Work IQ), **Custom** (OpenAPI, your own code).
+
+### Memory options
+
+| Memory need | Choose | Where state lives |
+|---|---|---|
+| Multi-turn chat in one conversation | Foundry `conversations.create()` + `responses.create(conversation=...)` | Service |
+| Chain turns without a conversation object | `previous_response_id` | Service |
+| Chat Completions or the published agent endpoint | Resend the message history | Client |
+| Agent Framework app that scales out or restarts | Agent session on the **Foundry Agent Service** provider | Service-side chat history |
+| Short-lived, single-process Agent Framework app | Local session history (Chat Completion, Ollama, Anthropic providers) | Process memory, lost on restart |
+| Inject relevant facts dynamically each run | Agent Framework **context providers** | Pluggable memory component |
+| Remember preferences and facts across sessions | **Memory** tool | Store and retrieve information across sessions |
+
+State is not cheaper: instructions, history, tool schemas, tool outputs and retrieved memory or documents are re-sent to the model on every request.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/foundry-iq-connect">
+Azure AI Search tool vs Foundry IQ knowledge base on an agent: the **Azure AI Search tool** targets **one index**, runs one query per call (`top_k` default 5), and needs **Search Index Data Contributor + Search Service Contributor** for the Foundry identity in keyless mode; citations need a retrievable URL field. The **knowledge base via MCP** uses a project connection of category `RemoteTool` with `ProjectManagedIdentity` auth, exposes only the `knowledge_base_retrieve` tool, and needs **Search Index Data Reader** for the project managed identity. Private-network search requires managed identity (no keys) and the **standard agent setup** with VNet injection. Agents (classic) retire March 31, 2027; new agents use `azure-ai-projects` 2.x with `create_version` and `PromptAgentDefinition`.
+</Outside>
+
+<Trap>"The Agent Service executes my Python function." With a function tool it only returns the call request; your app executes it. For logic the service should call directly, use an OpenAPI tool, Azure Functions tool or MCP server.</Trap>
+
+<Trap>"Configure the OpenAPI tool with OAuth client credentials" or "a client certificate". The OpenAPI tool supports only anonymous, API key and managed identity.</Trap>
+
+<Trap>Expecting Bing grounding to provide image or video search, or to open a specific URL. That is Web IQ (`images`, `videos`, `browse`).</Trap>
+
+<Trap>Using conversation history to "remember the user's preferred language next week". A conversation is one session; cross-session memory is the Memory tool.</Trap>
+
+</Item>

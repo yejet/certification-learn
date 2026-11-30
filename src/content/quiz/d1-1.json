@@ -1,0 +1,290 @@
+[
+  {
+    "id": "D1.1.1-q1",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "An insurance company processes 40,000 scanned receipts per night and needs the merchant name, date and total from each, with a confidence score per field. Cost and predictability matter more than flexibility. What should you use?",
+    "options": [
+      {"text": "The prebuilt receipt model in Azure Document Intelligence", "correct": true, "why": "A prebuilt Foundry Tool for a fixed extraction task is cheaper and more predictable than an LLM, and it returns per-field confidence."},
+      {"text": "A GPT-5 deployment with a prompt that asks for JSON output", "correct": false, "why": "It works, but costs far more per document and gives no field-level confidence; the course recommends Foundry Tools for predictable, cost-effective common tasks."},
+      {"text": "text-embedding-3-large with a vector index", "correct": false, "why": "Embedding models only produce vectors for search; they don't extract fields."},
+      {"text": "Azure Language named entity recognition", "correct": false, "why": "NER finds entities in text but has no receipt schema, no OCR layout and no total/merchant field model."}
+    ]
+  },
+  {
+    "id": "D1.1.1-q2",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "A logistics firm wants an assistant that plans multi-stop delivery routes under capacity and time-window constraints and explains its steps. Which type of model should you choose?",
+    "options": [
+      {"text": "A reasoning model such as Claude Opus 4.6", "correct": true, "why": "Reasoning models target math, science, strategy and logistics problems and break them into steps internally."},
+      {"text": "A small language model such as Phi-4", "correct": false, "why": "SLMs trade reasoning depth for speed and cost; complex constraint planning is where they fall short."},
+      {"text": "A multimodal model such as Phi-4-multimodal-instruct", "correct": false, "why": "Multimodal refers to image or audio input; nothing in the scenario needs it, and it isn't optimized for hard reasoning."},
+      {"text": "A model router deployment in Cost mode", "correct": false, "why": "Cost mode deliberately picks the cheapest model within a wider quality band, the opposite of what a hard reasoning task needs."}
+    ]
+  },
+  {
+    "id": "D1.1.1-q3",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "A field-service app runs on rugged tablets with limited hardware and intermittent connectivity. It must classify short technician notes into 12 categories quickly. Which model should you choose?",
+    "options": [
+      {"text": "An SLM such as Phi-4-mini", "correct": true, "why": "SLMs are efficient, cheap and can run on lower-end hardware or edge devices; short-text classification doesn't need an LLM."},
+      {"text": "GPT-5 on a Global Standard deployment", "correct": false, "why": "A cloud LLM needs connectivity and more compute; the constraint is on-device speed and cost."},
+      {"text": "Sora 2", "correct": false, "why": "Sora 2 generates video; it doesn't classify text."},
+      {"text": "gpt-4o-transcribe", "correct": false, "why": "It converts speech to text; the input here is already text."}
+    ]
+  },
+  {
+    "id": "D1.1.1-q4",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "A marketing team wants to generate product images from text prompts and later edit parts of them with a mask. The solution is new. Which model family should you deploy?",
+    "options": [
+      {"text": "A gpt-image model (for example GPT-image-1 or GPT-Image-2)", "correct": true, "why": "gpt-image models generate and edit images, including inpainting with a mask."},
+      {"text": "DALL-E 3", "correct": false, "why": "DALL-E 3 was retired on 2026-03-04; new deployments aren't possible."},
+      {"text": "GPT-4.1", "correct": false, "why": "GPT-4.1 accepts images as input but outputs text; it doesn't generate images."},
+      {"text": "text-embedding-3-small", "correct": false, "why": "Embedding models output vectors, not images."}
+    ]
+  },
+  {
+    "id": "D1.1.1-q5",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "A contact center needs transcripts of recorded calls that label which speaker said each sentence. Which model should you deploy?",
+    "options": [
+      {"text": "gpt-4o-transcribe-diarize", "correct": true, "why": "It does speech to text with speaker separation (diarization)."},
+      {"text": "gpt-4o-mini-tts", "correct": false, "why": "TTS models synthesize speech from text; this is the reverse direction."},
+      {"text": "gpt-4o-mini", "correct": false, "why": "The plain chat model neither transcribes audio nor separates speakers."},
+      {"text": "gpt-4o-transcribe", "correct": false, "why": "It transcribes but doesn't label speakers; the diarize variant does."}
+    ]
+  },
+  {
+    "id": "D1.1.1-q6",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "Your app gets a mix of trivial and complex prompts. You want one model name in code, with each prompt sent to the cheapest model that stays close to the best quality, and you need a custom content filter. What should you do?",
+    "options": [
+      {"text": "Deploy model-router in Balanced mode and call the deployment name", "correct": true, "why": "Your own model-router deployment lets you set the mode (Balanced is the default) and a custom content filter; it routes per prompt."},
+      {"text": "Call model=\"auto\" without a deployment", "correct": false, "why": "Auto (preview) needs no deployment but always uses Balanced on Global Standard and the resource's filter; you can't set a custom content filter."},
+      {"text": "Deploy GPT-5 and Phi-4 and let the client pick based on prompt length", "correct": false, "why": "That's hand-written routing; prompt length isn't a quality signal, and it means two model names in code."},
+      {"text": "Deploy model-router in Quality mode", "correct": false, "why": "Quality mode picks the best model and ignores cost, which contradicts 'cheapest model close to best quality'."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q1",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "A company is building five agents (support, HR, sales, IT, onboarding). Several of them must answer from the same product documentation stored in SharePoint, Blob Storage and an existing search index, with citations. Improvements to the knowledge should reach every agent without changes. Which service should you use?",
+    "options": [
+      {"text": "Foundry IQ knowledge bases connected to each agent through MCP", "correct": true, "why": "Foundry IQ builds shared, domain-organized knowledge bases over multiple sources; every connected agent benefits from updates."},
+      {"text": "The File Search tool with a vector store per agent", "correct": false, "why": "File Search is per-agent RAG over uploaded files; you would duplicate stores and can't attach SharePoint or an existing index."},
+      {"text": "Azure Language question answering", "correct": false, "why": "Question answering serves curated Q&A pairs, not multi-source document retrieval shared by agents."},
+      {"text": "Fine-tune each agent's model on the documentation", "correct": false, "why": "Fine-tuning adjusts behavior; it doesn't keep changing documents current or produce citations."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q2",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "A claims process needs three agents: an intake agent, a fraud-check agent, and a human approval step when the fraud score is above 0.8. The business analysts want to build it visually with minimal code and version it. What should you use?",
+    "options": [
+      {"text": "A Foundry workflow (workflow agent) with Invoke agent, If/Else and Ask question nodes", "correct": true, "why": "Workflow agents orchestrate several agents declaratively, support human-in-the-loop and Power Fx conditions, and every save is an immutable version."},
+      {"text": "A single prompt agent with three tools", "correct": false, "why": "One agent with tools can't model separate agents with a branching approval step in a governed way."},
+      {"text": "A hosted agent built with the Microsoft Agent Framework", "correct": false, "why": "Hosted agents mean writing and containerizing code, which conflicts with the low-code requirement."},
+      {"text": "Azure Logic Apps calling the Chat Completions API", "correct": false, "why": "Logic Apps can be a tool, but it isn't the Foundry service for orchestrating Foundry agents with conversation state."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q3",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "A team must extract structured fields from a mix of PDFs, product photos, call recordings and short videos into one schema per content type, with confidence and source grounding on the PDF fields. Which Foundry service fits?",
+    "options": [
+      {"text": "Azure Content Understanding with custom analyzers", "correct": true, "why": "Content Understanding handles documents, images, audio and video with schema-based analyzers; document analyzers also return confidence and grounding."},
+      {"text": "Azure Document Intelligence custom neural models", "correct": false, "why": "Document Intelligence covers documents and forms only, not audio or video."},
+      {"text": "Azure Speech batch transcription", "correct": false, "why": "It only produces transcripts from audio; no images, documents or field schema."},
+      {"text": "A GPT-4.1 deployment with a vision prompt", "correct": false, "why": "It can describe images but doesn't process audio and video into a governed schema per content type."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q4",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "A developer needs a quick internal tool that answers questions from 15 uploaded policy PDFs. There is no need for multiple agents, other data sources, or shared knowledge. What is the simplest appropriate choice?",
+    "options": [
+      {"text": "The file_search tool with a vector store in a Responses API call", "correct": true, "why": "file_search over a vector store is lightweight RAG for a small set of uploaded files."},
+      {"text": "A Foundry IQ knowledge base with SharePoint and Blob sources", "correct": false, "why": "Foundry IQ is for enterprise-scale, multi-source, shared knowledge; it's more than this scenario needs."},
+      {"text": "Azure AI Search with a custom skillset and indexer", "correct": false, "why": "A full indexing pipeline is overkill for 15 files and adds infrastructure."},
+      {"text": "The code_interpreter tool with the PDFs attached", "correct": false, "why": "Code Interpreter runs Python on files; it isn't a retrieval tool for answering from document content."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q5",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "Which statement correctly matches Microsoft Foundry components to their purpose?",
+    "options": [
+      {"text": "Foundry Models = model catalog and deployments; Foundry Tools = prebuilt AI services; Foundry IQ = knowledge for agents", "correct": true, "why": "That is the course's split: Models for the catalog, Tools for out-of-the-box APIs (Language, Speech, Translator, Document Intelligence, Content Understanding), IQ for knowledge."},
+      {"text": "Foundry Tools = model catalog; Foundry IQ = prebuilt AI services; Foundry Models = knowledge bases", "correct": false, "why": "All three are swapped."},
+      {"text": "Foundry IQ = agent orchestration; Foundry Tools = MCP servers only", "correct": false, "why": "Orchestration is Agent Service and workflows; Foundry Tools are prebuilt AI services (some also exposed as MCP servers)."},
+      {"text": "Foundry Models = prebuilt sentiment and translation APIs", "correct": false, "why": "Those are Foundry Tools (Azure Language, Azure Translator)."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q6",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "Your company's procurement agent runs on Foundry. A supplier runs its own pricing agent on another vendor's platform. Your agent must discover the supplier agent's skills and send it tasks. What should you use?",
+    "options": [
+      {"text": "The A2A protocol, reading the supplier's Agent Card", "correct": true, "why": "A2A standardizes discovery and task exchange across vendors; the Agent Card at /.well-known/agent-card.json lists skills and interfaces."},
+      {"text": "A Foundry workflow with an Invoke agent node", "correct": false, "why": "Invoke agent calls agents in your Foundry project, not agents hosted on another platform."},
+      {"text": "A Foundry IQ knowledge base", "correct": false, "why": "Foundry IQ provides knowledge retrieval, not agent-to-agent task delegation."},
+      {"text": "The File Search tool", "correct": false, "why": "File Search retrieves from uploaded documents; it can't talk to another agent."}
+    ]
+  },
+  {
+    "id": "D1.1.3-q1",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "Users search a parts catalog with queries such as \"HX-4410 gasket\" and \"seal that stops leaks on high-pressure pumps\". Results must match exact part codes and also paraphrased descriptions. Which retrieval method should you configure?",
+    "options": [
+      {"text": "Hybrid search (keyword + vector) with the semantic ranker", "correct": true, "why": "Keyword matching catches exact codes, vectors catch paraphrases, RRF merges them, and the semantic ranker improves order; this is the recommended combination."},
+      {"text": "Vector search only", "correct": false, "why": "Vectors blur exact identifiers like HX-4410, so code lookups become unreliable."},
+      {"text": "Keyword search only", "correct": false, "why": "BM25 misses descriptions that use different words from the documents."},
+      {"text": "Semantic ranker on a wildcard query (search=*)", "correct": false, "why": "An empty or wildcard query gives the ranker nothing to rerank; semantic ranking only reorders the top 50 of a real query."}
+    ]
+  },
+  {
+    "id": "D1.1.3-q2",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "An order system writes status changes to a database that is not a supported indexer source. Search results must reflect changes within one minute. How should content get into the index?",
+    "options": [
+      {"text": "Push documents with merge_or_upload_documents from the application", "correct": true, "why": "Push works with any source and supports updates more often than the 5-minute indexer minimum."},
+      {"text": "An indexer scheduled every minute", "correct": false, "why": "The minimum indexer schedule is 5 minutes, and the source isn't supported by indexers anyway."},
+      {"text": "Integrated vectorization with a skillset", "correct": false, "why": "Integrated vectorization relies on an indexer, so it inherits the same source and schedule limits."},
+      {"text": "A Foundry IQ Blob knowledge source", "correct": false, "why": "The data isn't in Blob Storage, and auto-generated pipelines still run on indexers."}
+    ]
+  },
+  {
+    "id": "D1.1.3-q3",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "Policies live in SharePoint. The agent must always see the latest version, respect each user's existing SharePoint permissions, and the team doesn't want to maintain an index. Which Foundry IQ knowledge source should you use?",
+    "options": [
+      {"text": "SharePoint (Remote)", "correct": true, "why": "Remote queries SharePoint in real time, needs no index, and respects SharePoint permissions automatically."},
+      {"text": "SharePoint (Indexed)", "correct": false, "why": "Indexed is faster with advanced search, but freshness depends on the indexing schedule and you maintain the index."},
+      {"text": "Azure Blob Storage", "correct": false, "why": "The documents aren't in Blob, and copying them would lose SharePoint permissions and freshness."},
+      {"text": "Web", "correct": false, "why": "Web grounds on public Bing results, not internal SharePoint content."}
+    ]
+  },
+  {
+    "id": "D1.1.3-q4",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "An agent receives questions like \"Compare our 2025 and 2026 travel policies and tell me what changed for contractors in the EU\", which depend on earlier chat turns and span HR and legal sources. Which retrieval approach fits best?",
+    "options": [
+      {"text": "Agentic retrieval through a Foundry IQ knowledge base with low or medium reasoning effort", "correct": true, "why": "Agentic retrieval uses an LLM to plan subqueries from the question and chat history, runs them in parallel across sources, reranks each and returns citations."},
+      {"text": "A single hybrid query from the app", "correct": false, "why": "One query can't decompose a multi-part, context-dependent question across sources."},
+      {"text": "A knowledge base with minimal reasoning effort and messages as input", "correct": false, "why": "Minimal effort does no LLM planning and rejects messages; it needs explicit intents."},
+      {"text": "Exhaustive KNN vector search", "correct": false, "why": "eKNN changes how nearest neighbors are computed, not how a complex question is decomposed."}
+    ]
+  },
+  {
+    "id": "D1.1.3-q5",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "You index 40 million chunks embedded with text-embedding-3-large. Queries must be fast with high recall. Which vector algorithm should the vector profile use?",
+    "options": [
+      {"text": "HNSW", "correct": true, "why": "HNSW is the approximate nearest-neighbor graph for large datasets that need low latency and high recall."},
+      {"text": "Exhaustive KNN", "correct": false, "why": "Brute force over 40 million vectors is slow; eKNN fits small sets or building ground truth."},
+      {"text": "BM25", "correct": false, "why": "BM25 is the keyword ranking function, not a vector algorithm."},
+      {"text": "Reciprocal Rank Fusion", "correct": false, "why": "RRF merges result lists in hybrid search; it doesn't index vectors."}
+    ]
+  },
+  {
+    "id": "D1.1.3-q6",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "Your scanned PDF manuals contain tables that span pages. You want semantically coherent chunks for RAG with as little custom code as possible. Which enrichment should the indexing pipeline use?",
+    "options": [
+      {"text": "The Content Understanding skill", "correct": true, "why": "It produces semantic chunks and handles tables and figures across pages, including scanned content."},
+      {"text": "The Text Split skill with fixed page size", "correct": false, "why": "Fixed-size splitting ignores structure and cuts tables apart."},
+      {"text": "A scoring profile with a freshness function", "correct": false, "why": "Scoring profiles change ranking at query time; they don't chunk documents."},
+      {"text": "Binary quantization", "correct": false, "why": "Quantization shrinks stored vectors; it doesn't extract or chunk content."}
+    ]
+  },
+  {
+    "id": "D1.1.4-q1",
+    "item": "D1.1.4",
+    "kind": "single",
+    "stem": "A travel agent must give users the latest airline news and find images of hotels, and sometimes read a specific URL the user pastes. Which tool should you add?",
+    "options": [
+      {"text": "Web IQ", "correct": true, "why": "Web IQ offers dedicated news, images and videos search plus Browse for a known URL, with configurable results."},
+      {"text": "The standard Web search (Bing grounding) tool", "correct": false, "why": "It grounds answers on web pages with citations but doesn't provide dedicated image search or Browse of a given URL."},
+      {"text": "Code Interpreter", "correct": false, "why": "Its sandbox has no external network access."},
+      {"text": "File Search", "correct": false, "why": "File Search only searches documents you uploaded to a vector store."}
+    ]
+  },
+  {
+    "id": "D1.1.4-q2",
+    "item": "D1.1.4",
+    "kind": "single",
+    "stem": "An internal assistant must answer \"What did my manager say about the budget in yesterday's meeting, and which files did they share?\" for the signed-in user. Which integration should you choose?",
+    "options": [
+      {"text": "Work IQ MCP with delegated OAuth", "correct": true, "why": "Work IQ gives agents access to the user's Microsoft 365 data (meetings, emails, documents, Teams, people) with delegated permissions."},
+      {"text": "A Foundry IQ SharePoint (Indexed) knowledge source", "correct": false, "why": "It indexes SharePoint libraries, not the user's meetings, chats and email."},
+      {"text": "Web IQ", "correct": false, "why": "Web IQ searches the public web."},
+      {"text": "An OpenAPI tool over Microsoft Graph with app-only auth", "correct": false, "why": "The OpenAPI tool supports only anonymous, API key or managed identity, and app-only access doesn't scope to the signed-in user."}
+    ]
+  },
+  {
+    "id": "D1.1.4-q3",
+    "item": "D1.1.4",
+    "kind": "single",
+    "stem": "A platform team maintains 20 internal tools that change every sprint. Several agents owned by other teams use them, and agents must pick up new or changed tools without being redeployed. What should you use?",
+    "options": [
+      {"text": "Expose the tools from an MCP server (or a toolbox) and connect agents with MCPTool", "correct": true, "why": "MCP provides dynamic tool discovery, so tool changes reach agents without redeploying them; toolboxes add central versioning and governance."},
+      {"text": "Register each tool as a FunctionTool in every agent", "correct": false, "why": "Function tools are hard-coded schemas; every change needs an agent update in each team."},
+      {"text": "Describe the tools in each agent's instructions", "correct": false, "why": "Instructions can't make a tool callable; tools must be registered."},
+      {"text": "Use Code Interpreter to call the tools", "correct": false, "why": "Code Interpreter has no network access and isn't a tool-integration mechanism."}
+    ]
+  },
+  {
+    "id": "D1.1.4-q4",
+    "item": "D1.1.4",
+    "kind": "single",
+    "stem": "A personal-shopping agent must remember each customer's sizes and brand preferences across visits weeks apart, without the app storing chat transcripts. What should you add?",
+    "options": [
+      {"text": "The Memory tool", "correct": true, "why": "The Memory tool stores and retrieves information across sessions for personalized interactions."},
+      {"text": "previous_response_id chaining", "correct": false, "why": "It chains turns within one conversation; it isn't a cross-session preference store."},
+      {"text": "A larger context window model", "correct": false, "why": "Context size doesn't persist anything between sessions."},
+      {"text": "File Search with a vector store of product catalogs", "correct": false, "why": "That grounds answers in documents; it doesn't remember facts about a specific customer."}
+    ]
+  },
+  {
+    "id": "D1.1.4-q5",
+    "item": "D1.1.4",
+    "kind": "single",
+    "stem": "You build an agent with the Microsoft Agent Framework. It runs on several container instances behind a load balancer, and a user's conversation must survive restarts and land on any instance. Which provider should you use?",
+    "options": [
+      {"text": "Foundry Agent Service", "correct": true, "why": "It supports service-side chat history, so the session persists across restarts and scale-out; that's why it is the recommended production provider."},
+      {"text": "Azure OpenAI Chat Completion", "correct": false, "why": "Chat Completion has no service chat history; the framework keeps it in local process memory."},
+      {"text": "Ollama", "correct": false, "why": "Local provider with local history only; lost on restart."},
+      {"text": "Anthropic Claude", "correct": false, "why": "In the provider matrix it has no service-side chat history."}
+    ]
+  },
+  {
+    "id": "D1.1.4-q6",
+    "item": "D1.1.4",
+    "kind": "multi",
+    "stem": "An agent must create tickets in a third-party help-desk system that publishes an OpenAPI 3.0 specification. Which authentication options can the OpenAPI tool use? Each correct answer presents part of the solution. Choose three.",
+    "options": [
+      {"text": "Anonymous", "correct": true, "why": "Supported for public endpoints."},
+      {"text": "API key", "correct": true, "why": "Supported, typically stored in a project connection."},
+      {"text": "Managed identity", "correct": true, "why": "Supported for Entra-protected APIs."},
+      {"text": "OAuth on-behalf-of with a client certificate", "correct": false, "why": "The OpenAPI tool supports only anonymous, API key and managed identity."}
+    ]
+  }
+]

@@ -1,0 +1,230 @@
+[
+  {
+    "id": "D5.1.1-c1",
+    "item": "D5.1.1",
+    "front": "Order of indexer stages",
+    "back": "Document cracking → field mappings → skillset execution → output field mappings."
+  },
+  {
+    "id": "D5.1.1-c2",
+    "item": "D5.1.1",
+    "front": "Minimum indexer schedule interval",
+    "back": "5 minutes. Faster updates need the push API (upload_documents / merge_or_upload_documents)."
+  },
+  {
+    "id": "D5.1.1-c3",
+    "item": "D5.1.1",
+    "front": "Indexer setting that extracts images from documents",
+    "back": "imageAction = generateNormalizedImages (or generateNormalizedImagePerPage). Off by default. Output: /document/normalized_images/*."
+  },
+  {
+    "id": "D5.1.1-c4",
+    "item": "D5.1.1",
+    "front": "Field mappings vs output field mappings",
+    "back": "Field mappings: source field → index field, implicit or explicit, before skills. Output field mappings: enriched node → index field, always explicit, required for skill output."
+  },
+  {
+    "id": "D5.1.1-c5",
+    "item": "D5.1.1",
+    "front": "Indexer cardinality",
+    "back": "One indexer = one data source + one target index. Many indexers can write to one index; one data source can feed many indexers."
+  },
+  {
+    "id": "D5.1.1-c6",
+    "item": "D5.1.1",
+    "front": "Knowledge store projection types",
+    "back": "tables → Table Storage (relational, Power BI); objects → JSON in Blob; files → images in Blob. Defined in the skillset; not queryable by AI Search."
+  },
+  {
+    "id": "D5.1.1-c7",
+    "item": "D5.1.1",
+    "front": "Change detection by source",
+    "back": "Automatic for Blob. Must be enabled for Azure SQL (change tracking / high-water mark) and Cosmos DB."
+  },
+  {
+    "id": "D5.1.1-c8",
+    "item": "D5.1.1",
+    "front": "Reset indexer vs Reset Skills",
+    "back": "Reset indexer: clears the high-water mark, full reindex. Reset Skills (preview): reruns named skills and dependents, e.g. after a custom skill change."
+  },
+  {
+    "id": "D5.1.2-c1",
+    "item": "D5.1.2",
+    "front": "What merges keyword and vector results in hybrid search?",
+    "back": "Reciprocal Rank Fusion (RRF): sum of 1/(rank + 60) per list. Runs whenever there's more than one query execution."
+  },
+  {
+    "id": "D5.1.2-c2",
+    "item": "D5.1.2",
+    "front": "Score ranges: BM25, cosine vector, RRF, semantic",
+    "back": "BM25 unbounded; cosine @search.score 0.333–1.0; RRF small values; @search.rerankerScore 0–4."
+  },
+  {
+    "id": "D5.1.2-c3",
+    "item": "D5.1.2",
+    "front": "How many results does the semantic ranker rerank?",
+    "back": "Top 50. Set vector k = 50 when using it. Needs a semantic configuration; orderby + semantic = HTTP 400."
+  },
+  {
+    "id": "D5.1.2-c4",
+    "item": "D5.1.2",
+    "front": "Semantic configuration fields",
+    "back": "titleField (one), prioritizedContentFields (ordered), prioritizedKeywordsFields. All searchable, retrievable strings. Max 100 per index, no rebuild."
+  },
+  {
+    "id": "D5.1.2-c5",
+    "item": "D5.1.2",
+    "front": "HNSW vs exhaustive KNN",
+    "back": "HNSW: approximate, fast, large data, uses vector quota. eKNN: exact brute force, small data or ground truth. HNSW fields can query with exhaustive: true."
+  },
+  {
+    "id": "D5.1.2-c6",
+    "item": "D5.1.2",
+    "front": "HNSW parameter defaults",
+    "back": "m 4 (4–10), efConstruction 400, efSearch 500 (100–1000), metric cosine for Azure OpenAI embeddings."
+  },
+  {
+    "id": "D5.1.2-c7",
+    "item": "D5.1.2",
+    "front": "Scalar vs binary quantization",
+    "back": "Scalar: float → int8, ~4x smaller. Binary: 1 bit, up to ~28x, best above 1024 dims. Use oversampling + rescoring."
+  },
+  {
+    "id": "D5.1.2-c8",
+    "item": "D5.1.2",
+    "front": "Vector field rules",
+    "back": "Collection(Edm.Single), searchable true, dimensions = model output (max 4096), vectorSearchProfile; never filterable, sortable or facetable."
+  },
+  {
+    "id": "D5.1.2-c9",
+    "item": "D5.1.2",
+    "front": "VectorizedQuery vs VectorizableTextQuery",
+    "back": "VectorizedQuery: you pass the vector. VectorizableTextQuery (REST kind text): the profile's vectorizer embeds the text."
+  },
+  {
+    "id": "D5.1.3-c1",
+    "item": "D5.1.3",
+    "front": "Free allowance for built-in Foundry Tools skills",
+    "back": "20 documents per indexer per day. Beyond that, attach a billable Microsoft Foundry resource to the skillset."
+  },
+  {
+    "id": "D5.1.3-c2",
+    "item": "D5.1.3",
+    "front": "Web API skill limits",
+    "back": "HTTPS uri; timeout default 30 s, max 230 s (PT230S); batchSize default 1,000; POST or PUT."
+  },
+  {
+    "id": "D5.1.3-c3",
+    "item": "D5.1.3",
+    "front": "Web API skill request/response shape",
+    "back": "{\"values\": [{\"recordId\": \"0\", \"data\": {...}}]}. Response returns the same recordIds with data, optional errors and warnings."
+  },
+  {
+    "id": "D5.1.3-c4",
+    "item": "D5.1.3",
+    "front": "Skill context values",
+    "back": "/document = once per document; /document/pages/* = once per chunk; /document/normalized_images/* = once per image."
+  },
+  {
+    "id": "D5.1.3-c5",
+    "item": "D5.1.3",
+    "front": "Document Layout skill output",
+    "back": "Document Intelligence layout model → Markdown (default) or text; markdownHeaderDepth; optional images and location metadata."
+  },
+  {
+    "id": "D5.1.3-c6",
+    "item": "D5.1.3",
+    "front": "Which skill builds shapes for the knowledge store?",
+    "back": "Shaper skill (free utility). Text Merge puts OCR text back into content; Conditional branches."
+  },
+  {
+    "id": "D5.1.3-c7",
+    "item": "D5.1.3",
+    "front": "OCR skill engine and billing (2026)",
+    "back": "Now Document Intelligence Read (prebuilt-read). From Nov 5, 2026 billed as Document Intelligence usage. Old engine: Azure Vision Read 3.2."
+  },
+  {
+    "id": "D5.1.3-c8",
+    "item": "D5.1.3",
+    "front": "Keyless billing for skills",
+    "back": "Search managed identity + Cognitive Services User on the Foundry resource; no same-region requirement. Key-based needs the same region."
+  },
+  {
+    "id": "D5.1.4-c1",
+    "item": "D5.1.4",
+    "front": "Classic OCR ingestion chain",
+    "back": "imageAction → OCR on normalized_images/* → Text Merge (merged_content) → Text Split → embedding."
+  },
+  {
+    "id": "D5.1.4-c2",
+    "item": "D5.1.4",
+    "front": "Text Split defaults",
+    "back": "textSplitMode pages or sentences; maximumPageLength 300–50,000, default 5,000 characters; pageOverlapLength; output textItems."
+  },
+  {
+    "id": "D5.1.4-c3",
+    "item": "D5.1.4",
+    "front": "Recommended projectionMode for a RAG chunk index",
+    "back": "skipIndexingParentDocuments (chunks only, parent fields repeated on each chunk). Default is includeIndexingParentDocuments."
+  },
+  {
+    "id": "D5.1.4-c4",
+    "item": "D5.1.4",
+    "front": "Chunk index key field requirement",
+    "back": "Edm.String with the keyword analyzer. Parent ID field: filterable Edm.String, not the key."
+  },
+  {
+    "id": "D5.1.4-c5",
+    "item": "D5.1.4",
+    "front": "Which skill keeps cross-page tables whole and chunks across pages?",
+    "back": "Azure Content Understanding skill (semantic or fixedSize chunking, figure descriptions)."
+  },
+  {
+    "id": "D5.1.4-c6",
+    "item": "D5.1.4",
+    "front": "Integrated vectorization = ?",
+    "back": "Chunking + embedding skill at indexing time, plus a vectorizer on the index for query-time text embedding, both with the same model."
+  },
+  {
+    "id": "D5.1.5-c1",
+    "item": "D5.1.5",
+    "front": "Azure AI Search tool defaults",
+    "back": "query_type vector_semantic_hybrid, top_k 5, one index per tool, via a project connection."
+  },
+  {
+    "id": "D5.1.5-c2",
+    "item": "D5.1.5",
+    "front": "Knowledge base MCP endpoint",
+    "back": "{search_endpoint}/knowledgebases/<kb-name>/mcp. Exposes only the knowledge_base_retrieve tool. Add with MCPTool."
+  },
+  {
+    "id": "D5.1.5-c3",
+    "item": "D5.1.5",
+    "front": "RBAC for AI Search tool (keyless)",
+    "back": "Search Index Data Contributor + Search Service Contributor for the Foundry identity."
+  },
+  {
+    "id": "D5.1.5-c4",
+    "item": "D5.1.5",
+    "front": "RBAC for knowledge base via MCP",
+    "back": "Search Index Data Reader for the project managed identity (connection category RemoteTool, auth ProjectManagedIdentity)."
+  },
+  {
+    "id": "D5.1.5-c5",
+    "item": "D5.1.5",
+    "front": "Private search service + agent",
+    "back": "Managed identity only (no keys over private VNet) and the standard agent setup with VNet injection."
+  },
+  {
+    "id": "D5.1.5-c6",
+    "item": "D5.1.5",
+    "front": "Why no citation links from the AI Search tool?",
+    "back": "Index lacks a retrievable URL field, or instructions don't ask for citations."
+  },
+  {
+    "id": "D5.1.5-c7",
+    "item": "D5.1.5",
+    "front": "Handling MCP approvals in code",
+    "back": "Response contains mcp_approval_request items → add mcp_approval_response items → call responses.create again. Or require_approval=\"never\"."
+  }
+]

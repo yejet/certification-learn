@@ -1,0 +1,40 @@
+---
+title: "Prompt engineering vs RAG vs fine-tuning (SFT, DPO, RFT, distillation)"
+items: [D2.3.1, D4.1.4, D2.1.2, D1.1.1]
+---
+
+**Verdict:** start with **prompt engineering**; add **RAG** when the answer depends on private, changing or post-cutoff facts; **fine-tune** only when consistency of style, format or tool calling still fails. RAG optimizes the **context**, fine-tuning optimizes the **model**.
+
+| | Prompt engineering | RAG | SFT | DPO | RFT | Distillation |
+|---|---|---|---|---|---|---|
+| Fixes | Behavior, format, task framing | Missing or changing knowledge, citations | Consistent tone, format, schema; shorter prompts; better tool calls | Preference quality (tone, completeness) with no single right answer | Reasoning tasks with several valid answers you can **score** | Cheaper, smaller model that matches a larger one |
+| Data | System message, few-shot examples | An index or knowledge source | JSONL `messages` (system, user, assistant), train + validation files | `input` + `preferred_output` + `non_preferred_output` | Messages ending in a user turn + fields for the **grader** | Teacher outputs (`store=true`) → SFT the student |
+| Cost and effort | Low | Medium | High (training tokens x epochs + hourly hosting) | High | Training hours + grader inference | Like SFT |
+| Changes the model | No | No | Yes (LoRA) | Yes | Yes | Yes |
+
+## Pick prompt engineering when
+- You haven't yet tried a clear system message (role → boundaries → output format → what to do when unsure), few-shot examples, delimiters, or repeating key instructions at the end (recency bias).
+- The output must match a schema: use **structured outputs** before considering fine-tuning.
+
+## Pick RAG when
+- Facts are private, domain-specific, change often, or postdate the training cutoff, or answers need citations. Fine-tuning "doesn't replace retrieval for current information" ([fine-tuning overview](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview)).
+
+## Pick SFT when
+- You have hundreds or more examples of the exact output you want and few-shot prompting isn't enough or makes the prompt too long. Use the **same system message** in training and inference.
+
+## Pick DPO when
+- Reviewers can say which of two answers is better but there's no single correct answer. DPO can run **after SFT** (pass the fine-tuned model ID, not a deployment name).
+
+## Pick RFT when
+- The task is reasoning-heavy and a **grader** (string check, text similarity, model grader, Python grader) can score answers reliably. Supported on reasoning models such as o4-mini and gpt-5 ([RFT](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reinforcement-fine-tuning)).
+
+## Pick distillation when
+- A large model already gives the right answers and you need the same quality at lower latency and cost from a smaller model.
+
+## Exam traps
+- Fine-tuning a model on a product catalog that changes weekly is wrong: use RAG.
+- RAG is wrong when the model knows the facts but ignores the output format: use structured outputs, then fine-tuning.
+- Chain-of-thought prompting ("think step by step") applies to **non-reasoning** models; reasoning models do it internally and reject `temperature`, `top_p` and `max_tokens` (use `max_completion_tokens` or `max_output_tokens`) ([reasoning models](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)).
+- Change `temperature` **or** `top_p`, not both. About 0.2 for factual extraction, about 0.7 for creative text.
+- Fine-tuned deployments charge an **hourly hosting fee** (except Developer); delete idle ones. Always measure a **baseline** first.
+- Fine-tuning doesn't replace safety controls; guardrails still apply.

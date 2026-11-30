@@ -1,0 +1,129 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Item from '../../components/Item.astro';
+import Rules from '../../components/Rules.astro';
+import Trap from '../../components/Trap.astro';
+import Basics from '../../components/Basics.astro';
+import Outside from '../../components/Outside.astro';
+import Table from '../../components/Table.astro';
+import Icon from '../../components/Icon.astro';
+import { groups, domains, slugOf, anchorOf, domainShort } from '../../lib/outline';
+import '../../styles/item.css';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('skills');
+  return groups.map((g) => ({ params: { slug: g.slug }, props: { group: g, entry: entries.find((e) => e.data.id === g.id) ?? null } }));
+}
+const { group, entry } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const domain = domains.find((d) => d.id === group.domain)!;
+const idx = groups.findIndex((g) => g.id === group.id);
+const prev = groups[idx - 1];
+const next = groups[idx + 1];
+const Content = entry ? (await render(entry)).Content : null;
+---
+<Base title={`${group.id} ${group.title}`} current="skills">
+  <div class="page skill-page">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href={base}>Review</a><Icon name="chevron" />
+      <span>{domain.id} {domainShort[domain.id]} <span class="mono">{domain.weight[0]}–{domain.weight[1]}%</span></span>
+    </nav>
+    <header class="group-head">
+      <h1><span class="mono gid">{group.id}</span> {group.title}</h1>
+      {entry && <p class="lede">{entry.data.summary}</p>}
+      <ol class="toc" aria-label="Items in this group">
+        {group.items.map((it) => (
+          <li data-toc={it.id}><a href={`#${anchorOf(it.id)}`}><span class="mk" aria-hidden="true"></span><span class="mono">{it.id}</span> {it.title}<span class="visually-hidden" data-sr></span></a></li>
+        ))}
+      </ol>
+      <p class="group-links">
+        <a class="btn" href={`${base}quiz/?g=${group.slug}`}>Practice {group.id}</a>
+        <a class="btn" href={`${base}cards/?g=${group.slug}`}>Flashcards {group.id}</a>
+      </p>
+    </header>
+    {Content ? (
+      <Content components={{ Item, Rules, Trap, Basics, Outside, table: Table }} />
+    ) : (
+      <div class="pending">
+        <h2>Not written yet</h2>
+        <p>This group is still being authored. The exam asks about:</p>
+        <ul>{group.items.map((it) => <li><span class="mono">{it.id}</span> {it.title}</li>)}</ul>
+      </div>
+    )}
+    <nav class="pager" aria-label="Groups">
+      {prev ? <a class="btn" href={`${base}skills/${slugOf(prev.id)}/`}><Icon name="back" /><span class="mono">{prev.id}</span></a> : <span />}
+      {next && <a class="btn btn-primary" href={`${base}skills/${slugOf(next.id)}/`}><span class="mono">{next.id}</span> {next.title}<Icon name="arrow" /></a>}
+    </nav>
+  </div>
+</Base>
+
+<script>
+  import { load, setItem, update, onChange, itemMark } from '../../lib/store';
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-item]')];
+
+  function paint() {
+    const s = load();
+    for (const sec of sections) {
+      const id = sec.dataset.item!;
+      const st = s.items[id];
+      sec.dataset.state = itemMark(st);
+      sec.dataset.flagged = String(!!st?.flagged);
+      sec.querySelector('[data-act="flagged"]')!.setAttribute('aria-pressed', String(!!st?.flagged));
+      sec.querySelector('[data-act="known"]')!.setAttribute('aria-pressed', String(!!st?.known));
+      const toc = document.querySelector<HTMLElement>(`[data-toc="${id}"]`);
+      if (toc) { toc.dataset.state = itemMark(st); toc.dataset.flagged = String(!!st?.flagged); toc.querySelector('[data-sr]')!.textContent = `. ${itemMark(st)}${st?.flagged ? ', flagged' : ''}`; }
+    }
+  }
+  for (const sec of sections) {
+    const id = sec.dataset.item!;
+    sec.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const key = b.dataset.act as 'flagged' | 'known';
+        const cur = load().items[id]?.[key];
+        setItem(id, key === 'known' ? { known: !cur, read: true } : { flagged: !cur });
+      }),
+    );
+  }
+  // Reaching the end of an item marks it read.
+  const endObs = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      const id = (e.target.closest('[data-item]') as HTMLElement).dataset.item!;
+      if (!load().items[id]?.read) setItem(id, { read: true });
+      endObs.unobserve(e.target);
+    }
+  });
+  sections.forEach((s) => endObs.observe(s.querySelector('[data-end]')!));
+  // The folded flag: remember the item being read, to resume there.
+  let t: number | undefined;
+  const headObs = new IntersectionObserver((entries) => {
+    const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (!top) return;
+    const el = top.target as HTMLElement;
+    clearTimeout(t);
+    t = window.setTimeout(() => update((s) => { s.stop = { href: location.pathname + '#' + el.id, label: el.dataset.item!, at: Date.now() }; }), 1500);
+  }, { rootMargin: '-10% 0px -70% 0px' });
+  sections.forEach((s) => headObs.observe(s));
+  onChange(paint);
+  paint();
+</script>
+
+<style>
+  .crumbs { display: flex; align-items: center; gap: var(--s2); font-size: 0.9rem; color: var(--ink-2); flex-wrap: wrap; }
+  .crumbs svg { width: 0.75rem; height: 0.75rem; color: var(--ink-3); }
+  .group-head { max-width: var(--measure); }
+  .group-head h1 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem); margin: var(--s4) 0 var(--s3); }
+  .gid { font-size: 0.8em; color: var(--ink-2); margin-right: 0.2em; }
+  .lede { font-size: 1.12rem; color: var(--ink-2); margin: 0 0 var(--s5); }
+  .toc { list-style: none; padding: 0; margin: 0 0 var(--s4); border-top: 1px solid var(--seam); }
+  .toc li { border-bottom: 1px solid var(--seam); }
+  .toc a { display: flex; gap: var(--s3); padding: var(--s2) var(--s1); color: var(--ink); text-decoration: none; }
+  .toc a:hover { background: var(--chrome); }
+  .toc a { align-items: baseline; }
+  .toc .mk { align-self: flex-start; margin-top: 0.3rem; }
+  .toc .mono { flex: none; width: 4.5rem; font-size: 0.9rem; }
+  .toc li[data-state='known'] .mono { font-weight: 700; }
+  .group-links { display: flex; gap: var(--s2); flex-wrap: wrap; margin: 0; }
+  .pending { padding: var(--s5); border: 1px dashed var(--seam-strong); margin-block: var(--s6); background: var(--surface); }
+  .pager { display: flex; justify-content: space-between; gap: var(--s3); margin-top: var(--s7); flex-wrap: wrap; }
+</style>

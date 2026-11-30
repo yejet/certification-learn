@@ -1,0 +1,33 @@
+[
+  {"id": "D1.4.1-c1", "item": "D1.4.1", "front": "Guardrail, control, intervention point", "back": "Guardrail = named set of controls. Control = risk + intervention point + action (Annotate only / Annotate and block). Points: user input, output; agents also tool call and tool response (preview)."},
+  {"id": "D1.4.1-c2", "item": "D1.4.1", "front": "Guardrail blocking levels", "back": "Low = blocks High only (least restrictive). Medium = Medium+High (default). High = Low+Medium+High (most restrictive). Off for outputs needs Modified Guardrails approval."},
+  {"id": "D1.4.1-c3", "item": "D1.4.1", "front": "UPIA vs XPIA in Prompt Shields", "back": "UPIA = user prompt attack (jailbreak) in the user's message, field `userPrompt`, on by default. XPIA = document/indirect attack in third-party content, field `documents`, off by default."},
+  {"id": "D1.4.1-c4", "item": "D1.4.1", "front": "What DefaultV2 includes", "back": "Hate, Sexual, Violence, Self-harm at Medium on prompts and completions; jailbreak on prompts; protected material text + code on completions. No indirect attack detection."},
+  {"id": "D1.4.1-c5", "item": "D1.4.1", "front": "How a blocked prompt vs blocked completion appears", "back": "Prompt: HTTP 400, code `content_filter`. Completion: `finish_reason: \"content_filter\"`. Annotations in `prompt_filter_results` / `content_filter_results`."},
+  {"id": "D1.4.1-c6", "item": "D1.4.1", "front": "Assign or override a guardrail via API", "back": "Deployment property `raiPolicyName`; per-request header `x-policy-id: <guardrail-name>`."},
+  {"id": "D1.4.1-c7", "item": "D1.4.1", "front": "Spotlighting limits", "back": "Preview. Base64-encodes documents as lower trust. Models only (not agents), Chat Completions only, more tokens. Toggle in the document attack control."},
+  {"id": "D1.4.1-c8", "item": "D1.4.1", "front": "Safety features retiring 2027-04-30", "back": "Groundedness detection (Content Safety / Azure OpenAI) → use Foundry evaluations. Multimodal `imageWithText:analyze` → Analyze Image + OCR + Analyze Text."},
+
+  {"id": "D1.4.2-c1", "item": "D1.4.2", "front": "Safety evaluator scoring", "back": "Hate/Unfairness, Sexual, Violence, Self-Harm: severity 0–7, pass at or below threshold (default 3). Hosted safety models, no `deployment_name`."},
+  {"id": "D1.4.2-c2", "item": "D1.4.2", "front": "Groundedness vs Groundedness Pro", "back": "Groundedness: LLM judge, 1–5. Groundedness Pro (preview): binary, Content Safety service, no judge deployment."},
+  {"id": "D1.4.2-c3", "item": "D1.4.2", "front": "Retrieval vs Document Retrieval evaluator", "back": "Retrieval: LLM judges relevance of retrieved context, no ground truth. Document Retrieval: search metrics using ground-truth relevance labels."},
+  {"id": "D1.4.2-c4", "item": "D1.4.2", "front": "AI Red Teaming Agent defaults", "back": "PyRIT-based. 4 risk categories × `num_objectives=10` = 40 attack prompts. Single-turn, text only. Output: Attack Success Rate scorecard (lower is safer)."},
+  {"id": "D1.4.2-c5", "item": "D1.4.2", "front": "Red teaming attack strategy groups", "back": "`AttackStrategy.EASY` (Base64, Flip, Morse), `MODERATE` (Tense), `DIFFICULT` (compositions). Also Jailbreak (UPIA), Indirect Jailbreak (XPIA)."},
+  {"id": "D1.4.2-c6", "item": "D1.4.2", "front": "Defect rate", "back": "Share of responses above the severity threshold; for protected material / indirect attack: true instances ÷ total × 100."},
+  {"id": "D1.4.2-c7", "item": "D1.4.2", "front": "Red teaming risk categories that are agent-only and cloud-only", "back": "Prohibited actions, sensitive data leakage, task adherence."},
+
+  {"id": "D1.4.3-c1", "item": "D1.4.3", "front": "How to turn on Foundry tracing", "back": "Connect Application Insights to the project (Foundry Account Owner or Foundry Owner). Spans follow OpenTelemetry GenAI conventions."},
+  {"id": "D1.4.3-c2", "item": "D1.4.3", "front": "Where sensitive trace content goes and who can read it", "back": "`AppGenAIContent` table (messages, system instructions, tool arguments/results). Protect it; grant Privileged Monitoring Data Reader."},
+  {"id": "D1.4.3-c3", "item": "D1.4.3", "front": "Audit config changes vs inference calls", "back": "Config/access changes: Audit resource log + Activity Log. Inference calls: RequestResponse log. Both via diagnostic settings."},
+  {"id": "D1.4.3-c4", "item": "D1.4.3", "front": "Provenance for generated images", "back": "Content Credentials (C2PA): signed metadata stating AI-generated, service, time. Included by default for image generation; plus invisible watermarks."},
+  {"id": "D1.4.3-c5", "item": "D1.4.3", "front": "Manage stage release practices", "back": "Prerelease reviews (legal, privacy, security, accessibility), phased delivery, incident response plan, rollback plan, immediate blocking, user/app/IP blocking, feedback, telemetry."},
+  {"id": "D1.4.3-c6", "item": "D1.4.3", "front": "Env var that records prompt/response content in traces", "back": "`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. Dev only unless compliance allows."},
+
+  {"id": "D1.4.4-c1", "item": "D1.4.4", "front": "`require_approval` values and default", "back": "`\"always\"` (default), `\"never\"`, or per-tool `{\"always\": [...]}` / `{\"never\": [...]}`. Approval round trip: `mcp_approval_request` → `mcp_approval_response` (`approval_request_id`, `approve`)."},
+  {"id": "D1.4.4-c2", "item": "D1.4.4", "front": "`allowed_tools=[]` means?", "back": "No restriction: all tools on the MCP server are allowed. List the permitted tools explicitly."},
+  {"id": "D1.4.4-c3", "item": "D1.4.4", "front": "Azure Policy for approved agent tools", "back": "\"[Preview]: Microsoft Foundry agents and toolboxes should only use approved tools\". Effects Audit (default), Deny, Disabled. Needs Owner or Resource Policy Contributor."},
+  {"id": "D1.4.4-c4", "item": "D1.4.4", "front": "Project tool controls", "back": "`properties.toolControls` with `defaultAction: Deny` + `allowedTools`. Enforces tool use at runtime, independent of Azure Policy."},
+  {"id": "D1.4.4-c5", "item": "D1.4.4", "front": "Approval default of a portal-created Foundry IQ tool", "back": "Runs without approval by default (unlike `MCPTool`, which defaults to always). Set it to never auto-approve to require approval."},
+  {"id": "D1.4.4-c6", "item": "D1.4.4", "front": "Agent Framework per-tool approval", "back": "`approval_mode` on `@tool`, e.g. `\"always_require\"` or `\"never_require\"`."},
+  {"id": "D1.4.4-c7", "item": "D1.4.4", "front": "Agent action taxonomy (red teaming)", "back": "Prohibited (never), high-risk (allowed with human confirmation), irreversible (disclosure + confirmation)."}
+]

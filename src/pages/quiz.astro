@@ -1,0 +1,272 @@
+---
+import Base from '../layouts/Base.astro';
+import { domains, domainShort } from '../lib/outline';
+import { questions } from '../lib/bank';
+
+const base = import.meta.env.BASE_URL;
+const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(prefix + '.')).length;
+---
+<Base title="Practice" current="quiz">
+  <div class="page quiz-page">
+    <div class="setup" data-setup>
+      <h1>Practice questions</h1>
+      <p class="sub">Scenario questions in the style of the exam, written from the course and official docs. They are not official Microsoft questions. Every option has an explanation.</p>
+      <form class="setup-form" data-form>
+        <fieldset>
+          <legend>Scope</legend>
+          <select name="scope" aria-label="Scope">
+            <option value="all">Whole exam ({questions.length})</option>
+            <option value="missed">Questions I got wrong</option>
+            <option value="flagged">Items I flagged</option>
+            <option value="unknown">Items not marked known</option>
+            {domains.map((d) => (
+              <optgroup label={`${d.id} ${domainShort[d.id]} (${d.weight[0]}–${d.weight[1]}%)`}>
+                <option value={d.id}>All of {d.id} ({countBy(d.id)})</option>
+                {d.groups.map((g) => <option value={g.slug}>{g.id} {g.title} ({countBy(g.id)})</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>Length</legend>
+          <div class="seg">
+            {[10, 20, 40].map((n, i) => (
+              <label><input type="radio" name="n" value={n} checked={i === 0} /><span class="mono">{n}</span></label>
+            ))}
+            <label><input type="radio" name="n" value="999" /><span>All</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Order</legend>
+          <div class="seg">
+            <label><input type="radio" name="order" value="weighted" checked /><span>Weighted by exam share</span></label>
+            <label><input type="radio" name="order" value="random" /><span>Random</span></label>
+          </div>
+        </fieldset>
+        <button class="btn btn-primary start" type="submit">Start practice</button>
+        <p class="note" data-note role="status"></p>
+      </form>
+    </div>
+
+    <div class="run" data-run hidden>
+      <div class="run-bar">
+        <span class="mono" data-pos></span>
+        <span class="mono run-item" data-item-tag></span>
+        <span class="run-score mono" data-score></span>
+        <button class="btn" type="button" data-quit>End</button>
+      </div>
+      <div class="progress" aria-hidden="true"><span data-progress></span></div>
+      <form class="q" data-q>
+        <p class="q-stem" data-stem></p>
+        <p class="q-kind" data-kind></p>
+        <ol class="opts" data-opts></ol>
+        <div class="q-actions">
+          <button class="btn btn-primary" type="submit" data-submit>Submit answer</button>
+          <button class="btn btn-primary" type="button" data-next hidden>Next question</button>
+          <a class="study-link" data-study href="#" hidden>Study this item</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="done" data-done hidden>
+      <h1>Results</h1>
+      <p class="score-big mono" data-final></p>
+      <h2>Review your misses</h2>
+      <ul class="misses" data-misses></ul>
+      <p class="done-actions">
+        <button class="btn btn-primary" type="button" data-retry>Retry misses</button>
+        <a class="btn" href={`${base}quiz/`}>New practice</a>
+      </p>
+    </div>
+  </div>
+</Base>
+
+<script is:inline define:vars={{ base }}>window.__BASE = base;</script>
+<script>
+  import { load, update } from '../lib/store';
+  type Option = { text: string; correct: boolean; why: string };
+  type Question = { id: string; item: string; kind: 'single' | 'multi'; stem: string; options: Option[] };
+  const base = (window as any).__BASE as string;
+  const meta = (window as any).__AI103 as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const fmt = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+  let bank: Question[] = [];
+  let run: Question[] = [];
+  let pos = 0;
+  let right = 0;
+  let misses: Question[] = [];
+
+  async function getBank() {
+    if (bank.length) return bank;
+    bank = await (await fetch(`${base}api/quiz.json`)).json();
+    return bank;
+  }
+
+  function pick(all: Question[], scope: string, n: number, order: string) {
+    const s = load();
+    let pool = all;
+    if (scope === 'missed') pool = all.filter((q) => s.quiz[q.id] && !s.quiz[q.id].ok);
+    else if (scope === 'flagged') pool = all.filter((q) => s.items[q.item]?.flagged);
+    else if (scope === 'unknown') pool = all.filter((q) => !s.items[q.item]?.known);
+    else if (/^D\d$/.test(scope)) pool = all.filter((q) => q.item.startsWith(scope + '.'));
+    else if (/^d\d-\d$/.test(scope)) { const g = scope.toUpperCase().replace('-', '.'); pool = all.filter((q) => q.item.startsWith(g + '.')); }
+    if (order === 'random') return shuffle(pool).slice(0, n);
+    // Weighted: sample without replacement, chance proportional to the item's exam share, unseen questions favoured.
+    const bag = pool.map((q) => ({ q, k: Math.random() ** (1 / ((meta.weights[q.item] ?? 0.01) * (s.quiz[q.id]?.ok ? 0.5 : 1))) }));
+    return bag.sort((a, b) => b.k - a.k).slice(0, n).map((x) => x.q);
+  }
+
+  function show() {
+    const q = run[pos];
+    $('[data-pos]').textContent = `Question ${pos + 1} of ${run.length}`;
+    $('[data-item-tag]').textContent = q.item;
+    $('[data-score]').textContent = `${right} correct`;
+    $('[data-progress]').style.inlineSize = `${(pos / run.length) * 100}%`;
+    $('[data-stem]').innerHTML = fmt(q.stem);
+    const nCorrect = q.options.filter((o) => o.correct).length;
+    $('[data-kind]').textContent = q.kind === 'multi' ? `Choose ${nCorrect}.` : 'Choose one.';
+    const type = q.kind === 'multi' ? 'checkbox' : 'radio';
+    const opts = shuffle(q.options);
+    $('[data-opts]').replaceChildren(...opts.map((o, i) => {
+      const li = document.createElement('li');
+      li.className = 'opt';
+      li.innerHTML = `<label><input type="${type}" name="a" value="${i}"><span class="opt-letter mono">${String.fromCharCode(65 + i)}</span><span class="opt-text">${fmt(o.text)}</span></label><p class="why" hidden>${fmt(o.why)}</p>`;
+      (li as any)._o = o;
+      return li;
+    }));
+    $('[data-submit]').hidden = false;
+    $('[data-next]').hidden = true;
+    $('[data-study]').hidden = true;
+    $<HTMLFormElement>('[data-q]').dataset.answered = 'false';
+    window.scrollTo({ top: 0 });
+    $<HTMLInputElement>('[data-opts] input').focus({ preventScroll: true });
+  }
+
+  function grade(e: Event) {
+    e.preventDefault();
+    const q = run[pos];
+    const lis = [...document.querySelectorAll<HTMLLIElement>('[data-opts] .opt')];
+    const chosen = lis.filter((li) => li.querySelector('input')!.checked);
+    if (!chosen.length) { $('[data-kind]').textContent = 'Select an answer first.'; return; }
+    const ok = lis.every((li) => (li as any)._o.correct === li.querySelector('input')!.checked);
+    for (const li of lis) {
+      const o = (li as any)._o as Option;
+      const c = li.querySelector('input')!.checked;
+      li.dataset.result = o.correct ? 'correct' : c ? 'wrong' : 'other';
+      li.querySelector<HTMLElement>('.why')!.hidden = false;
+      li.querySelector('input')!.disabled = true;
+    }
+    if (ok) right++; else misses.push(q);
+    update((s) => { const prev = s.quiz[q.id]; s.quiz[q.id] = { ok, at: Date.now(), misses: (prev?.misses ?? 0) + (ok ? 0 : 1) }; });
+    $('[data-score]').textContent = `${right} correct`;
+    $('[data-kind]').textContent = ok ? 'Correct.' : 'Incorrect. Read why below.';
+    $<HTMLFormElement>('[data-q]').dataset.answered = ok ? 'right' : 'wrong';
+    $('[data-submit]').hidden = true;
+    const next = $('[data-next]');
+    next.hidden = false;
+    next.textContent = pos + 1 < run.length ? 'Next question' : 'See results';
+    next.focus();
+    const study = $<HTMLAnchorElement>('[data-study]');
+    const c = meta.cram.find((x) => x.id === q.item);
+    if (c) { study.href = c.href; study.hidden = false; study.textContent = `Study ${q.item}`; }
+  }
+
+  function finish() {
+    $('[data-run]').hidden = true;
+    $('[data-done]').hidden = false;
+    $('[data-final]').textContent = `${right} / ${run.length}  (${Math.round((right / run.length) * 100)}%)`;
+    $('[data-misses]').replaceChildren(...misses.map((q) => {
+      const li = document.createElement('li');
+      const c = meta.cram.find((x) => x.id === q.item);
+      li.innerHTML = `<a href="${c?.href ?? '#'}"><span class="mono">${q.item}</span> ${fmt(q.stem.slice(0, 140))}${q.stem.length > 140 ? '…' : ''}</a>`;
+      return li;
+    }));
+    if (!misses.length) $('[data-misses]').innerHTML = '<li class="none">No misses.</li>';
+    $<HTMLButtonElement>('[data-retry]').hidden = !misses.length;
+  }
+
+  function begin(list: Question[]) {
+    if (!list.length) { $('[data-note]').textContent = 'No questions match this scope yet.'; return; }
+    run = list; pos = 0; right = 0; misses = [];
+    $('[data-setup]').hidden = true;
+    $('[data-done]').hidden = true;
+    $('[data-run]').hidden = false;
+    show();
+  }
+
+  $<HTMLFormElement>('[data-form]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    const all = await getBank();
+    begin(pick(all, String(f.get('scope')), Number(f.get('n')), String(f.get('order'))));
+  });
+  $<HTMLFormElement>('[data-q]').addEventListener('submit', grade);
+  $('[data-next]').addEventListener('click', () => { pos++; pos < run.length ? show() : finish(); });
+  $('[data-quit]').addEventListener('click', () => { run = run.slice(0, pos + ($<HTMLFormElement>('[data-q]').dataset.answered !== 'false' ? 1 : 0)); run.length ? finish() : location.reload(); });
+  $('[data-retry]').addEventListener('click', () => begin(shuffle(misses)));
+
+  // Preselect scope from ?g=d2-1
+  const g = new URLSearchParams(location.search).get('g');
+  if (g) { const sel = document.querySelector<HTMLSelectElement>('select[name="scope"]')!; if ([...sel.options].some((o) => o.value === g)) sel.value = g; }
+</script>
+
+<style>
+  .quiz-page { max-width: 52rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 var(--s2); }
+  .sub { color: var(--ink-2); margin: 0 0 var(--s5); max-width: 62ch; }
+  .setup-form { background: var(--surface); border: 1px solid var(--seam); border-radius: var(--r); padding: var(--s5); display: grid; gap: var(--s4); }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend { font-weight: 700; font-size: 0.9rem; margin-bottom: var(--s2); }
+  select { font: inherit; width: 100%; padding: 0.55rem var(--s3); border: 1px solid var(--seam-strong); border-radius: var(--r); background: var(--surface); color: var(--ink); }
+  .seg { display: flex; flex-wrap: wrap; gap: 0; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; }
+  .seg span { display: block; padding: 0.5rem var(--s4); border: 1px solid var(--seam-strong); margin-left: -1px; cursor: pointer; background: var(--surface); }
+  .seg label:first-child span { margin-left: 0; border-radius: var(--r) 0 0 var(--r); }
+  .seg label:last-child span { border-radius: 0 var(--r) var(--r) 0; }
+  .seg input:checked + span { background: var(--nav); border-color: var(--nav); color: var(--surface); position: relative; }
+  .seg input:focus-visible + span { outline: 2px solid var(--nav); outline-offset: 2px; }
+  .start { justify-self: start; }
+  .note { margin: 0; color: var(--wrong); min-height: 1.2em; }
+
+  .run-bar { display: flex; align-items: center; gap: var(--s4); padding: var(--s2) var(--s4); background: var(--chrome); border: 1px solid var(--seam-strong); border-bottom: 0; border-radius: var(--r) var(--r) 0 0; font-size: 0.92rem; }
+  .run-item { color: var(--ink-2); }
+  .run-score { margin-left: auto; color: var(--ink-2); }
+  .run-bar .btn { min-height: 2rem; padding-block: 0.35rem; }
+  .progress { height: 3px; background: var(--seam); }
+  .progress span { display: block; height: 100%; background: var(--nav); inline-size: 0; transition: inline-size 250ms ease-out; }
+  .q { background: var(--surface); border: 1px solid var(--seam-strong); border-top: 0; padding: var(--s5); border-radius: 0 0 var(--r) var(--r); }
+  .q-stem { font-size: 1.12rem; margin: 0 0 var(--s2); max-width: 68ch; }
+  .q-kind { margin: 0 0 var(--s4); color: var(--ink-2); font-size: 0.92rem; }
+  .q[data-answered='right'] .q-kind { color: var(--right); font-weight: 700; }
+  .q[data-answered='wrong'] .q-kind { color: var(--wrong); font-weight: 700; }
+  .opts { list-style: none; padding: 0; margin: 0 0 var(--s5); display: grid; gap: var(--s2); }
+  :global(.opt) { border: 1px solid var(--seam-strong); border-radius: var(--r); }
+  :global(.opt label) { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); cursor: pointer; }
+  :global(.opt label:hover) { background: var(--chrome); }
+  :global(.opt input) { margin: 0.3rem 0 0; flex: none; inline-size: 1.05rem; block-size: 1.05rem; }
+  :global(.opt-letter) { font-weight: 700; color: var(--ink-2); flex: none; }
+  :global(.opt:has(input:checked)) { border-color: var(--nav); background: var(--nav-wash); }
+  :global(.opt .why) { margin: 0; padding: 0 var(--s4) var(--s3) calc(var(--s4) + 2.6rem); font-size: 0.94rem; color: var(--ink-2); }
+  :global(.opt[data-result='correct']) { border-color: var(--right); background: var(--right-wash); }
+  :global(.opt[data-result='wrong']) { border-color: var(--wrong); background: var(--wrong-wash); }
+  :global(.opt[data-result='correct'] .opt-letter) { color: var(--right); }
+  :global(.opt[data-result='wrong'] .opt-letter) { color: var(--wrong); }
+  :global(.opt[data-result='correct'] .opt-text::after) { content: ' (correct)'; color: var(--right); font-weight: 700; }
+  :global(.opt[data-result] label) { cursor: default; }
+  :global(.opt[data-result] label:hover) { background: transparent; }
+  .q-actions { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+
+  .score-big { font-size: 2.2rem; font-weight: 700; margin: var(--s3) 0 var(--s5); }
+  .done h2 { font-size: 1.1rem; }
+  .misses { list-style: none; padding: 0; margin: 0 0 var(--s5); border-top: 1px solid var(--seam); }
+  .misses :global(li) { border-bottom: 1px solid var(--seam); }
+  .misses :global(a) { display: block; padding: var(--s2) 0; color: var(--ink); text-decoration: none; }
+  .misses :global(a:hover) { color: var(--nav); }
+  .misses :global(.mono) { font-weight: 700; margin-right: var(--s2); }
+  .done-actions { display: flex; gap: var(--s2); }
+</style>

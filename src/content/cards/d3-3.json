@@ -1,0 +1,22 @@
+[
+  {"id": "D3.3.1-c1", "item": "D3.3.1", "front": "Content Safety Analyze Image categories and scale", "back": "Hate, Sexual, Violence, SelfHarm; severities 0, 2, 4, 6 only (FourSeverityLevels)."},
+  {"id": "D3.3.1-c2", "item": "D3.3.1", "front": "Analyze Image input limits", "back": "Base64 or blob URL (not both); max 7,200 × 7,200 px and 4 MB; animated images: first frame only."},
+  {"id": "D3.3.1-c3", "item": "D3.3.1", "front": "Guardrail blocking levels", "back": "Low = blocks high only; Medium = medium + high (default); High = low + medium + high (strictest). Off for outputs needs Modified Guardrails approval."},
+  {"id": "D3.3.1-c4", "item": "D3.3.1", "front": "DefaultV2 for vision and image-generation models", "back": "Four harms at Medium on prompts and completions; jailbreak on prompts; image generation adds profanity (prompts) and content credentials (outputs)."},
+  {"id": "D3.3.1-c5", "item": "D3.3.1", "front": "gpt-image safety errors", "back": "Blocked input: error.code contentFilter. Blocked output: \"Generated image was filtered as a result of our safety system\"."},
+  {"id": "D3.3.1-c6", "item": "D3.3.1", "front": "Multimodal imageWithText:analyze API", "back": "Preview; image + OCR text + caption for the four harms; retires April 30, 2027. Migrate to Analyze Image + OCR + Analyze Text."},
+  {"id": "D3.3.1-c7", "item": "D3.3.1", "front": "Blocked prompt vs blocked completion in Foundry", "back": "Prompt: HTTP 400 content_filter. Completion: finish_reason \"content_filter\"."},
+  {"id": "D3.3.2-c1", "item": "D3.3.2", "front": "Direct vs indirect prompt attack", "back": "Direct (UPIA, jailbreak): in the user's message → userPrompt. Indirect (XPIA, document attack): in third-party content → documents."},
+  {"id": "D3.3.2-c2", "item": "D3.3.2", "front": "Mitigate injection hidden as text in images", "back": "OCR the image → send text as a documents entry to Prompt Shields (or guardrail document attack detection); moderate the image separately."},
+  {"id": "D3.3.2-c3", "item": "D3.3.2", "front": "Prompt Shields REST endpoint", "back": "POST {endpoint}/contentsafety/text:shieldPrompt?api-version=2024-09-01 with userPrompt and documents."},
+  {"id": "D3.3.2-c4", "item": "D3.3.2", "front": "Foundry defaults for prompt attacks", "back": "User prompt attack: on. Indirect attack: off, you must enable it."},
+  {"id": "D3.3.2-c5", "item": "D3.3.2", "front": "Spotlighting", "back": "Preview; base64-encodes document content as lower trust. Off by default; Chat Completions only; models, not agents; more tokens."},
+  {"id": "D3.3.2-c6", "item": "D3.3.2", "front": "What never goes to Prompt Shields", "back": "Your system prompt (causes false positives). Keep it in the system role."},
+  {"id": "D3.3.2-c7", "item": "D3.3.2", "front": "Agent intervention points for injected content", "back": "Tool call and tool response (preview), in addition to user input and output."},
+  {"id": "D3.3.3-c1", "item": "D3.3.3", "front": "Provenance for AI-generated images", "back": "Content Credentials (C2PA) signed metadata on outputs by default, plus invisible watermarks. Labels, doesn't block."},
+  {"id": "D3.3.3-c2", "item": "D3.3.3", "front": "Enforce a company-specific visual rule (logo, symbol)", "back": "CU image analyzer with classify field (enum incl. none/Other) + generate reason; route violations to block or review."},
+  {"id": "D3.3.3-c3", "item": "D3.3.3", "front": "Blocklists", "back": "Custom terms (exact or isRegex) on a guardrail or text:analyze via blocklistNames, haltOnBlocklistHit; ~5 min to apply; text only."},
+  {"id": "D3.3.3-c4", "item": "D3.3.3", "front": "Inappropriate imagery policy", "back": "Analyze Image severity threshold, or a guardrail on the vision / image-generation deployment."},
+  {"id": "D3.3.3-c5", "item": "D3.3.3", "front": "Custom categories (rapid)", "back": "Content Safety preview for custom text and image patterns; retires April 30, 2027."},
+  {"id": "D3.3.3-c6", "item": "D3.3.3", "front": "Built-in generation policies (Sora 2)", "back": "Rejects copyrighted characters and music, real people, human faces in input images; under-18-suitable content only."}
+]

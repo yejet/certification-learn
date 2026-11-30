@@ -1,0 +1,205 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { domains, mid, itemHref, slugOf, domainShort, exam } from '../lib/outline';
+import { priorities } from '../lib/cram';
+
+const base = import.meta.env.BASE_URL;
+const prio = await priorities();
+const totalItems = domains.reduce((n, d) => n + d.groups.reduce((m, g) => m + g.items.length, 0), 0);
+---
+<Base title="AI-103" current="review">
+  <div class="page review">
+    <div class="review-head">
+      <h1>Review screen</h1>
+      <p class="sub">
+        <span class="mono">{totalItems}</span> items from the {exam.exam} skills outline, grouped by domain. Band width follows exam weight.
+      </p>
+    </div>
+
+    <ul class="legend" aria-label="Legend">
+      <li><span class="sq sq-legend" data-state="unseen"></span> Unseen</li>
+      <li><span class="sq sq-legend" data-state="read"></span> Read</li>
+      <li><span class="sq sq-legend" data-state="known"></span> Known</li>
+      <li><span class="sq sq-legend" data-state="unseen" data-flagged="true"></span> Flagged</li>
+      <li><span class="sq sq-legend" data-state="unseen" data-prio="high"></span> High priority</li>
+      <li><span class="sq sq-legend" data-state="unseen" data-stopped="true"></span> Where you stopped</li>
+    </ul>
+
+    <div class="grid" role="list">
+      {domains.map((d) => (
+        <section class="band" style={`--w:${mid(d.weight)}`} role="listitem" aria-labelledby={`band-${d.id}`}>
+          <header class="band-head">
+            <h2 id={`band-${d.id}`}><span class="mono">{d.id}</span> {domainShort[d.id]}</h2>
+            <p class="band-w mono">{d.weight[0]}–{d.weight[1]}%</p>
+            <div class="band-bar" aria-hidden="true"><span data-band-fill={d.id}></span></div>
+          </header>
+          {d.groups.map((g) => (
+            <div class="grp">
+              <a class="grp-title" href={`${base}skills/${slugOf(g.id)}/`}><span class="mono">{g.id}</span> {g.title}</a>
+              <ol class="squares">
+                {g.items.map((it) => (
+                  <li>
+                    <a class="sq" href={itemHref(base, it.id)} data-sq={it.id} data-title={it.title} data-state="unseen" data-prio={prio[it.id] ?? 'medium'} title={`${it.id} ${it.title}`}>
+                      <span class="mono" aria-hidden="true">{it.id.split('.')[2]}</span>
+                      <span class="visually-hidden" data-sr>{it.id} {it.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+
+    <div class="lower">
+      <section class="panel" aria-labelledby="flagged-h">
+        <h2 id="flagged-h"><Icon name="flag" /> Flagged for review <span class="mono count" data-flag-count>0</span></h2>
+        <ul class="flag-list" data-flag-list></ul>
+        <p class="empty" data-flag-empty>Nothing flagged. Use <strong>Flag for review</strong> on any item you want to revisit before the exam.</p>
+      </section>
+      <section class="panel" aria-labelledby="stop-h">
+        <h2 id="stop-h">Where you stopped</h2>
+        <p data-stop-empty class="empty">You have not opened an item yet. <a href={`${base}cram/`}>Start the cram path</a>, which orders items by priority and exam weight.</p>
+        <p data-stop hidden><a class="btn btn-primary" data-stop-link href="#">Resume</a></p>
+        <dl class="tally">
+          <div><dt>Read</dt><dd class="mono" data-tally="read">0</dd></div>
+          <div><dt>Known</dt><dd class="mono" data-tally="known">0</dd></div>
+          <div><dt>Practice answered</dt><dd class="mono" data-tally="quiz">0</dd></div>
+          <div><dt>Practice correct</dt><dd class="mono" data-tally="acc">–</dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { load, onChange, itemMark } from '../lib/store';
+  const meta = (window as any).__AI103 as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
+  const squares = [...document.querySelectorAll<HTMLAnchorElement>('[data-sq]')];
+  const titleOf = (id: string) => meta.cram.find((c) => c.id === id);
+
+  function paint() {
+    const s = load();
+    const bandTotal: Record<string, number> = {};
+    const bandKnown: Record<string, number> = {};
+    let read = 0, known = 0;
+    for (const sq of squares) {
+      const id = sq.dataset.sq!;
+      const st = s.items[id];
+      const m = itemMark(st);
+      sq.dataset.state = m;
+      sq.dataset.flagged = String(!!st?.flagged);
+      const stopped = !!s.stop && s.stop.label === id;
+      sq.dataset.stopped = String(stopped);
+      sq.querySelector('[data-sr]')!.textContent = `${id} ${sq.dataset.title}. ${m}${st?.flagged ? ', flagged' : ''}${stopped ? ', where you stopped' : ''}${sq.dataset.prio === 'high' ? ', high priority' : ''}`;
+      const d = id.slice(0, 2);
+      bandTotal[d] = (bandTotal[d] ?? 0) + 1;
+      if (m === 'known') { bandKnown[d] = (bandKnown[d] ?? 0) + 1; known++; }
+      if (m !== 'unseen') read++;
+    }
+    for (const [d, n] of Object.entries(bandTotal)) {
+      const el = document.querySelector<HTMLElement>(`[data-band-fill="${d}"]`);
+      if (el) el.style.inlineSize = `${((bandKnown[d] ?? 0) / n) * 100}%`;
+    }
+    // Flagged list
+    const flagged = Object.entries(s.items).filter(([, v]) => v.flagged).map(([k]) => k).sort();
+    const list = document.querySelector('[data-flag-list]')!;
+    list.replaceChildren(...flagged.map((id) => {
+      const c = titleOf(id);
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = c?.href ?? '#';
+      const code = document.createElement('span'); code.className = 'mono'; code.textContent = id;
+      a.append(code, ' ', c?.title ?? '');
+      li.append(a);
+      return li;
+    }));
+    document.querySelector('[data-flag-count]')!.textContent = String(flagged.length);
+    (document.querySelector('[data-flag-empty]') as HTMLElement).hidden = flagged.length > 0;
+    // Stop
+    const stop = s.stop;
+    (document.querySelector('[data-stop-empty]') as HTMLElement).hidden = !!stop;
+    (document.querySelector('[data-stop]') as HTMLElement).hidden = !stop;
+    if (stop) {
+      const a = document.querySelector<HTMLAnchorElement>('[data-stop-link]')!;
+      a.href = stop.href;
+      a.textContent = `Resume ${stop.label}`;
+    }
+    const q = Object.values(s.quiz);
+    document.querySelector('[data-tally="read"]')!.textContent = `${read}/${squares.length}`;
+    document.querySelector('[data-tally="known"]')!.textContent = `${known}/${squares.length}`;
+    document.querySelector('[data-tally="quiz"]')!.textContent = String(q.length);
+    document.querySelector('[data-tally="acc"]')!.textContent = q.length ? Math.round((q.filter((r) => r.ok).length / q.length) * 100) + '%' : '–';
+  }
+  onChange(paint);
+  paint();
+</script>
+
+<style>
+  .review-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s5); }
+  .review-head h1 { margin: 0; font-size: 1.6rem; }
+  .sub { margin: 0; color: var(--ink-2); }
+  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); padding: var(--s3) 0; margin: var(--s4) 0 var(--s3); border-block: 1px solid var(--seam); font-size: 0.88rem; color: var(--ink-2); }
+  .legend li { display: flex; align-items: center; gap: var(--s2); }
+
+  .grid { display: flex; gap: 0; border: 1px solid var(--seam-strong); background: var(--surface); border-radius: var(--r); }
+  .band { flex: var(--w) 1 0; min-width: 0; padding: var(--s4); border-left: 1px solid var(--seam); display: flex; flex-direction: column; gap: var(--s4); }
+  .band:first-child { border-left: 0; }
+  .band-head h2 { margin: 0; font-size: 1rem; line-height: 1.3; }
+  .band-head h2 .mono { color: var(--ink-2); font-size: 0.9rem; margin-right: 0.15rem; }
+  .band-w { margin: 0.15rem 0 var(--s2); font-size: 0.86rem; color: var(--ink-2); }
+  .band-bar { height: 3px; background: var(--seam); }
+  .band-bar span { display: block; height: 100%; inline-size: 0; background: var(--ink); transition: inline-size 400ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .band { container-type: inline-size; }
+  @container (max-width: 12rem) { .grp-title { hyphens: auto; } }
+  .grp-title { display: block; hyphens: manual; font-size: 0.88rem; line-height: 1.35; color: var(--ink); text-decoration: none; margin-bottom: var(--s2); }
+  .grp-title:hover { color: var(--nav); text-decoration: underline; }
+  .grp-title .mono { font-weight: 700; font-size: 0.82rem; }
+  .squares { list-style: none; display: flex; flex-wrap: wrap; gap: 0.375rem; padding: 0; margin: 0; }
+
+  .sq { --size: 2.375rem; position: relative; display: grid; place-items: center; inline-size: var(--size); block-size: var(--size); border: 1.5px solid var(--ink-2); border-radius: var(--r); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 0.9rem; font-weight: 700; transition: background-color 150ms ease-out, transform 150ms ease-out; }
+  a.sq:hover { background: var(--nav-wash); border-color: var(--nav); color: var(--nav); }
+  a.sq:active { transform: scale(0.96); }
+  .sq[data-state='read'] { background: var(--chrome-2); border-color: var(--ink-2); }
+  .sq[data-state='known'] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .sq[data-state='known']::before { content: ''; position: absolute; inset: auto 3px 3px auto; width: 0.5rem; height: 0.3rem; border: solid var(--surface); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
+  .sq[data-flagged='true']::after { content: ''; position: absolute; top: -1.5px; right: -1.5px; width: 0.95rem; height: 0.95rem; background: var(--flag); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  /* High priority: a short ink tick on the bottom edge. */
+  .sq[data-prio='high'] { box-shadow: inset 0 -3px 0 var(--ink); }
+  .sq[data-prio='high'][data-state='known'] { box-shadow: inset 0 -3px 0 var(--chrome-2); }
+  /* Where you stopped: folded bottom-left corner in navigator blue. */
+  .sq[data-stopped='true'] { outline: 2px solid var(--nav); outline-offset: 2px; }
+  .sq[data-stopped='true'] > .mono::after, .sq-legend[data-stopped='true']::before { content: ''; position: absolute; left: -1.5px; bottom: -1.5px; width: 0.8rem; height: 0.8rem; background: var(--nav); clip-path: polygon(0 0, 0 100%, 100% 100%); }
+  .sq-legend { --size: 1.1rem; display: inline-block; }
+  .sq-legend[data-prio='high'] { box-shadow: inset 0 -2px 0 var(--ink); }
+  .sq-legend[data-stopped='true'] { outline-width: 1.5px; outline-offset: 1px; }
+  .sq-legend[data-stopped='true']::before { width: 0.5rem; height: 0.5rem; }
+
+  .lower { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); margin-top: var(--s6); }
+  .panel { background: var(--surface); border: 1px solid var(--seam); border-radius: var(--r); padding: var(--s4) var(--s5); }
+  .panel h2 { display: flex; align-items: center; gap: var(--s2); font-size: 1.05rem; margin: 0 0 var(--s3); }
+  .panel h2 svg { color: var(--flag-ink); }
+  .count { margin-left: auto; font-size: 0.9rem; color: var(--ink-2); }
+  .flag-list { list-style: none; padding: 0; margin: 0; }
+  .flag-list li { border-top: 1px solid var(--seam); }
+  .flag-list a { display: flex; gap: var(--s3); padding: var(--s2) 0; text-decoration: none; color: var(--ink); }
+  .flag-list a:hover { color: var(--nav); }
+  .flag-list .mono { flex: none; width: 4.5rem; font-weight: 700; }
+  .empty { color: var(--ink-2); margin: 0; }
+  .tally { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3); margin: var(--s4) 0 0; padding-top: var(--s3); border-top: 1px solid var(--seam); }
+  .tally dt { font-size: 0.8rem; color: var(--ink-2); }
+  .tally dd { margin: 0; font-size: 1.1rem; font-weight: 700; }
+
+  @media (max-width: 60rem) {
+    .grid { flex-direction: column; }
+    .band { border-left: 0; border-top: 1px solid var(--seam); }
+    .band:first-child { border-top: 0; }
+    .band-head { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s3); }
+    .band-head .band-bar { grid-column: 1 / -1; }
+    .band-w { margin: 0; }
+    .lower { grid-template-columns: 1fr; }
+    .tally { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>

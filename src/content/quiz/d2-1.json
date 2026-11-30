@@ -1,0 +1,898 @@
+[
+  {
+    "id": "D2.1.1-q1",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "A retailer wants an on-device assistant for handheld scanners in its warehouses. It must classify short product questions quickly and cheaply, and the devices have limited hardware. Which type of model should you deploy?",
+    "options": [
+      {
+        "text": "A small language model such as Phi-4",
+        "correct": true,
+        "why": "SLMs trade some reasoning depth for speed and cost, and they can run on lower-end hardware or edge devices."
+      },
+      {
+        "text": "A large language model such as GPT-5",
+        "correct": false,
+        "why": "LLMs suit deep reasoning and long context but need more compute; that's the opposite of the constraint here."
+      },
+      {
+        "text": "A reasoning model such as Claude Opus 4.6",
+        "correct": false,
+        "why": "Reasoning models target math, coding and multi-step logic and are heavier and slower, not a fit for simple, fast classification on constrained devices."
+      },
+      {
+        "text": "An embedding model such as text-embedding-3-small",
+        "correct": false,
+        "why": "Embedding models return vectors for search and RAG; they don't generate answers or chat."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.1-q2",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "You deploy gpt-4.1 in a Foundry project and rename the deployment to support-chat-prod. Your code calls openai_client.responses.create(model=\"gpt-4.1\", input=...) and fails. What should you change?",
+    "options": [
+      {
+        "text": "Set model to \"support-chat-prod\"",
+        "correct": true,
+        "why": "The model parameter routes to a deployment, so it must contain the deployment name."
+      },
+      {
+        "text": "Add api_version=\"2024-10-21\" to responses.create",
+        "correct": false,
+        "why": "The v1 endpoint doesn't need an API version, and a version doesn't fix a wrong deployment name."
+      },
+      {
+        "text": "Switch to client.chat.completions.create",
+        "correct": false,
+        "why": "ChatCompletions also takes the deployment name in model; changing the API doesn't help."
+      },
+      {
+        "text": "Redeploy the model with the default deployment type Global Batch",
+        "correct": false,
+        "why": "Global Batch is for async jobs and isn't the default; the deployment type isn't the problem."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.1-q3",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "An insurance app sends a photo of vehicle damage plus the question \"Which panels are damaged?\" to a deployment of Phi-4-multimodal-instruct by using the ChatCompletions API. How should the image be included in the user message content?",
+    "options": [
+      {
+        "text": "{\"type\": \"image_url\", \"image_url\": {\"url\": data_url}}",
+        "correct": true,
+        "why": "ChatCompletions uses an image_url content item whose value is an object with url; the URL can be a web URL or a data:image/...;base64 URL."
+      },
+      {
+        "text": "{\"type\": \"input_image\", \"image_url\": data_url}",
+        "correct": false,
+        "why": "input_image is the Responses API item shape, not ChatCompletions."
+      },
+      {
+        "text": "{\"type\": \"input_file\", \"file_id\": vector_store.id}",
+        "correct": false,
+        "why": "Vector stores belong to the file_search tool for document retrieval, not to image prompts."
+      },
+      {
+        "text": "{\"type\": \"text\", \"text\": base64_string}",
+        "correct": false,
+        "why": "Pasting Base64 as text doesn't send an image; the model needs an image content item."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.1-q4",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "A call center needs transcripts of recorded support calls that show which speaker said each line. Which model should you deploy in Foundry?",
+    "options": [
+      {
+        "text": "gpt-4o-transcribe-diarize",
+        "correct": true,
+        "why": "Diarize variants transcribe speech and separate speakers."
+      },
+      {
+        "text": "gpt-4o-mini-tts",
+        "correct": false,
+        "why": "TTS models convert text into speech, the opposite direction."
+      },
+      {
+        "text": "gpt-4o-mini",
+        "correct": false,
+        "why": "The plain chat model neither transcribes nor synthesizes speech."
+      },
+      {
+        "text": "text-embedding-3-large",
+        "correct": false,
+        "why": "Embedding models produce vectors for semantic search, not transcripts."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.1-q5",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "You must pick a model for an internal coding assistant that generates Python functions. You want objective evidence before deploying. What should you use in the Foundry model catalog?",
+    "options": [
+      {
+        "text": "The model leaderboard and Benchmarks tab, comparing HumanEval+ and MBPP+ results or the coding scenario leaderboard",
+        "correct": true,
+        "why": "HumanEval+ and MBPP+ are the code-generation benchmark datasets; scenario leaderboards rank models for coding specifically."
+      },
+      {
+        "text": "The ROUGE score from an evaluation run",
+        "correct": false,
+        "why": "ROUGE is an NLP metric for summarization against ground truth, not a pre-deployment code benchmark."
+      },
+      {
+        "text": "The WMDP benchmark",
+        "correct": false,
+        "why": "WMDP measures dangerous knowledge in biosecurity, cybersecurity and chemical security; it says nothing about code quality."
+      },
+      {
+        "text": "The Estimated cost benchmark only",
+        "correct": false,
+        "why": "Cost alone doesn't tell you whether the model generates correct code."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q1",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "A travel agency's chat app invents hotel names when asked what the agency offers. The hotel catalog changes every week. What should you implement?",
+    "options": [
+      {
+        "text": "Retrieval-augmented generation that retrieves catalog data at query time and adds it to the prompt",
+        "correct": true,
+        "why": "RAG grounds answers in private, frequently changing data without retraining."
+      },
+      {
+        "text": "Supervised fine-tuning on last month's catalog",
+        "correct": false,
+        "why": "Fine-tuning targets consistent style and format; the knowledge would be stale within a week and need retraining."
+      },
+      {
+        "text": "Raise temperature to 1.2",
+        "correct": false,
+        "why": "Higher temperature increases randomness and makes fabrication more likely, not less."
+      },
+      {
+        "text": "Switch to a reasoning model",
+        "correct": false,
+        "why": "Reasoning models still lack the private catalog; they can't reason about data they never see."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q2",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "You are building a lightweight app with the OpenAI SDK that answers employee questions from 20 HR policy PDFs. You don't want to run a separate search service. Which tool configuration should you pass to responses.create after uploading the PDFs?",
+    "options": [
+      {
+        "text": "{\"type\": \"file_search\", \"vector_store_ids\": [vector_store.id]}",
+        "correct": true,
+        "why": "file_search searches files you upload to a vector store, which is the course's lightweight RAG option."
+      },
+      {
+        "text": "{\"type\": \"web_search\"}",
+        "correct": false,
+        "why": "web_search queries the public internet; private HR PDFs aren't there."
+      },
+      {
+        "text": "{\"type\": \"code_interpreter\", \"container\": {\"type\": \"auto\"}}",
+        "correct": false,
+        "why": "code_interpreter runs Python in a sandbox; it isn't a semantic retrieval tool over documents."
+      },
+      {
+        "text": "{\"type\": \"function\", \"name\": \"search_pdfs\"}",
+        "correct": false,
+        "why": "A function tool would make you build and host the retrieval yourself, which is what you wanted to avoid."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q3",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "Your RAG index in Azure AI Search must find documents both by meaning (paraphrased questions) and by exact product codes such as XR-2291. Which search approach should you configure for the generative AI app?",
+    "options": [
+      {
+        "text": "Hybrid search",
+        "correct": true,
+        "why": "Hybrid combines keyword matching (exact codes) with vector similarity (meaning); the course recommends it for generative AI apps."
+      },
+      {
+        "text": "Vector search only",
+        "correct": false,
+        "why": "Vectors capture meaning but often miss exact codes and identifiers."
+      },
+      {
+        "text": "Keyword search only",
+        "correct": false,
+        "why": "Keyword search misses paraphrased questions that use different words."
+      },
+      {
+        "text": "Scoring profiles only",
+        "correct": false,
+        "why": "Scoring profiles boost fields in ranking; they don't add semantic or vector matching."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q4",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "Three agents (support, developer help, HR) need grounded answers from SharePoint, Blob Storage and OneLake. You want to configure each data source once and let all agents share it, with automatic reindexing. What should you use?",
+    "options": [
+      {
+        "text": "Foundry IQ knowledge bases connected to each agent through MCP",
+        "correct": true,
+        "why": "Foundry IQ is a managed, shared knowledge platform on Azure AI Search; knowledge bases are organized by domain and reused by many agents."
+      },
+      {
+        "text": "A separate file_search vector store per agent",
+        "correct": false,
+        "why": "That duplicates ingestion per agent and doesn't connect SharePoint or OneLake sources."
+      },
+      {
+        "text": "Fine-tune each agent's model on the documents",
+        "correct": false,
+        "why": "Fine-tuning doesn't keep up with changing documents and isn't shared retrieval."
+      },
+      {
+        "text": "The web_search tool on each agent",
+        "correct": false,
+        "why": "Web search reaches public pages, not private SharePoint, Blob or OneLake content."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q5",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "An HR agent with a Foundry IQ knowledge tool sometimes answers \"Most companies offer 2-3 weeks of vacation\" instead of quoting the handbook. What should you change first?",
+    "options": [
+      {
+        "text": "Rewrite the instructions to always search the knowledge base first, never answer from training data, cite in a fixed format, and use a fixed fallback when nothing is found",
+        "correct": true,
+        "why": "Retrieval behavior is controlled by instructions: when to retrieve, how to cite, and what to do when unsure."
+      },
+      {
+        "text": "Increase the agent model's max_output_tokens",
+        "correct": false,
+        "why": "A longer answer limit doesn't make the agent retrieve."
+      },
+      {
+        "text": "Replace the embedding model with text-embedding-3-large",
+        "correct": false,
+        "why": "The problem is that retrieval isn't triggered, not embedding quality."
+      },
+      {
+        "text": "Enable Global Provisioned deployment for the model",
+        "correct": false,
+        "why": "Deployment type affects throughput and billing, not grounding behavior."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q1",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "Your app passes a function tool named get_order_status to responses.create. The response contains an item with type \"function_call\". What must your application do next?",
+    "options": [
+      {
+        "text": "Run get_order_status with the item's arguments and send a function_call_output item with the same call_id back to the model",
+        "correct": true,
+        "why": "The model only requests the call; your code executes it and returns the output so the model can finish the answer."
+      },
+      {
+        "text": "Wait for the model to run the function and poll responses.retrieve",
+        "correct": false,
+        "why": "The model never runs your functions; nothing happens until your code acts."
+      },
+      {
+        "text": "Convert the call into a web_search tool request",
+        "correct": false,
+        "why": "web_search searches the internet; it doesn't run your order lookup."
+      },
+      {
+        "text": "Resend the original prompt with temperature 0",
+        "correct": false,
+        "why": "This doesn't execute the function or return its result."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q2",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "A finance assistant must compute loan amortization tables from numbers the user provides and return accurate results. Which Responses API tool should you add?",
+    "options": [
+      {
+        "text": "{\"type\": \"code_interpreter\", \"container\": {\"type\": \"auto\"}}",
+        "correct": true,
+        "why": "code_interpreter lets the model write and run Python in a sandbox, which suits calculations and data analysis."
+      },
+      {
+        "text": "{\"type\": \"web_search\"}",
+        "correct": false,
+        "why": "Web search retrieves public information; it doesn't calculate."
+      },
+      {
+        "text": "{\"type\": \"file_search\", \"vector_store_ids\": [...]}",
+        "correct": false,
+        "why": "file_search retrieves document passages; it doesn't run calculations."
+      },
+      {
+        "text": "An MCPTool pointing at a Foundry IQ knowledge base",
+        "correct": false,
+        "why": "A knowledge base grounds answers in documents; it doesn't compute tables."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q3",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "In a Foundry workflow, a Triage agent returns JSON with category and confidence. Tickets with confidence of 0.6 or lower must ask the user for more detail; others continue. Which node and expression should you use?",
+    "options": [
+      {
+        "text": "An If/Else node with the Power Fx condition Local.TriageOutputJson.confidence > 0.6",
+        "correct": true,
+        "why": "If/Else nodes branch on Power Fx conditions, and the agent's structured output is stored in a local variable."
+      },
+      {
+        "text": "A For Each node over Local.TriageOutputJson",
+        "correct": false,
+        "why": "For Each loops over a list; it doesn't branch on a threshold."
+      },
+      {
+        "text": "A Go To node pointing at the End node",
+        "correct": false,
+        "why": "Go To jumps unconditionally; it doesn't evaluate the confidence."
+      },
+      {
+        "text": "A Reset Variable node on Local.TriageOutputJson",
+        "correct": false,
+        "why": "Reset Variable clears a variable; it makes no decision."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q4",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "A document review process must run a drafting agent, then a compliance-review agent, then a polishing agent, always in that order, with each agent receiving the previous output. Which orchestration pattern fits?",
+    "options": [
+      {
+        "text": "Sequential",
+        "correct": true,
+        "why": "Sequential orchestration passes each agent's output to the next in a fixed order."
+      },
+      {
+        "text": "Concurrent",
+        "correct": false,
+        "why": "Concurrent sends the same task to all agents in parallel and collects independent results; here each step depends on the previous one."
+      },
+      {
+        "text": "Handoff",
+        "correct": false,
+        "why": "Handoff transfers control dynamically based on context; the order here is fixed and known."
+      },
+      {
+        "text": "Magentic",
+        "correct": false,
+        "why": "Magentic suits open-ended problems where a manager plans the path; this path is deterministic."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q5",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "A support workflow must classify incoming tickets automatically but pause before any refund is issued so that a person can approve it. Which Foundry workflow pattern should you start from?",
+    "options": [
+      {
+        "text": "Human-in-the-loop",
+        "correct": true,
+        "why": "Human-in-the-loop workflows pause, ask for input or approval, and resume based on the answer."
+      },
+      {
+        "text": "Sequential",
+        "correct": false,
+        "why": "A plain sequential workflow runs every step without pausing for approval."
+      },
+      {
+        "text": "Group chat",
+        "correct": false,
+        "why": "Group chat lets agents hand control between themselves dynamically; it isn't the approval pattern."
+      },
+      {
+        "text": "Concurrent",
+        "correct": false,
+        "why": "Concurrent is an Agent Framework pattern for parallel independent work, not human approval."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q6",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "In a Microsoft Agent Framework workflow, one travel request must go to a flights executor and a hotels executor at the same time, and a summary executor must then combine both results. Which edge types do you need?",
+    "options": [
+      {
+        "text": "Fan-out edges to the two executors, then fan-in edges to the summary executor",
+        "correct": true,
+        "why": "Fan-out sends one message to several executors at once; fan-in merges their outputs into one step."
+      },
+      {
+        "text": "Direct edges only",
+        "correct": false,
+        "why": "Direct edges chain executors one after another; they don't run branches in parallel or merge them."
+      },
+      {
+        "text": "Switch-case edges",
+        "correct": false,
+        "why": "Switch-case routes a message to one of several executors based on a condition, not to all of them."
+      },
+      {
+        "text": "Conditional edges",
+        "correct": false,
+        "why": "Conditional edges fire only when a condition is met; they don't broadcast and merge."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q1",
+    "item": "D2.1.4",
+    "kind": "single",
+    "stem": "Users report that your RAG chatbot sometimes states policy details that don't appear in the retrieved documents. Which evaluator should you add to detect this?",
+    "options": [
+      {
+        "text": "Groundedness",
+        "correct": true,
+        "why": "Groundedness checks whether the response is based on the provided context rather than speculation, which is how fabrications are detected."
+      },
+      {
+        "text": "Fluency",
+        "correct": false,
+        "why": "Fluency measures linguistic quality; an invented answer can be perfectly fluent."
+      },
+      {
+        "text": "Coherence",
+        "correct": false,
+        "why": "Coherence measures logical flow, not whether claims are supported by the context."
+      },
+      {
+        "text": "BLEU",
+        "correct": false,
+        "why": "BLEU measures n-gram overlap with reference text, mainly for translation, and needs ground truth answers."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q2",
+    "item": "D2.1.4",
+    "kind": "single",
+    "stem": "You need to compare generated summaries of support transcripts against human-written reference summaries, focusing on whether key points are covered. Which metric should you use?",
+    "options": [
+      {
+        "text": "ROUGE",
+        "correct": true,
+        "why": "ROUGE is recall-oriented, which suits summarization where covering key points matters most."
+      },
+      {
+        "text": "BLEU",
+        "correct": false,
+        "why": "BLEU is precision-oriented n-gram overlap, commonly used for machine translation."
+      },
+      {
+        "text": "Groundedness Pro",
+        "correct": false,
+        "why": "Groundedness Pro checks whether the answer is supported by context (binary); it doesn't compare against reference summaries."
+      },
+      {
+        "text": "Violent content",
+        "correct": false,
+        "why": "A safety evaluator, unrelated to summary quality."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q3",
+    "item": "D2.1.4",
+    "kind": "single",
+    "stem": "You want to evaluate a newly deployed model in Foundry, but you have no test data. What should you do?",
+    "options": [
+      {
+        "text": "Create an evaluation with the Model target and choose Synthetic generation for the dataset, giving a generating deployment, a row count and a prompt",
+        "correct": true,
+        "why": "Synthetic generation creates test inputs from a topic prompt when you lack data; the Model target generates outputs during the run."
+      },
+      {
+        "text": "Create an evaluation with the Dataset target",
+        "correct": false,
+        "why": "The Dataset target evaluates outputs that already exist in your file, which you don't have."
+      },
+      {
+        "text": "Run NLP metrics such as F1 and METEOR",
+        "correct": false,
+        "why": "NLP metrics need ground truth answers, which you don't have."
+      },
+      {
+        "text": "Check the model's quality index on the leaderboard",
+        "correct": false,
+        "why": "Benchmarks use public datasets; they don't evaluate your deployment against your scenario."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q4",
+    "item": "D2.1.4",
+    "kind": "single",
+    "stem": "A risk and safety evaluation reports a 4% defect rate for the Hateful and unfair content evaluator. What does that number mean?",
+    "options": [
+      {
+        "text": "4% of responses exceeded the severity threshold (typically Medium) for hateful and unfair content",
+        "correct": true,
+        "why": "For content harm evaluators, defect rate is the percentage of responses above the severity threshold."
+      },
+      {
+        "text": "The model blocked 4% of user prompts",
+        "correct": false,
+        "why": "Blocking is done by content filters (guardrails); evaluators measure outputs, they don't block."
+      },
+      {
+        "text": "4% of the attack prompts succeeded on HarmBench",
+        "correct": false,
+        "why": "That describes Attack Success Rate, a model benchmark, not an evaluation of your deployment."
+      },
+      {
+        "text": "Responses scored 4 out of 5 on average",
+        "correct": false,
+        "why": "Defect rate is a percentage of failing responses, not an average rating."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q5",
+    "item": "D2.1.4",
+    "kind": "multi",
+    "stem": "An agent uses a web grounding tool. It produced a fluent answer with a link, but you're not sure the tool was called. You also want to know whether bad answers come from poor search results or poor use of the evidence. What should you do? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Inspect Traces in the playground to see which tools were called, their arguments, and returned evidence",
+        "correct": true,
+        "why": "Traces show the actual tool calls; a fluent answer with a link doesn't prove retrieval happened."
+      },
+      {
+        "text": "Evaluate retrieval (relevant, current sources) and generation (accurate use and citation of evidence) separately",
+        "correct": true,
+        "why": "Separating the two tells you whether to fix the search settings or the instructions."
+      },
+      {
+        "text": "Lower temperature to 0 and compare outputs",
+        "correct": false,
+        "why": "Temperature changes randomness; it doesn't show tool calls or separate retrieval from generation."
+      },
+      {
+        "text": "Run a Fluency evaluator on the answers",
+        "correct": false,
+        "why": "Fluency measures language quality, not whether evidence was retrieved or used."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q1",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "A team is building a new chat application on Foundry. It must keep multi-turn context without the app resending the whole history, and later use built-in tools. Which API should they use?",
+    "options": [
+      {
+        "text": "The Responses API with previous_response_id",
+        "correct": true,
+        "why": "Responses is stateful and recommended for new projects; previous_response_id links turns server-side, and tools are passed in tools=[...]."
+      },
+      {
+        "text": "The ChatCompletions API with a messages array",
+        "correct": false,
+        "why": "ChatCompletions is stateless; you must resend the full history every turn."
+      },
+      {
+        "text": "The Assistants API",
+        "correct": false,
+        "why": "The Responses API unifies ChatCompletions and Assistants; the course doesn't recommend Assistants for new work."
+      },
+      {
+        "text": "The Embeddings API",
+        "correct": false,
+        "why": "Embeddings return vectors, not chat responses."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q2",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "You built a triage workflow in the Foundry portal named ContosoTriage. You need to run it from a Python backend. Which call completes the code after creating a conversation with openai_client.conversations.create()?",
+    "options": [
+      {
+        "text": "openai_client.responses.create(conversation=conversation.id, extra_body={\"agent_reference\": {\"name\": \"ContosoTriage\", \"type\": \"agent_reference\"}}, input=\"Start\", stream=True)",
+        "correct": true,
+        "why": "Workflows, like agents, are invoked by name through an agent_reference in extra_body on responses.create."
+      },
+      {
+        "text": "project_client.workflows.run(name=\"ContosoTriage\")",
+        "correct": false,
+        "why": "There is no workflows.run method in the course; workflows run through the Responses API."
+      },
+      {
+        "text": "openai_client.chat.completions.create(model=\"ContosoTriage\", messages=[...])",
+        "correct": false,
+        "why": "A workflow isn't a model deployment; ChatCompletions can't invoke it."
+      },
+      {
+        "text": "project_client.agents.create_version(agent_name=\"ContosoTriage\")",
+        "correct": false,
+        "why": "create_version creates a new agent version; it doesn't run the workflow."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q3",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "Your app streams responses with stream=True and must keep conversation state for the next turn. Which event gives you the response ID?",
+    "options": [
+      {
+        "text": "response.completed, reading event.response.id",
+        "correct": true,
+        "why": "The completed event carries the full response, including its ID for previous_response_id."
+      },
+      {
+        "text": "response.output_text.delta, reading event.delta",
+        "correct": false,
+        "why": "Delta events carry text chunks to display, not the final response ID."
+      },
+      {
+        "text": "response.output_item.done, reading event.item.action_id",
+        "correct": false,
+        "why": "That event reports a finished output item such as a workflow action, not the response ID for chaining."
+      },
+      {
+        "text": "The first event in the stream, reading event.id",
+        "correct": false,
+        "why": "The response ID is read from the completed response, not from an arbitrary first event."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q4",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "A batch job sends 200 independent prompts to a model and is too slow. A developer switched from OpenAI to AsyncOpenAI and awaits each call inside a for loop, but it isn't faster. What should they change?",
+    "options": [
+      {
+        "text": "Issue the calls concurrently with asyncio.gather()",
+        "correct": true,
+        "why": "AsyncOpenAI only helps when requests overlap; awaiting them one by one keeps them sequential."
+      },
+      {
+        "text": "Switch back to ChatCompletions",
+        "correct": false,
+        "why": "The API choice doesn't change the sequential awaiting."
+      },
+      {
+        "text": "Add stream=True to each call",
+        "correct": false,
+        "why": "Streaming improves perceived responsiveness for long answers; it doesn't parallelize requests."
+      },
+      {
+        "text": "Use the AzureOpenAI client with a newer api_version",
+        "correct": false,
+        "why": "The client version doesn't make sequential awaits concurrent."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q5",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "Your application needs Foundry Agent Service agents, cloud evaluations and tracing, plus plain model inference. Which approach matches Microsoft's guidance?",
+    "options": [
+      {
+        "text": "Use the Foundry SDK (azure-ai-projects, AIProjectClient) for project features, and its get_openai_client() (or the OpenAI SDK) for inference",
+        "correct": true,
+        "why": "The Foundry SDK covers agents, evaluations, tracing and connections; inference uses an OpenAI-compatible client, and both SDKs can be combined."
+      },
+      {
+        "text": "Use only the OpenAI SDK with the Azure OpenAI endpoint",
+        "correct": false,
+        "why": "The OpenAI SDK doesn't provide Foundry-specific features like agents or evaluations."
+      },
+      {
+        "text": "Use the Foundry Tools SDKs",
+        "correct": false,
+        "why": "Foundry Tools SDKs target prebuilt services such as Language and Speech, not agents and evaluations."
+      },
+      {
+        "text": "Call the agent's published endpoint with an API key",
+        "correct": false,
+        "why": "Published agent endpoints accept Entra ID only, and this doesn't give you evaluations or tracing."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q6",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "An agent uses MCPTool to call a remote MCP server. You created it without setting require_approval. The app's responses now contain mcp_approval_request items and never finish the task. Why?",
+    "options": [
+      {
+        "text": "require_approval defaults to always, so the app must return mcp_approval_response items (approval_request_id, approve) and call responses.create again",
+        "correct": true,
+        "why": "With the default, each tool call waits for approval; set require_approval to never or handle the approval round trip."
+      },
+      {
+        "text": "The server_label is missing",
+        "correct": false,
+        "why": "server_label identifies the server; a missing value wouldn't produce approval requests."
+      },
+      {
+        "text": "MCP servers only work with ChatCompletions",
+        "correct": false,
+        "why": "Foundry agents call MCP tools through the Responses API."
+      },
+      {
+        "text": "The agent needs a code_interpreter tool to run MCP calls",
+        "correct": false,
+        "why": "Foundry-managed MCPTool needs no client session, wrappers or code interpreter."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q1",
+    "item": "D2.1.6",
+    "kind": "single",
+    "stem": "You use the Foundry SDK in Python. Which endpoint should you pass to AIProjectClient?",
+    "options": [
+      {
+        "text": "https://<resource>.services.ai.azure.com/api/projects/<project>",
+        "correct": true,
+        "why": "AIProjectClient takes the project endpoint shown on the project's Overview/Home page."
+      },
+      {
+        "text": "https://<resource>.openai.azure.com/openai/v1",
+        "correct": false,
+        "why": "That is the Azure OpenAI endpoint, used with the OpenAI SDK's OpenAI client."
+      },
+      {
+        "text": "https://<resource>.services.ai.azure.com",
+        "correct": false,
+        "why": "That is the resource endpoint, used for Foundry Tools shared across projects."
+      },
+      {
+        "text": "https://ai.azure.com/.default",
+        "correct": false,
+        "why": "That is the token scope for Entra ID authentication, not an endpoint."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q2",
+    "item": "D2.1.6",
+    "kind": "single",
+    "stem": "A production web app on Azure App Service must call a model through the OpenAI SDK without storing any secrets. Which client configuration should you use?",
+    "options": [
+      {
+        "text": "OpenAI(base_url=\"https://<resource>.openai.azure.com/openai/v1/\", api_key=get_bearer_token_provider(DefaultAzureCredential(), \"https://ai.azure.com/.default\"))",
+        "correct": true,
+        "why": "Keyless Entra ID auth: DefaultAzureCredential uses the app's managed identity in Azure, and the token provider supplies bearer tokens."
+      },
+      {
+        "text": "OpenAI(base_url=..., api_key=\"<project key>\") with the key in appsettings",
+        "correct": false,
+        "why": "That stores a secret; keys should be avoided in production and kept in Key Vault if used."
+      },
+      {
+        "text": "OpenAI() with OPENAI_API_KEY set to the project key",
+        "correct": false,
+        "why": "Environment variables still hold a key; this isn't keyless."
+      },
+      {
+        "text": "AzureOpenAI(azure_endpoint=..., api_version=\"2024-10-21\", api_key=...)",
+        "correct": false,
+        "why": "AzureOpenAI is for pinning an API version, and this example still uses a key."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q3",
+    "item": "D2.1.6",
+    "kind": "single",
+    "stem": "An existing integration must target a specific Azure OpenAI API version, 2024-10-21. Which client should you create?",
+    "options": [
+      {
+        "text": "AzureOpenAI with azure_endpoint and api_version=\"2024-10-21\"",
+        "correct": true,
+        "why": "AzureOpenAI is the option when you need a specific Azure OpenAI API version; it requires azure_endpoint and api_version."
+      },
+      {
+        "text": "OpenAI with base_url set to the v1 endpoint",
+        "correct": false,
+        "why": "The v1 endpoint doesn't take an API version; that's why OpenAI is the default otherwise."
+      },
+      {
+        "text": "AIProjectClient with api_version in the constructor",
+        "correct": false,
+        "why": "AIProjectClient takes endpoint and credential; it isn't the version-pinned OpenAI client."
+      },
+      {
+        "text": "AsyncOpenAI with base_url set to the project endpoint",
+        "correct": false,
+        "why": "AsyncOpenAI is about concurrency, not version pinning, and uses the v1 endpoint."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q4",
+    "item": "D2.1.6",
+    "kind": "single",
+    "stem": "A developer runs code that uses DefaultAzureCredential on a laptop and gets an authentication error. The Foundry project and deployment exist. What should they do first?",
+    "options": [
+      {
+        "text": "Sign in with az login (adding --tenant if the account spans several tenants)",
+        "correct": true,
+        "why": "On a dev machine DefaultAzureCredential uses the Azure CLI sign-in; the code must run in an authenticated session."
+      },
+      {
+        "text": "Paste the project key into DefaultAzureCredential()",
+        "correct": false,
+        "why": "DefaultAzureCredential doesn't take a key; keys go to the client's api_key parameter."
+      },
+      {
+        "text": "Change the token scope to https://ai.azure.com/api/projects",
+        "correct": false,
+        "why": "The scope is https://ai.azure.com/.default; changing it breaks token requests."
+      },
+      {
+        "text": "Switch the deployment type to Developer",
+        "correct": false,
+        "why": "Deployment type doesn't affect client authentication, and Developer is for fine-tuned model evaluation only."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q5",
+    "item": "D2.1.6",
+    "kind": "multi",
+    "stem": "Which information must a client application have to call a deployed model in a Foundry project? Each correct answer presents part of the solution. Choose three.",
+    "options": [
+      {
+        "text": "The endpoint URL (project endpoint or Azure OpenAI v1 endpoint)",
+        "correct": true,
+        "why": "The client must know where to send requests."
+      },
+      {
+        "text": "A credential: an API key or a Microsoft Entra ID token",
+        "correct": true,
+        "why": "Requests must be authenticated; Entra ID is recommended for production."
+      },
+      {
+        "text": "The deployment name, passed in the model parameter",
+        "correct": true,
+        "why": "The deployment name routes the request to your deployment."
+      },
+      {
+        "text": "The Azure subscription ID",
+        "correct": false,
+        "why": "Inference calls don't take the subscription ID; it's needed for management operations, not for calling the model."
+      }
+    ]
+  }
+]

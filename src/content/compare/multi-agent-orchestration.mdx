@@ -1,0 +1,53 @@
+---
+title: "Multi-agent orchestration: sequential, concurrent, group chat, handoff, Magentic; Foundry workflows vs Agent Framework; A2A"
+items: [D2.2.4, D2.1.3, D2.3.4, D2.2.5]
+---
+
+**Verdict:** fixed order → **sequential**; independent parallel work → **concurrent**; discussion or maker-checker → **group chat**; route to one specialist decided at runtime → **handoff**; open-ended problem that needs a plan → **Magentic**. Low-code → **Foundry workflows**; code → **Agent Framework**; agents on other platforms → **A2A**.
+
+## Patterns
+
+| Pattern | Control | Agents active | Agent Framework builder | Avoid when |
+|---|---|---|---|---|
+| Sequential | Fixed pipeline, each output feeds the next | One at a time, predefined | `SequentialBuilder` | Steps could run in parallel or need backtracking |
+| Concurrent | Fan-out then aggregate | All at once | `ConcurrentBuilder` | Agents depend on each other's output; quota limits parallelism |
+| Group chat | **Chat manager** picks the next speaker in one shared thread | One speaker per round | `GroupChatBuilder` (custom `GroupChatManager`) | Simple linear tasks, tight latency; more than about 3 agents |
+| Handoff | Agents or rules transfer control by context | One at a time | `WorkflowBuilder` with switch-case edges | Order is fixed; risk of ping-pong loops |
+| Magentic | **Magentic manager** plans and re-plans with a **task ledger** | As delegated | `MagenticBuilder` | Deterministic path or speed matters |
+
+## Where you build it
+
+| | Foundry workflows | Agent Framework workflows | A2A | Agent as a tool |
+|---|---|---|---|---|
+| Style | Visual designer + YAML (low-code) | Code: executors, edges, events, checkpointing | Protocol between independent agents | One agent calls another inside the same app |
+| Logic | Nodes: Invoke agent, If/Else, Go To, For Each, Set Variable, Basic chat, End; **Power Fx** conditions | Edges: direct, conditional, switch-case, fan-out, fan-in | Agent Card at `/.well-known/agent-card.json`; `A2ACardResolver`, `A2AAgent`, `as_tool()` | `as_tool()` with name and description |
+| Human in the loop | Basic chat question node; If/Else on confidence | `RequestInfoEvent`; `should_request_user_input` in group chat | Up to each agent | Up to the caller |
+| Versioning | Each save is a new immutable version (not saved automatically) | Your source control | Agent Card version | Your code |
+
+## Pick sequential when
+- "Summarize, then classify, then recommend an action" or draft → review → polish.
+
+## Pick concurrent when
+- Several agents give independent perspectives at the same time, or you need voting or a quorum.
+
+## Pick group chat when
+- A writer and a reviewer iterate until approval (maker-checker), or agents debate.
+
+## Pick handoff when
+- A triage agent routes each request to billing, tech or another specialist; the right specialist isn't known upfront. Always add a **Default** case.
+
+## Pick Magentic when
+- The problem is open-ended, or a documented plan for human review is required. Cap max rounds, stalls and resets.
+
+## Pick A2A when
+- Agents run on different platforms or vendors, each with its own LLM, and must discover each other through Agent Cards.
+
+## Exam traps
+- Group chat for a fixed-order pipeline is wrong: use sequential.
+- Concurrent when "the reviewer must see the writer's draft" is wrong: concurrent agents don't share results.
+- Group chat manager order per round: `should_request_user_input` → `should_terminate` → `filter_results` (if ending) → `select_next_agent`.
+- A2A has **no built-in auth**: the Agent Card declares standard web security schemes. A server needs a **Task Store** even for simple agents.
+- Structured output (JSON Schema, `strict`) on the triage agent is what lets an If/Else node route, for example `Local.TriageOutputJson.confidence > 0.6`.
+- Reasoning summaries aren't supported with multi-agent orchestration ([reasoning](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)).
+- Agent red teaming doesn't support workflow agents yet ([AI Red Teaming Agent](https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent)).
+- Old names: `.participants([...]).build()` and `run_stream` in unit text are now `SequentialBuilder(participants=[...])` and `run(...)`.

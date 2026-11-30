@@ -1,0 +1,440 @@
+---
+id: D4.2
+domain: D4
+title: Implement speech solutions
+summary: Picking the right speech route for an app or agent (Speech SDK, gpt-4o audio models, Speech MCP server, Voice Live, speech translation) and knowing the classes, properties, events, endpoints and voice names each one uses.
+items:
+  - id: D4.2.1
+    title: Speech to text and text to speech for agentic interactions
+    priority: high
+    sources: [language-speech/04-create-speech-enabled-apps, language-speech/03-develop-generative-ai-audio-apps, language-speech/05-develop-speech-agent-speech-mcp]
+  - id: D4.2.2
+    title: Speech as an agent modality, including custom speech models
+    priority: medium
+    sources: [language-speech/06-develop-voice-live-agent, language-speech/05-develop-speech-agent-speech-mcp, language-speech/04-create-speech-enabled-apps]
+  - id: D4.2.3
+    title: Multimodal reasoning from audio inputs
+    priority: low
+    sources: [language-speech/03-develop-generative-ai-audio-apps, vision-extraction/05-analyze-content-ai, vision-extraction/04-analyze-images-with-content-understanding, language-speech/06-develop-voice-live-agent]
+  - id: D4.2.4
+    title: Translate speech using language models and Foundry Tools
+    priority: medium
+    sources: [language-speech/07-translate-text-speech, language-speech/03-develop-generative-ai-audio-apps]
+---
+
+<Item id="D4.2.1">
+
+<Rules>
+- **Azure Speech SDK (`azure-cognitiveservices-speech`) when** you need SSML, a specific neural voice, a specific output format, live microphone/speaker I/O, continuous recognition or custom speech models.
+- **gpt-4o audio models through the OpenAI SDK (`AzureOpenAI`) when** you want a simple file-in/text-out transcription or text-in/audio-out synthesis with **natural-language style control** (`instructions="Speak in an upbeat, excited tone."`). `*-transcribe` = speech to text, `*-tts` = text to speech, `gpt-4o-transcribe-diarize` = speech to text with speaker separation. Plain `gpt-4o-mini` does neither.
+- **Azure Speech MCP server when** a Foundry agent should transcribe or synthesize on request ("Transcribe the file at …") without speech-specific code. It needs an **Azure Storage blob container + SAS URL**.
+- **Voice Live when** the user talks to the agent in real time (speech in, speech out, barge-in). See D4.2.2.
+- **Input source = `AudioConfig`; output target = `AudioOutputConfig`; voice = `speech_synthesis_voice_name` on `SpeechConfig`; file type, sample rate and bit depth = `set_speech_synthesis_output_format`.**
+</Rules>
+
+### Four ways to do speech in Foundry
+
+| Route | Interface | Strength | Watch for |
+|---|---|---|---|
+| Azure Speech SDK / REST | `SpeechConfig` → `SpeechRecognizer` / `SpeechSynthesizer` | SSML, hundreds of neural voices, formats, custom speech, translation | Code per operation |
+| gpt-4o audio models | `AzureOpenAI` → `audio.transcriptions.create`, `audio.speech...create` | Simple, style via `instructions`, diarization model | Model availability varies by region |
+| Azure Speech MCP server | Agent tool from the Foundry Tools catalog | Agent picks STT or TTS from the prompt | Blob container + SAS URL; preview |
+| Voice Live API | WebSocket, `azure-ai-voicelive` | Real-time speech-to-speech conversation | Session and event handling |
+
+Azure Speech exposes four APIs: **Speech to text**, **Text to speech**, **Speech Translation**, **Voice Live**.
+
+### Azure Speech SDK
+
+Packages: Python `azure-cognitiveservices-speech`, .NET `Microsoft.CognitiveServices.Speech`, JS `microsoft-cognitiveservices-speech-sdk`, Java `com.microsoft.cognitiveservices.speech:client-sdk`.
+
+Object model:
+1. `SpeechConfig`: connection. Key: `SpeechConfig(subscription=key, endpoint=endpoint)`. Entra ID: `SpeechConfig(token_credential=DefaultAzureCredential(), endpoint=endpoint)`. SDK **1.48.2+** accepts the endpoint; older releases needed `region=`.
+2. `AudioConfig` (input): default microphone, or `AudioConfig(filename="audio.wav")`.
+   `AudioOutputConfig` (output): `use_default_speaker=True`, `filename="greeting.wav"`, or set the audio config to null/None to handle the returned stream yourself.
+3. `SpeechRecognizer(speech_config, audio_config)` / `SpeechSynthesizer(speech_config, audio_config)`: proxy clients.
+4. Methods: `recognize_once_async().get()` (one utterance), `speak_text_async(text).get()`, `speak_ssml_async(ssml).get()`.
+
+```python
+import azure.cognitiveservices.speech as speech_sdk
+from azure.identity import DefaultAzureCredential
+
+speech_config = speech_sdk.SpeechConfig(token_credential=DefaultAzureCredential(),
+                                        endpoint="https://<resource>.cognitiveservices.azure.com/")
+
+# Speech to text from a file
+recognizer = speech_sdk.SpeechRecognizer(speech_config=speech_config,
+                                         audio_config=speech_sdk.audio.AudioConfig(filename="msg.wav"))
+result = recognizer.recognize_once_async().get()
+if result.reason == speech_sdk.ResultReason.RecognizedSpeech:
+    print(result.text)
+
+# Text to speech into a file
+speech_config.speech_synthesis_voice_name = "en-US-Serena:DragonHDLatestNeural"
+speech_config.set_speech_synthesis_output_format(
+    speech_sdk.SpeechSynthesisOutputFormat.Riff24Khz16BitMonoPcm)
+synth = speech_sdk.SpeechSynthesizer(speech_config=speech_config,
+                                     audio_config=speech_sdk.audio.AudioOutputConfig(filename="greeting.wav"))
+r = synth.speak_text_async("The person you called is not available.").get()
+if r.reason == speech_sdk.ResultReason.Canceled:
+    print(r.cancellation_details.reason, r.cancellation_details.error_details)
+```
+
+| Result | Properties | `reason` values |
+|---|---|---|
+| `SpeechRecognitionResult` | Duration, OffsetInTicks, Properties, Reason, ResultId, Text | `RecognizedSpeech` (success), `NoMatch` (audio parsed, no speech recognized), `Canceled` (error: check `CancellationReason`) |
+| `SpeechSynthesisResult` | AudioData, Properties, Reason, ResultId | `SynthesizingAudioCompleted` (success; `AudioData` holds the stream), `Canceled` |
+
+Voice name format: **locale-Name:details**, for example `en-US-Brian:DragonHDLatestNeural`, `en-US-Ava:DragonHDLatestNeural`, or classic neural voices `en-US-JennyNeural`, `fr-FR-HenriNeural`.
+
+### SSML
+
+XML submitted with `speak_ssml_async`. It controls:
+- **Speaking style** for neural voices: `<mstts:express-as style="cheerful">`.
+- **Pauses**: `<break strength="weak"/>`.
+- **Phonemes**: `<phoneme alphabet="sapi" ph="...">` (say "SQL" as "sequel").
+- **Prosody**: pitch, timbre, speaking rate.
+- **say-as**: read a string as a date, time, phone number.
+- **Recorded audio** inserted into the output.
+- Several `<voice name="...">` elements in one `<speak>` produce a dialog between voices.
+
+```xml
+<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis"
+       xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="en-US">
+  <voice name="en-US-AriaNeural">
+    <mstts:express-as style="cheerful">I say tomato</mstts:express-as>
+  </voice>
+  <voice name="en-US-GuyNeural">
+    I say <phoneme alphabet="sapi" ph="t ao m ae t ow">tomato</phoneme>.
+    <break strength="weak"/>Let's call the whole thing off!
+  </voice>
+</speak>
+```
+
+### gpt-4o audio models (OpenAI SDK)
+
+| Task | Models |
+|---|---|
+| Speech to text | `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe-diarize` (speaker diarization) |
+| Text to speech | `gpt-4o-tts`, `gpt-4o-mini-tts` |
+
+```python
+from openai import AzureOpenAI
+from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+
+token_provider = get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default")
+client = AzureOpenAI(azure_endpoint="https://<resource>.openai.azure.com/",
+                     azure_ad_token_provider=token_provider,   # or api_key=...
+                     api_version="2025-03-01-preview")
+
+text = client.audio.transcriptions.create(model=stt_deployment,
+                                          file=open("speech.mp3", "rb"),
+                                          response_format="text")
+
+with client.audio.speech.with_streaming_response.create(
+        model=tts_deployment, voice="alloy",
+        input="My voice is my passport!",
+        instructions="Speak in a serious tone.") as response:
+    response.stream_to_file("speech.wav")
+```
+
+`model=` takes the **deployment name**, which can differ from the model name. `AzureOpenAI` needs the Azure OpenAI-style resource endpoint, not a project URL ending in `/api/projects/...` and not one with `/openai/v1/` appended. Availability depends on region, model version, deployment type and quota (lab region: East US 2).
+
+### Azure Speech MCP server (public preview)
+
+- Tools: **Speech-to-text (Recognize)** for WAV, MP3, OGG, FLAC, MP4, M4A, AAC, with language selection, **phrase hints**, **profanity filtering** (`masked`, `removed`, `raw`) and detailed or simple output; **Text-to-speech (Synthesize)** with neural voices (for example `en-US-JennyNeural`, `en-GB-SoniaNeural`), output WAV or MP3.
+- Options (voice, language, phrase hints, profanity) go **in the natural-language prompt**: `Synthesize "..." as speech using the voice "en-GB-SoniaNeural".`
+- Storage: TTS output is written to a **blob container** and the agent's reply contains a **link**; STT reads from a **public URL** or a blob **SAS URL**.
+- Prerequisites: Foundry resource and project in a supported region (Contributor or Owner on the resource group); a storage account where you have **Storage Blob Data Contributor**; a container SAS with **Read, Add, Create, Write, List**.
+- Connection fields: Foundry resource name; key in **`Ocp-Apim-Subscription-Key`** (labeled "Bearer" in one portal view); SAS URL in **`X-Blob-Container-Url`**. Entra ID if key auth is disabled by policy.
+- Endpoint: `https://{foundry-resource-name}.cognitiveservices.azure.com/speech/mcp?api-version=2025-11-15-preview`. The course unit's `MCPTool` sample omits `?api-version=...`; the lab includes it. Use the lab form.
+- SAS hygiene: secret store, rotate, shortest practical expiry, single container, never in code, prompts or chat transcripts.
+- Approval: **Always approve all Azure Speech MCP Server tools**. A guardrail can block a transcription result.
+
+```python
+from azure.ai.projects.models import MCPTool
+
+speech_tool = MCPTool(
+    server_label="azure-speech",
+    server_url="https://<resource>.cognitiveservices.azure.com/speech/mcp?api-version=2025-11-15-preview",
+    require_approval="always",
+)
+```
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/speech-service/how-to-recognize-speech">
+`recognize_once_async()` returns after one utterance: it ends at trailing silence or after at most 15 seconds of audio, so it suits commands and short messages. For long audio or open-ended dictation use **continuous recognition**: connect handlers to the `recognized` event (final results; `recognizing` gives intermediate ones) and to `canceled` and `session_stopped`, call `start_continuous_recognition()`, and stop with `stop_continuous_recognition()` or `stop_continuous_recognition_async()`.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/speech-service/batch-transcription">
+For large volumes of stored recordings use **batch transcription** (Speech to text REST API or Speech CLI): submit audio files or a Blob Storage container (public or SAS URIs), and retrieve results asynchronously, instead of streaming them through the SDK.
+</Outside>
+
+<Trap>`SpeechSynthesisOutputFormat` does not change the voice: it sets file type, sample rate and bit depth. The voice is `speech_synthesis_voice_name`. And `AudioConfig` (not `SpeechConfig` or `SpeechRecognizer`) is where you say the input is a file.</Trap>
+
+<Basics title="Endpoint formats you meet in the labs">
+The Speech SDK and Translator labs use `https://{resource}.cognitiveservices.azure.com/`. The Language SDK lab uses `https://{resource}.services.ai.azure.com`. Both names point to the same Foundry resource. Project endpoints add `/api/projects/{project}` and are for `AIProjectClient`.
+</Basics>
+
+</Item>
+
+<Item id="D4.2.2">
+
+<Rules>
+- **Voice Live API = real-time speech-to-speech for voice agents** over WebSocket, with no manual STT → LLM → TTS orchestration. Built-in noise reduction, echo cancellation, semantic turn detection, avatars.
+- **Connect Voice Live to a Foundry agent (not directly to a model) when** instructions and settings should live in the agent and change without client code changes. Portal: enable **Voice mode** in the agent playground. Code: agent metadata key `microsoft.voice-live.configuration`.
+- **Barge-in**: on `INPUT_AUDIO_BUFFER_SPEECH_STARTED` clear the client's playback queue immediately, or the agent talks over the user.
+- **Auth**: Microsoft Entra (keyless, recommended; roles **Cognitive Services User** and **Foundry User**; scope `https://ai.azure.com/.default`) or API key (`api-key` header, not usable from browsers, or `api-key` query parameter).
+- **Domain vocabulary misrecognized → phrase list first** (no training). **Still poor, or accents/noise/jargon across the board → custom speech model** trained on your audio and transcripts, deployed to an endpoint. **Brand voice → custom voice** (limited access).
+</Rules>
+
+### Voice Live API
+
+- WebSocket transport, **JSON events**: client events (client → server) and server events (server → client).
+- Audio formats **PCM16** and **G.711**; voices: **OpenAI voices** and **Azure voices, including custom voices**; **avatar** over **WebRTC**; **noise reduction** and **echo cancellation** built in. Optimized for **Foundry resources**.
+
+| Connection | WebSocket endpoint |
+|---|---|
+| Through a Foundry project (agents) | `wss://<resource>.services.ai.azure.com/voice-live/realtime?api-version=2025-10-01` |
+| Direct to a model | `wss://<resource>.cognitiveservices.azure.com/voice-live/realtime?api-version=2025-10-01` |
+
+Same endpoint for every model: add the **`model`** query parameter, or **`agent_id`** and **`project_id`** for an agent. The Python SDK lab connects to an agent with `api_version="2026-01-01-preview"` and `agent_config`; the WebSocket reference shows `2025-10-01`. Both appear in the course; the version follows the SDK and feature you use.
+
+Entra token goes in the WebSocket request `Authorization: Bearer <token>` header. Legacy scope `https://cognitiveservices.azure.com/.default` also works.
+
+| Client events | Server events |
+|---|---|
+| `session.update`: configure the session (usually the first event; can be resent anytime) | `session.updated`: configuration confirmed |
+| `input_audio_buffer.append` (also commit, clear) | `input_audio_buffer.speech_started` / `speech_stopped` |
+| `response.create`: ask for model inference | `response.audio.delta`, `response.audio_transcript.done`, `response.done` |
+| `session.avatar.connect`: client SDP offer for WebRTC avatar | `conversation.item.created`, `conversation.item.input_audio_transcription.completed`, `error` |
+
+```json
+{
+  "type": "session.update",
+  "session": {
+    "modalities": ["text", "audio"],
+    "voice": {"type": "openai", "name": "alloy"},
+    "instructions": "You are a helpful assistant. Be concise and friendly.",
+    "input_audio_format": "pcm16",
+    "output_audio_format": "pcm16",
+    "input_audio_sampling_rate": 24000,
+    "turn_detection": {"type": "azure_semantic_vad", "threshold": 0.5,
+                       "prefix_padding_ms": 300, "silence_duration_ms": 500},
+    "input_audio_noise_reduction": {"type": "azure_deep_noise_suppression"},
+    "input_audio_echo_cancellation": {"type": "server_echo_cancellation"},
+    "temperature": 0.8,
+    "max_response_output_tokens": "inf"
+  }
+}
+```
+
+- Use **`azure_semantic_vad`** for natural turn detection. Noise reduction also improves VAD accuracy.
+- Avatars: WebRTC, configure resolution, bitrate, codec, and animation outputs (**blendshapes, visemes**).
+
+### Python SDK: `azure-ai-voicelive`
+
+Async-only since **1.0.0** (sync API deprecated). .NET: `Azure.AI.VoiceLive`.
+
+```python
+from azure.identity.aio import DefaultAzureCredential
+from azure.ai.voicelive.aio import connect
+from azure.ai.voicelive.models import (RequestSession, Modality, InputAudioFormat,
+    OutputAudioFormat, AzureSemanticVadMultilingual, AudioEchoCancellation,
+    AudioNoiseReduction, ServerEventType)
+
+async def run(endpoint):
+    async with connect(endpoint=endpoint, credential=DefaultAzureCredential(),
+                       api_version="2026-01-01-preview",
+                       agent_config={"agent_name": "chat-agent", "project_name": "my-project"}
+                       # direct to a model instead: model="gpt-4o"
+                       ) as conn:
+        await conn.session.update(session=RequestSession(
+            modalities=[Modality.TEXT, Modality.AUDIO],
+            input_audio_format=InputAudioFormat.PCM16,
+            output_audio_format=OutputAudioFormat.PCM16,
+            turn_detection=AzureSemanticVadMultilingual(),     # or ServerVad(threshold=0.5, ...)
+            input_audio_echo_cancellation=AudioEchoCancellation(),
+            input_audio_noise_reduction=AudioNoiseReduction(type="azure_deep_noise_suppression"),
+        ))
+        async for event in conn:
+            if event.type == ServerEventType.SESSION_UPDATED:
+                start_microphone()        # mic chunks -> conn.input_audio_buffer.append(audio=b64)
+            elif event.type == ServerEventType.INPUT_AUDIO_BUFFER_SPEECH_STARTED:
+                clear_playback_queue()    # barge-in
+            elif event.type == ServerEventType.RESPONSE_AUDIO_DELTA:
+                queue_audio(event.delta)
+            elif event.type == ServerEventType.ERROR:
+                print(event.error.message)
+```
+
+Lab audio: 24 kHz, 16-bit PCM, mono, 50 ms chunks, base64-encoded before `input_audio_buffer.append`. Use a headset: with open speakers the agent can hear itself.
+
+### Voice Live with a Foundry agent
+
+Why an agent instead of a direct model connection: instructions and configuration live in the agent; behavior changes without client changes; connect by agent ID/name; voice logic stays separate from business logic.
+
+Portal (agent playground, **Voice mode**) settings: **Language**; advanced **VAD** and **audio enhancement**; **Voice** with tone and speaking rate; **Interim response** (speak while waiting for the model); **Avatar**.
+
+Code: store the Voice Live config in agent **metadata**. Metadata values are limited to **512 characters**, so long JSON is split across `microsoft.voice-live.configuration`, `microsoft.voice-live.configuration.1`, `.2`, and so on.
+
+```python
+from azure.ai.projects.models import PromptAgentDefinition
+
+voice_live_config = {"session": {
+    "voice": {"name": "en-US-Ava:DragonHDLatestNeural", "type": "azure-standard", "temperature": 0.8},
+    "input_audio_transcription": {"model": "azure-speech"},
+    "turn_detection": {"type": "azure_semantic_vad",
+                       "end_of_utterance_detection": {"model": "semantic_detection_v1_multilingual"}},
+    "input_audio_noise_reduction": {"type": "azure_deep_noise_suppression"},
+    "input_audio_echo_cancellation": {"type": "server_echo_cancellation"}}}
+
+agent = project_client.agents.create_version(
+    agent_name="chat-agent",
+    definition=PromptAgentDefinition(model="gpt-4.1", instructions="You are a helpful assistant."),
+    metadata=chunk_config(json.dumps(voice_live_config)),   # splits into 512-char entries
+)
+```
+
+### Speech through the Speech MCP server
+
+An agent that only needs to process audio files on request (not a live conversation) uses the Speech MCP server tools (D4.2.1). Voice, language, phrase hints and profanity filtering are set in the prompt.
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/speech-service/custom-speech-overview">
+**Custom speech** adapts the base speech-to-text model to your domain, accents and acoustic conditions.
+
+- Training data: **audio + human-labeled transcripts** (best for acoustics such as accents, speaking styles and background noise), **plain text** sentences from your domain, **structured text** (data that follows a pattern), and **pronunciation** data for words with nonstandard pronunciation.
+- Measure with **word error rate (WER)** against the base model on test data, then **deploy** the model to a custom endpoint. A custom model works for real-time speech to text, speech translation and batch transcription; batch transcription does not need a deployed endpoint.
+- Use it in the SDK by setting `speech_config.endpoint_id = "<custom endpoint ID>"`. The rest of the code is unchanged.
+- Lighter option without training: a **phrase list**, `phrase_list = speech_sdk.PhraseListGrammar.from_recognizer(recognizer)` then `phrase_list.addPhrase("Contoso")`. The Speech MCP server's **phrase hints** play the same role.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/speech-service/voice-live-how-to-customize">
+Voice Live input and output can be customized in `session.update`:
+
+- Input: `input_audio_transcription` with `"model": "azure-speech"` plus `phrase_list` (list of terms) or `custom_speech` (dictionary of locale → custom speech model ID, up to 10 languages). Custom speech works only with the `azure-speech` model; phrase list is not supported with `whisper-1` or the `gpt-4o-*-transcribe` models.
+- Output: `custom_lexicon_url` for pronunciation, Azure **custom voices** (professional custom voice trained on studio recordings, or personal voice), and custom avatars.
+- Custom voice and custom avatar are limited access (eligibility criteria, intake form). Custom speech and custom voice models must be on the same Foundry resource that calls Voice Live, or be copied there.
+</Outside>
+
+<Trap>"Reset the session and clear the conversation history" does not handle interruptions: the fix is client-side, clearing playback on `INPUT_AUDIO_BUFFER_SPEECH_STARTED`. And Voice Live is not only reachable through REST or SDK: the portal integrates it as **Voice mode** in the agent playground, not as a separate Speech playground.</Trap>
+
+</Item>
+
+<Item id="D4.2.3">
+
+<Rules>
+- **Reason over recorded audio (summaries, sentiment, action items, compliance checks) → transcribe, then prompt an LLM** with structured output. Use `gpt-4o-transcribe-diarize` when you need who said what.
+- **Schema-driven fields from many recordings (voicemail caller, callback number, reason) → Content Understanding audio analyzer.** The **Audio analysis** template has no predefined fields: you define them.
+- **Live spoken conversation with reasoning → Voice Live** (or a realtime model) rather than a transcribe-then-prompt batch flow.
+- **Just need the words → STT only** (Speech SDK or `*-transcribe` models). Do not send audio to a chat model when a transcript is all you need.
+</Rules>
+
+### Patterns
+
+| Goal | Pattern |
+|---|---|
+| Call summary, sentiment, extracted fields | STT (`gpt-4o-transcribe` / Speech SDK / batch) → LLM prompt with JSON schema |
+| Speaker-attributed summary | `gpt-4o-transcribe-diarize` → LLM |
+| Same fields from every voicemail or call, at scale | Content Understanding custom analyzer from the Audio analysis template |
+| Real-time spoken Q&A with an agent | Voice Live connected to a Foundry agent |
+| Agent asked to "transcribe this file and tell me what the customer wants" | Agent with Speech MCP server (transcribe tool) + its own model reasoning |
+
+### Content Understanding for audio
+
+Content Understanding is the multimodal extraction service (documents, images, audio, video). For audio it automates call summaries, sentiment of recorded conversations and key data from phone messages. Pipeline: content extraction (**transcription**) → field extraction (your schema) → output as **Markdown** (search/RAG) or **JSON** (automation). In the lab: upload a sample MP3, choose the **Audio analysis** template, add fields, build the analyzer (for example `voicemailanalyzer`), test on another recording. The service needs default model deployments (GPT-4.1, GPT-4.1-mini, text-embedding-3-large). The course pipeline shows a confidence step, but current docs say only document analyzers return confidence scores, so don't expect per-field confidence on audio.
+
+<Outside source="https://learn.microsoft.com/azure/ai-foundry/openai/audio-completions-quickstart">
+Audio-capable chat models (`gpt-audio`, `gpt-audio-mini`) take audio directly in Chat Completions as a content part `{"type": "input_audio", "input_audio": {"data": <base64>, "format": "wav"}}` and can answer in text or audio (`modalities=["text", "audio"]`, `audio={"voice": "alloy", "format": "wav"}`). Use them when the reasoning depends on how something was said (tone, hesitation) or you want one call instead of transcribe-then-prompt. Audio completions first appeared in API version `2025-01-01-preview`. Realtime models (`gpt-realtime`, `gpt-realtime-mini` and later versions) do the same over the Realtime API (WebRTC recommended for low latency; WebSocket and SIP also supported).
+</Outside>
+
+<Trap>`gpt-4o-mini-tts` cannot analyze audio: it only produces speech. And Azure Language sentiment cannot take audio: you need a transcript first, or an analyzer that transcribes for you.</Trap>
+
+</Item>
+
+<Item id="D4.2.4">
+
+<Rules>
+- **Speech in one language → text in one or more languages: `TranslationRecognizer`** built from a `SpeechTranslationConfig`. Source = `speech_recognition_language` (locale, `en-US`); targets = `add_target_language("fr")` (language codes).
+- **Speech → speech, several target languages → manual synthesis**: translate, then loop over `translations` and run a `SpeechSynthesizer` per language with a language-specific voice.
+- **Speech → speech, exactly one target → event-based synthesis**: set `voice_name` on the translation config and handle the `synthesizing` event (`evt.result.audio`). **Not available for multi-language translation.**
+- **The object that holds target languages is `SpeechTranslationConfig`,** not `SpeechConfig` or `AudioConfig`.
+- **LLM flow (transcribe → LLM translate → TTS, or a Voice Live agent told to answer in another language) when** you need tone adaptation, summarizing while translating, or a conversational agent; Speech translation when you need fast, literal, many-target interpretation.
+</Rules>
+
+### Speech translation with the Speech SDK
+
+```python
+import azure.cognitiveservices.speech as speech_sdk
+from azure.identity import DefaultAzureCredential
+
+cred = DefaultAzureCredential()
+translation_cfg = speech_sdk.translation.SpeechTranslationConfig(
+    token_credential=cred, endpoint="https://<resource>.cognitiveservices.azure.com/")
+# key alternative: SpeechTranslationConfig(subscription=key, endpoint=...) or region=...
+translation_cfg.speech_recognition_language = "en-US"
+for lang in ("fr", "es", "hi"):
+    translation_cfg.add_target_language(lang)
+
+audio_in = speech_sdk.AudioConfig(use_default_microphone=True)
+translator = speech_sdk.translation.TranslationRecognizer(translation_config=translation_cfg,
+                                                          audio_config=audio_in)
+result = translator.recognize_once_async().get()
+print(result.text)                        # recognized source text
+for lang, text in result.translations.items():
+    print(lang, text)                     # fr: 'Bonjour.'
+```
+
+### Speech-to-speech: manual vs event-based synthesis
+
+| | Manual synthesis | Event-based synthesis |
+|---|---|---|
+| Targets | One or many | Exactly one (1:1) |
+| How | Separate `SpeechConfig` + `SpeechSynthesizer`; set `speech_synthesis_voice_name` per language and `speak_text_async(translations[lang])` | `translation_cfg.voice_name = "fr-FR-HenriNeural"`; `translator.synthesizing.connect(handler)`; audio in `evt.result.audio` (`GetAudio()` in other SDKs) |
+| Output | Speaker or file per language | Byte stream; a 0-byte event signals completion |
+
+```python
+# Manual synthesis for several targets
+speech_cfg = speech_sdk.SpeechConfig(token_credential=cred, endpoint=endpoint)
+voices = {"fr": "fr-FR-HenriNeural", "es": "es-ES-ElviraNeural", "hi": "hi-IN-MadhurNeural"}
+for lang, text in result.translations.items():
+    speech_cfg.speech_synthesis_voice_name = voices[lang]
+    synth = speech_sdk.SpeechSynthesizer(speech_cfg,
+                                         speech_sdk.audio.AudioOutputConfig(use_default_speaker=True))
+    synth.speak_text_async(text).get()
+```
+
+```python
+# Event-based synthesis, single target
+translation_cfg.add_target_language("fr")
+translation_cfg.voice_name = "fr-FR-HenriNeural"
+
+def on_synth(evt):
+    if len(evt.result.audio) > 0:
+        open("translation.wav", "wb").write(evt.result.audio)
+
+translator.synthesizing.connect(on_synth)
+translator.recognize_once()
+```
+
+Use language-specific voices for each target to get correct pronunciation.
+
+### LLM and Foundry Tools combinations
+
+| Requirement | Route |
+|---|---|
+| Live captions of a speaker in several languages | Speech translation (`TranslationRecognizer`, many targets) |
+| Spoken translation into one language with minimal code | Speech translation, event-based synthesis |
+| Translate a recorded call and summarize it in the listener's language | `gpt-4o-transcribe` → LLM prompt (translate + summarize) → optional `gpt-4o-mini-tts` |
+| Translated text needs domain terms from a Custom Translator model | STT → Azure Translator with category ID → TTS |
+| Voice agent that converses in the caller's language | Voice Live agent with multilingual turn detection (`AzureSemanticVadMultilingual`) and instructions to reply in the user's language |
+
+<Outside source="https://learn.microsoft.com/azure/ai-services/speech-service/how-to-translate-speech">
+For long or continuous input use `start_continuous_recognition()` on the `TranslationRecognizer` with the `recognized` event instead of a single-shot `recognize_once()`. When the source language is not known in advance, language identification detects it from up to 10 candidate languages (`AutoDetectSourceLanguageConfig`) instead of a fixed `speech_recognition_language`. Multi-lingual speech translation (v2 endpoint, `AutoDetectSourceLanguageConfig.FromOpenRange()` in the C# sample) needs no candidate list and handles language switches in one session, but gives no intermediate results.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/azure/foundry/openai/reference">
+The Azure OpenAI audio translations operation (`audio/translations`, Whisper) "transcribes and translates input audio into English text", so it does not fit non-English targets.
+</Outside>
+
+<Trap>Event-based synthesis is the wrong answer whenever the scenario has two or more target languages. And `SpeechConfig.speech_synthesis_voice_name` sets the voice for a `SpeechSynthesizer`; in event-based translation the voice is `voice_name` on the `SpeechTranslationConfig`.</Trap>
+
+</Item>
