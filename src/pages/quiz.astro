@@ -50,20 +50,21 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
 
     <div class="run" data-run hidden>
       <div class="run-bar">
-        <span class="mono" data-pos></span>
+        <span class="mono run-pos" data-pos></span>
         <span class="mono run-item" data-item-tag></span>
         <span class="run-score mono" data-score></span>
-        <button class="btn" type="button" data-quit>End</button>
+        <button class="btn" type="button" data-quit aria-label="Finish early"><span class="wide">Finish early</span><span class="narrow" aria-hidden="true">End</span></button>
       </div>
-      <div class="progress" aria-hidden="true"><span data-progress></span></div>
-      <form class="q" data-q>
+      <ol class="track" data-track aria-hidden="true"></ol>
+      <form class="q" data-q data-answered="false">
         <p class="q-stem" data-stem></p>
         <p class="q-kind" data-kind></p>
         <ol class="opts" data-opts></ol>
         <div class="q-actions">
-          <button class="btn btn-primary" type="submit" data-submit>Submit answer</button>
-          <button class="btn btn-primary" type="button" data-next hidden>Next question</button>
+          <p class="verdict" data-verdict role="status" aria-live="polite"></p>
           <a class="study-link" data-study href="#" hidden>Study this item</a>
+          <button class="btn btn-primary" type="submit" data-submit>Check answer <kbd>Enter</kbd></button>
+          <button class="btn btn-primary" type="button" data-next hidden><span data-next-label>Next question</span> <kbd>Enter</kbd></button>
         </div>
       </form>
     </div>
@@ -88,7 +89,9 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
   type Question = { id: string; item: string; kind: 'single' | 'multi'; stem: string; options: Option[] };
   const base = (window as any).__BASE as string;
   const meta = (window as any).__AI103 as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
-  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  // Scoped to the page: the layout's exam bar has its own [data-next] link.
+  const root = document.querySelector<HTMLElement>('.quiz-page')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
 
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   const fmt = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -121,24 +124,41 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
     return bag.sort((a, b) => b.k - a.k).slice(0, n).map((x) => x.q);
   }
 
+  let results: ('right' | 'wrong')[] = [];
+  const answered = () => $<HTMLFormElement>('[data-q]').dataset.answered !== 'false';
+
+  function drawTrack() {
+    const track = $('[data-track]');
+    track.style.setProperty('--n', String(run.length));
+    track.dataset.dense = run.length > 60 ? 'true' : 'false';
+    track.replaceChildren(...run.map((_, i) => {
+      const li = document.createElement('li');
+      li.dataset.state = results[i] ?? (i === pos ? 'current' : 'todo');
+      return li;
+    }));
+  }
+
   function show() {
     const q = run[pos];
     $('[data-pos]').textContent = `Question ${pos + 1} of ${run.length}`;
     $('[data-item-tag]').textContent = q.item;
-    $('[data-score]').textContent = `${right} correct`;
-    $('[data-progress]').style.inlineSize = `${(pos / run.length) * 100}%`;
+    $('[data-score]').textContent = pos ? `${right}/${pos} correct` : '';
+    drawTrack();
     $('[data-stem]').innerHTML = fmt(q.stem);
     const nCorrect = q.options.filter((o) => o.correct).length;
-    $('[data-kind]').textContent = q.kind === 'multi' ? `Choose ${nCorrect}.` : 'Choose one.';
     const type = q.kind === 'multi' ? 'checkbox' : 'radio';
     const opts = shuffle(q.options);
+    const kind = $('[data-kind]');
+    kind.textContent = q.kind === 'multi' ? `Choose ${nCorrect}.` : 'Choose one.';
+    kind.dataset.hint = `Keys 1–${opts.length} to pick`;
     $('[data-opts]').replaceChildren(...opts.map((o, i) => {
       const li = document.createElement('li');
       li.className = 'opt';
-      li.innerHTML = `<label><input type="${type}" name="a" value="${i}"><span class="opt-letter mono">${String.fromCharCode(65 + i)}</span><span class="opt-text">${fmt(o.text)}</span></label><p class="why" hidden>${fmt(o.why)}</p>`;
+      li.innerHTML = `<label><input type="${type}" name="a" value="${i}"><span class="opt-letter mono">${String.fromCharCode(65 + i)}</span><span class="opt-text">${fmt(o.text)}</span><span class="opt-tag" hidden></span></label><p class="why" hidden>${fmt(o.why)}</p>`;
       (li as any)._o = o;
       return li;
     }));
+    $('[data-verdict]').textContent = '';
     $('[data-submit]').hidden = false;
     $('[data-next]').hidden = true;
     $('[data-study]').hidden = true;
@@ -149,32 +169,43 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
 
   function grade(e: Event) {
     e.preventDefault();
+    if (answered()) return;
     const q = run[pos];
-    const lis = [...document.querySelectorAll<HTMLLIElement>('[data-opts] .opt')];
+    const lis = [...root.querySelectorAll<HTMLLIElement>('[data-opts] .opt')];
     const chosen = lis.filter((li) => li.querySelector('input')!.checked);
-    if (!chosen.length) { $('[data-kind]').textContent = 'Select an answer first.'; return; }
+    const verdict = $('[data-verdict]');
+    if (!chosen.length) { verdict.dataset.tone = 'hint'; verdict.textContent = 'Pick an answer first.'; return; }
     const ok = lis.every((li) => (li as any)._o.correct === li.querySelector('input')!.checked);
-    for (const li of lis) {
+    const letters: string[] = [];
+    lis.forEach((li, i) => {
       const o = (li as any)._o as Option;
       const c = li.querySelector('input')!.checked;
       li.dataset.result = o.correct ? 'correct' : c ? 'wrong' : 'other';
+      const tag = li.querySelector<HTMLElement>('.opt-tag')!;
+      if (o.correct) { letters.push(String.fromCharCode(65 + i)); tag.textContent = c ? 'Your answer · correct' : 'Correct answer'; tag.hidden = false; }
+      else if (c) { tag.textContent = 'Your answer'; tag.hidden = false; }
       li.querySelector<HTMLElement>('.why')!.hidden = false;
       li.querySelector('input')!.disabled = true;
-    }
+    });
     if (ok) right++; else misses.push(q);
+    results[pos] = ok ? 'right' : 'wrong';
     update((s) => { const prev = s.quiz[q.id]; s.quiz[q.id] = { ok, at: Date.now(), misses: (prev?.misses ?? 0) + (ok ? 0 : 1) }; });
-    $('[data-score]').textContent = `${right} correct`;
-    $('[data-kind]').textContent = ok ? 'Correct.' : 'Incorrect. Read why below.';
+    $('[data-score]').textContent = `${right}/${pos + 1} correct`;
+    drawTrack();
+    verdict.dataset.tone = ok ? 'right' : 'wrong';
+    verdict.innerHTML = ok ? '<strong>Correct.</strong>' : `<strong>Incorrect.</strong> Answer: ${letters.join(', ')}`;
     $<HTMLFormElement>('[data-q]').dataset.answered = ok ? 'right' : 'wrong';
     $('[data-submit]').hidden = true;
     const next = $('[data-next]');
     next.hidden = false;
-    next.textContent = pos + 1 < run.length ? 'Next question' : 'See results';
-    next.focus();
+    $('[data-next-label]').textContent = pos + 1 < run.length ? 'Next question' : 'See results';
+    next.focus({ preventScroll: true });
     const study = $<HTMLAnchorElement>('[data-study]');
     const c = meta.cram.find((x) => x.id === q.item);
-    if (c) { study.href = c.href; study.hidden = false; study.textContent = `Study ${q.item}`; }
+    if (c && !ok) { study.href = c.href; study.hidden = false; study.textContent = `Review ${q.item}`; }
   }
+
+  function advance() { pos++; pos < run.length ? show() : finish(); }
 
   function finish() {
     $('[data-run]').hidden = true;
@@ -192,7 +223,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
 
   function begin(list: Question[]) {
     if (!list.length) { $('[data-note]').textContent = 'No questions match this scope yet.'; return; }
-    run = list; pos = 0; right = 0; misses = [];
+    run = list; pos = 0; right = 0; misses = []; results = [];
     $('[data-setup]').hidden = true;
     $('[data-done]').hidden = true;
     $('[data-run]').hidden = false;
@@ -206,8 +237,24 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
     begin(pick(all, String(f.get('scope')), Number(f.get('n')), String(f.get('order'))));
   });
   $<HTMLFormElement>('[data-q]').addEventListener('submit', grade);
-  $('[data-next]').addEventListener('click', () => { pos++; pos < run.length ? show() : finish(); });
-  $('[data-quit]').addEventListener('click', () => { run = run.slice(0, pos + ($<HTMLFormElement>('[data-q]').dataset.answered !== 'false' ? 1 : 0)); run.length ? finish() : location.reload(); });
+  $('[data-next]').addEventListener('click', advance);
+  $('[data-quit]').addEventListener('click', () => { run = run.slice(0, pos + (answered() ? 1 : 0)); run.length ? finish() : location.reload(); });
+  document.addEventListener('keydown', (e) => {
+    if ($('[data-run]').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target as Element | null;
+    if (t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && t.type === 'text')) return;
+    if (e.key === 'Enter') {
+      if (t instanceof HTMLButtonElement || t instanceof HTMLAnchorElement) return; // native activation
+      e.preventDefault();
+      answered() ? advance() : $<HTMLFormElement>('[data-q]').requestSubmit();
+    } else if (!answered() && /^[1-9]$/.test(e.key)) {
+      const input = root.querySelectorAll<HTMLInputElement>('[data-opts] input')[Number(e.key) - 1];
+      if (!input) return;
+      e.preventDefault();
+      input.type === 'radio' ? (input.checked = true) : (input.checked = !input.checked);
+      input.focus({ preventScroll: true });
+    }
+  });
   $('[data-retry]').addEventListener('click', () => begin(shuffle(misses)));
 
   // Preselect scope from ?g=d2-1
@@ -243,33 +290,64 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
   .start { justify-self: start; }
   .note { margin: 0; color: var(--wrong); min-height: 1.2em; }
 
-  .run-bar { display: flex; align-items: center; gap: var(--s4); padding: var(--s2) var(--s4); background: var(--chrome); border: 1px solid var(--seam-strong); border-bottom: 0; border-radius: var(--r) var(--r) 0 0; font-size: 0.92rem; }
+  .run-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s1) var(--s4); padding: var(--s2) var(--s4); background: var(--chrome); border: 1px solid var(--seam-strong); border-bottom: 0; border-radius: var(--r) var(--r) 0 0; font-size: 0.92rem; }
+  .run-pos { font-weight: 700; }
   .run-item { color: var(--ink-2); }
   .run-score { margin-left: auto; color: var(--ink-2); }
+  .narrow { display: none; }
   .run-bar .btn { min-height: 2rem; padding-block: 0.35rem; }
-  .progress { height: 3px; background: var(--seam); }
-  .progress span { display: block; height: 100%; background: var(--nav); inline-size: 0; transition: inline-size 250ms ease-out; }
-  .q { background: var(--surface); border: 1px solid var(--seam-strong); border-top: 0; padding: var(--s5); border-radius: 0 0 var(--r) var(--r); }
+  /* One segment per question: grey to do, outlined current, green right, red wrong. */
+  .track { list-style: none; margin: 0; padding: 3px; display: grid; grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr)); gap: 3px; background: var(--chrome); border-inline: 1px solid var(--seam-strong); }
+  .track[data-dense='true'] { gap: 1px; }
+  .track :global(li) { height: 6px; border-radius: 1px; background: var(--seam); }
+  .track :global(li[data-state='current']) { background: var(--nav); }
+  .track :global(li[data-state='right']) { background: var(--right); }
+  .track :global(li[data-state='wrong']) { background: var(--wrong); }
+  .q { background: var(--surface); border: 1px solid var(--seam-strong); padding: var(--s5) var(--s5) 0; border-radius: 0 0 var(--r) var(--r); }
   .q-stem { font-size: 1.12rem; margin: 0 0 var(--s2); max-width: 68ch; }
-  .q-kind { margin: 0 0 var(--s4); color: var(--ink-2); font-size: 0.92rem; }
-  .q[data-answered='right'] .q-kind { color: var(--right); font-weight: 700; }
-  .q[data-answered='wrong'] .q-kind { color: var(--wrong); font-weight: 700; }
+  .q-kind { margin: 0 0 var(--s4); color: var(--ink-2); font-size: 0.92rem; font-weight: 700; }
+  .q-kind::after { content: ' · ' attr(data-hint) ', Enter to check'; font-weight: 400; }
+  .q:not([data-answered='false']) .q-kind::after, .q:not([data-answered='false']) .q-kind { display: none; }
+  @media (hover: none) { .q-kind::after { content: none; } kbd { display: none; } }
   .opts { list-style: none; padding: 0; margin: 0 0 var(--s5); display: grid; gap: var(--s2); }
   :global(.opt) { border: 1px solid var(--seam-strong); border-radius: var(--r); }
-  :global(.opt label) { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); cursor: pointer; }
+  :global(.opt label) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: start; padding: var(--s3) var(--s4); cursor: pointer; }
   :global(.opt label:hover) { background: var(--chrome); }
   :global(.opt input) { margin: 0.3rem 0 0; flex: none; inline-size: 1.05rem; block-size: 1.05rem; }
   :global(.opt-letter) { font-weight: 700; color: var(--ink-2); flex: none; }
-  :global(.opt:has(input:checked)) { border-color: var(--nav); background: var(--nav-wash); }
+  :global(.opt-tag) { justify-self: end; font-size: 0.8rem; font-weight: 700; padding: 0.05rem 0.4rem; border-radius: var(--r); border: 1px solid currentColor; }
+  :global(.opt:not([data-result]):has(input:checked)) { border-color: var(--nav); background: var(--nav-wash); }
   :global(.opt .why) { margin: 0; padding: 0 var(--s4) var(--s3) calc(var(--s4) + 2.6rem); font-size: 0.94rem; color: var(--ink-2); }
-  :global(.opt[data-result='correct']) { border-color: var(--right); background: var(--right-wash); }
-  :global(.opt[data-result='wrong']) { border-color: var(--wrong); background: var(--wrong-wash); }
-  :global(.opt[data-result='correct'] .opt-letter) { color: var(--right); }
-  :global(.opt[data-result='wrong'] .opt-letter) { color: var(--wrong); }
-  :global(.opt[data-result='correct'] .opt-text::after) { content: ' (correct)'; color: var(--right); font-weight: 700; }
+  :global(.opt[data-result='correct']) { border-color: var(--right); border-width: 2px; background: var(--right-wash); }
+  :global(.opt[data-result='wrong']) { border-color: var(--wrong); border-width: 2px; background: var(--wrong-wash); }
+  :global(.opt[data-result='correct'] :is(.opt-letter, .opt-tag)) { color: var(--right); }
+  :global(.opt[data-result='wrong'] :is(.opt-letter, .opt-tag)) { color: var(--wrong); }
+  :global(.opt[data-result='correct'] .why), :global(.opt[data-result='wrong'] .why) { color: var(--ink); }
+  :global(.opt[data-result='other']) { opacity: 0.8; }
   :global(.opt[data-result] label) { cursor: default; }
   :global(.opt[data-result] label:hover) { background: transparent; }
-  .q-actions { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+  /* Action bar sticks to the bottom of the viewport so Next is always reachable. */
+  .q-actions { position: sticky; bottom: 0; display: flex; align-items: center; gap: var(--s2) var(--s4); flex-wrap: wrap; margin-inline: calc(var(--s5) * -1); padding: var(--s3) var(--s5); background: var(--chrome); border-top: 1px solid var(--seam-strong); border-radius: 0 0 var(--r) var(--r); }
+  .verdict { margin: 0 auto 0 0; font-size: 1rem; min-height: 1.4em; }
+  .verdict:empty { display: none; }
+  .verdict[data-tone='right'] { color: var(--right); }
+  .verdict[data-tone='wrong'] { color: var(--wrong); }
+  .verdict[data-tone='hint'] { color: var(--ink-2); }
+  .q-actions .btn { margin-left: auto; }
+  .verdict:not(:empty) ~ .btn, .verdict:not(:empty) ~ .study-link { margin-left: 0; }
+  .study-link { color: var(--nav); }
+  kbd { font-size: 0.74rem; padding: 0.05rem 0.3rem; border: 1px solid currentColor; border-radius: var(--r); opacity: 0.75; }
+  @media (max-width: 40rem) {
+    .q { padding: var(--s4) var(--s3) 0; }
+    .q-actions { margin-inline: calc(var(--s3) * -1); padding: var(--s3); }
+    .q-actions .btn { flex: 1 1 100%; justify-content: center; }
+    :global(.opt label) { padding: var(--s3); }
+    :global(.opt .why) { padding: 0 var(--s3) var(--s3) calc(var(--s3) + 2.6rem); }
+    :global(.opt-tag) { grid-column: 3; grid-row: 2; justify-self: start; }
+    .run-item, .wide { display: none; }
+    .narrow { display: inline; }
+    .run-bar { gap: var(--s1) var(--s3); padding-inline: var(--s3); font-size: 0.86rem; }
+  }
 
   .score-big { font-size: 2.2rem; font-weight: 700; margin: var(--s3) 0 var(--s5); }
   .done h2 { font-size: 1.1rem; }
