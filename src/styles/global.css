@@ -12,10 +12,11 @@
   --ink-3: oklch(53% 0.012 250);
   --seam: oklch(84% 0.008 240);
   --seam-strong: oklch(70% 0.012 245);
+  --control-edge: var(--ink-3); /* form-control borders: >= 3:1 against surface */
   --nav: oklch(43% 0.12 255);
   --nav-hover: oklch(37% 0.12 255);
   --nav-wash: oklch(93.5% 0.03 255);
-  --flag: oklch(77% 0.15 75);
+  --flag: oklch(64% 0.16 62);
   --flag-ink: oklch(44% 0.1 65);
   --flag-wash: oklch(95% 0.045 85);
   --wrong: oklch(50% 0.16 28);

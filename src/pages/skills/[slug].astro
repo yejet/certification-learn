@@ -183,6 +183,17 @@ const first = group.items[0];
       sec.dataset.flagged = String(!!st?.flagged);
       sec.querySelector('[data-act="flagged"]')!.setAttribute('aria-pressed', String(!!st?.flagged));
       sec.querySelector('[data-act="known"]')!.setAttribute('aria-pressed', String(!!st?.known));
+      const qs = Object.entries(s.quiz).filter(([q]) => q.startsWith(id + '-q'));
+      const fs = sec.querySelector<HTMLElement>('[data-foot-stat]');
+      if (fs) {
+        fs.hidden = !qs.length;
+        if (qs.length) {
+          const ok = qs.filter(([, r]) => r.ok).length;
+          const weak = ok / qs.length < 0.6;
+          fs.dataset.weak = String(weak);
+          fs.textContent = `Practice: ${ok}/${qs.length} correct${weak && st?.known ? '. You marked this known, but practice disagrees.' : weak ? '. Below 60%: practice again before marking it known.' : '.'}`;
+        }
+      }
       const toc = document.querySelector<HTMLElement>(`[data-toc="${id}"]`);
       if (toc) { toc.dataset.state = itemMark(st); toc.dataset.flagged = String(!!st?.flagged); toc.querySelector('[data-sr]')!.textContent = `. ${itemMark(st)}${st?.flagged ? ', flagged' : ''}`; }
     }

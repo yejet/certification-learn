@@ -32,6 +32,7 @@ const a = anchorOf(id);
   <div class="item-body prose" set:html={body} />
   <footer class="item-foot">
     <p class="foot-q">Can you answer an exam scenario on <span class="mono">{id}</span> without this page?</p>
+    <p class="foot-stat" data-foot-stat hidden></p>
     <div class="foot-actions">
       <button type="button" class="btn btn-known" data-act="known" aria-pressed="false"><Icon name="check" />I know this<span class="visually-hidden"> ({id})</span></button>
       <button type="button" class="btn btn-flag" data-act="flagged" aria-pressed="false"><Icon name="flag" />Flag for review<span class="visually-hidden"> ({id})</span></button>

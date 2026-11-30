@@ -1,38 +1,87 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { domains, mid, itemHref, slugOf, domainShort, exam } from '../lib/outline';
-import { priorities } from '../lib/cram';
+import { domains, mid, itemHref, slugOf, domainShort, exam, items, totalWeight } from '../lib/outline';
+import { priorities, cramOrder } from '../lib/cram';
+import { questions } from '../lib/bank';
 
 const base = import.meta.env.BASE_URL;
 const prio = await priorities();
-const totalItems = domains.reduce((n, d) => n + d.groups.reduce((m, g) => m + g.items.length, 0), 0);
+const order = await cramOrder();
+const totalItems = items.length;
+const qCount: Record<string, number> = {};
+for (const q of questions) qCount[q.item] = (qCount[q.item] ?? 0) + 1;
+// Client data: one row per item, in cram order (priority, then weight).
+const homeItems = order.map((it) => ({
+  id: it.id,
+  title: it.title,
+  domain: it.domain,
+  share: it.weight / totalWeight,
+  prio: prio[it.id] ?? 'medium',
+  href: itemHref(base, it.id),
+  q: qCount[it.id] ?? 0,
+}));
+// Phones list domains by exam weight, heaviest first.
+const byWeight = [...domains].sort((a, b) => mid(b.weight) - mid(a.weight)).map((d) => d.id);
+const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce((n, g) => n + g.items.length, 0);
 ---
 <Base title="AI-103" current="review">
   <div class="page review">
     <div class="review-head">
       <h1>Review screen</h1>
-      <p class="sub">
-        <span class="mono">{totalItems}</span> items from the {exam.exam} skills outline, grouped by domain. Band width follows exam weight.
-      </p>
+      <p class="sub"><span class="mono">{totalItems}</span> items from the {exam.exam} skills outline. Wider band = more exam points.</p>
     </div>
 
-    <ul class="legend" aria-label="Legend">
-      <li><span class="sq sq-legend" data-state="unseen"></span> Unseen</li>
-      <li><span class="sq sq-legend" data-state="read"></span> Read</li>
-      <li><span class="sq sq-legend" data-state="known"></span> Known</li>
-      <li><span class="sq sq-legend" data-state="unseen" data-flagged="true"></span> Flagged</li>
-      <li><span class="sq sq-legend" data-state="unseen" data-prio="high"></span> High priority</li>
-      <li><span class="sq sq-legend" data-state="unseen" data-stopped="true"></span> Where you stopped</li>
-    </ul>
+    <section class="plan" aria-labelledby="plan-h">
+      <h2 id="plan-h" class="visually-hidden">Your plan</h2>
+      <div class="plan-line" data-plan-empty>
+        <label for="plan-date"><strong>When is your exam?</strong></label>
+        <input id="plan-date" type="date" data-plan-date />
+        <span class="plan-note">Set it to get a daily pace. Stored in this browser only.</span>
+      </div>
+      <p class="plan-line plan-pace" data-plan-pace hidden>
+        <span data-pace-when><strong class="mono" data-pace-days></strong> <span data-pace-unit>days left</span></span> · <span class="mono" data-pace-left></span> items not known yet · about <strong class="mono" data-pace-rate></strong> a day
+        <button class="linklike" type="button" popovertarget="exam-date">Change date</button>
+      </p>
+    </section>
 
-    <div class="grid" role="list">
+    <section class="today" aria-labelledby="today-h">
+      <div class="today-head">
+        <h2 id="today-h">Study next</h2>
+        <p class="today-sub">Picked from where you stopped, weak practice, your flags, then priority and exam weight.</p>
+      </div>
+      <ol class="today-list" data-today></ol>
+    </section>
+
+    <div class="grid-tools">
+      <div class="filters" role="group" aria-label="Show items">
+        <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-filter="unseen" aria-pressed="false">Unseen <span class="mono" data-fc="unseen"></span></button>
+        <button type="button" class="chip" data-filter="notknown" aria-pressed="false">Not known <span class="mono" data-fc="notknown"></span></button>
+        <button type="button" class="chip" data-filter="flagged" aria-pressed="false">Flagged <span class="mono" data-fc="flagged"></span></button>
+        <button type="button" class="chip" data-filter="weak" aria-pressed="false">Weak in practice <span class="mono" data-fc="weak"></span></button>
+      </div>
+      <p class="visually-hidden" aria-live="polite" data-filter-status></p>
+      <ul class="legend" aria-label="Legend">
+        <li><span class="sq sq-legend" data-state="unseen"></span> Unseen</li>
+        <li><span class="sq sq-legend" data-state="read"></span> Read</li>
+        <li><span class="sq sq-legend" data-state="known"></span> Known</li>
+        <li><span class="sq sq-legend" data-state="unseen" data-prio="high"></span> High priority</li>
+        <li><span class="sq sq-legend" data-state="unseen" data-flagged="true"></span> Flagged</li>
+        <li><span class="sq sq-legend" data-state="unseen" data-weak="true"></span> Weak in practice</li>
+        <li><span class="sq sq-legend" data-state="unseen" data-stopped="true"></span> Where you stopped</li>
+      </ul>
+      <p class="caption" data-caption aria-hidden="true">Point at or focus a square to see its skill.</p>
+    </div>
+
+    <div class="grid" role="list" data-grid>
       {domains.map((d) => (
-        <section class="band" style={`--w:${mid(d.weight)}`} role="listitem" aria-labelledby={`band-${d.id}`}>
+        <section class="band" style={`--w:${mid(d.weight)};--o:${byWeight.indexOf(d.id)}`} role="listitem" aria-labelledby={`band-${d.id}`}>
           <header class="band-head">
             <h2 id={`band-${d.id}`}><span class="mono">{d.id}</span> {domainShort[d.id]}</h2>
-            <p class="band-w mono">{d.weight[0]}–{d.weight[1]}%</p>
+            <p class="band-w"><span class="mono band-pct">{d.weight[0]}–{d.weight[1]}%</span> <span class="band-each">≈<span class="mono">{perItem(d).toFixed(1)}%</span> per item</span></p>
             <div class="band-bar" aria-hidden="true"><span data-band-fill={d.id}></span></div>
+            <p class="band-stats" data-band-stats={d.id}></p>
           </header>
           {d.groups.map((g) => (
             <div class="grp">
@@ -40,7 +89,7 @@ const totalItems = domains.reduce((n, d) => n + d.groups.reduce((m, g) => m + g.
               <ol class="squares">
                 {g.items.map((it) => (
                   <li>
-                    <a class="sq" href={itemHref(base, it.id)} data-sq={it.id} data-title={it.title} data-state="unseen" data-prio={prio[it.id] ?? 'medium'} title={`${it.id} ${it.title}`}>
+                    <a class="sq" href={itemHref(base, it.id)} data-sq={it.id} data-title={it.title} data-state="unseen" data-prio={prio[it.id] ?? 'medium'}>
                       <span class="mono" aria-hidden="true">{it.id.split('.')[2]}</span>
                       <span class="visually-hidden" data-sr>{it.id} {it.title}</span>
                     </a>
@@ -56,150 +105,339 @@ const totalItems = domains.reduce((n, d) => n + d.groups.reduce((m, g) => m + g.
     <div class="lower">
       <section class="panel" aria-labelledby="flagged-h">
         <h2 id="flagged-h"><Icon name="flag" /> Flagged for review <span class="mono count" data-flag-count>0</span></h2>
-        <ul class="flag-list" data-flag-list></ul>
-        <p class="empty" data-flag-empty>Nothing flagged. Use <strong>Flag for review</strong> on any item you want to revisit before the exam.</p>
+        <ul class="row-list" data-flag-list></ul>
+        <p class="empty" data-flag-empty>Nothing flagged. On any skill page, use <strong>Flag for review</strong> at the end of an item to queue it here for the last days.</p>
       </section>
-      <section class="panel" aria-labelledby="stop-h">
-        <h2 id="stop-h">Where you stopped</h2>
-        <p data-stop-empty class="empty">You have not opened an item yet. <a href={`${base}cram/`}>Start the cram path</a>, which orders items by priority and exam weight.</p>
-        <p data-stop hidden><a class="btn btn-primary" data-stop-link href="#">Resume</a></p>
+      <section class="panel" aria-labelledby="weak-h">
+        <h2 id="weak-h">Practice disagrees <span class="mono count" data-weak-count>0</span></h2>
+        <ul class="row-list" data-weak-list></ul>
+        <p class="empty" data-weak-empty>No weak items yet. Items show up here when you answer under 60% of their practice questions correctly, including items you marked known.</p>
+      </section>
+      <section class="panel standing" aria-labelledby="standing-h">
+        <h2 id="standing-h">Standing</h2>
         <dl class="tally">
-          <div><dt>Read</dt><dd class="mono" data-tally="read">0</dd></div>
-          <div><dt>Known</dt><dd class="mono" data-tally="known">0</dd></div>
-          <div><dt>Practice answered</dt><dd class="mono" data-tally="quiz">0</dd></div>
-          <div><dt>Practice correct</dt><dd class="mono" data-tally="acc">–</dd></div>
+          <div><dt>Known (self-rated), weighted by exam share</dt><dd class="mono" data-tally="knownw">0%</dd></div>
+          <div><dt>Items known</dt><dd class="mono" data-tally="known">0/64</dd></div>
+          <div><dt>Items read</dt><dd class="mono" data-tally="read">0/64</dd></div>
+          <div><dt>Practice correct</dt><dd class="mono" data-tally="acc">none yet</dd></div>
         </dl>
+        <p class="note">"Known" is your own call. When practice disagrees with it, the item is listed under <strong>Practice disagrees</strong> and its square gets a red bar.</p>
       </section>
     </div>
   </div>
 </Base>
 
+<script is:inline define:vars={{ homeItems }}>window.__HOME = homeItems;</script>
 <script>
-  import { load, onChange, itemMark } from '../lib/store';
-  const meta = (window as any).__AI103 as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
+  import { load, onChange, itemMark, update, setItem, daysTo, type State } from '../lib/store';
+  type HomeItem = { id: string; title: string; domain: string; share: number; prio: string; href: string; q: number };
+  const ITEMS = (window as any).__HOME as HomeItem[];
+  const byId = new Map(ITEMS.map((i) => [i.id, i]));
   const squares = [...document.querySelectorAll<HTMLAnchorElement>('[data-sq]')];
-  const titleOf = (id: string) => meta.cram.find((c) => c.id === id);
+  let filter = 'all';
+
+  // Practice per item: question ids are "<item>-q<n>".
+  function practice(s: State) {
+    const m = new Map<string, { n: number; ok: number }>();
+    for (const [qid, r] of Object.entries(s.quiz)) {
+      const id = qid.replace(/-q\d+$/, '');
+      const e = m.get(id) ?? { n: 0, ok: 0 };
+      e.n++; if (r.ok) e.ok++;
+      m.set(id, e);
+    }
+    return m;
+  }
+  const isWeak = (p?: { n: number; ok: number }) => !!p && p.n > 0 && p.ok / p.n < 0.6;
+  const pctOf = (p: { n: number; ok: number }) => Math.round((p.ok / p.n) * 100);
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function itemRow(it: HomeItem, s: State, extra: string, action?: HTMLElement) {
+    const li = el('li');
+    const st = s.items[it.id];
+    li.dataset.state = itemMark(st);
+    li.dataset.flagged = String(!!st?.flagged);
+    const a = el('a', 'row-link');
+    a.href = it.href;
+    a.append(el('span', 'mk'), el('span', 'mono row-id', it.id), el('span', 'row-title', it.title), el('span', 'row-extra', extra));
+    (a.firstChild as HTMLElement).setAttribute('aria-hidden', 'true');
+    li.append(a);
+    if (action) li.append(action);
+    return li;
+  }
+
+  // The "Study next" list: resume, weak practice, flags, then cram order.
+  function pickToday(s: State, prac: ReturnType<typeof practice>) {
+    const out: { it: HomeItem; why: string }[] = [];
+    const seen = new Set<string>();
+    const add = (it: HomeItem | undefined, why: string) => { if (it && !seen.has(it.id) && out.length < 5) { seen.add(it.id); out.push({ it, why }); } };
+    if (s.stop && !s.items[s.stop.label]?.known) add(byId.get(s.stop.label), 'Resume where you stopped');
+    for (const it of ITEMS) { const p = prac.get(it.id); if (isWeak(p)) add(it, `${s.items[it.id]?.known ? 'Marked known, but ' : ''}practice ${pctOf(p!)}% (${p!.ok}/${p!.n})`); }
+    for (const it of ITEMS) if (s.items[it.id]?.flagged && !s.items[it.id]?.known) add(it, 'Flagged');
+    for (const it of ITEMS) { const st = s.items[it.id]; if (!st?.read && !st?.known) add(it, it.prio === 'high' ? 'High priority, not read' : 'Not read'); }
+    for (const it of ITEMS) { const st = s.items[it.id]; if (!st?.known) add(it, 'Read, not known yet'); }
+    return out;
+  }
+
+  function matches(id: string, s: State, prac: ReturnType<typeof practice>) {
+    const st = s.items[id];
+    switch (filter) {
+      case 'unseen': return !st?.read && !st?.known;
+      case 'notknown': return !st?.known;
+      case 'flagged': return !!st?.flagged;
+      case 'weak': return isWeak(prac.get(id));
+      default: return true;
+    }
+  }
 
   function paint() {
     const s = load();
-    const bandTotal: Record<string, number> = {};
-    const bandKnown: Record<string, number> = {};
-    let read = 0, known = 0;
+    const prac = practice(s);
+    const counts = { unseen: 0, notknown: 0, flagged: 0, weak: 0 };
+    const band: Record<string, { n: number; known: number; qn: number; qok: number }> = {};
+    let read = 0, known = 0, knownW = 0, matched = 0;
+
     for (const sq of squares) {
       const id = sq.dataset.sq!;
       const st = s.items[id];
       const m = itemMark(st);
+      const p = prac.get(id);
+      const weak = isWeak(p);
+      const stopped = !!s.stop && s.stop.label === id && !st?.known;
       sq.dataset.state = m;
       sq.dataset.flagged = String(!!st?.flagged);
-      const stopped = !!s.stop && s.stop.label === id;
+      sq.dataset.weak = String(weak);
       sq.dataset.stopped = String(stopped);
-      sq.querySelector('[data-sr]')!.textContent = `${id} ${sq.dataset.title}. ${m}${st?.flagged ? ', flagged' : ''}${stopped ? ', where you stopped' : ''}${sq.dataset.prio === 'high' ? ', high priority' : ''}`;
+      const hit = matches(id, s, prac);
+      sq.dataset.dim = String(!hit);
+      if (hit) matched++;
+      sq.querySelector('[data-sr]')!.textContent = `${id} ${sq.dataset.title}. ${m}${st?.flagged ? ', flagged' : ''}${weak ? `, weak in practice ${pctOf(p!)}%` : ''}${stopped ? ', where you stopped' : ''}${sq.dataset.prio === 'high' ? ', high priority' : ''}`;
       const d = id.slice(0, 2);
-      bandTotal[d] = (bandTotal[d] ?? 0) + 1;
-      if (m === 'known') { bandKnown[d] = (bandKnown[d] ?? 0) + 1; known++; }
-      if (m !== 'unseen') read++;
+      const b = (band[d] ??= { n: 0, known: 0, qn: 0, qok: 0 });
+      b.n++;
+      if (p) { b.qn += p.n; b.qok += p.ok; }
+      if (m === 'known') { b.known++; known++; knownW += byId.get(id)?.share ?? 0; }
+      if (m !== 'unseen') read++; else counts.unseen++;
+      if (m !== 'known') counts.notknown++;
+      if (st?.flagged) counts.flagged++;
+      if (weak) counts.weak++;
     }
-    for (const [d, n] of Object.entries(bandTotal)) {
-      const el = document.querySelector<HTMLElement>(`[data-band-fill="${d}"]`);
-      if (el) el.style.inlineSize = `${((bandKnown[d] ?? 0) / n) * 100}%`;
+    for (const [d, b] of Object.entries(band)) {
+      const fill = document.querySelector<HTMLElement>(`[data-band-fill="${d}"]`);
+      if (fill) fill.style.inlineSize = `${(b.known / b.n) * 100}%`;
+      const stats = document.querySelector<HTMLElement>(`[data-band-stats="${d}"]`);
+      if (stats) stats.textContent = `Known ${b.known}/${b.n} · practice ${b.qn ? Math.round((b.qok / b.qn) * 100) + '%' : 'none yet'}`;
     }
-    // Flagged list
-    const flagged = Object.entries(s.items).filter(([, v]) => v.flagged).map(([k]) => k).sort();
-    const list = document.querySelector('[data-flag-list]')!;
-    list.replaceChildren(...flagged.map((id) => {
-      const c = titleOf(id);
-      const li = document.createElement('li');
-      const a = document.createElement('a');
-      a.href = c?.href ?? '#';
-      const code = document.createElement('span'); code.className = 'mono'; code.textContent = id;
-      a.append(code, ' ', c?.title ?? '');
-      li.append(a);
-      return li;
+    for (const [k, v] of Object.entries(counts)) {
+      const c = document.querySelector(`[data-fc="${k}"]`);
+      if (c) c.textContent = String(v);
+    }
+    document.querySelector('[data-grid]')!.toggleAttribute('data-filtering', filter !== 'all');
+
+    // Plan line
+    const days = daysTo(s.examDate);
+    const left = squares.length - known;
+    (document.querySelector('[data-plan-empty]') as HTMLElement).hidden = days !== null;
+    (document.querySelector('[data-plan-pace]') as HTMLElement).hidden = days === null;
+    if (days !== null) {
+      document.querySelector('[data-pace-days]')!.textContent = days < 0 ? '' : String(days);
+      document.querySelector('[data-pace-unit]')!.textContent = days < 0 ? 'Exam date passed' : days === 1 ? 'day left' : 'days left';
+      document.querySelector('[data-pace-left]')!.textContent = String(left);
+      document.querySelector('[data-pace-rate]')!.textContent = String(days > 0 ? Math.ceil(left / days) : left);
+    }
+
+    // Study next
+    const list = document.querySelector('[data-today]')!;
+    const picks = pickToday(s, prac);
+    list.replaceChildren(...picks.map(({ it, why }) => itemRow(it, s, why)));
+    if (!picks.length) list.replaceChildren(el('li', 'empty', 'Everything is marked known and practice agrees. Run a mixed practice session to stay sharp.'));
+
+    // Flagged, with unflag
+    const flagged = ITEMS.filter((i) => s.items[i.id]?.flagged).sort((a, b) => a.id.localeCompare(b.id));
+    document.querySelector('[data-flag-list]')!.replaceChildren(...flagged.map((it) => {
+      const b = el('button', 'row-act', 'Unflag');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Unflag ${it.id}`);
+      b.addEventListener('click', () => setItem(it.id, { flagged: false }));
+      return itemRow(it, s, '', b);
     }));
     document.querySelector('[data-flag-count]')!.textContent = String(flagged.length);
     (document.querySelector('[data-flag-empty]') as HTMLElement).hidden = flagged.length > 0;
-    // Stop
-    const stop = s.stop;
-    (document.querySelector('[data-stop-empty]') as HTMLElement).hidden = !!stop;
-    (document.querySelector('[data-stop]') as HTMLElement).hidden = !stop;
-    if (stop) {
-      const a = document.querySelector<HTMLAnchorElement>('[data-stop-link]')!;
-      a.href = stop.href;
-      a.textContent = `Resume ${stop.label}`;
-    }
+
+    // Weak in practice
+    const weak = ITEMS.filter((i) => isWeak(prac.get(i.id))).sort((a, b) => b.share - a.share);
+    document.querySelector('[data-weak-list]')!.replaceChildren(...weak.map((it) => {
+      const p = prac.get(it.id)!;
+      const a = el('a', 'row-act', 'Practice');
+      a.href = it.href.replace(/skills\/.*/, `quiz/?i=${it.id}`);
+      a.setAttribute('aria-label', `Practice ${it.id}`);
+      return itemRow(it, s, `${s.items[it.id]?.known ? 'known · ' : ''}${pctOf(p)}% (${p.ok}/${p.n})`, a);
+    }));
+    document.querySelector('[data-weak-count]')!.textContent = String(weak.length);
+    (document.querySelector('[data-weak-empty]') as HTMLElement).hidden = weak.length > 0;
+
+    // Standing
     const q = Object.values(s.quiz);
-    document.querySelector('[data-tally="read"]')!.textContent = `${read}/${squares.length}`;
+    document.querySelector('[data-tally="knownw"]')!.textContent = Math.round(knownW * 100) + '%';
     document.querySelector('[data-tally="known"]')!.textContent = `${known}/${squares.length}`;
-    document.querySelector('[data-tally="quiz"]')!.textContent = String(q.length);
-    document.querySelector('[data-tally="acc"]')!.textContent = q.length ? Math.round((q.filter((r) => r.ok).length / q.length) * 100) + '%' : '–';
+    document.querySelector('[data-tally="read"]')!.textContent = `${read}/${squares.length}`;
+    document.querySelector('[data-tally="acc"]')!.textContent = q.length ? `${Math.round((q.filter((r) => r.ok).length / q.length) * 100)}% of ${q.length}` : 'none yet';
+
+    return matched;
   }
+
+  // Filters
+  document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => b.addEventListener('click', () => {
+    filter = b.dataset.filter!;
+    document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const n = paint();
+    document.querySelector('[data-filter-status]')!.textContent = filter === 'all' ? 'Showing all items' : `${n} items match`;
+  }));
+
+  // Caption: the hovered or focused square's skill, in a fixed line instead of a tooltip.
+  const cap = document.querySelector<HTMLElement>('[data-caption]')!;
+  const capDefault = cap.textContent!;
+  const showCap = (sq: HTMLAnchorElement | null) => {
+    if (!sq) { cap.textContent = capDefault; cap.classList.remove('on'); return; }
+    const it = byId.get(sq.dataset.sq!);
+    cap.textContent = `${sq.dataset.sq}  ${sq.dataset.title}${it ? `  ·  ≈${(it.share * 100).toFixed(1)}% of the exam` : ''}`;
+    cap.classList.add('on');
+  };
+  const grid = document.querySelector('[data-grid]')!;
+  grid.addEventListener('pointerover', (e) => showCap((e.target as HTMLElement).closest('[data-sq]')));
+  grid.addEventListener('pointerleave', () => showCap(null));
+  grid.addEventListener('focusin', (e) => showCap((e.target as HTMLElement).closest('[data-sq]')));
+  grid.addEventListener('focusout', () => showCap(null));
+
+  // Plan date input mirrors the bar's exam date.
+  document.querySelector<HTMLInputElement>('[data-plan-date]')!.addEventListener('change', (e) => {
+    const v = (e.target as HTMLInputElement).value;
+    update((s) => { s.examDate = v || undefined; });
+  });
+
   onChange(paint);
   paint();
 </script>
 
 <style>
   .review-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s5); }
-  .review-head h1 { margin: 0; font-size: 1.6rem; }
+  .review-head h1 { margin: 0; font-size: var(--fs-h3); }
   .sub { margin: 0; color: var(--ink-2); }
-  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); padding: var(--s3) 0; margin: var(--s4) 0 var(--s3); border-block: 1px solid var(--seam); font-size: 0.88rem; color: var(--ink-2); }
-  .legend li { display: flex; align-items: center; gap: var(--s2); }
 
+  /* Plan line */
+  .plan { margin: var(--s4) 0 0; }
+  .plan-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0; padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--seam); border-left-width: 1px; border-radius: var(--r); }
+  .plan-line input { font: inherit; font-family: var(--mono); padding: 0.45rem var(--s2); min-height: 2.75rem; border: 1px solid var(--control-edge); border-radius: var(--r); background: var(--surface); color: var(--ink); }
+  .plan-note { font-size: var(--fs-label); color: var(--ink-2); }
+  .plan-pace { display: block; font-size: var(--fs-body); line-height: 1.9; }
+  .plan-pace .mono { font-weight: 700; }
+  .linklike { float: right; font: inherit; font-size: var(--fs-label); color: var(--nav); background: none; border: 0; padding: var(--s2); min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
+
+  /* Study next */
+  .today { margin: var(--s4) 0 var(--s5); background: var(--surface); border: 1px solid var(--seam-strong); border-top: 3px solid var(--ink); border-radius: var(--r); }
+  .today-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4) var(--s2); }
+  .today-head h2 { margin: 0; font-size: 1.15rem; }
+  .today-sub { margin: 0; font-size: var(--fs-label); color: var(--ink-2); }
+  .today-list { list-style: none; margin: 0; padding: 0; counter-reset: t; }
+  .today-list :global(li) { border-top: 1px solid var(--seam); counter-increment: t; }
+  .today-list :global(li.empty) { padding: var(--s3) var(--s4); color: var(--ink-2); }
+
+  /* Shared item rows (study next, flagged, weak) */
+  :global(.row-link) { flex: 1; min-width: 0; display: grid; grid-template-columns: 1rem 4.75rem minmax(0, 1fr) auto; gap: var(--s3); align-items: baseline; padding: var(--s2) var(--s4); min-height: 2.75rem; color: var(--ink); text-decoration: none; }
+  :global(.row-link:hover) { background: var(--chrome); }
+  :global(.row-link:hover .row-title) { text-decoration: underline; text-underline-offset: 0.18em; }
+  :global(.row-link .mk) { align-self: start; margin-top: 0.3rem; }
+  :global(.row-id) { font-weight: 700; font-size: 0.9rem; }
+  :global(.row-title) { min-width: 0; }
+  :global(.row-extra) { font-size: var(--fs-label); color: var(--ink-2); text-align: right; }
+  :global(.row-list li), .today-list :global(li) { display: flex; align-items: stretch; }
+  :global(.row-act) { flex: none; display: flex; align-items: center; padding: 0 var(--s3); min-height: 2.75rem; font: inherit; font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); background: none; border: 0; border-left: 1px solid var(--seam); cursor: pointer; text-decoration: none; }
+  :global(.row-act:hover) { color: var(--ink); background: var(--chrome); }
+
+  /* Grid tools */
+  .grid-tools { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
+  .filters { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .chip { font: inherit; font-size: var(--fs-label); font-weight: 600; min-height: 2.75rem; padding: 0 var(--s3); border: 1px solid var(--seam-strong); border-radius: var(--r); background: var(--surface); color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: var(--s2); }
+  .chip:hover { color: var(--ink); border-color: var(--ink-3); }
+  .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .chip .mono { font-size: 0.82rem; opacity: 0.85; }
+  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: var(--s2) 0 0; margin: 0; font-size: var(--fs-label); color: var(--ink-2); }
+  .legend li { display: flex; align-items: center; gap: var(--s2); }
+  .caption { margin: 0; min-height: 1.6em; padding: var(--s1) 0; border-top: 1px solid var(--seam); font-size: var(--fs-label); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .caption.on { color: var(--ink); font-weight: 600; }
+  @media (hover: none) { .caption { display: none; } }
+
+  /* Grid */
   .grid { display: flex; gap: 0; border: 1px solid var(--seam-strong); background: var(--surface); border-radius: var(--r); }
-  .band { flex: var(--w) 1 0; min-width: 0; padding: var(--s4); border-left: 1px solid var(--seam); display: flex; flex-direction: column; gap: var(--s4); }
+  .band { flex: var(--w) 1 0; min-width: 0; padding: var(--s4); border-left: 1px solid var(--seam); display: flex; flex-direction: column; gap: var(--s4); container-type: inline-size; }
   .band:first-child { border-left: 0; }
-  .band-head h2 { margin: 0; font-size: 1rem; line-height: 1.3; }
+  .band-head h2 { margin: 0; font-size: var(--fs-body); line-height: 1.3; }
   .band-head h2 .mono { color: var(--ink-2); font-size: 0.9rem; margin-right: 0.15rem; }
-  .band-w { margin: 0.15rem 0 var(--s2); font-size: 0.86rem; color: var(--ink-2); }
-  .band-bar { height: 3px; background: var(--seam); }
+  .band-w { margin: var(--s1) 0 var(--s2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); }
+  .band-pct { font-size: 1.33rem; font-weight: 700; color: var(--ink); }
+  .band-each { font-size: 0.82rem; color: var(--ink-2); }
+  .band-bar { height: 4px; background: var(--seam); }
   .band-bar span { display: block; height: 100%; inline-size: 0; background: var(--ink); transition: inline-size 400ms cubic-bezier(0.16, 1, 0.3, 1); }
-  .band { container-type: inline-size; }
+  .band-stats { margin: var(--s1) 0 0; font-size: 0.82rem; color: var(--ink-2); }
   @container (max-width: 12rem) { .grp-title { hyphens: auto; } }
-  .grp-title { display: block; hyphens: manual; font-size: 0.88rem; line-height: 1.35; color: var(--ink); text-decoration: none; margin-bottom: var(--s2); }
+  .grp-title { display: block; hyphens: manual; font-size: var(--fs-label); line-height: 1.35; color: var(--ink); text-decoration: none; margin-bottom: var(--s2); }
   .grp-title:hover { color: var(--nav); text-decoration: underline; }
   .grp-title .mono { font-weight: 700; font-size: 0.82rem; }
   .squares { list-style: none; display: flex; flex-wrap: wrap; gap: 0.375rem; padding: 0; margin: 0; }
 
-  .sq { --size: 2.375rem; position: relative; display: grid; place-items: center; inline-size: var(--size); block-size: var(--size); border: 1.5px solid var(--ink-2); border-radius: var(--r); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 0.9rem; font-weight: 700; transition: background-color 150ms ease-out, transform 150ms ease-out; }
-  a.sq:hover { background: var(--nav-wash); border-color: var(--nav); color: var(--nav); }
+  .sq { --size: 2.375rem; position: relative; display: grid; place-items: center; inline-size: var(--size); block-size: var(--size); border: 1.5px solid var(--ink-2); border-radius: var(--r); background-color: var(--surface); color: var(--ink); text-decoration: none; font-size: 0.9rem; font-weight: 700; transition: background-color 150ms ease-out, opacity 150ms ease-out, transform 150ms ease-out; }
+  a.sq:hover { background-color: var(--nav-wash); border-color: var(--nav); color: var(--nav); }
   a.sq:active { transform: scale(0.96); }
-  .sq[data-state='read'] { background: var(--chrome-2); border-color: var(--ink-2); }
-  .sq[data-state='known'] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-  .sq[data-state='known']::before { content: ''; position: absolute; inset: auto 3px 3px auto; width: 0.5rem; height: 0.3rem; border: solid var(--surface); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
+  .sq[data-state='read'] { background-color: var(--chrome-2); }
+  .sq[data-state='known'] { background-color: var(--ink); border-color: var(--ink); color: var(--surface); }
+  .sq[data-state='known']::before { content: ''; position: absolute; inset: auto 3px 4px auto; width: 0.5rem; height: 0.3rem; border: solid var(--surface); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
+  /* Corners: top-left priority, top-right flag, bottom-left stopped, bottom edge weak practice. */
+  .sq[data-prio='high'] { background-image: linear-gradient(135deg, var(--ink) 0 0.42rem, transparent 0.42rem); }
+  .sq[data-prio='high'][data-state='known'] { background-image: linear-gradient(135deg, var(--surface) 0 0.42rem, transparent 0.42rem); }
   .sq[data-flagged='true']::after { content: ''; position: absolute; top: -1.5px; right: -1.5px; width: 0.95rem; height: 0.95rem; background: var(--flag); clip-path: polygon(0 0, 100% 0, 100% 100%); }
-  /* High priority: a short ink tick on the bottom edge. */
-  .sq[data-prio='high'] { box-shadow: inset 0 -3px 0 var(--ink); }
-  .sq[data-prio='high'][data-state='known'] { box-shadow: inset 0 -3px 0 var(--chrome-2); }
-  /* Where you stopped: folded bottom-left corner in navigator blue. */
+  .sq[data-weak='true'] { box-shadow: inset 0 -4px 0 var(--wrong); }
   .sq[data-stopped='true'] { outline: 2px solid var(--nav); outline-offset: 2px; }
   .sq[data-stopped='true'] > .mono::after, .sq-legend[data-stopped='true']::before { content: ''; position: absolute; left: -1.5px; bottom: -1.5px; width: 0.8rem; height: 0.8rem; background: var(--nav); clip-path: polygon(0 0, 0 100%, 100% 100%); }
+  [data-filtering] .sq[data-dim='true'] { opacity: 0.18; }
   .sq-legend { --size: 1.1rem; display: inline-block; }
-  .sq-legend[data-prio='high'] { box-shadow: inset 0 -2px 0 var(--ink); }
+  .sq-legend[data-prio='high'] { background-image: linear-gradient(135deg, var(--ink) 0 0.3rem, transparent 0.3rem); }
+  .sq-legend[data-flagged='true']::after { width: 0.55rem; height: 0.55rem; }
+  .sq-legend[data-weak='true'] { box-shadow: inset 0 -3px 0 var(--wrong); }
   .sq-legend[data-stopped='true'] { outline-width: 1.5px; outline-offset: 1px; }
   .sq-legend[data-stopped='true']::before { width: 0.5rem; height: 0.5rem; }
+  @media (prefers-reduced-motion: reduce) { .sq, .band-bar span { transition: none; } }
 
+  /* Lower panels */
   .lower { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); margin-top: var(--s6); }
-  .panel { background: var(--surface); border: 1px solid var(--seam); border-radius: var(--r); padding: var(--s4) var(--s5); }
-  .panel h2 { display: flex; align-items: center; gap: var(--s2); font-size: 1.05rem; margin: 0 0 var(--s3); }
-  .panel h2 svg { color: var(--flag-ink); }
+  .standing { grid-column: 1 / -1; }
+  .panel { background: var(--surface); border: 1px solid var(--seam); border-radius: var(--r); padding: var(--s4) 0 var(--s2); }
+  .panel h2 { display: flex; align-items: center; gap: var(--s2); font-size: 1.05rem; margin: 0 var(--s4) var(--s3); }
+  .panel h2 :global(svg) { color: var(--flag-ink); }
   .count { margin-left: auto; font-size: 0.9rem; color: var(--ink-2); }
-  .flag-list { list-style: none; padding: 0; margin: 0; }
-  .flag-list li { border-top: 1px solid var(--seam); }
-  .flag-list a { display: flex; gap: var(--s3); padding: var(--s2) 0; text-decoration: none; color: var(--ink); }
-  .flag-list a:hover { color: var(--nav); }
-  .flag-list .mono { flex: none; width: 4.5rem; font-weight: 700; }
-  .empty { color: var(--ink-2); margin: 0; }
-  .tally { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3); margin: var(--s4) 0 0; padding-top: var(--s3); border-top: 1px solid var(--seam); }
-  .tally dt { font-size: 0.8rem; color: var(--ink-2); }
-  .tally dd { margin: 0; font-size: 1.1rem; font-weight: 700; }
+  .row-list { list-style: none; padding: 0; margin: 0; }
+  .row-list :global(li) { border-top: 1px solid var(--seam); }
+  .empty { color: var(--ink-2); margin: 0 var(--s4) var(--s3); }
+  .tally { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3); margin: 0 var(--s4); padding-top: var(--s3); border-top: 1px solid var(--seam); }
+  .tally dt { font-size: 0.82rem; color: var(--ink-2); }
+  .tally dd { margin: 0; font-size: var(--fs-lede); font-weight: 700; }
+  .note { margin: var(--s3) var(--s4) var(--s2); font-size: var(--fs-label); color: var(--ink-2); }
 
   @media (max-width: 60rem) {
     .grid { flex-direction: column; }
-    .band { border-left: 0; border-top: 1px solid var(--seam); }
-    .band:first-child { border-top: 0; }
-    .band-head { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s3); }
-    .band-head .band-bar { grid-column: 1 / -1; }
-    .band-w { margin: 0; }
+    .grid { border-top: 0; }
+    .band { order: var(--o); border-left: 0; border-top: 1px solid var(--seam-strong); }
+    .band:first-child { border-top: 1px solid var(--seam-strong); }
     .lower { grid-template-columns: 1fr; }
     .tally { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 40rem) {
+    :global(.row-link) { grid-template-columns: 1rem minmax(0, 1fr); row-gap: 0.1rem; padding-block: var(--s2); }
+    :global(.row-id), :global(.row-title), :global(.row-extra) { grid-column: 2; text-align: left; }
+    :global(.row-link .mk) { grid-row: 1; }
+    .linklike { float: none; padding-inline: 0; }
   }
 </style>

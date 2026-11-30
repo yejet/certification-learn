@@ -92,6 +92,8 @@
 /* Item footer: the verdict sits where reading ends. */
 .item-foot { padding: var(--s4) var(--s5); border-top: 1px solid var(--seam); background: var(--chrome); }
 .foot-q { margin: 0 0 var(--s3); font-weight: 700; }
+.foot-stat { margin: calc(var(--s2) * -1) 0 var(--s3); font-size: var(--fs-label); color: var(--ink-2); }
+.foot-stat[data-weak='true'] { color: var(--wrong); font-weight: 700; }
 .foot-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 @media (max-width: 40rem) { .item-foot { padding: var(--s3) var(--s4); } .foot-actions .btn { flex: 1 1 auto; justify-content: center; } }
 

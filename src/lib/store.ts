@@ -65,6 +65,18 @@ export function daysTo(date?: string) {
   return Math.ceil((d.getTime() - Date.now()) / 86_400_000);
 }
 
+/** True when this browser lets the app keep progress between visits. */
+export function storageOk() {
+  try {
+    const k = '__ai103_probe';
+    localStorage.setItem(k, '1');
+    localStorage.removeItem(k);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function exportState() {
   return JSON.stringify(load(), null, 2);
 }
