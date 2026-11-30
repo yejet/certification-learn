@@ -21,13 +21,14 @@ const a = anchorOf(id);
 <section class="item" id={a} data-item={id} data-title={meta.title} data-pos={pos} data-count={siblings.length} aria-labelledby={`${a}-h`}>
   <header class="item-head">
     <div class="item-id mono">{id}</div>
-    <h2 id={`${a}-h`}>{meta.title}</h2>
+    <h2 id={`${a}-h`}><button type="button" class="item-toggle" aria-expanded="true" aria-controls={`${a}-content`} data-toggle><Icon name="chevron" /><span>{meta.title}</span></button></h2>
     <p class="item-meta">
       <span>Item {pos} of {siblings.length}</span>
       <span>About <span class="mono">{pct < 1 ? '<1' : Math.round(pct)}%</span> of the exam</span>
       {priority === 'high' && <span class="prio-high">High priority</span>}
     </p>
   </header>
+  <div class="item-content" id={`${a}-content`}>
   <div class="item-body prose" set:html={body} />
   <footer class="item-foot">
     <p class="foot-q">Can you answer an exam scenario on <span class="mono">{id}</span> without this page?</p>
@@ -37,4 +38,5 @@ const a = anchorOf(id);
       <a class="btn" href={`${base}quiz/?i=${id}`} data-practice>Practice {id}</a>
     </div>
   </footer>
+  </div>
 </section>

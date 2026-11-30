@@ -48,12 +48,17 @@ const first = group.items[0];
           </div>
         </fieldset>
         <p class="mode-hint" data-mode-hint>Everything: rules, traps, tables, notes and code.</p>
+        <p class="fold-links">
+          <button class="btn btn-quiet" type="button" data-fold="collapse">Collapse all</button>
+          <button class="btn btn-quiet" type="button" data-fold="expand">Expand all</button>
+          <button class="btn btn-quiet" type="button" data-fold="known">Collapse known</button>
+        </p>
         <p class="group-links">
           <a class="btn" href={`${base}quiz/?g=${group.slug}`}>Practice {group.id}</a>
           <a class="btn" href={`${base}cards/?g=${group.slug}`}>Flashcards {group.id}</a>
         </p>
       </div>
-      <p class="keys">Keys: <kbd>j</kbd> / <kbd>k</kbd> next / previous item · <kbd>x</kbd> I know this · <kbd>f</kbd> flag · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> mode</p>
+      <p class="keys">Keys: <kbd>j</kbd> / <kbd>k</kbd> next / previous item · <kbd>x</kbd> I know this · <kbd>f</kbd> flag · <kbd>c</kbd> collapse · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> mode</p>
     </header>
 
     {Content && (
@@ -134,6 +139,40 @@ const first = group.items[0];
   new MutationObserver(syncTabStops).observe(page, { attributes: true, attributeFilter: ['data-mode'] });
   syncTabStops();
 
+  // ---- Collapsing items -------------------------------------------------
+  const FOLD_KEY = 'ai103:folded';
+  const folded = new Set<string>((() => { try { return JSON.parse(localStorage.getItem(FOLD_KEY) ?? '[]'); } catch { return []; } })());
+  function saveFolds() { try { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); } catch { /* ignore */ } }
+  function setFold(sec: HTMLElement, fold: boolean, persist = true) {
+    const id = sec.dataset.item!;
+    sec.dataset.collapsed = String(fold);
+    sec.querySelector('[data-toggle]')!.setAttribute('aria-expanded', String(!fold));
+    if (fold) folded.add(id); else folded.delete(id);
+    if (persist) saveFolds();
+  }
+  sections.forEach((sec) => {
+    setFold(sec, folded.has(sec.dataset.item!), false);
+    sec.querySelector('[data-toggle]')!.addEventListener('click', () => setFold(sec, sec.dataset.collapsed !== 'true'));
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-fold]').forEach((b) => b.addEventListener('click', () => {
+    const kind = b.dataset.fold;
+    const s = load();
+    sections.forEach((sec) => setFold(sec, kind === 'collapse' ? true : kind === 'expand' ? false : !!s.items[sec.dataset.item!]?.known || sec.dataset.collapsed === 'true', false));
+    saveFolds();
+  }));
+  // Following a link to an item (TOC, rail, review screen) opens it.
+  function openFromHash() {
+    const sec = sections.find((x) => '#' + x.id === location.hash);
+    if (sec && sec.dataset.collapsed === 'true') setFold(sec, false);
+  }
+  window.addEventListener('hashchange', openFromHash);
+  document.addEventListener('click', (e) => {
+    const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#i-"]');
+    const sec = link && sections.find((x) => '#' + x.id === link.getAttribute('href'));
+    if (sec && sec.dataset.collapsed === 'true') setFold(sec, false);
+  });
+  openFromHash();
+
   // ---- State painting ---------------------------------------------------
   function paint() {
     const s = load();
@@ -193,6 +232,7 @@ const first = group.items[0];
     else if (e.key === 'k') go(-1);
     else if (e.key === 'x' && current) toggle(current.dataset.item!, 'known');
     else if (e.key === 'f' && current) toggle(current.dataset.item!, 'flagged');
+    else if (e.key === 'c' && current) { setFold(current, current.dataset.collapsed !== 'true'); current.scrollIntoView({ block: 'start' }); }
     else if (['1', '2', '3'].includes(e.key)) setMode(['full', 'cram', 'test'][Number(e.key) - 1]);
   });
 
@@ -268,7 +308,10 @@ const first = group.items[0];
   .seg input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--surface); position: relative; }
   .seg input:focus-visible + span { outline: 2px solid var(--nav); outline-offset: 2px; }
   .mode-hint { margin: 0; font-size: 0.9rem; color: var(--ink-2); }
-  .group-links { grid-column: 1 / -1; display: flex; gap: var(--s2); flex-wrap: wrap; margin: 0; }
+  .group-links, .fold-links { display: flex; gap: var(--s2); flex-wrap: wrap; margin: 0; }
+  .group-links { justify-self: end; }
+  .btn-quiet { background: transparent; border-color: var(--seam); font-weight: 600; color: var(--ink-2); }
+  .btn-quiet:hover { color: var(--ink); }
   .keys { margin: var(--s2) 0 0; font-size: 0.8rem; color: var(--ink-3); }
   .keys kbd { font-size: 0.74rem; padding: 0 0.3rem; border: 1px solid var(--seam-strong); border-radius: var(--r); background: var(--surface); color: var(--ink-2); }
   @media (hover: none) { .keys { display: none; } }
@@ -294,6 +337,7 @@ const first = group.items[0];
 
   @media (max-width: 40rem) {
     .study-bar { grid-template-columns: 1fr; }
+    .group-links { justify-self: start; }
     .modes { flex-wrap: wrap; }
     .seg { width: 100%; }
     .seg label { flex: 1; }
