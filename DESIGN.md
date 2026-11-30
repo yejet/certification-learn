@@ -24,16 +24,27 @@ colors:
 typography:
   headline:
     fontFamily: "'Atkinson Hyperlegible Next Variable', system-ui, sans-serif"
-    fontSize: "clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem)"
+    fontSize: "clamp(1.75rem, 1.3rem + 1.5vw, 2.4rem)"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.012em"
   title:
     fontFamily: "'Atkinson Hyperlegible Next Variable', system-ui, sans-serif"
-    fontSize: "1.32rem"
+    fontSize: "1.66rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.012em"
+  subhead:
+    fontFamily: "'Atkinson Hyperlegible Next Variable', system-ui, sans-serif"
+    fontSize: "1.33rem"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.012em"
+  lede:
+    fontFamily: "'Atkinson Hyperlegible Next Variable', system-ui, sans-serif"
+    fontSize: "1.15rem"
+    fontWeight: 400
+    lineHeight: 1.6
   body:
     fontFamily: "'Atkinson Hyperlegible Next Variable', system-ui, sans-serif"
     fontSize: "1.0625rem"
@@ -194,8 +205,12 @@ A near-neutral cool-paper palette with four rationed signal hues, authored in OK
 **Character:** A legibility-first workhorse sans for both chrome and prose, paired with a technical mono that turns every ID, weight, and count into a console readout.
 
 ### Hierarchy
-- **Headline** (700, 1.6rem on tool pages; clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem) on skill-group pages, 1.2, -0.012em): one page title per screen.
-- **Title** (700, 1.32rem item heads; 1–1.15rem band, panel, and tier heads; 1.2): item sheet titles and section heads.
+Reading pages use a scale with steps of at least 1.25, exposed as tokens `--fs-body`, `--fs-h3`, `--fs-h2`, `--fs-h1`, `--fs-lede`.
+
+- **Headline** (700, 1.6rem on tool pages; `--fs-h1` clamp(1.75rem, 1.3rem + 1.5vw, 2.4rem) on skill-group pages, 1.2, -0.012em): one page title per screen.
+- **Title** (700, `--fs-h2` 1.66rem item heads, 1.33rem on phones and 1.0625rem when an item is collapsed; 1–1.15rem band, panel, and tier heads; 1.2): item sheet titles and section heads.
+- **Subhead** (700, `--fs-h3` 1.33rem): Decision rules heading and in-item section heads.
+- **Lede** (400, `--fs-lede` 1.15rem, ink): the one-sentence group summary.
 - **Body** (400, 1.0625rem, 1.6): prose capped at 70ch; quiz stems at 1.12rem, flashcard fronts at 1.3rem/700.
 - **Label** (400–700, 0.82–0.94rem): nav links (600), legend, meta lists, stat labels, buttons (700, 0.94rem, line-height 1).
 - **Figure** (mono 700, 0.82–1.1rem, tabular): skill IDs, weight ranges, days-to-exam, known %, tallies, practice counts.
@@ -208,9 +223,9 @@ A near-neutral cool-paper palette with four rationed signal hues, authored in OK
 
 ## Layout
 
-A centered 76rem console column (`page`: padding s6/s5/s8, s5/s4/s8 under 40rem) under a sticky 3.25rem exam bar. Tool pages narrow the column to their task: quiz 52rem, flashcards 46rem, cram and comparison sheets 60rem. Prose inside wide sheets holds a 70ch measure while tables and code run full width.
+A centered 76rem console column (`page`: padding s6/s5/s8, s5/s4/s8 under 40rem) under a sticky 3.25rem exam bar. Tool pages narrow the column to their task: quiz 52rem, flashcards 46rem, cram 60rem, skill-group pages and comparison sheets 50rem.
 
-The review grid is one bordered strip of five domain bands laid out with flex, each band's flex-grow set to its exam weight midpoint, divided by 1px seams. Squares wrap inside each band with a 0.375rem gap. At 60rem and below the bands stack vertically and keep their squares, the nav drops to a horizontally scrolling second row of the bar, and the two lower panels collapse to one column. Item-sheet heads reflow from a three-column grid (ID / title+meta / actions) to two columns at 48rem.
+The review grid is one bordered strip of five domain bands laid out with flex, each band's flex-grow set to its exam weight midpoint, divided by 1px seams. Squares wrap inside each band with a 0.375rem gap. At 60rem and below the bands stack vertically and keep their squares, the nav drops to a horizontally scrolling second row of the bar, and the two lower panels collapse to one column. Skill-group and comparison pages use one centered 50rem reading column: header, item sheets, rules, traps, tables and code all share its width. Item-sheet heads are a two-column grid (ID / title+meta) that stacks to one column under 40rem; item actions live in the item footer and in the sticky item rail under the exam bar. Under 40rem, tables stack into labelled rows (`td[data-label]`).
 
 Spacing follows an eight-step rem scale (s1 0.25rem through s8 4.5rem); s2–s5 carry nearly all component padding and gaps.
 

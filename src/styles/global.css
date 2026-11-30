@@ -26,6 +26,14 @@
   --sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
+  /* Reading type scale, ratio >= 1.25 */
+  --fs-body: 1.0625rem;
+  --fs-h3: 1.33rem;
+  --fs-h2: 1.66rem;
+  --fs-h1: clamp(1.75rem, 1.3rem + 1.5vw, 2.4rem);
+  --fs-lede: 1.15rem;
+  --fs-label: 0.88rem;
+
   --r: 2px;
   --bar-h: 3.25rem;
   --measure: 70ch;
@@ -42,7 +50,7 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font: 400 1.0625rem/1.6 var(--sans);
+  font: 400 var(--fs-body)/1.6 var(--sans);
   font-feature-settings: 'kern';
 }
 ::selection { background: var(--nav); color: var(--surface); }
@@ -84,7 +92,7 @@ html { scrollbar-color: var(--seam-strong) transparent; }
 .btn-primary { background: var(--nav); border-color: var(--nav); color: var(--surface); }
 .btn-primary:hover { background: var(--nav-hover); border-color: var(--nav-hover); color: var(--surface); }
 .btn-flag[aria-pressed='true'] { background: var(--flag-wash); border-color: var(--flag); color: var(--flag-ink); }
-.btn-known[aria-pressed='true'] { background: var(--nav-wash); border-color: var(--nav); color: var(--nav); }
+.btn-known[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .btn svg { width: 1rem; height: 1rem; flex: none; }
 
 .page { max-width: 76rem; margin-inline: auto; padding: var(--s6) var(--s5) var(--s8); }

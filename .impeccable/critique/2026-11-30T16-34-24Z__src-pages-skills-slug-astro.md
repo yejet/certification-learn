@@ -10,6 +10,7 @@ target_fingerprint: "sha256:234646643a61446ca3fa2785ecc217f3f94e5f33223b37be8700
 target_path: /Users/estebanhernandez/.t3/projects/certification-learn/src/pages/skills/[slug].astro
 timestamp: 2026-11-30T16-34-24Z
 slug: src-pages-skills-slug-astro
+closed: true
 ---
 Method: dual-agent (A: a42586054efa646c3 · B: a8f3314bb4a504eeb)
 
