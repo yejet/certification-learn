@@ -31,4 +31,8 @@ const { Content } = await render(sheet);
   h1 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); margin: var(--s3) 0 var(--s2); }
   .rel { color: var(--ink-2); font-size: 0.94rem; margin: 0 0 var(--s5); }
   .sheet-body { max-width: none; }
+  /* Verdict: the decision list, styled like an item's decision rules. */
+  .sheet-body :global(h2:first-child) { margin: 0; padding: var(--s3) var(--s4) 0; font-size: var(--fs-h3); background: var(--surface); border: 1px solid var(--seam-strong); border-bottom: 0; border-radius: var(--r) var(--r) 0 0; }
+  .sheet-body :global(h2:first-child + ul) { margin: 0 0 var(--s6); padding: var(--s2) var(--s4) var(--s3) calc(var(--s4) + 1.2rem); background: var(--surface); border: 1px solid var(--seam-strong); border-top: 0; border-radius: 0 0 var(--r) var(--r); }
+  .sheet-body :global(h2:first-child + ul li) { margin-top: 0.45rem; }
 </style>

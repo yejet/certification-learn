@@ -3,7 +3,10 @@ title: "Search modes: vector vs hybrid vs semantic ranker vs agentic retrieval"
 items: [D5.1.2, D1.1.3, D2.1.2, D5.1.5]
 ---
 
-**Verdict:** for grounding a generative app, default to **hybrid (keyword + vector, merged with RRF) plus the semantic ranker**. Use **agentic retrieval (knowledge base)** when questions are complex, conversational or span several sources and you can accept extra latency.
+## Verdict
+
+- Grounding a generative app, default → **hybrid** (keyword + vector, merged with RRF) **plus the semantic ranker**
+- Complex, conversational or multi-source questions, extra latency acceptable → **agentic retrieval** (knowledge base)
 
 | | Keyword (BM25) | Vector | Hybrid | Semantic ranker | Agentic retrieval |
 |---|---|---|---|---|---|

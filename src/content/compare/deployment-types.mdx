@@ -3,7 +3,14 @@ title: "Deployment types: Standard (Global, Data Zone, Regional) vs Provisioned 
 items: [D1.2.2, D1.2.3, D1.3.1, D2.1.1]
 ---
 
-**Verdict:** default to **Global Standard**. Residency rules → **Data Zone** or **Regional**. Predictable high volume with low latency variance → **Provisioned (PTU)**. Offline bulk at half price → **Batch**. Testing a fine-tuned model → **Developer**. Open-source or custom weights on GPUs → **managed compute**.
+## Verdict
+
+- Default → **Global Standard**
+- Data residency rules → **Data Zone** or **Regional**
+- Predictable high volume with low latency variance → **Provisioned (PTU)**
+- Offline bulk at half price → **Batch**
+- Testing a fine-tuned model → **Developer**
+- Open-source or custom weights on GPUs → **managed compute**
 
 | Type | `sku.name` | Inference runs | Billing | Best for |
 |---|---|---|---|---|

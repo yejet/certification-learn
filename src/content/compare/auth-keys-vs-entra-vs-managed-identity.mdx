@@ -3,7 +3,13 @@ title: "Auth and security: API key vs Entra ID keyless (DefaultAzureCredential) 
 items: [D1.3.4, D2.1.6, D1.2.1]
 ---
 
-**Verdict:** use **Microsoft Entra ID (keyless)** everywhere; in Azure the identity behind it is a **managed identity**, on a dev machine it's your Azure CLI sign-in, and `DefaultAzureCredential` picks the right one. Use API keys only where a feature requires them, stored in Key Vault, and disable them with `disableLocalAuth` when you can.
+## Verdict
+
+- Default everywhere → **Microsoft Entra ID (keyless)**
+- Code running in Azure → a **managed identity** behind Entra ID
+- Code on a dev machine → your **Azure CLI sign-in**; `DefaultAzureCredential` picks the right one in both cases
+- A feature that still requires keys → **API key** stored in **Key Vault**
+- Locking it down → disable keys with `disableLocalAuth`
 
 | | API key | Entra ID (keyless) | Managed identity |
 |---|---|---|---|

@@ -3,7 +3,12 @@ title: "Prompt engineering vs RAG vs fine-tuning (SFT, DPO, RFT, distillation)"
 items: [D2.3.1, D4.1.4, D2.1.2, D1.1.1]
 ---
 
-**Verdict:** start with **prompt engineering**; add **RAG** when the answer depends on private, changing or post-cutoff facts; **fine-tune** only when consistency of style, format or tool calling still fails. RAG optimizes the **context**, fine-tuning optimizes the **model**.
+## Verdict
+
+- Always start with → **prompt engineering**
+- The answer depends on private, changing or post-cutoff facts → add **RAG**
+- Style, format or tool-calling consistency still fails → **fine-tune**
+- Rule of thumb: RAG optimizes the **context**, fine-tuning optimizes the **model**
 
 | | Prompt engineering | RAG | SFT | DPO | RFT | Distillation |
 |---|---|---|---|---|---|---|

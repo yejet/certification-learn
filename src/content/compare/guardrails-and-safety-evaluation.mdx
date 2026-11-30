@@ -3,7 +3,16 @@ title: "Guardrails: content filters vs Prompt Shields vs groundedness vs blockli
 items: [D1.4.1, D1.4.2, D1.4.4, D3.3.1, D3.3.2, D2.1.4]
 ---
 
-**Verdict:** **guardrail controls** act at runtime on each request (block or annotate); **evaluators** score outputs offline or continuously; **red teaming** attacks the system on purpose to measure Attack Success Rate. Pick the control by the risk: harmful content → harm filters, injection → Prompt Shields, copyright → protected material, custom terms → blocklists, fabrication → groundedness.
+## Verdict
+
+- Act at runtime on each request (block or annotate) → **guardrail controls**
+- Score outputs offline or continuously → **evaluators**
+- Attack the system on purpose to measure Attack Success Rate → **red teaming**
+- Harmful content → **harm filters**
+- Prompt injection → **Prompt Shields**
+- Copyright → **protected material**
+- Custom terms → **blocklists**
+- Fabrication → **groundedness**
 
 Current name: "content filters" are now **guardrails** made of **controls** (risk + intervention point + action) in the new Foundry portal ([guardrails overview](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)).
 
