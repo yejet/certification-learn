@@ -20,23 +20,33 @@ items: [D2.2.3, D2.2.2, D1.1.4, D2.1.3, D2.2.5]
 | Network | Whatever your app reaches | Public or private API | Remote server | Your function's reach | **No external network access** |
 | Approval | Your code decides | Guardrail at tool call / response (preview) | `require_approval` **default `"always"`** → `mcp_approval_request` | Guardrail at tool call / response (preview) | n/a |
 
-## Pick function calling when
+## When to pick each
+
+<div className="picks">
+
+### Function calling
 - The function lives in your application and you want full control. The model returns a `function_call` (`name`, `arguments`, `call_id`); your code runs it and returns `function_call_output` with the same `call_id`, then calls the model again.
 
-## Pick the OpenAPI tool when
+### OpenAPI tool
 - A third-party or internal REST API already has a spec and you want the service to map parameters and parse responses.
 
-## Pick MCP when
+### MCP
 - Another team owns the tools and they change often ("integrate once"), you want interoperability across models, or you connect Foundry Tools servers (Azure Language, Azure Speech) or a Foundry IQ knowledge base.
 - Many agents must share one governed tool set: a **toolbox** bundles tools behind one managed MCP endpoint.
 
-## Pick the Azure Functions tool when
+### Azure Functions tool
 - Logic already runs as Azure Functions, driven by triggers and bindings (storage queues in the course).
 
-## Pick Code Interpreter when
+### Code Interpreter
 - The agent must calculate, analyze a CSV, convert files or draw charts. Not for fetching live data.
 
-## Exam traps
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
 - "The Agent Service executes my local function" is wrong: with a function tool your code executes it.
 - OpenAPI tool auth with OAuth on-behalf-of or a client certificate is wrong: only anonymous, API key, managed identity.
 - `require_approval` takes `"always"` or `"never"` (or per-tool lists), not `true`. Loop until no `mcp_approval_request` remains; answer with `mcp_approval_response` (`approval_request_id`, `approve`).
@@ -46,3 +56,6 @@ items: [D2.2.3, D2.2.2, D1.1.4, D2.1.3, D2.2.5]
 - After publishing, the agent runs as its own **Entra agent identity**: tools that worked in the playground fail until that identity gets RBAC.
 - Code Interpreter for "call a public API" is wrong: no network. Use Web search, an OpenAPI tool or a function tool.
 - Low-code SaaS connector workflows are **Azure Logic Apps**, not Azure Functions.
+
+
+</div>

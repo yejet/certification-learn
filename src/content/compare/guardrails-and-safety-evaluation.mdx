@@ -30,30 +30,40 @@ Current name: "content filters" are now **guardrails** made of **controls** (ris
 | Evaluators | Quality (groundedness, relevance, coherence, fluency), safety (defect rate), agent (task adherence, tool call accuracy) | n/a | Offline, CI/CD, continuous | Mix of GA and preview |
 | AI Red Teaming Agent (PyRIT) | Attack Success Rate per risk and attack strategy | 4 risk categories x 10 objectives | Local SDK or cloud | Preview features vary |
 
-## Pick harm filters when
+## When to pick each
+
+<div className="picks">
+
+### Harm filters
 - You must block hateful, sexual, violent or self-harm content. Stricter → blocking level **High** (blocks low and above); looser → **Low** (blocks high only). Turning output filtering **Off** needs an approved Modified Guardrails application.
 
-## Pick Prompt Shields when
+### Prompt Shields
 - Users try "ignore your instructions" → user prompt attacks (already on).
 - A RAG app or agent ingests external content → **enable document attacks**, add spotlighting for Chat Completions, and the tool response intervention point for agents ([Prompt Shields](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-filter-prompt-shields)).
 - An image may hide instructions → OCR it (Content Understanding or Document Intelligence) and send the text as `documents` to Prompt Shields; moderate the image with **Analyze Image** (severity 0, 2, 4, 6).
 
-## Pick protected material when
+### Protected material
 - Generated text or code could reproduce copyrighted content.
 
-## Pick blocklists when
+### Blocklists
 - Terms the classifiers don't cover must be blocked (competitor names, internal code names).
 
-## Pick groundedness when
+### Groundedness
 - You need to flag fabricated claims in RAG answers. At runtime use groundedness detection (preview, retiring); for measurement use the **Groundedness** evaluator (LLM judge, 1–5) or **Groundedness Pro** (binary, Content Safety-backed).
 
-## Pick evaluators when
+### Evaluators
 - You compare models, prompts or agent versions, or gate a release in CI/CD. Quality evaluators need a judge deployment; safety evaluators use hosted Foundry models and report a defect rate (pass at severity 3 or below by default).
 
-## Pick red teaming when
+### Red teaming
 - Before release (and on a schedule after), you want to probe jailbreaks and harmful outputs with attack strategies (Base64, Flip, Morse, Jailbreak, Indirect Jailbreak) and get a scorecard ([AI Red Teaming Agent](https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent)).
 
-## Exam traps
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
 - Blocking level naming: **Low blocks only High**; **High blocks Low, Medium and High**.
 - Never send your **system prompt** to Prompt Shields: send user text as `userPrompt` and third-party content as `documents`.
 - Prompt Shields only detect manipulation; they don't judge harm, accuracy or groundedness.
@@ -63,3 +73,6 @@ Current name: "content filters" are now **guardrails** made of **controls** (ris
 - Override a deployment's guardrail per request with header `x-policy-id`. One guardrail on a model router deployment applies to every routed model.
 - The multimodal `imageWithText:analyze` API (preview) retires **2027-04-30** and checks harm categories, not injection ([Content Safety what's new](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/whats-new)).
 - Prompt Shields was formerly "Jailbreak risk detection".
+
+
+</div>

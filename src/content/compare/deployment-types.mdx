@@ -24,24 +24,34 @@ items: [D1.2.2, D1.2.3, D1.3.1, D2.1.1]
 
 Source for the current names and rules: [deployment types](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types), [deployment overview](https://learn.microsoft.com/en-us/azure/foundry/concepts/deployments-overview).
 
-## Pick Standard (pay per token) when
+## When to pick each
+
+<div className="picks">
+
+### Standard (pay per token)
 - Traffic is variable or bursty, or you're in dev/test. Rate limiting uses actual tokens; quota is **TPM per subscription, region, model and deployment type**.
 
-## Pick Provisioned when
+### Provisioned
 - Volume is high and predictable and latency must be stable. Size with the capacity calculator; set realistic `max_tokens`. Add **spillover** (`spilloverDeploymentName` or header `x-ms-spillover-deployment`) to a Standard deployment of the **same model and version** for overflow ([PTU](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput)).
 - Buy **reservations** after deploying: a reservation is a discount, not guaranteed capacity.
 
-## Pick Batch when
+### Batch
 - Millions of requests can wait up to 24 hours: JSONL input with a required `custom_id` (results aren't in input order), separate **enqueued-token quota**, and **no fine-tuned models**.
 
-## Pick Developer when
+### Developer
 - You want to evaluate a fine-tuned model cheaply. It's deleted after 24 hours.
 
-## Pick serverless API (the umbrella for all types above) vs managed compute
+### Serverless API (the umbrella for all types above) vs managed compute
 - **Serverless API**: Microsoft-hosted Foundry Models (all Azure OpenAI and selected partner models), per token or PTU, guardrails built in and customizable.
 - **Managed compute**: models not offered serverless, billed per GPU hour, **no content filtering**, quota per accelerator SKU separate from VM quota.
 
-## Exam traps
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
 - Data **at rest** always stays in the resource's geography; only **where inference runs** changes by type. New models launch Global first, then Data Zone, then regional (maybe never).
 - No automatic cross-region failover: deploy separate Foundry resources per region.
 - PTU at 100% utilization returns **429** immediately with `retry-after-ms`; Standard 429s should be retried with backoff (OpenAI SDK default `max_retries=2`).
@@ -50,3 +60,6 @@ Source for the current names and rules: [deployment types](https://learn.microso
 - Global Standard also offers request-level tiers: `service_tier: "priority"` (faster) and `service_tier: "flex"` (preview, cheaper, no SLA).
 - Restrict allowed deployment types with **Azure Policy** on `Microsoft.CognitiveServices/accounts/deployments/sku.name`.
 - The `model` parameter in code is the **deployment name**, not the catalog name.
+
+
+</div>

@@ -20,17 +20,24 @@ items: [D4.2.1, D4.2.2, D4.2.3, D4.2.4, D4.1.3]
 | Live audio | Mic and speaker, continuous recognition | File in, file out | Speech in, speech out, **barge-in**, semantic VAD, noise suppression, echo cancellation | Files via public URL or blob SAS |
 | Version / status | SDK 1.48.2+ accepts `endpoint=` | Availability varies by region | WebSocket `api-version=2025-10-01`; SDK lab uses `2026-01-01-preview` | Public preview (`2025-11-15-preview`) |
 
-## Pick the Speech SDK when
+## When to pick each
+
+<div className="picks">
+
+### Speech SDK
 - You need SSML, a specific voice and output format (`set_speech_synthesis_output_format`), a microphone (`AudioConfig`), long dictation (`start_continuous_recognition_async`), a custom speech endpoint (`endpoint_id`), or speech translation to many languages.
 
-## Pick gpt-4o audio models when
+### Gpt-4o audio models
 - You want minimal code: transcribe a file, or speak text with tone set in plain language. Need speaker labels → `gpt-4o-transcribe-diarize`.
 
-## Pick Voice Live when
+### Voice Live
 - Users talk to an agent in real time. Connect it to a **Foundry agent** (agent metadata `microsoft.voice-live.configuration`, or Voice mode in the playground) so instructions change without client changes.
 
-## Pick the Speech MCP server when
+### Speech MCP server
 - A Foundry agent should decide when to transcribe or synthesize ("Transcribe the file at ..."). It needs a blob container and SAS URL (`X-Blob-Container-Url`).
+
+
+</div>
 
 ## Translation
 
@@ -44,7 +51,10 @@ items: [D4.2.1, D4.2.2, D4.2.3, D4.2.4, D4.1.3]
 - Spoken output for **one** target → event-based synthesis (`voice_name` + `synthesizing` event). **Two or more** targets → manual synthesis with one `SpeechSynthesizer` per language.
 - Domain terms Translator gets wrong → **Custom Translator** (category ID), not fine-tuning a GPT model.
 
-## Exam traps
+<div className="traps-box">
+
+### Exam traps
+
 - `SpeechSynthesisOutputFormat` sets file type, sample rate and bit depth, not the voice (`speech_synthesis_voice_name`). Input from a file is set on `AudioConfig`.
 - `recognize_once_async` stops at the first silence; use continuous recognition for long audio, batch transcription for stored recordings.
 - `gpt-4o-mini-tts` can't analyze audio; Azure Language sentiment can't take audio. Transcribe first, or use a Content Understanding audio analyzer for schema fields at scale.
@@ -53,3 +63,6 @@ items: [D4.2.1, D4.2.2, D4.2.3, D4.2.4, D4.1.3]
 - OpenAI `audio.translations` (Whisper) translates **into English only**.
 - `translate` changes the language; `transliterate` keeps the language and changes the script.
 - Guardrails don't apply to audio **transcription** models ([default safety policies](https://learn.microsoft.com/en-us/azure/foundry/guardrails/default-safety-policies)).
+
+
+</div>

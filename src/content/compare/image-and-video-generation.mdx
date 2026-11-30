@@ -47,19 +47,29 @@ Source: [image generation how-to](https://learn.microsoft.com/en-us/azure/foundr
 | Video orientation and length | `size` `720x1280` (default) or `1280x720`; `seconds` 4 (default), 8, 12 |
 | Animate a still image | `input_reference`, which must **match `size` exactly** |
 
-## Pick generate when
+## When to pick each
+
+<div className="picks">
+
+### Generate
 - You create a new image from text (optionally choosing size, quality, background, format).
 
-## Pick edit or inpaint when
+### Edit or inpaint
 - You change an existing image: whole-image restyle without a mask, one region with a mask, or composing products from several reference images.
 
-## Pick Sora 2 when
+### Sora 2
 - You need video (with audio) from text, an image, or an earlier generated video. `sora-2-pro` is the higher-end variant in the course.
 
-## Pick remix when
+### Remix
 - A generated video is close: keep its structure, motion and framing and change one aspect. Make one focused change per remix.
 
-## Exam traps
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
 - **DALL-E 3 was retired on 2026-03-04**; its `style` (`vivid`/`natural`), `quality` (`standard`/`hd`) and URL responses are obsolete. gpt-image returns base64 only ([image generation](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)).
 - `output_format` is PNG or JPEG; WEBP isn't supported in Azure (the v1 preview reference disagrees, so PNG/JPEG is the safe answer).
 - In the mask, **transparent** pixels are edited, everything else is preserved.
@@ -68,3 +78,6 @@ Source: [image generation how-to](https://learn.microsoft.com/en-us/azure/foundr
 - Sora rejects input images with **human faces**, real people, copyrighted characters and music; content must suit under-18 audiences.
 - Docs conflict: the Sora 2 page's parameter table says `seconds` 4/8/12 and two sizes, while its limitations section lists 1–20 s and sizes up to 1920x1080, and its REST samples use `/video/generations/jobs` with `width`, `height`, `n_seconds`. For `client.videos` questions use the parameter-table values ([video generation](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)).
 - Default image guardrails add **content credentials (C2PA)** to outputs; prompts are blocked with `contentFilter`. Photorealistic images of minors are blocked by default.
+
+
+</div>

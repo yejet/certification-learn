@@ -19,25 +19,35 @@ items: [D1.1.4, D2.2.2, D2.2.3, D5.1.5, D2.1.2]
 | Shared across agents | Yes, organized by business domain | Per agent tool config (index can be shared) | Per agent / per vector store | n/a | Reusable across apps via one AppID |
 | Wiring | `MCPTool(server_url=".../knowledgebases/<kb>/mcp")`; exposes only `knowledge_base_retrieve` | Project connection + `AzureAISearchTool` | `{"type": "file_search", "vector_store_ids": [...]}` | `bing_grounding` with `connection_id`, or `{"type": "web_search"}` | Catalog tool or MCP `https://api.microsoft.ai/v3/mcp`; `x-apikey` header |
 
-## Pick Foundry IQ when
+## When to pick each
+
+<div className="picks">
+
+### Foundry IQ
 - Several agents must reuse the **same curated knowledge** from SharePoint, Blob, OneLake and indexes; improving the knowledge base improves every agent.
 - Questions are multi-part or conversational and you want citations across sources.
 - SharePoint permissions must be respected without building an index: **SharePoint Remote** (real-time, no index). Choose **SharePoint Indexed** for speed, custom analyzers and enrichment.
 
-## Pick the Azure AI Search tool when
+### Azure AI Search tool
 - You already run an enterprise index (semantic config, scoring profiles, filters) and the agent needs simple RAG over that one index.
 - The index has retrievable text fields and a retrievable **URL field** for citation links ([AI Search tool docs](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/ai-search)).
 
-## Pick File Search when
+### File Search
 - One agent answers from a handful of uploaded manuals or policies (PDF, .docx, .txt, .md) and you don't want to manage a search service.
 
-## Pick Bing grounding / Web search when
+### Bing grounding / Web search
 - Answers need current events or public facts with automatic citations, and the standard tool is enough.
 
-## Pick Web IQ when
+### Web IQ
 - You need dedicated **news, image or video** search, **Browse** of a known URL, or control over result counts, content format and length. It needs its own Azure resource (region Global) and an **AppID** from the Web IQ portal.
 
-## Exam traps
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
 - File Search is per-agent RAG over uploaded files. "Several agents across the organization share knowledge from SharePoint and Blob" is **Foundry IQ**.
 - The Azure AI Search tool targets **only one index**. Multi-source or agentic retrieval is a knowledge base.
 - A Foundry IQ tool created in the portal runs **without approval by default** (tool name prefix `kb-knowledgebase`); `MCPTool` in code defaults to `require_approval="always"`.
@@ -46,3 +56,6 @@ items: [D1.1.4, D2.2.2, D2.2.3, D5.1.5, D2.1.2]
 - Web IQ **Auto** is a beta REST API, not an MCP tool. AppID, Entra client ID and API key are not interchangeable; with key auth don't add the `APPID` query parameter.
 - A web crawl timestamp isn't the event date, and retrieved web pages can carry indirect prompt injection: treat them as data.
 - Azure AI Search is now branded **Foundry IQ (Azure AI Search)**; questions may use either name.
+
+
+</div>

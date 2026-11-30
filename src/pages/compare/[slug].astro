@@ -35,4 +35,20 @@ const { Content } = await render(sheet);
   .sheet-body :global(h2:first-child) { margin: 0; padding: var(--s3) var(--s4) 0; font-size: var(--fs-h3); background: var(--surface); border: 1px solid var(--seam-strong); border-bottom: 0; border-radius: var(--r) var(--r) 0 0; }
   .sheet-body :global(h2:first-child + ul) { margin: 0 0 var(--s6); padding: var(--s2) var(--s4) var(--s3) calc(var(--s4) + 1.2rem); background: var(--surface); border: 1px solid var(--seam-strong); border-top: 0; border-radius: 0 0 var(--r) var(--r); }
   .sheet-body :global(h2:first-child + ul li) { margin-top: 0.45rem; }
+  /* When to pick each: one row per option, name | conditions. */
+  .sheet-body :global(.picks) { display: grid; grid-template-columns: 14rem minmax(0, 1fr); margin: var(--s3) 0 var(--s6); background: var(--surface); border: 1px solid var(--seam-strong); border-radius: var(--r); }
+  .sheet-body :global(.picks > h3) { grid-column: 1; margin: 0; padding: var(--s3) var(--s4); font-size: var(--fs-body); line-height: 1.4; border-top: 1px solid var(--seam); }
+  .sheet-body :global(.picks > ul) { grid-column: 2; margin: 0; padding: var(--s3) var(--s4) var(--s3) calc(var(--s4) + 1.1rem); border-top: 1px solid var(--seam); border-left: 1px solid var(--seam); }
+  .sheet-body :global(.picks > h3:first-child), .sheet-body :global(.picks > h3:first-child + ul) { border-top: 0; }
+  .sheet-body :global(.picks li + li) { margin-top: 0.35rem; }
+  /* Exam traps: same treatment as the traps block on skill pages. */
+  .sheet-body :global(.traps-box) { margin: var(--s6) 0 0; border: 1px solid var(--wrong); border-radius: var(--r); background: var(--wrong-wash); }
+  .sheet-body :global(.traps-box > h3) { margin: 0; padding: var(--s2) var(--s4); font-size: var(--fs-body); color: var(--wrong); border-bottom: 1px solid color-mix(in oklch, var(--wrong) 35%, transparent); }
+  .sheet-body :global(.traps-box > ul) { margin: 0; padding: var(--s2) var(--s4) var(--s3) calc(var(--s4) + 1.1rem); }
+  .sheet-body :global(.traps-box li + li) { margin-top: 0.4rem; }
+  @media (max-width: 40rem) {
+    .sheet-body :global(.picks) { grid-template-columns: 1fr; }
+    .sheet-body :global(.picks > h3) { padding-bottom: 0; }
+    .sheet-body :global(.picks > ul) { grid-column: 1; border-top: 0; border-left: 0; padding-top: var(--s1); }
+  }
 </style>
