@@ -8,7 +8,7 @@ interface Props { title: string; description?: string; current?: 'review' | 'cra
 const { title, description = 'AI-103 study console: the exam outline as a review screen.', current } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const order = await cramOrder();
-const cram = order.map((i) => ({ id: i.id, href: itemHref(base, i.id), title: i.title }));
+const cram = order.map((i) => ({ id: i.id, href: itemHref(base, i.id), title: i.title, prio: i.priority, share: i.weight / totalWeight, domain: i.domain }));
 const weights = Object.fromEntries(items.map((i) => [i.id, i.weight / totalWeight]));
 const nav = [
   { key: 'review', label: 'Review', href: base },
@@ -44,11 +44,11 @@ const nav = [
         <div class="status">
           <button class="stat is-empty" type="button" popovertarget="exam-date" id="countdown" aria-label="Set exam date">
             <Icon name="calendar" /><span class="stat-n mono" data-days></span>
-            <span class="stat-l" data-days-label>Set exam date</span>
+            <span class="stat-l" data-days-label>Set exam date</span><span class="stat-s" data-days-short aria-hidden="true"></span>
           </button>
           <div class="stat" title="Share of exam weight you marked as known (self-rated)">
             <span class="stat-n mono" data-known>0%</span>
-            <span class="stat-l">known</span>
+            <span class="stat-l stat-keep">known</span>
           </div>
           <a class="btn btn-primary next" href={cram[0].href} data-next>
             <span data-next-label>Next item</span><Icon name="arrow" />
@@ -76,8 +76,9 @@ const nav = [
     </script>
     <script>
       import { load, onChange, daysTo, update, storageOk } from '../lib/store';
+      import { picks, type PickItem } from '../lib/pick';
       if (!storageOk()) (document.querySelector('[data-storage-warn]') as HTMLElement).hidden = false;
-      const meta = (window as any).__AI103 as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
+      const meta = (window as any).__AI103 as { cram: PickItem[]; weights: Record<string, number> };
 
       function render() {
         const s = load();
@@ -88,18 +89,19 @@ const nav = [
         if (days === null) { dn.textContent = ''; dl.textContent = 'Set exam date'; }
         else if (days < 0) { dn.textContent = 'done'; dl.textContent = 'exam passed'; }
         else { dn.textContent = String(days); dl.textContent = days === 1 ? 'day to exam' : 'days to exam'; }
+        document.querySelector('[data-days-short]')!.textContent = days === null || days < 0 ? '' : 'd';
         document.querySelector('#countdown')!.setAttribute('aria-label', days === null ? 'Set exam date' : days < 0 ? 'Exam date passed. Change exam date' : `${days} ${days === 1 ? 'day' : 'days'} to exam. Change exam date`);
         const known = Object.entries(meta.weights).reduce((sum, [id, w]) => sum + (s.items[id]?.known ? w : 0), 0);
         document.querySelector('[data-known]')!.textContent = Math.round(known * 100) + '%';
 
-        // Next item: resume the folded flag, else first unseen in cram order, else first not known.
+        // Next item: the first pick, the same list the home shows under "Study next".
         const next = document.querySelector<HTMLAnchorElement>('[data-next]')!;
         const label = document.querySelector('[data-next-label]')!;
-        const stopId = s.stop && meta.cram.find((c) => c.href === s.stop!.href && !s.items[c.id]?.known);
-        const target = stopId || meta.cram.find((c) => !s.items[c.id]?.read && !s.items[c.id]?.known) || meta.cram.find((c) => !s.items[c.id]?.known);
-        if (target) {
-          next.href = target.href;
-          label.textContent = stopId ? `Resume ${target.id}` : `Next: ${target.id}`;
+        const first = picks(s, meta.cram, 1)[0];
+        if (first) {
+          next.href = first.it.href;
+          next.title = `${first.it.id} ${first.it.title}: ${first.why}`;
+          label.textContent = first.kind === 'resume' ? `Resume ${first.it.id}` : `Next: ${first.it.id}`;
         } else {
           next.href = next.href.replace(/skills\/.*/, 'quiz/');
           label.textContent = 'All known: practice';
@@ -129,12 +131,13 @@ const nav = [
       .nav a:hover { color: var(--ink); background: var(--chrome-2); }
       .nav a[aria-current='page'] { color: var(--ink); border-bottom-color: var(--nav); }
       .status { margin-left: auto; display: flex; align-items: center; gap: var(--s4); }
-      .stat svg { display: none; align-self: center; color: var(--nav); }
+      .stat :global(svg) { display: none; align-self: center; color: var(--nav); }
       .stat { display: flex; align-items: baseline; gap: 0.4rem; font: inherit; color: var(--ink-2); background: none; border: 0; padding: var(--s1) var(--s2); border-radius: var(--r); }
       button.stat { cursor: pointer; }
       button.stat:hover { background: var(--chrome-2); }
       .stat-n { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
       .stat-l { font-size: 0.82rem; white-space: nowrap; }
+      .stat-s { display: none; }
       .next { min-height: 2.25rem; padding-block: 0.5rem; white-space: nowrap; }
       .date-pop { margin: 0; inset: auto; position: fixed; top: calc(var(--bar-h) + 4px); right: max(var(--s5), calc((100vw - 76rem) / 2 + var(--s5))); border: 1px solid var(--seam-strong); border-radius: var(--r); background: var(--surface); padding: var(--s4); width: 17rem; color: var(--ink); }
       .date-pop label { display: block; font-weight: 700; margin-bottom: var(--s2); }
@@ -151,13 +154,14 @@ const nav = [
         .nav { order: 3; overflow-x: auto; border-top: 1px solid var(--seam); margin-inline: calc(var(--s4) * -1); padding-inline: var(--s3) var(--s6); width: calc(100% + var(--s4) * 2); scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
         .nav a { min-height: 2.75rem; white-space: nowrap; }
         .status { gap: var(--s2); }
-        .stat:not(.is-empty) .stat-l { display: none; }
+        .stat:not(.is-empty) .stat-l:not(.stat-keep) { display: none; }
+        .stat-s { display: inline; font-size: 0.82rem; margin-left: -0.3rem; }
         .is-empty .stat-l { color: var(--nav); font-weight: 700; }
         .foot-in { flex-direction: column; }
       }
       @media (max-width: 26rem) {
         .is-empty .stat-l { display: none; }
-        .is-empty svg { display: block; }
+        .is-empty :global(svg) { display: block; }
         .next { padding-inline: 0.7rem; }
         .bar-in { gap: 0 var(--s2); }
       }

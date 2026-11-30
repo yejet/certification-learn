@@ -14,7 +14,7 @@ colors:
   nav: "oklch(43% 0.12 255)"
   nav-hover: "oklch(37% 0.12 255)"
   nav-wash: "oklch(93.5% 0.03 255)"
-  flag: "oklch(77% 0.15 75)"
+  flag: "oklch(56% 0.15 55)"
   flag-ink: "oklch(44% 0.1 65)"
   flag-wash: "oklch(95% 0.045 85)"
   wrong: "oklch(50% 0.16 28)"
@@ -225,20 +225,20 @@ Reading pages use a scale with steps of at least 1.25, exposed as tokens `--fs-b
 
 A centered 76rem console column (`page`: padding s6/s5/s8, s5/s4/s8 under 40rem) under a sticky 3.25rem exam bar. Tool pages narrow the column to their task: quiz 52rem, flashcards 46rem, cram 60rem, skill-group pages and comparison sheets 50rem.
 
-The review grid is one bordered strip of five domain bands laid out with flex, each band's flex-grow set to its exam weight midpoint, divided by 1px seams. Squares wrap inside each band with a 0.375rem gap. At 60rem and below the bands stack vertically and keep their squares, the nav drops to a horizontally scrolling second row of the bar, and the two lower panels collapse to one column. Skill-group and comparison pages use one centered 50rem reading column: header, item sheets, rules, traps, tables and code all share its width. Item-sheet heads are a two-column grid (ID / title+meta) that stacks to one column under 40rem; item actions live in the item footer and in the sticky item rail under the exam bar. Under 40rem, tables stack into labelled rows (`td[data-label]`).
+The home opens with the plan (daily quota: "Today N of M known", a meter, a verdict, then days left, items to go counting weak ones, and a one-line standing) and **Study next**, the ranked picks from `src/lib/pick.ts`; the bar's Next button always opens the first of those picks. Below sit the filter chips, the Key (open on wide screens, folded under 40rem) and the review grid. The grid is one bordered sheet of five domain rows, heaviest exam weight first (DOM, visual and tab order agree). Each row has a 15rem head (domain, big weight range, per-item share, a bar whose length is the domain's weight relative to the heaviest and whose fill is the share known, and known/practice stats) and its groups in an auto-filling grid of item squares with a 0.5rem gap. At 60rem and below the head stacks above the groups, the nav drops to a horizontally scrolling second row of the bar, and the lower panels collapse to one column. Skill-group and comparison pages use one centered 50rem reading column: header, item sheets, rules, traps, tables and code all share its width. Item-sheet heads are a two-column grid (ID / title+meta) that stacks to one column under 40rem; item actions live in the item footer and in the sticky item rail under the exam bar. Under 40rem, tables stack into labelled rows (`td[data-label]`).
 
 Spacing follows an eight-step rem scale (s1 0.25rem through s8 4.5rem); s2–s5 carry nearly all component padding and gaps.
 
 ## Elevation & Depth
 
-Flat. There are no drop shadows and no gradients on surfaces; depth comes from tonal layering (ground, then sheet white, then console grey heads) and from 1px seams. The only `box-shadow` uses are inset marks drawn as part of a glyph: the bottom ink tick on high-priority squares and the amber flag tab on a flagged item ID. Focus is a 2px navigator-blue outline at 2px offset.
+Flat. There are no drop shadows and no gradients on surfaces; depth comes from tonal layering (ground, then sheet white, then console grey heads) and from 1px seams. The only `box-shadow` use is a mark drawn as part of a glyph: the red bar under a square that is weak in practice. Focus is a 2px navigator-blue outline at 2px offset.
 
 ### Named Rules
 **The Hairline Rule.** Separation is a 1px seam or a tonal step, never a shadow. Inset box-shadow is allowed only as a mark inside an item glyph.
 
 ## Shapes
 
-Square-ish: one radius token (2px) on every control, field, sheet, square, tag, and inline code. Borders are 1px for containers and 1.5px for item-square outlines. Dashed borders carry one meaning: folded or secondary material (the basics disclosure, the out-of-course note, the flashcard answer divider, empty and pending states). A 2px graphite top rule marks the decision-rules box. State marks are built with `clip-path` triangles: a top-right amber flag and a bottom-left blue fold.
+Square-ish: one radius token (2px) on every control, field, sheet, square, tag, and inline code. Borders are 1px for containers and 1.5px for item-square outlines. Dashed borders carry one meaning: folded or secondary material (the basics disclosure, the out-of-course note, the flashcard answer divider, empty and pending states). A 2px graphite top rule marks the decision-rules box. State marks are built with `clip-path` triangles: a top-left ink corner (high priority, unread only), a top-right amber flag and a bottom-left blue fold.
 
 ## Components
 
@@ -248,18 +248,18 @@ Exam console controls: firm, compact, unadorned.
 - **Default:** sheet white with graphite label, 700 at 0.94rem, optional 16px stroke icon after the label.
 - **Primary:** navigator blue fill and border, sheet-white label; one per region ("Next item", "Resume", "Submit answer", "Show answer").
 - **Hover / Focus:** default goes to console grey, primary to navigator deep; 150ms ease-out color transitions; global blue focus ring.
-- **Toggle states:** Flag pressed takes amber wash, amber border, amber ink. Mark known pressed takes navigator wash, blue border, blue text.
+- **Toggle states:** Flag pressed takes amber wash, amber border, amber ink. Mark known pressed takes a graphite fill with sheet-white text, the same inversion as a known square.
 - **Disabled:** 45% opacity, not-allowed cursor.
 
 ### Item Square (signature)
 The review-screen mark, 2.375rem with a 1.5px graphite-2 outline and the sub-skill number in mono 700.
 - **Unseen:** sheet white, outline only. **Read:** read-grey fill. **Known:** graphite fill, white number, small white check in the bottom-right.
-- **Flagged:** amber right-triangle clipped into the top-right corner. **High priority:** 3px inset ink tick along the bottom edge. **Where you stopped:** 2px blue outline at 2px offset plus a blue folded bottom-left corner.
+- **Flagged:** amber right-triangle clipped into the top-right corner. **High priority:** an ink triangle in the top-left corner, shown only while the item is unread. **Weak in practice:** a red bar just under the square (under 60% correct). **Where you stopped:** 2px blue outline at 2px offset plus a blue folded bottom-left corner.
 - **Hover:** navigator wash with blue border and number; active scales to 0.96.
 - A 0.95rem miniature (`mk`) repeats the same states in lists (cram rows, skill TOCs) and a 1.1rem copy forms the legend row.
 
 ### Item Sheet
-One sub-skill as an exam item: sheet white, 1px seam, 2px corners. The head is console grey with a bordered mono ID box (inverted to graphite when known, amber tab when flagged), the title, a weight/priority meta list, and Flag / Mark known controls at right. The body opens with the **Decision rules** box (2px graphite top rule), then prose, the red-bordered **Exam trap** callout, the dashed **Basics** disclosure, and the dashed **Outside the course** note with a mono tag and source link.
+One sub-skill as an exam item: sheet white, 1px seam, 2px corners. The head is console grey with a bordered mono ID box (inverted to graphite when known, amber tab when flagged), the title, a weight/priority meta list, and item position, exam share and priority; Flag / Mark known live in the item footer and the sticky item rail. The body opens with the **Decision rules** box (2px graphite top rule), then prose, the red-bordered **Exam trap** callout, the dashed **Basics** disclosure, and the dashed **Outside the course** note with a mono tag and source link.
 
 ### Exam Bar (navigation)
 Sticky console-grey bar with a strong-seam bottom edge: mono "AI-103" mark, section links (600, 0.94rem, graphite-2; hover read grey; current page graphite with a 2px blue underline), then the status cluster: days-to-exam button (opens a date popover), known percentage readout, and the primary Next/Resume button. On narrow screens the links scroll horizontally on a second row with a right-edge fade.

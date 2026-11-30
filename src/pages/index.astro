@@ -1,35 +1,22 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { domains, mid, itemHref, slugOf, domainShort, exam, items, totalWeight } from '../lib/outline';
-import { priorities, cramOrder } from '../lib/cram';
-import { questions } from '../lib/bank';
+import { domains, mid, itemHref, slugOf, domainShort, exam, items } from '../lib/outline';
+import { priorities } from '../lib/cram';
 
 const base = import.meta.env.BASE_URL;
 const prio = await priorities();
-const order = await cramOrder();
 const totalItems = items.length;
-const qCount: Record<string, number> = {};
-for (const q of questions) qCount[q.item] = (qCount[q.item] ?? 0) + 1;
-// Client data: one row per item, in cram order (priority, then weight).
-const homeItems = order.map((it) => ({
-  id: it.id,
-  title: it.title,
-  domain: it.domain,
-  share: it.weight / totalWeight,
-  prio: prio[it.id] ?? 'medium',
-  href: itemHref(base, it.id),
-  q: qCount[it.id] ?? 0,
-}));
-// Phones list domains by exam weight, heaviest first.
-const byWeight = [...domains].sort((a, b) => mid(b.weight) - mid(a.weight)).map((d) => d.id);
-const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce((n, g) => n + g.items.length, 0);
+// Domains as rows, heaviest exam weight first. DOM order = visual order = tab order.
+const rows = [...domains].sort((a, b) => mid(b.weight) - mid(a.weight));
+const maxMid = Math.max(...domains.map((d) => mid(d.weight)));
+const count = (d: (typeof domains)[number]) => d.groups.reduce((n, g) => n + g.items.length, 0);
 ---
 <Base title="AI-103" current="review">
   <div class="page review">
     <div class="review-head">
       <h1>Review screen</h1>
-      <p class="sub"><span class="mono">{totalItems}</span> items from the {exam.exam} skills outline. Wider band = more exam points.</p>
+      <p class="sub"><span class="mono">{totalItems}</span> exam items, heaviest domain first.</p>
     </div>
 
     <section class="plan" aria-labelledby="plan-h">
@@ -37,18 +24,26 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
       <div class="plan-line" data-plan-empty>
         <label for="plan-date"><strong>When is your exam?</strong></label>
         <input id="plan-date" type="date" data-plan-date />
-        <span class="plan-note">Set it to get a daily pace. Stored in this browser only.</span>
+        <span class="plan-note">Set it to get a daily quota. Stored in this browser only.</span>
       </div>
-      <p class="plan-line plan-pace" data-plan-pace hidden>
-        <span data-pace-when><strong class="mono" data-pace-days></strong> <span data-pace-unit>days left</span></span> · <span class="mono" data-pace-left></span> items not known yet · about <strong class="mono" data-pace-rate></strong> a day
-        <button class="linklike" type="button" popovertarget="exam-date">Change date</button>
-      </p>
+      <div class="plan-line plan-quota" data-plan-quota hidden>
+        <p class="quota-main">
+          <span class="quota-label">Today</span>
+          <strong class="mono" data-q-done>0</strong> of <strong class="mono" data-q-target>0</strong> known
+          <span class="quota-meter" aria-hidden="true"><span data-q-fill></span></span>
+          <span class="quota-verdict" data-q-verdict></span>
+        </p>
+        <p class="quota-sub">
+          <span data-q-days></span> · <span class="mono" data-q-left></span> items to go, counting weak ones{' · '}<span data-q-standing></span>
+          <button class="linklike" type="button" popovertarget="exam-date">Change date</button>
+        </p>
+      </div>
     </section>
 
     <section class="today" aria-labelledby="today-h">
       <div class="today-head">
         <h2 id="today-h">Study next</h2>
-        <p class="today-sub">Picked from where you stopped, weak practice, your flags, then priority and exam weight.</p>
+        <p class="today-sub">Where you stopped, then weak practice, flags, and unread items by priority. The bar's Next button opens the first one.</p>
       </div>
       <ol class="today-list" data-today></ol>
     </section>
@@ -62,42 +57,47 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
         <button type="button" class="chip" data-filter="weak" aria-pressed="false">Weak in practice <span class="mono" data-fc="weak"></span></button>
       </div>
       <p class="visually-hidden" aria-live="polite" data-filter-status></p>
-      <ul class="legend" aria-label="Legend">
-        <li><span class="sq sq-legend" data-state="unseen"></span> Unseen</li>
-        <li><span class="sq sq-legend" data-state="read"></span> Read</li>
-        <li><span class="sq sq-legend" data-state="known"></span> Known</li>
-        <li><span class="sq sq-legend" data-state="unseen" data-prio="high"></span> High priority</li>
-        <li><span class="sq sq-legend" data-state="unseen" data-flagged="true"></span> Flagged</li>
-        <li><span class="sq sq-legend" data-state="unseen" data-weak="true"></span> Weak in practice</li>
-        <li><span class="sq sq-legend" data-state="unseen" data-stopped="true"></span> Where you stopped</li>
-      </ul>
+      <details class="key" data-key>
+        <summary>Key</summary>
+        <ul class="legend" aria-label="Legend">
+          <li><span class="sq sq-legend" data-state="unseen"></span> Unseen</li>
+          <li><span class="sq sq-legend" data-state="read"></span> Read</li>
+          <li><span class="sq sq-legend" data-state="known"></span> Known</li>
+          <li><span class="sq sq-legend" data-state="unseen" data-prio="high"><span class="mono"></span></span> High priority, unread</li>
+          <li><span class="sq sq-legend" data-state="unseen" data-flagged="true"></span> Flagged</li>
+          <li><span class="sq sq-legend" data-state="unseen" data-weak="true"></span> Weak in practice (under 60%)</li>
+          <li><span class="sq sq-legend" data-state="unseen" data-stopped="true"><span class="mono"></span></span> Where you stopped</li>
+        </ul>
+      </details>
       <p class="caption" data-caption aria-hidden="true">Point at or focus a square to see its skill.</p>
     </div>
 
-    <div class="grid" role="list" data-grid>
-      {domains.map((d) => (
-        <section class="band" style={`--w:${mid(d.weight)};--o:${byWeight.indexOf(d.id)}`} role="listitem" aria-labelledby={`band-${d.id}`}>
-          <header class="band-head">
-            <h2 id={`band-${d.id}`}><span class="mono">{d.id}</span> {domainShort[d.id]}</h2>
-            <p class="band-w"><span class="mono band-pct">{d.weight[0]}–{d.weight[1]}%</span> <span class="band-each">≈<span class="mono">{perItem(d).toFixed(1)}%</span> per item</span></p>
-            <div class="band-bar" aria-hidden="true"><span data-band-fill={d.id}></span></div>
-            <p class="band-stats" data-band-stats={d.id}></p>
+    <div class="domains" data-grid>
+      {rows.map((d) => (
+        <section class="domain" aria-labelledby={`dom-${d.id}`}>
+          <header class="dom-head">
+            <h2 id={`dom-${d.id}`}><span class="mono">{d.id}</span> {domainShort[d.id]}</h2>
+            <p class="dom-w"><span class="mono dom-pct">{d.weight[0]}–{d.weight[1]}%</span> <span class="dom-each">≈<span class="mono">{(mid(d.weight) / count(d)).toFixed(1)}%</span> each</span></p>
+            <div class="dom-bar" style={`--len:${(mid(d.weight) / maxMid) * 100}%`} aria-hidden="true"><span data-band-fill={d.id}></span></div>
+            <p class="dom-stats" data-band-stats={d.id}></p>
           </header>
-          {d.groups.map((g) => (
-            <div class="grp">
-              <a class="grp-title" href={`${base}skills/${slugOf(g.id)}/`}><span class="mono">{g.id}</span> {g.title}</a>
-              <ol class="squares">
-                {g.items.map((it) => (
-                  <li>
-                    <a class="sq" href={itemHref(base, it.id)} data-sq={it.id} data-title={it.title} data-state="unseen" data-prio={prio[it.id] ?? 'medium'}>
-                      <span class="mono" aria-hidden="true">{it.id.split('.')[2]}</span>
-                      <span class="visually-hidden" data-sr>{it.id} {it.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))}
+          <div class="dom-groups">
+            {d.groups.map((g) => (
+              <div class="grp">
+                <a class="grp-title" href={`${base}skills/${slugOf(g.id)}/`}><span class="mono">{g.id}</span> {g.title}</a>
+                <ol class="squares">
+                  {g.items.map((it) => (
+                    <li>
+                      <a class="sq" href={itemHref(base, it.id)} data-sq={it.id} data-title={it.title} data-state="unseen" data-prio={prio[it.id] ?? 'medium'}>
+                        <span class="mono" aria-hidden="true">{it.id.split('.')[2]}</span>
+                        <span class="visually-hidden" data-sr>{it.id} {it.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
         </section>
       ))}
     </div>
@@ -109,46 +109,32 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
         <p class="empty" data-flag-empty>Nothing flagged. On any skill page, use <strong>Flag for review</strong> at the end of an item to queue it here for the last days.</p>
       </section>
       <section class="panel" aria-labelledby="weak-h">
-        <h2 id="weak-h">Practice disagrees <span class="mono count" data-weak-count>0</span></h2>
+        <h2 id="weak-h">Weak in practice <span class="mono count" data-weak-count>0</span></h2>
+        <p class="panel-def">Items where you answered under 60% of practice questions correctly, including items you marked known.</p>
         <ul class="row-list" data-weak-list></ul>
-        <p class="empty" data-weak-empty>No weak items yet. Items show up here when you answer under 60% of their practice questions correctly, including items you marked known.</p>
+        <p class="empty" data-weak-empty>None yet.</p>
       </section>
       <section class="panel standing" aria-labelledby="standing-h">
         <h2 id="standing-h">Standing</h2>
         <dl class="tally">
-          <div><dt>Known (self-rated), weighted by exam share</dt><dd class="mono" data-tally="knownw">0%</dd></div>
-          <div><dt>Items known</dt><dd class="mono" data-tally="known">0/64</dd></div>
-          <div><dt>Items read</dt><dd class="mono" data-tally="read">0/64</dd></div>
-          <div><dt>Practice correct</dt><dd class="mono" data-tally="acc">none yet</dd></div>
+          <div><dt>Known (self-rated), weighted by exam share</dt><dd><span class="mono" data-tally="knownw">0%</span></dd></div>
+          <div><dt>Items known</dt><dd><span class="mono" data-tally="known">0/64</span></dd></div>
+          <div><dt>Items read</dt><dd><span class="mono" data-tally="read">0/64</span></dd></div>
+          <div><dt>Practice correct</dt><dd data-tally="acc">none yet</dd></div>
         </dl>
-        <p class="note">"Known" is your own call. When practice disagrees with it, the item is listed under <strong>Practice disagrees</strong> and its square gets a red bar.</p>
+        <p class="note">"Known" is your own call. When practice disagrees, the item shows under <strong>Weak in practice</strong> and its square gets a red bar underneath.</p>
       </section>
     </div>
   </div>
 </Base>
 
-<script is:inline define:vars={{ homeItems }}>window.__HOME = homeItems;</script>
 <script>
-  import { load, onChange, itemMark, update, setItem, daysTo, type State } from '../lib/store';
-  type HomeItem = { id: string; title: string; domain: string; share: number; prio: string; href: string; q: number };
-  const ITEMS = (window as any).__HOME as HomeItem[];
+  import { load, onChange, itemMark, update, setItem, type State } from '../lib/store';
+  import { picks, practiceByItem, isWeak, pct, quota, type PickItem } from '../lib/pick';
+  const ITEMS = (window as any).__AI103.cram as PickItem[];
   const byId = new Map(ITEMS.map((i) => [i.id, i]));
   const squares = [...document.querySelectorAll<HTMLAnchorElement>('[data-sq]')];
   let filter = 'all';
-
-  // Practice per item: question ids are "<item>-q<n>".
-  function practice(s: State) {
-    const m = new Map<string, { n: number; ok: number }>();
-    for (const [qid, r] of Object.entries(s.quiz)) {
-      const id = qid.replace(/-q\d+$/, '');
-      const e = m.get(id) ?? { n: 0, ok: 0 };
-      e.n++; if (r.ok) e.ok++;
-      m.set(id, e);
-    }
-    return m;
-  }
-  const isWeak = (p?: { n: number; ok: number }) => !!p && p.n > 0 && p.ok / p.n < 0.6;
-  const pctOf = (p: { n: number; ok: number }) => Math.round((p.ok / p.n) * 100);
 
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
     const e = document.createElement(tag);
@@ -156,34 +142,25 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
     if (text !== undefined) e.textContent = text;
     return e;
   }
-  function itemRow(it: HomeItem, s: State, extra: string, action?: HTMLElement) {
+  /** A row whose leading glyph is a small copy of the item's grid square. */
+  function itemRow(it: PickItem, s: State, extra: string, weak: boolean, action?: HTMLElement) {
     const li = el('li');
     const st = s.items[it.id];
-    li.dataset.state = itemMark(st);
-    li.dataset.flagged = String(!!st?.flagged);
     const a = el('a', 'row-link');
     a.href = it.href;
-    a.append(el('span', 'mk'), el('span', 'mono row-id', it.id), el('span', 'row-title', it.title), el('span', 'row-extra', extra));
-    (a.firstChild as HTMLElement).setAttribute('aria-hidden', 'true');
+    const sq = el('span', 'sq sq-row');
+    sq.dataset.state = itemMark(st);
+    sq.dataset.flagged = String(!!st?.flagged);
+    sq.dataset.weak = String(weak);
+    sq.setAttribute('aria-hidden', 'true');
+    sq.append(el('span', 'mono', it.id.split('.')[2]));
+    a.append(sq, el('span', 'mono row-id', it.id), el('span', 'row-title', it.title), el('span', 'row-extra', extra));
     li.append(a);
     if (action) li.append(action);
     return li;
   }
 
-  // The "Study next" list: resume, weak practice, flags, then cram order.
-  function pickToday(s: State, prac: ReturnType<typeof practice>) {
-    const out: { it: HomeItem; why: string }[] = [];
-    const seen = new Set<string>();
-    const add = (it: HomeItem | undefined, why: string) => { if (it && !seen.has(it.id) && out.length < 5) { seen.add(it.id); out.push({ it, why }); } };
-    if (s.stop && !s.items[s.stop.label]?.known) add(byId.get(s.stop.label), 'Resume where you stopped');
-    for (const it of ITEMS) { const p = prac.get(it.id); if (isWeak(p)) add(it, `${s.items[it.id]?.known ? 'Marked known, but ' : ''}practice ${pctOf(p!)}% (${p!.ok}/${p!.n})`); }
-    for (const it of ITEMS) if (s.items[it.id]?.flagged && !s.items[it.id]?.known) add(it, 'Flagged');
-    for (const it of ITEMS) { const st = s.items[it.id]; if (!st?.read && !st?.known) add(it, it.prio === 'high' ? 'High priority, not read' : 'Not read'); }
-    for (const it of ITEMS) { const st = s.items[it.id]; if (!st?.known) add(it, 'Read, not known yet'); }
-    return out;
-  }
-
-  function matches(id: string, s: State, prac: ReturnType<typeof practice>) {
+  function matches(id: string, s: State, prac: ReturnType<typeof practiceByItem>) {
     const st = s.items[id];
     switch (filter) {
       case 'unseen': return !st?.read && !st?.known;
@@ -196,7 +173,7 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
 
   function paint() {
     const s = load();
-    const prac = practice(s);
+    const prac = practiceByItem(s);
     const counts = { unseen: 0, notknown: 0, flagged: 0, weak: 0 };
     const band: Record<string, { n: number; known: number; qn: number; qok: number }> = {};
     let read = 0, known = 0, knownW = 0, matched = 0;
@@ -215,7 +192,7 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
       const hit = matches(id, s, prac);
       sq.dataset.dim = String(!hit);
       if (hit) matched++;
-      sq.querySelector('[data-sr]')!.textContent = `${id} ${sq.dataset.title}. ${m}${st?.flagged ? ', flagged' : ''}${weak ? `, weak in practice ${pctOf(p!)}%` : ''}${stopped ? ', where you stopped' : ''}${sq.dataset.prio === 'high' ? ', high priority' : ''}`;
+      sq.querySelector('[data-sr]')!.textContent = `${id} ${sq.dataset.title}. ${m}${st?.flagged ? ', flagged' : ''}${weak ? `, weak in practice ${pct(p!)}%` : ''}${stopped ? ', where you stopped' : ''}${sq.dataset.prio === 'high' && m === 'unseen' ? ', high priority' : ''}`;
       const d = id.slice(0, 2);
       const b = (band[d] ??= { n: 0, known: 0, qn: 0, qok: 0 });
       b.n++;
@@ -238,23 +215,32 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
     }
     document.querySelector('[data-grid]')!.toggleAttribute('data-filtering', filter !== 'all');
 
-    // Plan line
-    const days = daysTo(s.examDate);
-    const left = squares.length - known;
-    (document.querySelector('[data-plan-empty]') as HTMLElement).hidden = days !== null;
-    (document.querySelector('[data-plan-pace]') as HTMLElement).hidden = days === null;
-    if (days !== null) {
-      document.querySelector('[data-pace-days]')!.textContent = days < 0 ? '' : String(days);
-      document.querySelector('[data-pace-unit]')!.textContent = days < 0 ? 'Exam date passed' : days === 1 ? 'day left' : 'days left';
-      document.querySelector('[data-pace-left]')!.textContent = String(left);
-      document.querySelector('[data-pace-rate]')!.textContent = String(days > 0 ? Math.ceil(left / days) : left);
+    // Plan: daily quota from the shared pick logic.
+    const q = quota(s, ITEMS);
+    (document.querySelector('[data-plan-empty]') as HTMLElement).hidden = q.days !== null;
+    (document.querySelector('[data-plan-quota]') as HTMLElement).hidden = q.days === null;
+    const answered = Object.values(s.quiz);
+    const accText = answered.length ? `practice ${Math.round((answered.filter((r) => r.ok).length / answered.length) * 100)}% correct` : 'no practice yet';
+    if (q.days !== null) {
+      const target = Math.max(q.perDay ?? 0, q.doneToday);
+      document.querySelector('[data-q-done]')!.textContent = String(q.doneToday);
+      document.querySelector('[data-q-target]')!.textContent = String(target);
+      document.querySelector<HTMLElement>('[data-q-fill]')!.style.inlineSize = target ? `${Math.min(q.doneToday / target, 1) * 100}%` : '100%';
+      const togo = target - q.doneToday;
+      const verdict = document.querySelector<HTMLElement>('[data-q-verdict]')!;
+      verdict.textContent = q.left === 0 ? 'Everything known' : togo <= 0 ? 'On pace for today' : `${togo} to go today`;
+      verdict.dataset.done = String(togo <= 0);
+      document.querySelector('[data-q-days]')!.textContent = q.days < 0 ? 'Exam date passed' : `${q.days} ${q.days === 1 ? 'day' : 'days'} left`;
+      document.querySelector('[data-q-left]')!.textContent = String(q.left);
+      document.querySelector('[data-q-standing]')!.textContent = `${known}/${squares.length} known · ${accText}`;
     }
 
-    // Study next
+    // Study next: as many rows as today's quota still needs (3 to 8).
+    const want = Math.min(Math.max((q.perDay ?? 5) - q.doneToday, 3), 8);
     const list = document.querySelector('[data-today]')!;
-    const picks = pickToday(s, prac);
-    list.replaceChildren(...picks.map(({ it, why }) => itemRow(it, s, why)));
-    if (!picks.length) list.replaceChildren(el('li', 'empty', 'Everything is marked known and practice agrees. Run a mixed practice session to stay sharp.'));
+    const ps = picks(s, ITEMS, want);
+    list.replaceChildren(...ps.map(({ it, why }) => itemRow(it, s, why, isWeak(prac.get(it.id)))));
+    if (!ps.length) list.replaceChildren(el('li', 'empty', 'Everything is marked known and practice agrees. Run a mixed practice session to stay sharp.'));
 
     // Flagged, with unflag
     const flagged = ITEMS.filter((i) => s.items[i.id]?.flagged).sort((a, b) => a.id.localeCompare(b.id));
@@ -263,7 +249,7 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
       b.type = 'button';
       b.setAttribute('aria-label', `Unflag ${it.id}`);
       b.addEventListener('click', () => setItem(it.id, { flagged: false }));
-      return itemRow(it, s, '', b);
+      return itemRow(it, s, '', isWeak(prac.get(it.id)), b);
     }));
     document.querySelector('[data-flag-count]')!.textContent = String(flagged.length);
     (document.querySelector('[data-flag-empty]') as HTMLElement).hidden = flagged.length > 0;
@@ -275,17 +261,19 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
       const a = el('a', 'row-act', 'Practice');
       a.href = it.href.replace(/skills\/.*/, `quiz/?i=${it.id}`);
       a.setAttribute('aria-label', `Practice ${it.id}`);
-      return itemRow(it, s, `${s.items[it.id]?.known ? 'known · ' : ''}${pctOf(p)}% (${p.ok}/${p.n})`, a);
+      return itemRow(it, s, `${s.items[it.id]?.known ? 'known · ' : ''}${pct(p)}% (${p.ok}/${p.n})`, true, a);
     }));
     document.querySelector('[data-weak-count]')!.textContent = String(weak.length);
     (document.querySelector('[data-weak-empty]') as HTMLElement).hidden = weak.length > 0;
 
     // Standing
-    const q = Object.values(s.quiz);
     document.querySelector('[data-tally="knownw"]')!.textContent = Math.round(knownW * 100) + '%';
     document.querySelector('[data-tally="known"]')!.textContent = `${known}/${squares.length}`;
     document.querySelector('[data-tally="read"]')!.textContent = `${read}/${squares.length}`;
-    document.querySelector('[data-tally="acc"]')!.textContent = q.length ? `${Math.round((q.filter((r) => r.ok).length / q.length) * 100)}% of ${q.length}` : 'none yet';
+    const acc = document.querySelector('[data-tally="acc"]')!;
+    if (answered.length) {
+      acc.replaceChildren(el('span', 'mono', `${Math.round((answered.filter((r) => r.ok).length / answered.length) * 100)}%`), ' of ', el('span', 'mono', String(answered.length)));
+    } else acc.textContent = 'none yet';
 
     return matched;
   }
@@ -297,6 +285,9 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
     const n = paint();
     document.querySelector('[data-filter-status]')!.textContent = filter === 'all' ? 'Showing all items' : `${n} items match`;
   }));
+
+  // Key: open on wide screens, folded on phones.
+  (document.querySelector('[data-key]') as HTMLDetailsElement).open = matchMedia('(min-width: 40rem)').matches;
 
   // Caption: the hovered or focused square's skill, in a fixed line instead of a tooltip.
   const cap = document.querySelector<HTMLElement>('[data-caption]')!;
@@ -313,7 +304,6 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
   grid.addEventListener('focusin', (e) => showCap((e.target as HTMLElement).closest('[data-sq]')));
   grid.addEventListener('focusout', () => showCap(null));
 
-  // Plan date input mirrors the bar's exam date.
   document.querySelector<HTMLInputElement>('[data-plan-date]')!.addEventListener('change', (e) => {
     const v = (e.target as HTMLInputElement).value;
     update((s) => { s.examDate = v || undefined; });
@@ -326,118 +316,132 @@ const perItem = (d: (typeof domains)[number]) => mid(d.weight) / d.groups.reduce
 <style>
   .review-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s5); }
   .review-head h1 { margin: 0; font-size: var(--fs-h3); }
-  .sub { margin: 0; color: var(--ink-2); }
+  .sub { margin: 0; color: var(--ink-2); font-size: var(--fs-label); }
 
-  /* Plan line */
+  /* Plan and daily quota */
   .plan { margin: var(--s4) 0 0; }
-  .plan-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0; padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--seam); border-left-width: 1px; border-radius: var(--r); }
+  .plan-line { margin: 0; padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--seam); border-radius: var(--r); }
+  .plan-line[data-plan-empty] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+  .plan-line[hidden] { display: none; }
   .plan-line input { font: inherit; font-family: var(--mono); padding: 0.45rem var(--s2); min-height: 2.75rem; border: 1px solid var(--control-edge); border-radius: var(--r); background: var(--surface); color: var(--ink); }
   .plan-note { font-size: var(--fs-label); color: var(--ink-2); }
-  .plan-pace { display: block; font-size: var(--fs-body); line-height: 1.9; }
-  .plan-pace .mono { font-weight: 700; }
-  .linklike { float: right; font: inherit; font-size: var(--fs-label); color: var(--nav); background: none; border: 0; padding: var(--s2); min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
+  .quota-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0; font-size: var(--fs-lede); }
+  .quota-label { font-weight: 700; }
+  .quota-main .mono { font-size: 1.33rem; }
+  .quota-meter { flex: 1 1 8rem; max-width: 16rem; height: 6px; background: var(--seam); border-radius: var(--r); overflow: hidden; }
+  .quota-meter span { display: block; height: 100%; inline-size: 0; background: var(--ink); transition: inline-size 400ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .quota-verdict { font-size: var(--fs-label); font-weight: 700; color: var(--ink-2); }
+  .quota-verdict[data-done='true'] { color: var(--right); }
+  .quota-sub { margin: var(--s2) 0 0; font-size: var(--fs-label); color: var(--ink-2); }
+  .linklike { font: inherit; color: var(--nav); background: none; border: 0; padding: var(--s1) var(--s2); min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
 
   /* Study next */
-  .today { margin: var(--s4) 0 var(--s5); background: var(--surface); border: 1px solid var(--seam-strong); border-top: 3px solid var(--ink); border-radius: var(--r); }
-  .today-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4) var(--s2); }
+  .today { margin: var(--s4) 0 var(--s5); background: var(--surface); border: 1px solid var(--seam-strong); border-radius: var(--r); overflow: hidden; }
+  .today-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); background: var(--chrome); border-bottom: 1px solid var(--seam-strong); }
   .today-head h2 { margin: 0; font-size: 1.15rem; }
   .today-sub { margin: 0; font-size: var(--fs-label); color: var(--ink-2); }
-  .today-list { list-style: none; margin: 0; padding: 0; counter-reset: t; }
-  .today-list :global(li) { border-top: 1px solid var(--seam); counter-increment: t; }
+  .today-list { list-style: none; margin: 0; padding: 0; }
+  .today-list :global(li + li) { border-top: 1px solid var(--seam); }
   .today-list :global(li.empty) { padding: var(--s3) var(--s4); color: var(--ink-2); }
 
-  /* Shared item rows (study next, flagged, weak) */
-  :global(.row-link) { flex: 1; min-width: 0; display: grid; grid-template-columns: 1rem 4.75rem minmax(0, 1fr) auto; gap: var(--s3); align-items: baseline; padding: var(--s2) var(--s4); min-height: 2.75rem; color: var(--ink); text-decoration: none; }
+  /* Shared item rows */
+  :global(.row-link) { flex: 1; min-width: 0; display: grid; grid-template-columns: 1.6rem 4.75rem minmax(0, 1fr) auto; gap: var(--s3); align-items: center; padding: var(--s2) var(--s4); min-height: 2.75rem; color: var(--ink); text-decoration: none; }
   :global(.row-link:hover) { background: var(--chrome); }
   :global(.row-link:hover .row-title) { text-decoration: underline; text-underline-offset: 0.18em; }
-  :global(.row-link .mk) { align-self: start; margin-top: 0.3rem; }
   :global(.row-id) { font-weight: 700; font-size: 0.9rem; }
   :global(.row-title) { min-width: 0; }
   :global(.row-extra) { font-size: var(--fs-label); color: var(--ink-2); text-align: right; }
   :global(.row-list li), .today-list :global(li) { display: flex; align-items: stretch; }
-  :global(.row-act) { flex: none; display: flex; align-items: center; padding: 0 var(--s3); min-height: 2.75rem; font: inherit; font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); background: none; border: 0; border-left: 1px solid var(--seam); cursor: pointer; text-decoration: none; }
+  :global(.row-act) { flex: none; display: flex; align-items: center; padding: 0 var(--s3); min-height: 2.75rem; font: inherit; font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); background: none; border: 0; border-left: 1px solid var(--seam); cursor: pointer; text-decoration: none; align-self: stretch; }
   :global(.row-act:hover) { color: var(--ink); background: var(--chrome); }
 
   /* Grid tools */
   .grid-tools { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
   .filters { display: flex; flex-wrap: wrap; gap: var(--s2); }
-  .chip { font: inherit; font-size: var(--fs-label); font-weight: 600; min-height: 2.75rem; padding: 0 var(--s3); border: 1px solid var(--seam-strong); border-radius: var(--r); background: var(--surface); color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: var(--s2); }
-  .chip:hover { color: var(--ink); border-color: var(--ink-3); }
+  .chip { font: inherit; font-size: var(--fs-label); font-weight: 600; min-height: 2.75rem; padding: 0 var(--s3); border: 1px solid var(--control-edge); border-radius: var(--r); background: var(--surface); color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: var(--s2); }
+  .chip:hover { color: var(--ink); }
   .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
   .chip .mono { font-size: 0.82rem; opacity: 0.85; }
-  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: var(--s2) 0 0; margin: 0; font-size: var(--fs-label); color: var(--ink-2); }
+  .key summary { cursor: pointer; font-size: var(--fs-label); font-weight: 700; color: var(--ink-2); min-height: 2.75rem; display: inline-flex; align-items: center; gap: var(--s2); list-style: none; }
+  .key summary::-webkit-details-marker { display: none; }
+  .key summary::before { content: ''; width: 0.4rem; height: 0.4rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 180ms ease-out; }
+  .key[open] summary::before { transform: rotate(45deg); }
+  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: 0 0 var(--s1); margin: 0; font-size: var(--fs-label); color: var(--ink-2); }
   .legend li { display: flex; align-items: center; gap: var(--s2); }
   .caption { margin: 0; min-height: 1.6em; padding: var(--s1) 0; border-top: 1px solid var(--seam); font-size: var(--fs-label); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .caption.on { color: var(--ink); font-weight: 600; }
   @media (hover: none) { .caption { display: none; } }
 
-  /* Grid */
-  .grid { display: flex; gap: 0; border: 1px solid var(--seam-strong); background: var(--surface); border-radius: var(--r); }
-  .band { flex: var(--w) 1 0; min-width: 0; padding: var(--s4); border-left: 1px solid var(--seam); display: flex; flex-direction: column; gap: var(--s4); container-type: inline-size; }
-  .band:first-child { border-left: 0; }
-  .band-head h2 { margin: 0; font-size: var(--fs-body); line-height: 1.3; }
-  .band-head h2 .mono { color: var(--ink-2); font-size: 0.9rem; margin-right: 0.15rem; }
-  .band-w { margin: var(--s1) 0 var(--s2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); }
-  .band-pct { font-size: 1.33rem; font-weight: 700; color: var(--ink); }
-  .band-each { font-size: 0.82rem; color: var(--ink-2); }
-  .band-bar { height: 4px; background: var(--seam); }
-  .band-bar span { display: block; height: 100%; inline-size: 0; background: var(--ink); transition: inline-size 400ms cubic-bezier(0.16, 1, 0.3, 1); }
-  .band-stats { margin: var(--s1) 0 0; font-size: 0.82rem; color: var(--ink-2); }
-  @container (max-width: 12rem) { .grp-title { hyphens: auto; } }
-  .grp-title { display: block; hyphens: manual; font-size: var(--fs-label); line-height: 1.35; color: var(--ink); text-decoration: none; margin-bottom: var(--s2); }
+  /* Domains as rows, heaviest first */
+  .domains { border: 1px solid var(--seam-strong); background: var(--surface); border-radius: var(--r); }
+  .domain { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--s5); padding: var(--s4) var(--s5); }
+  .domain + .domain { border-top: 1px solid var(--seam-strong); }
+  .dom-head h2 { margin: 0; font-size: var(--fs-body); line-height: 1.3; }
+  .dom-head h2 .mono { color: var(--ink-2); font-size: 0.9rem; margin-right: 0.15rem; }
+  .dom-w { margin: var(--s1) 0 var(--s2); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); }
+  .dom-pct { font-size: 1.33rem; font-weight: 700; color: var(--ink); }
+  .dom-each { font-size: 0.82rem; color: var(--ink-2); }
+  /* Bar length = exam weight relative to the heaviest domain; fill = share of its items known. */
+  .dom-bar { inline-size: var(--len); height: 6px; background: var(--seam); border-radius: var(--r); overflow: hidden; }
+  .dom-bar span { display: block; height: 100%; inline-size: 0; background: var(--ink); transition: inline-size 400ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .dom-stats { margin: var(--s2) 0 0; font-size: 0.82rem; color: var(--ink-2); }
+  .dom-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--s3) var(--s5); align-content: start; }
+  .grp-title { display: block; font-size: var(--fs-label); line-height: 1.35; color: var(--ink); text-decoration: none; margin-bottom: var(--s2); }
   .grp-title:hover { color: var(--nav); text-decoration: underline; }
   .grp-title .mono { font-weight: 700; font-size: 0.82rem; }
-  .squares { list-style: none; display: flex; flex-wrap: wrap; gap: 0.375rem; padding: 0; margin: 0; }
+  .squares { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 0 0.25rem; margin: 0; }
 
-  .sq { --size: 2.375rem; position: relative; display: grid; place-items: center; inline-size: var(--size); block-size: var(--size); border: 1.5px solid var(--ink-2); border-radius: var(--r); background-color: var(--surface); color: var(--ink); text-decoration: none; font-size: 0.9rem; font-weight: 700; transition: background-color 150ms ease-out, opacity 150ms ease-out, transform 150ms ease-out; }
-  a.sq:hover { background-color: var(--nav-wash); border-color: var(--nav); color: var(--nav); }
+  /* Item square. Corners: top-left priority (unread only), top-right flag, bottom-left where you stopped;
+     a red bar under the square = weak in practice. */
+  :global(.sq) { --size: 2.375rem; position: relative; display: grid; place-items: center; inline-size: var(--size); block-size: var(--size); border: 1.5px solid var(--ink-2); border-radius: var(--r); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 0.9rem; font-weight: 700; transition: background-color 150ms ease-out, opacity 150ms ease-out, transform 150ms ease-out; }
+  a.sq:hover { background: var(--nav-wash); border-color: var(--nav); color: var(--nav); }
   a.sq:active { transform: scale(0.96); }
-  .sq[data-state='read'] { background-color: var(--chrome-2); }
-  .sq[data-state='known'] { background-color: var(--ink); border-color: var(--ink); color: var(--surface); }
-  .sq[data-state='known']::before { content: ''; position: absolute; inset: auto 3px 4px auto; width: 0.5rem; height: 0.3rem; border: solid var(--surface); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
-  /* Corners: top-left priority, top-right flag, bottom-left stopped, bottom edge weak practice. */
-  .sq[data-prio='high'] { background-image: linear-gradient(135deg, var(--ink) 0 0.42rem, transparent 0.42rem); }
-  .sq[data-prio='high'][data-state='known'] { background-image: linear-gradient(135deg, var(--surface) 0 0.42rem, transparent 0.42rem); }
-  .sq[data-flagged='true']::after { content: ''; position: absolute; top: -1.5px; right: -1.5px; width: 0.95rem; height: 0.95rem; background: var(--flag); clip-path: polygon(0 0, 100% 0, 100% 100%); }
-  .sq[data-weak='true'] { box-shadow: inset 0 -4px 0 var(--wrong); }
+  :global(.sq[data-state='read']) { background: var(--chrome-2); }
+  :global(.sq[data-state='known']) { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+  :global(.sq[data-state='known'])::before { content: ''; position: absolute; inset: auto 3px 4px auto; width: 0.5rem; height: 0.3rem; border: solid var(--surface); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
+  :global(.sq[data-prio='high'][data-state='unseen'] > .mono)::before { content: ''; position: absolute; top: -1.5px; left: -1.5px; width: 0.7rem; height: 0.7rem; background: var(--ink); clip-path: polygon(0 0, 100% 0, 0 100%); }
+  :global(.sq[data-flagged='true'])::after { content: ''; position: absolute; top: -1.5px; right: -1.5px; width: 0.95rem; height: 0.95rem; background: var(--flag); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  :global(.sq[data-weak='true']) { box-shadow: 0 4px 0 -0.5px var(--wrong); }
   .sq[data-stopped='true'] { outline: 2px solid var(--nav); outline-offset: 2px; }
-  .sq[data-stopped='true'] > .mono::after, .sq-legend[data-stopped='true']::before { content: ''; position: absolute; left: -1.5px; bottom: -1.5px; width: 0.8rem; height: 0.8rem; background: var(--nav); clip-path: polygon(0 0, 0 100%, 100% 100%); }
+  .sq[data-stopped='true'] > .mono::after, .sq-legend[data-stopped='true'] > .mono::after { content: ''; position: absolute; left: -1.5px; bottom: -1.5px; width: 0.8rem; height: 0.8rem; background: var(--nav); clip-path: polygon(0 0, 0 100%, 100% 100%); }
   [data-filtering] .sq[data-dim='true'] { opacity: 0.18; }
   .sq-legend { --size: 1.1rem; display: inline-block; }
-  .sq-legend[data-prio='high'] { background-image: linear-gradient(135deg, var(--ink) 0 0.3rem, transparent 0.3rem); }
+  .sq-legend[data-prio='high'] > .mono::before { width: 0.45rem !important; height: 0.45rem !important; }
   .sq-legend[data-flagged='true']::after { width: 0.55rem; height: 0.55rem; }
-  .sq-legend[data-weak='true'] { box-shadow: inset 0 -3px 0 var(--wrong); }
+  .sq-legend[data-weak='true'] { box-shadow: 0 3px 0 -0.5px var(--wrong); }
   .sq-legend[data-stopped='true'] { outline-width: 1.5px; outline-offset: 1px; }
-  .sq-legend[data-stopped='true']::before { width: 0.5rem; height: 0.5rem; }
-  @media (prefers-reduced-motion: reduce) { .sq, .band-bar span { transition: none; } }
+  .sq-legend[data-stopped='true'] > .mono::after { width: 0.5rem; height: 0.5rem; }
+  :global(.sq-row) { --size: 1.6rem; font-size: 0.82rem; }
+  :global(.sq-row[data-flagged='true'])::after { width: 0.6rem; height: 0.6rem; }
+  :global(.sq-row[data-state='known'])::before { display: none; }
+  @media (prefers-reduced-motion: reduce) { :global(.sq), .dom-bar span, .quota-meter span { transition: none; } }
 
   /* Lower panels */
   .lower { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); margin-top: var(--s6); }
   .standing { grid-column: 1 / -1; }
-  .panel { background: var(--surface); border: 1px solid var(--seam); border-radius: var(--r); padding: var(--s4) 0 var(--s2); }
+  .panel { background: var(--surface); border: 1px solid var(--seam); border-radius: var(--r); padding-top: var(--s4); overflow: hidden; }
   .panel h2 { display: flex; align-items: center; gap: var(--s2); font-size: 1.05rem; margin: 0 var(--s4) var(--s3); }
   .panel h2 :global(svg) { color: var(--flag-ink); }
+  .panel-def { margin: calc(var(--s2) * -1) var(--s4) var(--s3); font-size: var(--fs-label); color: var(--ink-2); }
   .count { margin-left: auto; font-size: 0.9rem; color: var(--ink-2); }
   .row-list { list-style: none; padding: 0; margin: 0; }
   .row-list :global(li) { border-top: 1px solid var(--seam); }
-  .empty { color: var(--ink-2); margin: 0 var(--s4) var(--s3); }
+  .empty { color: var(--ink-2); margin: 0 var(--s4) var(--s4); }
   .tally { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3); margin: 0 var(--s4); padding-top: var(--s3); border-top: 1px solid var(--seam); }
   .tally dt { font-size: 0.82rem; color: var(--ink-2); }
   .tally dd { margin: 0; font-size: var(--fs-lede); font-weight: 700; }
-  .note { margin: var(--s3) var(--s4) var(--s2); font-size: var(--fs-label); color: var(--ink-2); }
+  .note { margin: var(--s3) var(--s4) var(--s3); font-size: var(--fs-label); color: var(--ink-2); }
 
   @media (max-width: 60rem) {
-    .grid { flex-direction: column; }
-    .grid { border-top: 0; }
-    .band { order: var(--o); border-left: 0; border-top: 1px solid var(--seam-strong); }
-    .band:first-child { border-top: 1px solid var(--seam-strong); }
+    .domain { grid-template-columns: 1fr; gap: var(--s3); padding: var(--s4); }
     .lower { grid-template-columns: 1fr; }
     .tally { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 40rem) {
-    :global(.row-link) { grid-template-columns: 1rem minmax(0, 1fr); row-gap: 0.1rem; padding-block: var(--s2); }
+    :global(.row-link) { grid-template-columns: 1.6rem minmax(0, 1fr); row-gap: 0.1rem; align-items: start; }
+    :global(.row-link .sq-row) { grid-row: 1 / span 2; }
     :global(.row-id), :global(.row-title), :global(.row-extra) { grid-column: 2; text-align: left; }
-    :global(.row-link .mk) { grid-row: 1; }
-    .linklike { float: none; padding-inline: 0; }
+    .dom-groups { grid-template-columns: 1fr; }
+    .quota-main { font-size: var(--fs-body); }
   }
 </style>

@@ -1,5 +1,5 @@
 // Client-side progress store (localStorage). Shared by every island.
-export type ItemState = { read?: boolean; known?: boolean; flagged?: boolean };
+export type ItemState = { read?: boolean; known?: boolean; flagged?: boolean; knownOn?: string };
 export type QuizRecord = { ok: boolean; at: number; misses: number };
 export type CardRecord = { box: number; due: number };
 export type State = {
@@ -43,7 +43,11 @@ export function update(fn: (s: State) => void) {
 
 export function setItem(id: string, patch: Partial<ItemState>) {
   return update((s) => {
-    s.items[id] = { ...s.items[id], ...patch };
+    const next = { ...s.items[id], ...patch };
+    // Remember the day an item became known, for the daily quota.
+    if (patch.known === true && !s.items[id]?.known) next.knownOn = new Date().toISOString().slice(0, 10);
+    if (patch.known === false) delete next.knownOn;
+    s.items[id] = next;
   });
 }
 
