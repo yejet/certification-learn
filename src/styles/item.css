@@ -1,7 +1,7 @@
 /* Item = one exam sub-skill, styled as an exam item sheet. */
 .item { background: var(--surface); border: 1px solid var(--seam); border-radius: var(--r); margin-block: var(--s6); scroll-margin-top: calc(var(--bar-h) + var(--s4)); }
-.item-head { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s2) var(--s4); align-items: start; padding: var(--s4) var(--s5); border-bottom: 1px solid var(--seam); background: var(--chrome); }
-.item-id { grid-row: span 2; font-weight: 700; font-size: 0.94rem; padding: 0.3rem 0.5rem; border: 1px solid var(--ink); border-radius: var(--r); background: var(--surface); line-height: 1.2; }
+.item-head { display: grid; grid-template-columns: auto 1fr; gap: var(--s2) var(--s4); align-items: start; padding: var(--s4) var(--s5); border-bottom: 1px solid var(--seam); background: var(--chrome); }
+.item-id { grid-row: span 3; font-weight: 700; font-size: 0.94rem; padding: 0.3rem 0.5rem; border: 1px solid var(--ink); border-radius: var(--r); background: var(--surface); line-height: 1.2; }
 .item[data-state='known'] .item-id { background: var(--ink); color: var(--surface); }
 .item[data-flagged='true'] .item-id { box-shadow: inset -0.55rem 0 0 -0.25rem var(--flag); }
 .item-head h2 { margin: 0.1rem 0 0; font-size: 1.32rem; }
@@ -11,7 +11,7 @@
 .item-meta dd { margin: 0; color: var(--ink); font-weight: 700; }
 .prio { text-transform: capitalize; }
 .prio-high { color: var(--ink) !important; font-weight: 800 !important; }
-.item-actions { grid-column: 3; grid-row: 1 / span 2; display: flex; gap: var(--s2); }
+.item-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s1); }
 .item-body { padding: var(--s4) var(--s5) var(--s5); }
 .item-end { height: 1px; }
 @media (max-width: 48rem) {
@@ -25,7 +25,6 @@
 /* Prose */
 .prose { max-width: var(--measure); }
 .item-body.prose { max-width: none; }
-.item-body > :is(p, ul, ol, h3, h4, .rules, .trap, .basics, .outside) { max-width: var(--measure); }
 .prose > :first-child { margin-top: 0; }
 .prose h3 { font-size: 1.1rem; margin: var(--s6) 0 var(--s2); }
 .prose h4 { font-size: 1rem; margin: var(--s5) 0 var(--s2); }
