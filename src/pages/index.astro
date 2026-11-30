@@ -7,8 +7,8 @@ import { priorities } from '../lib/cram';
 const base = import.meta.env.BASE_URL;
 const prio = await priorities();
 const totalItems = items.length;
-// Domains as rows, heaviest exam weight first. DOM order = visual order = tab order.
-const rows = [...domains].sort((a, b) => mid(b.weight) - mid(a.weight));
+// Domains as rows in outline order (D1–D5), like the rest of the app. Weight shows in the % and the bar length.
+const rows = domains;
 const maxMid = Math.max(...domains.map((d) => mid(d.weight)));
 const count = (d: (typeof domains)[number]) => d.groups.reduce((n, g) => n + g.items.length, 0);
 ---
@@ -16,7 +16,7 @@ const count = (d: (typeof domains)[number]) => d.groups.reduce((n, g) => n + g.i
   <div class="page review">
     <div class="review-head">
       <h1>Review screen</h1>
-      <p class="sub"><span class="mono">{totalItems}</span> exam items, heaviest domain first.</p>
+      <p class="sub"><span class="mono">{totalItems}</span> exam items. Longer bar = more exam points.</p>
     </div>
 
     <section class="plan" aria-labelledby="plan-h">
