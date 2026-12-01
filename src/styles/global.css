@@ -49,11 +49,16 @@
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--bar-h) + var(--s5)); }
 body {
   margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   background: var(--ground);
   color: var(--ink);
   font: 400 var(--fs-body)/1.6 var(--sans);
   font-feature-settings: 'kern';
 }
+/* Short pages keep the footer at the bottom of the viewport. */
+body > main { flex: 1 0 auto; }
 ::selection { background: var(--nav); color: var(--surface); }
 :focus-visible { outline: 2px solid var(--nav); outline-offset: 2px; border-radius: var(--r); }
 a { color: var(--nav); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
