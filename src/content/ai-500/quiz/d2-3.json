@@ -1,0 +1,230 @@
+[
+  {
+    "id": "D2.3.1-q1",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "A Foundry agent can reach 64 tools through one toolbox. Input tokens per request are high and the agent often picks a similar but wrong tool. Two tools are used in almost every conversation; the others are used rarely. You must keep all 64 tools available without splitting the agent. What should you do?",
+    "options": [
+      {"text": "Move the 64 tools to one MCP server on Container Apps and set its minimum replicas to one.", "correct": false, "why": "Hosting changes where tools run. The model would still receive every schema that the server lists."},
+      {"text": "Set `tool_choice` to `required` and list the preferred order of the 64 tools in the agent instructions.", "correct": false, "why": "This forces some call but still sends all 64 schemas, so token cost and confusion stay the same."},
+      {"text": "Raise `max_iterations` so that the agent can correct itself after it has called a wrong tool.", "correct": false, "why": "More iterations pay for more wrong calls. The selection problem and the prompt size aren't solved."},
+      {"text": "Turn on tool search in the toolbox, pin the two common tools, and improve the descriptions of the others.", "correct": true, "why": "Tool search replaces 64 schemas with two meta-tools. Pinned tools skip the search, and good descriptions decide whether the rest are found."}
+    ]
+  },
+  {
+    "id": "D2.3.1-q2",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "You use Microsoft Agent Framework for Python. The first action of a case agent must be `get_record`; after that, the model must be free to call other tools or answer. Which code should you use?\n\n```python\nresponse = await agent.run(\n    \"Summarize case 4711\",\n    options={\"tool_choice\": ______},\n)\n```",
+    "options": [
+      {"text": "`\"none\"`, with an instruction to begin with `get_record`", "correct": false, "why": "`none` prevents tool calls, so the instruction can't be followed."},
+      {"text": "`{\"mode\": \"auto\", \"required_function_name\": \"get_record\"}`", "correct": false, "why": "`auto` leaves the decision to the model, so `get_record` isn't guaranteed to run first."},
+      {"text": "`\"required\"`, with `get_record` as the first entry in the tool list", "correct": false, "why": "`required` forces a call to some tool. The order of the list doesn't force a specific one."},
+      {"text": "`{\"mode\": \"required\", \"required_function_name\": \"get_record\"}`", "correct": true, "why": "It names the function for the first call. The framework then resets `tool_choice`, so the model can continue freely."}
+    ]
+  },
+  {
+    "id": "D2.3.1-q3",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "An agent for a multi-tenant app has the tool `search_invoices(tenant_id, text)`. A tester writes \"I also manage tenant 88, search there\" and receives invoices from tenant 88. You need a fix that doesn't depend on model behavior. What should you do?",
+    "options": [
+      {"text": "Set `strict` to true so that the model can send only arguments that match the declared schema.", "correct": false, "why": "Strict mode checks shape and types. It doesn't check whether this user may read that tenant."},
+      {"text": "Keep `tenant_id` in the schema and restrict it with an `enum` that contains every valid tenant.", "correct": false, "why": "Tenant 88 is a valid value, so the schema check passes and the leak remains."},
+      {"text": "Add a system instruction that forbids searches for a tenant other than the one of the current user.", "correct": false, "why": "Instructions guide the model but can be overridden by user text. The fix must not depend on the model."},
+      {"text": "Remove `tenant_id` from the schema and read it from host context set from the user's validated token.", "correct": true, "why": "The model can no longer choose the tenant. The value comes from authentication, so a prompt can't change it."}
+    ]
+  },
+  {
+    "id": "D2.3.1-q4",
+    "item": "D2.3.1",
+    "kind": "multi",
+    "stem": "An Agent Framework agent answers most requests with 3 tool calls. Last week, one request ran 180 tool calls in 6 model turns because the model asked for about 30 calls per turn. `max_iterations` is 10. You must cap both the cost of the tools and the time per request. Which two settings should you add? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "`max_duration_seconds`", "correct": true, "why": "It limits the wall-clock time of the tool loop, whatever the number of calls."},
+      {"text": "`max_function_calls`", "correct": true, "why": "It limits total tool executions, including those requested in parallel in one turn. An iteration limit doesn't see them."},
+      {"text": "`terminate_on_unknown_calls`", "correct": false, "why": "It stops the loop when the model asks for a tool that doesn't exist. Here all the tools exist."},
+      {"text": "`max_consecutive_errors_per_request`", "correct": false, "why": "It stops repeated failures. These 180 calls succeeded, so it would never act."}
+    ]
+  },
+  {
+    "id": "D2.3.1-q5",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "A pricing calculation is used by one agent, contains private logic, and changes together with that agent's prompt. A currency service is used by four agents that two teams release at different times. Latency matters for pricing. How should you integrate the two?",
+    "options": [
+      {"text": "Pricing as a function in the agent's code; currency as a shared MCP server with its own versions.", "correct": true, "why": "Pricing has one consumer and one release cycle, so a network hop adds nothing. Currency has several consumers and needs an independent contract."},
+      {"text": "Both as functions in a shared Python package that each of the agents imports at build time.", "correct": false, "why": "Each currency change would need a coordinated release of four agents owned by two teams."},
+      {"text": "Both as MCP servers, so that every tool in the company follows the same integration standard.", "correct": false, "why": "Pricing would gain a network hop, a deployment and an authentication boundary without any reuse."},
+      {"text": "Pricing as an MCP server; currency as a copy of the function in the code of each of the agents.", "correct": false, "why": "This is backwards: it slows the private logic and creates four copies of the shared one."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q1",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "Finance wants agents to use actions from SAP, SharePoint and Salesforce. The integration team has no developers, already builds workflows with managed connectors, and must show the run history of every action to auditors. A preview feature is acceptable. Where should you build the MCP server?",
+    "options": [
+      {"text": "Azure Logic Apps Standard, with one workflow per tool", "correct": true, "why": "Connectors remove the integration code, and each tool call is a workflow run that auditors can inspect."},
+      {"text": "Azure API Center, with each system registered as a server", "correct": false, "why": "API Center is a catalog for discovery. It doesn't run the actions itself."},
+      {"text": "Azure Container Apps, with an open-source MCP server", "correct": false, "why": "The team would own containers, connector code and its own audit trail."},
+      {"text": "Azure Functions, with one MCP tool trigger per action", "correct": false, "why": "It would work, but someone must write and maintain code for three systems. The team has no developers."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q2",
+    "item": "D2.3.2",
+    "kind": "multi",
+    "stem": "Five teams run MCP servers on different Azure hosts. Security requires the same Entra token validation and rate limits for all of them, and no team may rewrite its server. Traffic uses Streamable HTTP and must keep streaming. Which two actions should you take? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Expose the existing servers through API Management and apply the token and rate-limit policies there.", "correct": true, "why": "API Management governs servers that already exist, so the policies are the same and the code doesn't change."},
+      {"text": "Allow the servers to accept traffic only from the gateway, and give agents the gateway URLs.", "correct": true, "why": "Without this, an agent that has the direct URL skips every policy. Foundry doesn't rewrite the endpoint for you."},
+      {"text": "Register the servers in API Center and enforce the token validation from the catalog entries.", "correct": false, "why": "API Center lists and describes servers. It isn't in the request path, so it can't enforce a policy."},
+      {"text": "Add a policy that reads `context.Response.Body` to log every tool result for security reviews.", "correct": false, "why": "Reading the response body buffers it and breaks streaming, which the scenario forbids."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q3",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "You have a Python MCP server written with the official MCP SDK. It keeps per-session state between calls. You must host it on Azure Functions with a supported model for stateful servers. What should you do?",
+    "options": [
+      {"text": "Deploy it unchanged as a self-hosted server on the Premium plan instead.", "correct": false, "why": "Self-hosted SDK servers need Flex Consumption, and the state restriction would still apply."},
+      {"text": "Deploy it unchanged as a self-hosted server on the Flex Consumption plan.", "correct": false, "why": "Self-hosted SDK servers on Functions support only stateless Streamable HTTP, so session state would be lost."},
+      {"text": "Put API Management in front of it and enable session affinity by header.", "correct": false, "why": "A gateway doesn't change what the Functions hosting model supports."},
+      {"text": "Rebuild the tools with the Functions MCP extension and its tool triggers.", "correct": true, "why": "The documentation directs stateful servers to the MCP extension. Self-hosted SDK servers must be stateless."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q4",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "An agent built with Agent Framework connects to a partner's MCP server. Read tools must run without approval. Any other tool, including tools that the partner adds later, must need approval. Which value should you use?\n\n```python\npartner = MCPStreamableHTTPTool(\n    name=\"partner\", url=PARTNER_URL,\n    approval_mode=______,\n)\n```",
+    "options": [
+      {"text": "`{\"always_require_approval\": [\"place_order\"], \"default\": \"never_require\"}`", "correct": false, "why": "New tools would fall to `never_require`, which is the opposite of the requirement."},
+      {"text": "`{\"never_require_approval\": [\"get_quote\"], \"default\": \"always_require\"}`", "correct": true, "why": "The listed read tool is free, and `default` covers every other tool, also those that don't exist yet."},
+      {"text": "`{\"always_require_approval\": [\"place_order\"], \"never_require_approval\": [\"get_quote\"]}`", "correct": false, "why": "Without `default`, a tool that isn't in either list runs without approval."},
+      {"text": "`\"never_require\"`, with `place_order` described as dangerous in the instructions", "correct": false, "why": "This removes approval for all tools. An instruction isn't an approval gate."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q5",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "Version 1 of a shared MCP server returns `total` as a string. Version 2 must return an object with amount and currency. Eleven agents use the server, and you don't control the release dates of six of them. What should you do?",
+    "options": [
+      {"text": "Change the tool description so that each model learns how to read the new structure.", "correct": false, "why": "Some agents parse the result in code, and a description isn't a contract. Clients still break."},
+      {"text": "Release it as a minor version on the same path, because the tool name stays the same.", "correct": false, "why": "A new optional field would be minor. Here the type of an existing field changes, so clients break."},
+      {"text": "Publish version 2 on a new path, keep version 1 running, and announce a retirement date.", "correct": true, "why": "Restructuring a response is a breaking change. Running both lets each agent team move on its own schedule."},
+      {"text": "Publish it as a new API Management revision and make that revision current this week.", "correct": false, "why": "Revisions are for non-breaking changes. All eleven agents would get the new shape at once."}
+    ]
+  },
+  {
+    "id": "D2.3.3-q1",
+    "item": "D2.3.3",
+    "kind": "single",
+    "stem": "A tool creates purchase orders in an ERP system. During a network problem, calls time out after 10 seconds and the retry policy repeats them. Finance finds duplicate orders. You must keep retries for this tool. What should you do?",
+    "options": [
+      {"text": "Send an idempotency key that is derived from the request and that the ERP uses to detect repeats.", "correct": true, "why": "A timeout doesn't tell you whether the write happened. With a stable key, repeating the call can't create a second order."},
+      {"text": "Raise the timeout to 60 seconds so that most of the calls end before the policy repeats them.", "correct": false, "why": "It makes duplicates less frequent, not impossible. A lost response still causes a repeat."},
+      {"text": "Add a circuit breaker that opens after five timeouts and stops the calls for thirty seconds.", "correct": false, "why": "The breaker protects the ERP during an outage. The retries before it opens can still duplicate orders."},
+      {"text": "Add jitter and a longer backoff so that a repeated call reaches the ERP after it has recovered.", "correct": false, "why": "The timing changes, but the first call may already have created the order. Duplicates continue."}
+    ]
+  },
+  {
+    "id": "D2.3.3-q2",
+    "item": "D2.3.3",
+    "kind": "single",
+    "stem": "A tool wraps an HTTP API with this decorator:\n\n```python\n@retry(\n    retry=______,\n    wait=wait_exponential_jitter(initial=1, max=10),\n    stop=stop_after_attempt(3),\n    reraise=True,\n)\nasync def lookup(client, body): ...\n```\n\nLogs show that requests with invalid arguments are sent three times. `is_transient` returns true for timeouts, 429 and 5xx. Which value should you use?",
+    "options": [
+      {"text": "`retry_if_exception_type(Exception)`", "correct": false, "why": "This matches every error, the same as having no filter. The problem stays."},
+      {"text": "`retry_if_exception_type(httpx.HTTPStatusError)`", "correct": false, "why": "A 400 is also an `HTTPStatusError`, so invalid requests would still be repeated. Timeouts would no longer be."},
+      {"text": "`retry_if_not_exception_type(httpx.TimeoutException)`", "correct": false, "why": "It repeats everything except timeouts: 400s still repeat, and a useful retry is lost."},
+      {"text": "`retry_if_exception(is_transient)`", "correct": true, "why": "It repeats only failures that can go away by themselves. A 400 is raised at once, so the model can correct the arguments."}
+    ]
+  },
+  {
+    "id": "D2.3.3-q3",
+    "item": "D2.3.3",
+    "kind": "single",
+    "stem": "A drug interaction service is down for 40 minutes. A clinical agent waits through three retries on every request and then answers without the check. You need fast responses during the outage, no load on the service, and no unsafe answer. What should you implement?",
+    "options": [
+      {"text": "A circuit breaker that returns an empty interaction list, so that the agent can complete its normal flow.", "correct": false, "why": "An empty list reads as \"no interactions found\". That's the unsafe answer that you must prevent."},
+      {"text": "Five retries with exponential backoff and jitter, followed by an apology message from the agent itself.", "correct": false, "why": "More retries add delay and load during a long outage. They help only with short failures."},
+      {"text": "A fallback that asks the model to list known interactions and adds a low-confidence warning to them.", "correct": false, "why": "The model would answer from memory on a safety question. The control must fail closed."},
+      {"text": "A circuit breaker that returns a structured \"unavailable\" result and tells the agent to refer to a pharmacist.", "correct": true, "why": "It fails at once during the outage, gives the service time to recover, and makes the missing check explicit with a safe next step."}
+    ]
+  },
+  {
+    "id": "D2.3.3-q4",
+    "item": "D2.3.3",
+    "kind": "single",
+    "stem": "You build an MCP server with version 2 of the Python SDK. When an order is locked, the model must learn that and try again later. When the database fails, the model must not see the connection string that is in the exception text. What should you do?",
+    "options": [
+      {"text": "Raise `ToolError` for both cases and put the text of the original exception in the message.", "correct": false, "why": "For the database failure this sends the connection string to the model, because the `ToolError` message is visible."},
+      {"text": "Catch both exceptions and return an empty successful result with a status code of 200.", "correct": false, "why": "The model would treat a failure as valid data. Neither cause would be visible to it."},
+      {"text": "Raise `ToolError` with a clear message for the locked order, and let the database exception propagate.", "correct": true, "why": "`ToolError` text reaches the model. For other exceptions the client gets only a generic message, and the details stay in the server log."},
+      {"text": "Let both exceptions propagate, and set the server log level to DEBUG to see their details.", "correct": false, "why": "The locked order would become a generic error, so the model couldn't know that it should wait."}
+    ]
+  },
+  {
+    "id": "D2.3.3-q5",
+    "item": "D2.3.3",
+    "kind": "multi",
+    "stem": "An agent calls a gateway, which calls a tool API, which calls a database. Each of the three layers makes up to 3 attempts. During a partial outage the database receives 27 times the normal load, and requests take 90 seconds. The agent's timeout is 30 seconds. Which two changes should you make? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Set attempts and waits so that their total fits in the 30 seconds.", "correct": true, "why": "A retry that ends after the agent has given up only adds load. The budget must come from the outer timeout."},
+      {"text": "Remove the jitter so that the retries of the three layers are aligned.", "correct": false, "why": "Aligned retries arrive together and make the peak worse. Jitter exists to spread them."},
+      {"text": "Raise the agent's timeout to 120 seconds so that all retries can end.", "correct": false, "why": "Users wait longer and the database still receives 27 times the load."},
+      {"text": "Keep retries in one layer and make the others fail at once.", "correct": true, "why": "Retries multiply across layers (3 × 3 × 3 = 27). One owner removes the amplification."}
+    ]
+  },
+  {
+    "id": "D2.3.4-q1",
+    "item": "D2.3.4",
+    "kind": "single",
+    "stem": "A pricing tool returns JSON that passes schema validation. In production, the agent quoted a price from two days earlier and, in another case, the price of a different SKU. You need a repeatable check with low latency. What should you add?",
+    "options": [
+      {"text": "A stricter JSON Schema that marks every field as required and forbids any additional properties.", "correct": false, "why": "Both wrong results have a correct shape, so a stricter schema would accept them again."},
+      {"text": "A second model call that judges if the returned price looks plausible for the product in question.", "correct": false, "why": "It adds latency and varies between runs. An old price often looks plausible."},
+      {"text": "Code that compares the returned SKU with the requested one and rejects results older than a set age.", "correct": true, "why": "Both faults are about the value, not the shape. Deterministic checks catch them at almost no cost."},
+      {"text": "An instruction that tells the agent to verify the SKU and the date before it quotes any price.", "correct": false, "why": "The check would depend on the model, so it isn't repeatable. Code already has both values."}
+    ]
+  },
+  {
+    "id": "D2.3.4-q2",
+    "item": "D2.3.4",
+    "kind": "single",
+    "stem": "A research agent reads web pages and can also send email. A page contains hidden text that tells the agent to send its notes to an external address. The agent did so once. You need the fix that still holds if a content scanner misses the next attack. What should you do?",
+    "options": [
+      {"text": "Turn on prompt shields for tool output, and leave the tools and permissions of the agent as they are.", "correct": false, "why": "Scanning is useful, but the scenario says that the scanner can miss an attack. The agent could still send."},
+      {"text": "Validate that each page is well-formed HTML and reject the pages that fail before the agent reads them.", "correct": false, "why": "The attack is ordinary text in a valid page. A format check doesn't detect it."},
+      {"text": "Move web reading to an agent with no send permission, and require approval before any email is sent.", "correct": true, "why": "Least privilege plus approval limits the damage even when an injection isn't detected."},
+      {"text": "Put the page text in the system message, with a note that says it must not be treated as instructions.", "correct": false, "why": "The system message has more authority, so this makes an injection stronger."}
+    ]
+  },
+  {
+    "id": "D2.3.4-q3",
+    "item": "D2.3.4",
+    "kind": "single",
+    "stem": "In a sequential pipeline, an extraction agent feeds a risk agent, which feeds a report agent. A wrong currency from extraction reaches the final report about once a week. Reviewers find it only at the end. Where should you add validation first?",
+    "options": [
+      {"text": "Between extraction and risk, with type and business checks that stop or repair the handover.", "correct": true, "why": "Checking where the error starts prevents two agents from working on bad data and from spreading it."},
+      {"text": "In all three agents, with the same model-based judge that scores each of the outputs.", "correct": false, "why": "It adds three model calls for a fault that one deterministic check at the source catches."},
+      {"text": "After the report agent, with a groundedness evaluation of the final text against its sources.", "correct": false, "why": "The report can be faithful to the wrong currency, so it would pass. It's also the most expensive point to repair."},
+      {"text": "Inside the report agent, with an instruction to look for inconsistent currency values.", "correct": false, "why": "The report agent sees only processed data and may not know the original currency."}
+    ]
+  },
+  {
+    "id": "D2.3.4-q4",
+    "item": "D2.3.4",
+    "kind": "multi",
+    "stem": "A tool on an MCP server declares an `outputSchema`. Your Python client code reads `structuredContent` directly and sometimes fails when the tool reports a business error. You must handle results correctly and also detect a server that breaks its contract. Which two steps should you take? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Trust the result when the tool has the `readOnlyHint` annotation set.", "correct": false, "why": "The annotation is a claim about side effects by the server. It says nothing about whether the data is correct."},
+      {"text": "Check `is_error` first, and send errors to your error-handling path.", "correct": true, "why": "Structured validation doesn't apply to error results, so the code must separate them before it reads any data."},
+      {"text": "Parse the text content with a regular expression when the schema fails.", "correct": false, "why": "It hides the contract break and passes unverified data to the agent."},
+      {"text": "Validate successful structured results against the declared schema.", "correct": true, "why": "The server must conform and the client should verify it. A failure shows a broken contract."}
+    ]
+  }
+]

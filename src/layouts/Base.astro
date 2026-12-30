@@ -1,14 +1,17 @@
 ---
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
-import { items, itemHref, totalWeight } from '../lib/outline';
+import { getCert, root } from '../lib/certs';
 import { cramOrder } from '../lib/cram';
 
 interface Props { title: string; description?: string; current?: 'review' | 'cram' | 'quiz' | 'cards' | 'compare' | 'skills' }
-const { title, description = 'AI-103 study console: the exam outline as a review screen.', current } = Astro.props;
-const base = import.meta.env.BASE_URL;
-const order = await cramOrder();
-const cram = order.map((i) => ({ id: i.id, href: itemHref(base, i.id), title: i.title, prio: i.priority, share: i.weight / totalWeight, domain: i.domain }));
+const { title, current } = Astro.props;
+const cert = getCert(Astro.params.cert);
+const { base, exam, items, itemHref, totalWeight } = cert;
+const description = Astro.props.description ?? `${exam} study console: the exam outline as a review screen.`;
+const longDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const order = await cramOrder(cert);
+const cram = order.map((i) => ({ id: i.id, href: itemHref(i.id), title: i.title, prio: i.priority, share: i.weight / totalWeight, domain: i.domain }));
 const weights = Object.fromEntries(items.map((i) => [i.id, i.weight / totalWeight]));
 const nav = [
   { key: 'review', label: 'Review', href: base },
@@ -25,21 +28,21 @@ const nav = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#e6e9ec" />
-    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <title>{title === 'AI-103' ? 'AI-103 Study Console' : `${title} · AI-103`}</title>
+    <link rel="icon" type="image/svg+xml" href={`${root}favicon.svg`} />
+    <title>{`${title} · ${exam}`}</title>
+    <script is:inline define:vars={{ slug: cert.slug }}>window.__CERT = slug;</script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="bar">
       <div class="bar-in">
-        <a class="mark" href={base} aria-label="AI-103 review screen">
-          <span class="mono">AI-103</span>
-          <span class="mark-sub">Study console</span>
-        </a>
+        <a class="mark" href={base} aria-label={`${exam} review screen`}><span class="mono">{exam}</span></a>
+        <a class="all" href={root}>All exams</a>
         <nav class="nav" aria-label="Sections">
           {nav.map((n) => (
             <a href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}</a>
           ))}
+          <a class="all-in-nav" href={root}>All exams</a>
         </nav>
         <div class="status">
           <button class="stat is-empty" type="button" popovertarget="exam-date" id="countdown" aria-label="Set exam date">
@@ -67,18 +70,18 @@ const nav = [
     </main>
     <footer class="foot">
       <div class="foot-in">
-        <p>Built from Microsoft Learn course AI-103T00 and the AI-103 study guide (skills measured as of April 16, 2026). Practice questions and flashcards are authored for study and are not official exam questions.</p>
+        <p>Built from Microsoft Learn course {cert.course} and the {exam} study guide{cert.asOf && ` (skills measured as of ${longDate(cert.asOf)})`}. Checked against Microsoft docs on {longDate(cert.reviewed)}. Practice questions and flashcards are authored for study and are not official exam questions.</p>
         <p><a href={`${base}progress/`}>Progress data</a></p>
       </div>
     </footer>
     <script is:inline define:vars={{ cram, weights }}>
-      window.__AI103 = { cram, weights };
+      window.__STUDY = { cram, weights };
     </script>
     <script>
       import { load, onChange, daysTo, update, storageOk } from '../lib/store';
       import { picks, type PickItem } from '../lib/pick';
       if (!storageOk()) (document.querySelector('[data-storage-warn]') as HTMLElement).hidden = false;
-      const meta = (window as any).__AI103 as { cram: PickItem[]; weights: Record<string, number> };
+      const meta = (window as any).__STUDY as { cram: PickItem[]; weights: Record<string, number> };
 
       function render() {
         const s = load();
@@ -125,7 +128,9 @@ const nav = [
       .bar-in { max-width: 76rem; margin-inline: auto; padding: 0 var(--s5); min-height: var(--bar-h); display: flex; align-items: center; gap: var(--s5); }
       .mark { display: flex; align-items: baseline; gap: var(--s2); color: var(--ink); text-decoration: none; white-space: nowrap; }
       .mark .mono { font-weight: 700; font-size: var(--fs-body); letter-spacing: 0.02em; }
-      .mark-sub { font-size: 0.86rem; color: var(--ink-2); }
+      .all { font-size: 0.86rem; color: var(--ink-2); white-space: nowrap; }
+      .all:hover { color: var(--ink); }
+      .nav .all-in-nav { display: none; }
       .nav { display: flex; gap: var(--s1); align-self: stretch; }
       .nav a { display: flex; align-items: center; white-space: nowrap; padding: 0 var(--s3); color: var(--ink-2); text-decoration: none; font-size: var(--fs-label); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
       .nav a:hover { color: var(--ink); background: var(--chrome-2); }
@@ -146,11 +151,10 @@ const nav = [
       .foot { border-top: 1px solid var(--seam); background: var(--chrome); }
       .foot-in { max-width: 76rem; margin-inline: auto; padding: var(--s5); display: flex; justify-content: space-between; gap: var(--s5); font-size: 0.86rem; color: var(--ink-2); }
       .foot-in p { margin: 0; max-width: 70ch; }
-      @media (max-width: 72rem) { .mark-sub { display: none; } .bar-in { gap: var(--s3); } .status { gap: var(--s2); } }
+      @media (max-width: 72rem) { .all { display: none; } .nav .all-in-nav { display: flex; } .bar-in { gap: var(--s3); } .status { gap: var(--s2); } }
       @media (max-width: 60rem) {
         .bar-in { flex-wrap: wrap; gap: 0 var(--s3); padding: 0 var(--s4); }
         .mark { min-height: var(--bar-h); align-items: center; }
-        .mark-sub { display: none; }
         .nav { order: 3; overflow-x: auto; border-top: 1px solid var(--seam); margin-inline: calc(var(--s4) * -1); padding-inline: var(--s3) var(--s6); width: calc(100% + var(--s4) * 2); scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
         .nav a { min-height: 2.75rem; white-space: nowrap; }
         .status { gap: var(--s2); }

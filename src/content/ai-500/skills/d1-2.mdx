@@ -1,0 +1,504 @@
+---
+id: D1.2
+domain: D1
+title: Specify technology components to include in a multi-agent solution
+summary: Whether you can name the concrete Azure and Foundry components for integration, Zero Trust, state, compute, observability, monitoring and developer tooling, and defend each choice against scale, isolation, compliance and cost constraints.
+items:
+  - id: D1.2.1
+    title: Specify integration components to coordinate agent-to-agent communication, agent-to-tool interactions, and agent-to-knowledge-source routing across a multi-agent production system
+    priority: high
+    sources: [build/02-aaai-build-enterprise-tool-ecosystems-mcp-azure, architect/04-aaai-design-enterprise-agent-communication-a2a, build/03-aaai-implement-advanced-rag-azure-ai-search, gaps/D1]
+  - id: D1.2.2
+    title: Specify components for Zero Trust multi-agent solutions, including per-agent identity scoping, lateral movement prevention, and compliance control mapping for regulated deployments
+    priority: high
+    sources: [deploy/02-aaai-secure-multi-agent-systems-azure-zero-trust, deploy/04-aaai-govern-enterprise-agent-lifecycle-azure, gaps/D1]
+  - id: D1.2.3
+    title: Specify multi-tier state persistence components that address session state, shared team state, and long-term semantic memory with lifecycle and tenant-isolation policies
+    priority: high
+    sources: [build/04-aaai-design-multi-agent-memory-azure-cosmos-db, architect/04-aaai-design-enterprise-agent-communication-a2a, gaps/D1]
+  - id: D1.2.4
+    title: Specify compute components for multi-agent solutions that meet scalability, reliability, operational efficiency, security, and cost requirements
+    priority: high
+    sources: [deploy/01-aaai-implement-cicd-multi-agent-systems-github-actions, monitor/03-aaai-optimize-multi-agent-performance-cost-azure, gaps/D1]
+  - id: D1.2.5
+    title: Specify observability components, including cross-service trace correlation, structured logging of agent reasoning paths, and agent replay capture for reproducible debugging
+    priority: high
+    sources: [monitor/01-aaai-implement-distributed-observability-multi-agent-opentelemetry, monitor/05-aaai-debug-production-multi-agent-incidents-azure, gaps/D1]
+  - id: D1.2.6
+    title: Specify monitoring components, including cross-agent coordination tracking, behavioral drift and quality regression detection, and automated remediation for agent failure patterns
+    priority: high
+    sources: [monitor/02-aaai-design-evaluation-frameworks-multi-agent-azure, monitor/05-aaai-debug-production-multi-agent-incidents-azure, gaps/D1]
+  - id: D1.2.7
+    title: Specify developer tools and environment to support the Software Development Lifecycle (SDLC), including dev containers, Visual Studio Code extensions, command-line interface (CLI), dependency management, and AI instructions
+    priority: medium
+    sources: [deploy/01-aaai-implement-cicd-multi-agent-systems-github-actions, gaps/D1]
+---
+
+<Item id="D1.2.1">
+
+<Rules>
+- **Many agents share the same tools → Foundry toolbox:** one MCP endpoint, central credentials, versions promoted without redeploying agents.
+- **More than about 10 to 15 tools → tool search,** with the critical tools pinned.
+- **Rate limits, quotas, keys or network control in front of tools and models → API Management.** Existing REST API needed as a tool → expose it as an MCP server there.
+- **Several knowledge sources with per-user permissions → Foundry IQ knowledge base,** not one retrieval agent per source.
+- **Independent agents → A2A tool or endpoint. Same app → Agent Framework.** Buffering and decoupling → Service Bus.
+- **Policy is only applied to traffic that goes through the gateway.** Close or restrict the direct path as well.
+</Rules>
+
+### Component map
+
+| Need | Component | Watch for |
+|---|---|---|
+| Curated tools for many agents | Toolbox | Doesn't enforce `require_approval`; your runtime does |
+| Large catalogs | Tool search (`tool_search`, `call_tool`) | Default 5 results, maximum 10; quality depends on descriptions |
+| Governed MCP and REST tools | API Management, or the standalone AI Gateway | In API Management, policies apply to all tools of that MCP server |
+| Inventory of APIs and MCP servers | API Center | Catalog and discovery, not a runtime gateway |
+| Custom tool code | Functions with the MCP extension, Container Apps | You own auth, versions, timeouts |
+| Remote agents | A2A | Send the version; agent card needs Entra on Foundry |
+| Unified retrieval | Foundry IQ | Index permissions and source access must be set |
+| Structured business data | Fabric IQ, Fabric data agents | Models data in OneLake and Power BI, not documents |
+| Work content in Microsoft 365 | Work IQ | Context from documents, meetings and chats, not your databases |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview">
+A **toolbox** groups tools behind one MCP-compatible endpoint, and any MCP client can use it, including agents outside Foundry. Each change is a new version. You test a version, then promote it to default, and consumers pick it up without code changes. That is also the risk: a bad promotion reaches every consumer at once, so test it with each important agent.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/tool-search">
+Adding `{"type": "toolbox_search"}` replaces the long tool list with two meta-tools. The agent searches (BM25 over names and descriptions) and then calls what it found. It saves tokens and improves selection with large catalogs, and adds a step. Pin the tools that must always be visible. An agent can have at most 128 tools attached.
+</Outside>
+
+### Gateway placement
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/governance">
+Foundry doesn't put MCP tools behind a gateway automatically any more. **Create the gateway route first, then register the gateway's URL as the tool endpoint.** An existing tool with a direct URL stays outside the gateway until you change it.
+</Outside>
+
+API Management covers three kinds of traffic:
+
+- **Models:** token limits and quotas per consumer, semantic caching with Azure Managed Redis, load balancing between deployments, content safety.
+- **[MCP](https://learn.microsoft.com/en-us/azure/api-management/mcp-server-overview):** turn a REST API into an MCP server, or front an existing one.
+- **[A2A](https://learn.microsoft.com/en-us/azure/api-management/agent-to-agent-api):** JSON-RPC agents only. It rewrites the agent card so callers use the gateway.
+
+If tools use the user's identity, the gateway must pass the token unchanged. A policy that replaces it with its own managed identity silently turns delegated access into shared access.
+
+### Knowledge routing
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-foundry-iq">
+**Foundry IQ** is the current name of Azure AI Search. A **knowledge base** groups several **knowledge sources** and can serve many agents. Agentic retrieval plans subqueries, picks sources, runs them in parallel and merges results. Reasoning effort is minimal, low or medium: more effort means better routing, more latency and more cost. At query time it can enforce document permissions and Purview sensitivity labels.
+</Outside>
+
+Use a separate retrieval agent only if it adds judgment that retrieval can't, such as negotiating conflicting evidence. Routing between sources is already the knowledge base's job.
+
+### Resilience at the edges
+
+Each dependency needs a timeout, a retry with backoff for transient errors, a circuit breaker and a defined fallback. Version tool contracts: adding an optional field is safe, renaming or removing one is a new version with an overlap period.
+
+<Trap>API Center to enforce rate limits. API Center inventories and publishes APIs and MCP servers. Runtime policy belongs in API Management.</Trap>
+
+</Item>
+
+<Item id="D1.2.2">
+
+<Rules>
+- **Zero Trust = verify explicitly, least privilege, assume breach.** Each needs a component: identity, scoped roles, and segmentation with detection.
+- **One Entra agent identity per agent,** roles on the exact resource. A shared identity makes every agent as powerful as the strongest.
+- **Lateral movement: control identity and network together.** Default-deny traffic, then allow only documented agent pairs.
+- **Private network is not authorization.** An internal caller still needs a token and a role.
+- **A control isn't evidence.** For a regulated design, map requirement → control → evidence → owner.
+- **Residency drives deployment type and region first.** A global model deployment can process data outside the region, whatever the storage does.
+</Rules>
+
+### Components by principle
+
+| Principle | Foundry-hosted agents | Agents on AKS or Container Apps |
+|---|---|---|
+| Identity per agent | Agent identity from the blueprint | AKS Workload ID per service account; managed identity per app |
+| Caller verification | `AzureRbac` on the endpoint, Foundry Agent Consumer | Entra token validation in the app or gateway |
+| Segmentation | VNet integration, private endpoints, egress controls | Network policies, internal ingress, private endpoints |
+| Encryption between services | Platform TLS | mTLS with the Istio add-on on AKS |
+| Conditional access | Conditional Access for agents | Not for managed identities; [only single-tenant service principals](https://learn.microsoft.com/en-us/entra/identity/conditional-access/workload-identity) are covered. Rely on roles and network rules |
+| Detection | Defender for Cloud AI threat protection, Sentinel | Defender for Containers, Sentinel |
+
+<Outside source="https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id">
+**Conditional Access target depends on whose token it is.** Delegated flow: target the **user**. App-only flow: target the **agent identity** or its **blueprint**. Agent's user account: target that account. The policy runs when a token is **issued**, so it isn't a per-tool-call check. It needs the right license (Microsoft 365 E7, or Agent 365 with Entra ID P1 or E3).
+</Outside>
+
+### AKS details that decide questions
+
+<Outside source="https://learn.microsoft.com/en-us/azure/aks/use-network-policies">
+Without network policies, **all pods can talk to each other**. Azure recommends the Cilium engine. Azure Network Policy Manager for Linux ends on September 30, 2028. Start with default-deny in both directions, then allow the needed agent pairs, DNS and the required endpoints.
+</Outside>
+
+- **Workload ID:** the federated credential must match issuer, namespace and service account exactly, and the pod needs the label `azure.workload.identity/use: "true"`. One managed identity supports up to 20 federated credentials ([overview](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview)).
+- **[Istio add-on](https://learn.microsoft.com/en-us/azure/aks/istio-about):** enable sidecars with the revision label `istio.io/rev`. The upstream label `istio-injection=enabled` doesn't work with the add-on. Ambient mode and Windows nodes aren't supported.
+- **Network policy** controls who can connect. **mTLS** proves which service is calling and encrypts. **RBAC** decides what it can do. You need the three.
+
+### Foundry network
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/virtual-networks">
+Agent traffic goes through a subnet delegated to `Microsoft.App/environments`, `/27` or larger. The Foundry resource and the virtual network must be in the same region. Private endpoints for your own Storage, Foundry IQ and Cosmos DB aren't created for you. For hosted agents the subnet's free addresses also limit concurrent sessions, so size it for peak load.
+</Outside>
+
+### High-risk operations
+
+The agent identity should never hold the dangerous permission all the time. Design: agent proposes → approval recorded → **separate execution service** checks that the approval is unused, unexpired and matches the exact parameters → acts with its own identity → writes the audit record. PIM fits the people who administer the system, not the agents.
+
+### Compliance mapping
+
+| Requirement (examples) | Control | Evidence |
+|---|---|---|
+| GDPR residency | Regional or data zone deployment, Azure Policy allowed locations | Policy compliance state |
+| GDPR erasure | Deletion workflow over records, summaries, embeddings, caches | Deletion log by subject ID |
+| HIPAA access and audit | Per-agent identity, minimum roles, no health data in traces | Entra sign-in logs, access reviews |
+| SOC 2 change management | Versioned agents, approval gates in CI/CD | Pull requests, deployment history |
+| EU AI Act oversight (high risk) | Human approval with authority to override | Decision records linked to traces |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/defender-for-cloud/concept-regulatory-compliance-standards">
+Defender for Cloud's **regulatory compliance** dashboard assesses resources against standards, starting from the Microsoft cloud security benchmark. Controls that can't be assessed automatically appear greyed out, so they still need manual evidence. A green dashboard isn't a certification.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity">
+**Legacy, may still appear on the exam:** older designs share one project managed identity among all agents. New agents have their own identity from creation. A shared identity remains only for legacy agents and for connections that choose the project's managed identity.
+</Outside>
+
+<Trap>Putting all agents in one private VNet and calling it Zero Trust. A compromised agent inside can still reach every peer. You need segmentation, identity per agent and scoped roles.</Trap>
+
+</Item>
+
+<Item id="D1.2.3">
+
+<Rules>
+- **Pick a store by access pattern:** active session → platform conversation or state store; shared team state → Cosmos DB; hot, disposable reads → Azure Managed Redis; semantic recall → vector search or Foundry memory.
+- **Redis is a cache tier, not the system of record.** The design must survive losing it.
+- **A partition key per tenant is logical isolation.** It isn't a security or performance boundary.
+- **Tenant needs its own encryption key, region or restore point → separate Cosmos DB account.**
+- **Very large tenants in a shared container → hierarchical partition keys,** tenant first.
+- **Set the lifecycle by tier:** short TTL for session, task end plus audit for team state, policy and erasure for long-term memory.
+</Rules>
+
+### Tiers
+
+| Tier | Component | Consistency | Lifecycle |
+|---|---|---|---|
+| Session | Foundry conversation; `FoundryStateStore` in hosted agents; Agent Framework checkpoints | One writer per session | Conversation 60 days in basic setup; state store 30 days idle by default |
+| Shared team | Cosmos DB, session consistency, ETags | Optimistic concurrency | TTL after the task closes, archive for audit |
+| Hot cache | Azure Managed Redis, cache-aside | Can be stale | Minutes, invalidate on write |
+| Long-term semantic | Cosmos DB vectors, Foundry IQ, or Foundry memory (preview) | Eventual is usually enough | Retention by category, erasure workflow |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-state-store">
+The **durable state store** is key-value storage for hosted agents only. Items are up to 1 MB, with ETags and tags. The default expiry is 30 days without writes: a write renews it, a read doesn't. Turn on **user isolation** and let the platform partition by the caller. Don't put user IDs in store names. If work continues after the request, carry the call ID with it, because isolation depends on it.
+</Outside>
+
+```python
+from azure.ai.agentserver.core.storage import FoundryStateStore
+
+store = await FoundryStateStore.get_or_create("claims-progress", user_isolation=True)
+await store.set_item("step-3", {"done": True}, tags={"kind": "checkpoint"})
+item = await store.get_item("step-3")   # item.value, item.etag
+```
+
+### Cosmos DB design
+
+- **Partition key:** session or thread ID gives good distribution for chat. For multitenant data use a hierarchical key such as `/tenantId`, `/userId`, `/threadId`.
+- **Transactions** work only inside one logical partition, so keep items that must change together under the same key.
+- **TTL:** an item's `ttl` is ignored unless the container has a default TTL. Set the container to `-1` to allow per-item expiry with no default. The clock starts at the last modification.
+- **[Checkpoints](https://learn.microsoft.com/en-us/agent-framework/workflows/checkpoints):** `CosmosCheckpointStorage` stores Agent Framework checkpoints. Treat that container as a trust boundary: whoever can write it can change what the workflow restores.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/service/cosmos-db">
+
+| Model | Isolation | Use for |
+|---|---|---|
+| Partition key per tenant | Logical, shared throughput | Many small tenants, lowest cost |
+| Hierarchical partition key, tenant first | Logical; a tenant can grow past one partition | Shared containers with some large tenants |
+| Container or database per tenant | Separate containers, same account settings | Not one of the two models the page recommends (partition key or account per tenant) |
+| Account per tenant | Strongest; own keys, regions and backup | Enterprise or regulated tenants |
+
+Noisy neighbors are the main risk of the shared model. A mix is common: shared for small tenants, dedicated accounts for regulated ones.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search">
+**Vector index:** `flat` is exact and limited to 505 dimensions. `quantizedFlat` suits up to about 50,000 vectors in the search scope. `diskANN` suits more than that. The last two support up to 4,096 dimensions and need at least 1,000 vectors to work well. A vector policy can't be edited in place. Official pages disagree on the rest: this one says you can remove it and add a new one, while the [indexing policy page](https://learn.microsoft.com/en-us/azure/cosmos-db/index-policy) says it can't change after creation. The safer answer is to **decide it when you create the container** and migrate to a new one if it changes.
+</Outside>
+
+### Isolation is a chain
+
+Derive the tenant from the validated token, then apply it in the query, cache key, blob path, vector filter, memory scope and logs. The usual leaks are a cache key without the tenant, a shared team document reused by another tenant, and errors that print another customer's data. Entra's `tid` claim identifies the directory, which may not equal your SaaS customer ID, so map it on the server.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/standard-agent-setup">
+**Standard agent setup** keeps agent state in your own Storage, Foundry IQ and Cosmos DB, for data ownership, private network and your own keys. It isolates data by **project**, so tenants that need separation inside Agent Service need separate projects. The page asks for at least 3,000 RU/s, and also lists five containers at 1,000 RU/s each. The two figures don't match; expect 3,000 as the documented minimum, multiply it by the number of projects that share the account, and size higher. To change capability settings later, you recreate the project.
+</Outside>
+
+<Trap>Tenant ID in the partition key plus an optional filter in the query. If the filter is missing, the query fans out across tenants. Force the key in a data access layer, and use separate accounts where a contract demands hard isolation.</Trap>
+
+</Item>
+
+<Item id="D1.2.4">
+
+<Rules>
+- **Custom agent code, least operations → Foundry hosted agents.** Prompt agent when no custom code is needed.
+- **Long-lived containers, custom networking, traffic splitting, any protocol → Container Apps.**
+- **Kubernetes API, service mesh, custom schedulers, self-hosted models at scale → AKS,** if the team can run it.
+- **Event-driven tools and MCP servers → Functions, Flex Consumption.** Batch work that ends → Container Apps jobs.
+- **Model-generated or untrusted code → Container Apps dynamic sessions** (Hyper-V isolation), never the agent's own container.
+- **Waits of days, fan-out, timers → durable orchestration,** not a long HTTP request.
+- **Compute rarely limits agents; model quota does.** Scale both together.
+</Rules>
+
+### Compare the options
+
+| | Hosted agents | Container Apps | AKS | Functions (Flex) |
+|---|---|---|---|---|
+| Unit | Isolated session per conversation | Replica | Pod | Function instance |
+| Scale to zero | Yes, state files persist | Yes | Nodes to manage | Yes |
+| Agent identity | Built in | Managed identity | Workload ID | Managed identity |
+| Traffic splitting | No, 100% to one version | Yes, by revision | Yes, with mesh or ingress | Slots not in Flex |
+| Your own storage mounts | No | Yes | Yes | Yes, Azure Files |
+| Operations | Lowest | Low | Highest | Low |
+| Best for | Agents | Microservices, MCP servers, gateways | Platform teams, GPUs, strict control | Short event-driven tools |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents">
+**Hosted agents** run your container or zip (Python or C#) with Agent Framework, LangGraph, other SDKs or your own code. Every session gets a VM-isolated sandbox, from 0.25 vCPU and 0.5 GiB to 16 vCPU and 32 GiB. That size is **per session**, so an oversized setting is multiplied by concurrency. You pay for allocated CPU and memory while a session is active, including idle time before it suspends. The idle timeout is 2 to 240 minutes, 15 by default. `$HOME` and `/files` persist when a session suspends, and the session is deleted after 30 days of inactivity. There is no replica count and no warm pool. Work that continues after the request returns doesn't reset the idle timer by itself. A running **resilient task** does keep the session active, but background responses aren't resilient by default.
+</Outside>
+
+Choose Container Apps over hosted agents when the scenario asks for canary traffic between versions, mounted storage, always-warm replicas or non-agent services.
+
+### Reliability
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/long-running-agent-resilience">
+**Background, resilient and replayable stream are three different things.** Background mode lets the client disconnect. Crash recovery applies only to stored background responses, with the server opted in, and it **runs your handler again from the start**. The platform keeps identity, input and the lease. Your code keeps checkpoints, idempotency keys and a record of side effects already done. For fan-out, timers or multi-day waits, the docs recommend a workflow engine.
+</Outside>
+
+- **[Durable Task Scheduler](https://learn.microsoft.com/en-us/azure/durable-task/scheduler/durable-task-scheduler)** is the managed backend for durable orchestrations. It comes in Dedicated and Consumption plans and works from any compute with the Durable Task SDKs.
+- **Regional failure:** agents, state and model deployments all need a second region. A second compute region with one Cosmos DB region isn't a recovery plan.
+- **Queue-based load leveling** protects model quota from bursts when users can wait.
+
+### Cost and capacity
+
+- Hosted agents have a default limit of concurrent sessions per subscription and region: 1,000 to 5,000 depending on the region ([limits](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions)). A 429 with `session_quota_exceeded` is about sessions, `rate_limit_exceeded` about requests, and `subnet_exhausted` about your network. Adding model quota fixes none of the three.
+- Fan-out multiplies concurrent model calls. Set the concurrency limit from the quota, not from the compute.
+- Steady, high token volume → provisioned throughput. Spiky or small → pay per token.
+- **[Flex Consumption](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan)** supports virtual networks and always-ready instances to reduce cold starts, up to 1,000 instances.
+
+### Special cases
+
+- **Self-hosted open models:** the [AI toolchain operator (KAITO)](https://learn.microsoft.com/en-us/azure/aks/ai-toolchain-operator) on AKS, or [serverless GPUs](https://learn.microsoft.com/en-us/azure/container-apps/gpu-serverless-overview) in Container Apps for bursty inference that scales to zero.
+- **Code execution:** [dynamic sessions](https://learn.microsoft.com/en-us/azure/container-apps/sessions) give each session a Hyper-V sandbox. A container alone shares the host kernel.
+- **Container Apps network type** is fixed when you create the environment. Changing it means a new environment.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan">
+**Legacy, may still appear on the exam:** the original Functions Consumption plan is a legacy plan. Flex Consumption is the recommended serverless plan, and the one to pick when a scenario needs serverless plus virtual network integration.
+</Outside>
+
+<Trap>AKS because "it scales the most". If nothing needs the Kubernetes API, mesh or custom nodes, AKS adds patching, upgrades and security work without meeting any extra requirement.</Trap>
+
+</Item>
+
+<Item id="D1.2.5">
+
+<Rules>
+- **One trace across all agents needs W3C `traceparent` on every hop,** including your own HTTP calls, queues and tools.
+- **OpenTelemetry → Application Insights is the default pipeline.** Foundry agents emit server-side traces after you connect the resource, with no code.
+- **Log decisions, not hidden reasoning:** chosen route, options considered, evidence, short reason, confidence.
+- **A trace isn't a replay.** Replay needs inputs, model and prompt versions, tool responses and state snapshots.
+- **Treat traces as sensitive data.** Client-side [content recording](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side) is off by default, but tracing can still capture inputs, outputs and tool arguments. Set access control and retention.
+- **Sample at the tail:** keep all errors and slow runs, sample the normal ones.
+</Rules>
+
+### What each part gives you
+
+| Question | Data | Component |
+|---|---|---|
+| Which agent was slow? | Spans with duration and parent | Application Insights transaction view |
+| Why did it choose that route? | Structured decision log | Log Analytics, joined by trace ID |
+| Which tool failed? | `execute_tool` spans | Foundry traces |
+| Can I reproduce it? | Replay package | Storage you own, encrypted |
+| Who approved it? | Audit record | Append-only store, linked to the trace |
+
+### Correlation
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept">
+Foundry tracing is generally available for prompt, hosted and external agents. It follows OpenTelemetry's generative AI conventions, which are still in development, so attribute names can change. Typical spans are `invoke_agent`, `invoke_workflow`, `plan`, `execute_tool` and `search_memory`. The Foundry portal [shows traces for 90 days](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-setup).
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side">
+**Propagation:** with client tracing (experimental) enabled, the OpenAI client from `get_openai_client()` sends `traceparent` by default. Baggage is off by default, because it can carry personal data to other services. Your own HTTP clients and queue messages still need the context added by you. The course teaches manual propagation everywhere.
+
+[Agent Framework](https://learn.microsoft.com/en-us/agent-framework/agents/observability) puts trace context in MCP calls only when the MCP client runs in your process. With hosted MCP tools or a toolbox, the service makes the call, so expect a gap and correlate by time and conversation ID.
+</Outside>
+
+```python
+from opentelemetry import propagate, trace
+
+tracer = trace.get_tracer("claims")
+
+with tracer.start_as_current_span("dispatch_fraud_check"):
+    headers = {}
+    propagate.inject(headers)                       # adds traceparent
+    await http.post(fraud_url, json=task, headers=headers)
+
+# Receiver: continue the same trace
+ctx = propagate.extract(request.headers)
+with tracer.start_as_current_span("fraud_check", context=ctx):
+    ...
+```
+
+If every service exports telemetry but the traces are separate, the context is lost at a boundary. If a service is absent, look at its exporter.
+
+### Structured reasoning log
+
+Useful fields: `trace_id`, `span_id`, `agent_id`, `agent_version`, hashed `session_id`, `operation_type`, `model_id`, token counts, latency, status, `error_code`, chosen action, evidence IDs and a brief reason. Keep high-cardinality values such as session ID in logs and spans, not as metric dimensions. Never log secrets, and avoid personal data in free text.
+
+### Replay capture
+
+A replay package has: the original input, conversation and memory snapshot, agent version and prompt hash, model deployment and version with parameters, **recorded tool responses**, retrieval results and trace context.
+
+- **Mock side effects.** Replay runs under an isolated identity with no production write access.
+- **Two modes:** with recorded model outputs, you test your orchestration code deterministically. With live model calls, you test whether behavior is similar; output isn't identical, even with fixed parameters.
+- **Replay from the middle:** start at the suspected agent with its captured input to isolate the fault.
+- **Protect it:** packages contain full content, so apply encryption, short retention, restricted access and the erasure policy.
+
+<Trap>"Set temperature to 0 and run the prompt again" as reproducible debugging. Retrieval results, tool data, memory and model version have changed since the incident. Without recorded dependencies you test a different case.</Trap>
+
+</Item>
+
+<Item id="D1.2.6">
+
+<Rules>
+- **Healthy infrastructure can hide a bad system.** Monitor coordination and quality besides latency and errors.
+- **Continuous evaluation scores live responses. Scheduled evaluation on a fixed dataset detects drift** with constant inputs.
+- **Slow drift → compare with a frozen baseline.** Dynamic thresholds learn the drift as normal.
+- **Sudden change after a release → compare versions and roll back.** Slow change with no release → look at inputs, data and model.
+- **Automate only known failures with safe, reversible actions.** Unknown or high-impact → alert a person.
+- **One incident, one alert:** correlate by trace and dependency before paging.
+</Rules>
+
+### Coordination metrics
+
+| Metric | Reveals |
+|---|---|
+| Handoffs per task, repeated agent pairs | Ping-pong and unclear scopes |
+| Routing distribution by agent | Router drift, overlapping descriptions |
+| Loop rounds, share of runs that hit the cap | Critic without criteria |
+| Fan-in wait, missing branches | One slow agent holding everyone |
+| Escalation and approval rates | Threshold or capability problem |
+| Cost per completed task | Extra work hidden behind success rates |
+
+Alert on **task outcome**. Five agents at 98% success in series give about 90% end to end.
+
+### Evaluation components
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation">
+**Continuous evaluation** runs on completed responses and is not available for external agents. **Scheduled evaluation** runs over recent traces or a fixed dataset. The project's managed identity needs the Foundry User role. A constant dataset separates a change in the agent from a change in what users ask.
+</Outside>
+
+Choose [agent evaluators](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators) by symptom. The first three are in preview:
+
+| Symptom | Evaluator |
+|---|---|
+| Doesn't finish the job | Task Completion |
+| Breaks its rules or procedure | Task Adherence |
+| Misunderstands the request | Intent Resolution |
+| Wrong tool or arguments | Tool Call Accuracy |
+| Takes a longer path than needed | Task Navigation Efficiency (needs ground truth) |
+
+An LLM judge drifts too. Pin its model version and check it against human labels.
+
+### Drift detection design
+
+1. Freeze a baseline per agent version, for example 14 days of stable traffic (course value).
+2. Alert on fast change with deviation bands, for example 2 sigma to warn and 3 sigma to act (course values).
+3. Track cumulative week-over-week change to catch slow drift.
+4. Run the fixed dataset on schedule and after any model, prompt, tool or index change.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-dynamic-thresholds">
+Azure Monitor **dynamic thresholds** learn from about 10 days of history, and need three weeks to learn weekly patterns. They start after 3 days and 30 samples. They fit seasonal metrics such as latency by hour. The docs say they aren't meant for slow changes, so use a fixed baseline for quality drift.
+</Outside>
+
+### Where to look
+
+- **Foundry agent monitoring dashboard:** tokens, latency, success rate, evaluation and red-team results. The docs suggest investigating latency above 10 seconds and success below 95%.
+- **[Application Insights agents view](https://learn.microsoft.com/en-us/azure/azure-monitor/app/agents-view):** agents from Foundry, Copilot Studio and third parties next to the rest of your services.
+- **[Foundry governance pages](https://learn.microsoft.com/en-us/azure/foundry/control-plane/overview) (formerly Control Plane):** the inventory of agents across projects. It shows status and policy results; enforcement happens in the connected services.
+
+### Automated remediation
+
+| Failure pattern | Safe automatic action |
+|---|---|
+| Dependency down | Open the circuit breaker, use a fallback |
+| Model throttled | Backoff, alternate deployment |
+| Quality drop right after a release | Return to the previous agent version |
+| Handoff loop | Stop at the cap, escalate with context |
+| Tool returns invalid schema | Disable the tool, degrade, open an incident |
+
+A runbook must be idempotent, time-limited, rate-limited and verified: check that the metric recovered, or stop and page a person. A course example opens the breaker when 40% of the last 50 calls fail and probes every 30 seconds. Trigger from an Azure Monitor alert with an action group that calls a Function, Logic App or Automation runbook.
+
+<Trap>Letting an LLM agent rewrite production prompts when quality drops. It's an untested change made during an incident. Roll back to a known version first; then propose, evaluate and approve the fix.</Trap>
+
+</Item>
+
+<Item id="D1.2.7">
+
+<Rules>
+- **"Works on my machine" → dev container** in the repo, used by VS Code and Codespaces.
+- **Extensions the project needs → `.devcontainer/devcontainer.json`.** `.vscode/extensions.json` only recommends them.
+- **Reproducible builds → lock file, pinned CLI versions and pinned base image,** the same ones in CI.
+- **Always-on project rules → `.github/copilot-instructions.md` or `AGENTS.md`. Rules for some files → `*.instructions.md` with `applyTo`.**
+- **Instructions guide AI tools; they don't enforce.** Enforce with tests, linters, scanning and branch protection.
+- **Local credentials come from `az login` or `azd auth login`** through `DefaultAzureCredential`, never from keys in the container.
+</Rules>
+
+### Toolchain by stage
+
+| Stage | Component | Purpose |
+|---|---|---|
+| Environment | Dev container, Codespaces | Same runtime, CLIs and extensions |
+| Build | Foundry Toolkit for VS Code | Create agents, Agent Inspector, tool catalog, local traces |
+| Provision, deploy | `azd` with the Foundry extension, Bicep | Repeatable environments |
+| AI assistance | Instructions, Foundry Skill, Azure MCP Server | Current Azure knowledge for coding agents |
+| Dependencies | `uv` or `pip-tools` lock, Dependabot | Reproducible and updated |
+| Quality | Tests, evaluation sets in CI | Block regressions |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code">
+The VS Code extension is now **Foundry Toolkit for VS Code**, formerly AI Toolkit. Agent Inspector debugs a local agent, and the toolkit can deploy to hosted agents.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/extensions/azure-ai-foundry-extension">
+**`azd` for Foundry:** `azd ext install microsoft.foundry`. The project is described in `azure.yaml`, and `azd up` provisions and deploys. `azd down` deletes the resources in the resource group, so never point a developer environment at a shared one.
+</Outside>
+
+```json
+{
+  "name": "claims-agents",
+  "image": "mcr.microsoft.com/devcontainers/python:3.13",
+  "features": {
+    "ghcr.io/devcontainers/features/azure-cli:1": {},
+    "ghcr.io/azure/azure-dev/azd:0": {}
+  },
+  "postCreateCommand": "pip install uv && uv sync --frozen",
+  "customizations": {
+    "vscode": { "extensions": ["ms-python.python"] }
+  }
+}
+```
+
+`uv sync --frozen` installs exactly what the lock file says. For stricter reproducibility pin the image by digest and set exact feature versions. The `azd` feature also accepts an `extensions` option, so the Foundry extension can be installed during the container build.
+
+### Dependencies in agent projects
+
+- Agent SDKs move fast, so pin exact versions and upgrade through pull requests that run the **evaluation set**, not only unit tests. An SDK update can change prompts, tool formats or defaults.
+- One lock file per deployable agent lets teams upgrade independently. A shared one keeps versions aligned. Choose by who releases what.
+- Model version, prompt and tool schemas are dependencies too: version them with the code.
+
+### AI instructions
+
+<Outside source="https://code.visualstudio.com/docs/copilot/customization/custom-instructions">
+Custom instructions are added to chat requests. They **don't apply to inline suggestions** while typing, although the course says they do. Files with `applyTo` load by path pattern. Results aren't guaranteed, so instructions don't replace tests or security review.
+</Outside>
+
+Good content: architecture boundaries, required patterns ("every tool has a timeout and an idempotency key"), forbidden packages, test commands, and links to the current docs. Keep out secrets and long prose. Review changes to these files like code, since a poisoned instruction file affects every developer's assistant.
+
+The **[Azure MCP Server](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/overview)** gives coding agents Azure tools under the developer's own Entra permissions. The local server is strictly for developer use. To give a Foundry or Copilot Studio agent these tools, you host the server remotely yourself.
+
+<Trap>Adding "never commit secrets" to `copilot-instructions.md` as the control for leaked keys. It's guidance. The control is secret scanning with push protection, and keyless authentication.</Trap>
+
+</Item>

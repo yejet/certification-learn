@@ -1,0 +1,79 @@
+---
+title: "Orchestration frameworks: Agent Framework, LangGraph and LangChain, hosted options, and legacy Semantic Kernel and AutoGen"
+items: [D1.1.2, D1.1.1, D1.2.4, D2.4.1, D2.4.6]
+---
+
+## Verdict
+
+- New multi-agent code on Microsoft's stack, Python or .NET → **Microsoft Agent Framework**
+- Existing LangGraph or LangChain code, or a team that knows it → **LangGraph in a Foundry hosted agent**. Don't rewrite only to run on Foundry
+- One agent, no custom orchestration code → **Foundry prompt agent**
+- Agents owned by other teams or vendors → **A2A**, whatever framework each side uses
+- Waits of days, timers, large fan-out → **durable extension** or **Durable Task Scheduler**
+- Low-code process with many connectors → **Azure Logic Apps**
+- Semantic Kernel or AutoGen → **legacy**. Migrate to Agent Framework
+
+## Framework and host are two decisions
+
+The framework defines control flow, state and tools. The host defines identity, scale and network. Agent Framework and LangGraph both run in hosted agents, Container Apps, AKS or your laptop.
+
+## Frameworks compared
+
+| | Agent Framework | LangGraph and LangChain | Legacy: AutoGen | Legacy: Semantic Kernel |
+|---|---|---|---|---|
+| Model | Agents plus typed data-flow workflows (executors, edges) | State graph (nodes, edges, shared state) | `Team` classes and control-flow `GraphFlow` | Kernel, plugins and agent types per provider |
+| Ready patterns | Sequential, concurrent, group chat, handoff, magentic builders | Build them as graphs | Team classes, such as `MagenticOneGroupChat` | Older orchestration classes, taught in the course |
+| Checkpoints | In-memory, file, Cosmos DB | Checkpointer; `FoundryCheckpointSaver` on Foundry | Not built into `Team` | Move to Agent Framework |
+| Human in the loop | `ctx.request_info()`, tool approval, plan review | `interrupt()`, needs a checkpointer | No built-in pause in `Team` | Move to Agent Framework |
+| Host on Foundry | Hosted agent | Hosted agent with `ResponsesHostServer` or `InvocationsHostServer` | Migrate first | Migrate first |
+| Tracing | OpenTelemetry built in | `microsoft-opentelemetry` | Older setup | OpenTelemetry |
+| Languages | Python and .NET; Go in public preview | Python 3.11 or later for the hosting package | See migration guide | See migration guide |
+
+Sources: [Agent Framework overview](https://learn.microsoft.com/en-us/agent-framework/overview/), [LangGraph on hosted agents](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/langchain-hosted-agents), [migration from Semantic Kernel](https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-semantic-kernel/), [migration from AutoGen](https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/).
+
+## Hosted options
+
+| Option | You write | State | Limits to know |
+|---|---|---|---|
+| Prompt agent | Instructions and tools | Conversations in the service | No custom control flow |
+| Hosted agent | Code in any supported framework | Session files, state store, conversations | No traffic splitting between versions |
+| Durable extension for Agent Framework | Agents and orchestrations | Durable Task backend | Not exactly-once, so tools must be idempotent |
+| Logic Apps | Visual workflow | Run history | Less control over agent reasoning |
+| Legacy: Foundry workflows | Visual designer or YAML | Service | Retired December 1, 2026; the exported YAML still runs in Agent Framework declarative workflows |
+
+## When to pick each
+
+<div className="picks">
+
+### Agent Framework
+- You need typed workflows, ready orchestration patterns and checkpoints, or the team uses .NET.
+- You're moving off Semantic Kernel or AutoGen.
+
+### LangGraph
+- Working graphs already exist, or you depend on LangChain integrations.
+- You want fine control of graph state and will build the patterns yourself.
+
+### Prompt agent
+- One agent with tools and knowledge meets the target. Configuration is enough.
+
+### Durable orchestration
+- The process outlives a request: approvals over days, timers, recovery after a crash.
+
+### A2A between frameworks
+- Each team keeps its framework, release cycle and identity.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- "Rewrite the LangGraph agent in Agent Framework so it can run on Foundry" is wrong. Hosted agents run LangGraph.
+- Handoff isn't the same as agents as tools. In a handoff the specialist takes the task. With agents as tools the primary stays in control.
+- Agent Framework builders are imported from `agent_framework.orchestrations`. Older samples show other paths.
+- Agent Framework composes agents in **one process**. For agents in separate services use A2A.
+- A checkpoint lets a workflow resume. It doesn't stop a side effect from running twice.
+- A workflow restored from a checkpoint needs the same topology. Finish or drain long runs before you change the graph.
+- **Legacy:** connected agents and Foundry visual workflows aren't options for new designs, even if an older page or the course suggests them.
+
+</div>

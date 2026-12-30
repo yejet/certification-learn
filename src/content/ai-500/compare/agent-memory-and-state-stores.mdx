@@ -1,0 +1,66 @@
+---
+title: "Agent memory and state stores: session, shared team state and long-term memory"
+items: [D2.2.2, D2.2.1, D2.2.4, D1.2.3]
+---
+
+## Verdict
+
+- Continue a conversation → **Foundry conversation**, or a client-managed session persisted by you
+- Hot session copy, pub/sub, semantic cache → **Azure Managed Redis**, with a durable store behind it
+- Shared, durable, auditable state between agents → **Azure Cosmos DB for NoSQL**
+- Resume a workflow after a crash → **workflow checkpoints** (Cosmos DB storage in production)
+- Remember user preferences with little code → **Foundry Memory** (preview)
+- Curated documents for many agents → **Foundry IQ** (formerly Azure AI Search): knowledge, not memory
+
+| | Foundry conversation | Azure Managed Redis | Azure Cosmos DB for NoSQL | Foundry Memory (preview) | Foundry IQ (search) |
+|---|---|---|---|---|---|
+| Tier | Session | Session, cache | Shared state and long-term | Long-term, learned from users | Shared knowledge |
+| Owner of the logic | Service | You | You | Service extracts and consolidates | Service or you |
+| Durability | 60 days (basic); your Cosmos DB, changeable TTL (standard) | In memory, persistence available | Durable, optional TTL per item | Until TTL or deletion | Until you remove the document |
+| Concurrency control | Service | You design it | **ETag**, HTTP 412 on conflict | Consolidation resolves duplicates | Not for transactional state |
+| Vector search | No | FLAT, HNSW | `flat`, `quantizedFlat`, `diskANN` | Built in | Vector, hybrid, semantic ranking |
+| Isolation | App verifies the owner of the ID | Key prefix, app authorizes | Partition key is logical; account per tenant is strongest | `scope` per user | Document permissions with the user's token |
+| Limit that decides | Input truncated at the context window | Needs a source of truth | You build extraction and ranking | **100 scopes per store, no VNet integration** | Indexing delay |
+
+## When to pick each
+
+<div className="picks">
+
+### Foundry conversation
+- You want durable turns without running a database, and 60 days is enough or you use standard setup.
+- Several responses of the same application continue the same dialogue.
+
+### Azure Managed Redis
+- Session reads happen on every turn and latency matters.
+- Agents must learn at once that shared state changed (pub/sub invalidation).
+
+### Azure Cosmos DB for NoSQL
+- Several agents update one task and you need conflict detection, TTL, a change feed and an audit trail.
+- Memories need filters, vectors and full text in the same query.
+- A contract asks for a key per tenant: one account per tenant.
+
+### Workflow state and checkpoints
+- Executors of one Agent Framework workflow exchange data, and the run must resume. This isn't long-term memory.
+
+### Foundry Memory
+- Preferences and recurring context for a limited number of scopes, preview terms are acceptable and private networking isn't required.
+
+### Foundry IQ
+- The content has an owner and versions, and it must be cited.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **A partition key or key prefix isn't authorization.** The application validates tenant and user on each request.
+- **Redis alone isn't the system of record.** Write to the durable store first, then update the cache.
+- On HTTP 412, read again **and decide again**. Resending the same body with a new ETag still loses the other agent's change.
+- Cosmos DB session consistency is per session token. Two agents in different processes don't share it by default.
+- Item `ttl` in Cosmos DB does nothing until the container has a default TTL (`-1` is enough).
+- Foundry Memory stores what users say. Company policies belong in a knowledge base.
+- Cosmos DB for NoSQL has no HNSW index; Azure Managed Redis and search do.
+- Azure Cache for Redis (Basic, Standard, Premium) retires on September 30, 2028. New designs use Azure Managed Redis.
+
+</div>

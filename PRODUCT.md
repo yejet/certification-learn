@@ -12,11 +12,11 @@ Astro + MDX, fully static output. Interactive pieces (quizzes, flashcards, progr
 
 ## Users
 
-One person: a working software developer preparing for Microsoft exam AI-103 (Developing AI Apps and Agents on Azure), the exam for the Azure AI Apps and Agents Developer Associate certification. The exam is less than two weeks away. They already know AI/LLM basics, Azure fundamentals, portal navigation, and lab setup, and they do not want to spend time on any of it. They study on desktop and on their phone.
+One person: a working software developer preparing for Microsoft AI certifications, one exam at a time: AI-103 (Azure AI Apps and Agents Developer Associate), then AI-500 (Multi-Agent AI Solutions Expert), possibly more later. They already know AI/LLM basics, Azure fundamentals, portal navigation, and lab setup, and they do not want to spend time on any of it. They study on desktop and on their phone.
 
 ## Product Purpose
 
-Replace the official course AI-103T00 (4 learning paths, 31 modules, roughly 28 hours) with one dense, exam-oriented study surface. Content is organized by the five exam domains and their sub-skills, weighted by exam percentage, so study time goes where the points are. Success means the user can walk into the exam knowing which Foundry service, model, deployment option, or pattern fits each scenario, and has drilled that knowledge with practice questions.
+Replace the official course of each exam (AI-103T00, AI-500T00) with one dense, exam-oriented study surface. Content is organized by the exam domains and their sub-skills, weighted by exam percentage, so study time goes where the points are. Success means the user can walk into the exam knowing which Foundry service, model, deployment option, or pattern fits each scenario, and has drilled that knowledge with practice questions.
 
 ## Positioning
 
@@ -24,13 +24,14 @@ The official course is organized by product and module. This is organized by wha
 
 ## Operating Context
 
-- Short, intense study sessions over less than two weeks, on desktop and mobile.
+- Short, intense study sessions in the weeks before an exam, on desktop and mobile.
 - Exam questions are scenario-based ("which service/option should you choose"), so comparisons and decision rules matter more than walkthroughs.
-- Source material: Microsoft Learn course AI-103T00 and the AI-103 study guide (skills measured as of April 16, 2026).
+- Source material: the Microsoft Learn course and study guide of each exam.
 
 ## Capabilities and Constraints
 
-- Navigation by exam domain (D1–D5) → skill group → sub-skill, each showing its exam weight.
+- Several certifications: the root page picks the exam; every exam has the same surfaces under its own path and its own progress.
+- Navigation by exam domain (D1, D2…) → skill group → sub-skill, each showing its exam weight.
 - Explanations written in English, matching exam vocabulary.
 - Code samples in Python only.
 - "Basics" content (AI/LLM concepts, Azure fundamentals, portal click-paths, lab setup) stays available but collapsed and labeled.
@@ -43,10 +44,10 @@ The official course is organized by product and module. This is organized by wha
 
 ## Evidence on Hand
 
-- `content/manifest.json`: course learning paths and modules with URLs.
-- `content/study-guide-ai-103.md`: official skills outline with IDs (D1.1.1 …).
-- `content/raw/**`: faithful per-module extractions of the course.
-- `content/gaps/**`: official-doc research for exam skills the course covers thinly.
+- `content/<exam>/manifest.json`: course learning paths and modules with URLs.
+- `content/<exam>/study-guide.md`: official skills outline with IDs (D1.1.1 …).
+- `content/<exam>/raw/**`: course text.
+- `content/<exam>/gaps/**`: official-doc research for exam skills the course covers thinly.
 - Quiz questions and flashcards are authored from this material. They are not official Microsoft questions and must never be presented as such.
 
 ## Product Principles

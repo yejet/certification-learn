@@ -1,0 +1,128 @@
+[
+  {
+    "id": "D4.2.1-c1",
+    "item": "D4.2.1",
+    "front": "The four guardrail intervention points",
+    "back": "User input, tool call, tool response, output. The two tool points are preview and exist only for agents."
+  },
+  {
+    "id": "D4.2.1-c2",
+    "item": "D4.2.1",
+    "front": "Which point stops an indirect injection in a retrieved document?",
+    "back": "Tool response, with indirect attack detection set to annotate and block."
+  },
+  {
+    "id": "D4.2.1-c3",
+    "item": "D4.2.1",
+    "front": "Guardrail on a prompt agent vs on a hosted agent",
+    "back": "Prompt agent: fully replaces the model's guardrail. Hosted agent: applies at the boundary, and the model's guardrail still covers model calls."
+  },
+  {
+    "id": "D4.2.1-c4",
+    "item": "D4.2.1",
+    "front": "Tools supported at the tool intervention points",
+    "back": "Foundry IQ (AI Search), Azure Functions, OpenAPI, SharePoint grounding, Fabric Data Agent, Bing Grounding, Bing Custom Search, Browser Automation. Not function tools or MCP."
+  },
+  {
+    "id": "D4.2.1-c5",
+    "item": "D4.2.1",
+    "front": "Hosted agent with a wrong guardrail policy ID",
+    "back": "Fails open: active and unfiltered. Use the full ARM ID and test with a prompt that must be blocked."
+  },
+  {
+    "id": "D4.2.1-c6",
+    "item": "D4.2.1",
+    "front": "Guardrail actions and risks not available for agents",
+    "back": "Annotate only isn't available. Spotlighting and Groundedness have no effect on agents."
+  },
+  {
+    "id": "D4.2.1-c7",
+    "item": "D4.2.1",
+    "front": "What FIDES adds to injection defense",
+    "back": "Deterministic labels (integrity, confidentiality) checked before a sensitive tool runs. Experimental, Python only."
+  },
+  {
+    "id": "D4.2.2-c1",
+    "item": "D4.2.2",
+    "front": "Four steps to design a custom guardrail",
+    "back": "Policy in plain language → mechanism → surface → measure on labeled data before blocking."
+  },
+  {
+    "id": "D4.2.2-c2",
+    "item": "D4.2.2",
+    "front": "Mechanism for \"refund at most 5,000 EUR\"",
+    "back": "Deterministic code in the service that owns the refund. Never an LLM judge or the prompt."
+  },
+  {
+    "id": "D4.2.2-c3",
+    "item": "D4.2.2",
+    "front": "Guardrail cascade order",
+    "back": "Rule or regex, then classifier, then LLM judge for the uncertain band. Tune the first layer for recall."
+  },
+  {
+    "id": "D4.2.2-c4",
+    "item": "D4.2.2",
+    "front": "Limit across several agents, for example a daily total",
+    "back": "Enforce in the shared service in one transaction. A single agent sees only its own calls."
+  },
+  {
+    "id": "D4.2.2-c5",
+    "item": "D4.2.2",
+    "front": "When is a blocklist enough?",
+    "back": "Exact terms such as project codenames. It has no synonyms or context."
+  },
+  {
+    "id": "D4.2.2-c6",
+    "item": "D4.2.2",
+    "front": "Legacy: Content Safety custom categories",
+    "back": "Standard was set to retire 2026-09-01; rapid retires 2027-04-30. New semantic rules: a classifier on a Foundry model."
+  },
+  {
+    "id": "D4.2.2-c7",
+    "item": "D4.2.2",
+    "front": "How to protect an LLM judge from injection",
+    "back": "Pass content as delimited data, require a structured verdict, use a separate pinned deployment, keep injection cases in the tests."
+  },
+  {
+    "id": "D4.2.3-c1",
+    "item": "D4.2.3",
+    "front": "False positive vs false negative in a guardrail",
+    "back": "FP: legitimate request blocked. FN: harmful content passed. The threshold trades one for the other."
+  },
+  {
+    "id": "D4.2.3-c2",
+    "item": "D4.2.3",
+    "front": "Course targets for custom guardrails",
+    "back": "False positive rate under 2%; false negative rate under 0.1% for safety-critical rules."
+  },
+  {
+    "id": "D4.2.3-c3",
+    "item": "D4.2.3",
+    "front": "Why do alerts look mostly false with 99% recall and 2% FPR?",
+    "back": "Low base rate. With 1 attack in 1,000, about 20 of 21 alerts are false."
+  },
+  {
+    "id": "D4.2.3-c4",
+    "item": "D4.2.3",
+    "front": "Coverage matrix for guardrail tests",
+    "back": "Surfaces × threats × variations (paraphrase, language, encoding, multi-turn, payload in a tool response)."
+  },
+  {
+    "id": "D4.2.3-c5",
+    "item": "D4.2.3",
+    "front": "Best use of Foundry synthetic datasets for guardrails",
+    "back": "The benign set for false positives. Sources: agent definition or prompt, plus an optional reference file; up to 1,000 samples per job."
+  },
+  {
+    "id": "D4.2.3-c6",
+    "item": "D4.2.3",
+    "front": "Strongest assertion in a blocking test",
+    "back": "The tool mock was not called. The refusal text proves nothing."
+  },
+  {
+    "id": "D4.2.3-c7",
+    "item": "D4.2.3",
+    "front": "Block rate suddenly drops to zero. What do you suspect?",
+    "back": "The control stopped running: a wrong policy ID, an unsupported protocol or a missing middleware. Send a canary attack."
+  }
+]

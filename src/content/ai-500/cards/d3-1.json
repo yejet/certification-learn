@@ -1,0 +1,16 @@
+[
+  {"id": "D3.1.1-c1", "item": "D3.1.1", "front": "Human evaluation, trace annotation, approval gate: what does each do?", "back": "Template: reviewers rate live answers. Annotation: experts correct recorded runs and feed datasets. Approval: blocks one action at run time."},
+  {"id": "D3.1.1-c2", "item": "D3.1.1", "front": "Judge calibration: sample, statistic, threshold (course)", "back": "50–100 human-labeled items, Cohen's kappa, accept above 0.7. Below that, fix the rubric first."},
+  {"id": "D3.1.1-c3", "item": "D3.1.1", "front": "Why isn't percent agreement enough to accept a judge?", "back": "With 90% passes, a judge that always says pass agrees 90% of the time. Kappa removes agreement expected by chance."},
+  {"id": "D3.1.1-c4", "item": "D3.1.1", "front": "How many Human Evaluation templates can be active per agent, and where do results go?", "back": "One; activating another deactivates it. Results go to Application Insights and follow its retention."},
+  {"id": "D3.1.1-c5", "item": "D3.1.1", "front": "What does the `golden` tag on a dataset do?", "back": "Records that people approved that version. It doesn't validate rows or generate criteria."},
+  {"id": "D3.1.1-c6", "item": "D3.1.1", "front": "`rubric_dimensions` is empty after dataset generation. Next check?", "back": "`rubric_metadata.generation_status`: `success` means a valid empty result, `failed` means an error."},
+  {"id": "D3.1.1-c7", "item": "D3.1.1", "front": "Reviewer can read traces but can't save annotations. Missing role?", "back": "Monitoring Metrics Publisher (Microsoft Entra ingestion), for the identity that writes the telemetry. Check first which identity that is."},
+  {"id": "D3.1.2-c1", "item": "D3.1.2", "front": "Groundedness vs Response Completeness", "back": "Groundedness = precision against the context. Completeness = recall against `ground_truth`. A grounded answer can still omit facts."},
+  {"id": "D3.1.2-c2", "item": "D3.1.2", "front": "Document Retrieval vs Retrieval evaluator", "back": "Document Retrieval needs qrels and no judge (NDCG, fidelity, holes). Retrieval is an LLM judge and needs no labels."},
+  {"id": "D3.1.2-c3", "item": "D3.1.2", "front": "Check a required tool order without a judge", "back": "Task Navigation Efficiency: `expected_actions` + `matching_mode` (`exact_match`, `in_order_match`, `any_order_match`). Returns precision, recall, F1."},
+  {"id": "D3.1.2-c4", "item": "D3.1.2", "front": "Which mapping gives evaluators the tool calls?", "back": "`{{sample.output_items}}`. `{{sample.output_text}}` contains only text."},
+  {"id": "D3.1.2-c5", "item": "D3.1.2", "front": "Code-based vs endpoint-based custom evaluator", "back": "Code-based (preview): `grade(sample, item)`, sandbox, no network, error or timeout = 0.0. Endpoint-based: you host it, network and private data allowed."},
+  {"id": "D3.1.2-c6", "item": "D3.1.2", "front": "How do you prove that agent memory helps?", "back": "Run the same multi-session tasks with memory off and on. Also test stale facts and cross-scope leaks (must be 0)."},
+  {"id": "D3.1.2-c7", "item": "D3.1.2", "front": "Legacy: evaluator classes run locally with `evaluate()` from `azure-ai-evaluation`", "back": "Course method. Current: cloud evaluations with `builtin.*` evaluators through `azure-ai-projects` and `evals.create` / `evals.runs.create`."}
+]

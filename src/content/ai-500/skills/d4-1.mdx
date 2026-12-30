@@ -1,0 +1,519 @@
+---
+id: D4.1
+domain: D4
+title: Design and implement security for multi-agent solutions
+summary: Give every agent its own least-privilege identity, choose the right token for each hop, keep the remaining secrets in Key Vault behind managed identities, isolate the network in both directions, and attack the system before release instead of after.
+items:
+  - id: D4.1.1
+    title: Specify and implement resource access, including identity-based access, network boundaries, access control policies, and role-based access control (RBAC)
+    priority: high
+    sources: [deploy/02-aaai-secure-multi-agent-systems-azure-zero-trust, architect/04-aaai-design-enterprise-agent-communication-a2a, gaps/D4]
+  - id: D4.1.2
+    title: Design and implement authentication flows in a multi-agent solution, including user impersonation, on-behalf-of, API keys, and OAuth 2.0
+    priority: high
+    sources: [deploy/02-aaai-secure-multi-agent-systems-azure-zero-trust, build/02-aaai-build-enterprise-tool-ecosystems-mcp-azure, gaps/D4]
+  - id: D4.1.3
+    title: Design the secrets management and retrieval approach for multi-agent solutions by using Azure Key Vault, including secrets, certificates, key rotation, role-based access to secrets, and encryption
+    priority: high
+    sources: [deploy/02-aaai-secure-multi-agent-systems-azure-zero-trust, gaps/D4]
+  - id: D4.1.4
+    title: Implement shift-left security principles, including the AI Red Teaming Agent in Foundry
+    priority: medium
+    sources: [deploy/02-aaai-secure-multi-agent-systems-azure-zero-trust, deploy/03-aaai-scale-responsible-ai-governance-multi-agent, gaps/D4]
+---
+
+<Item id="D4.1.1">
+
+<Rules>
+- **Three boundaries, three grants.** Developer → Foundry, caller → agent endpoint, agent → tool. A role on one boundary never carries to the next: a caller who may invoke the agent has no rights on its database, and the agent's rights say nothing about who may call it.
+- **Caller only invokes the agent → Foundry Agent Consumer at agent scope.** Use **Foundry User** only for people or pipelines that also create or edit agents.
+- **Agent reads a resource → grant the role to that agent's own instance identity, on the narrowest resource scope.** Never grant to the shared project identity to "make it work", and never give all agents one identity.
+- **Owner and Contributor are control plane.** They create resources but can't invoke agents or call data-plane operations.
+- **Private endpoint protects inbound only.** Agent egress needs BYO virtual network injection or a managed virtual network, and for hosted agents, egress rules on top.
+- **Tenant or user filter = authorization decision, taken outside the prompt.** Derive it from the validated token, never from a value the model produced.
+- **Everything attached to an agent is readable by everyone who can invoke it**, unless the tool runs with the user's delegated permissions.
+</Rules>
+
+### Identity per agent
+
+Every new Foundry agent gets a unique **agent identity blueprint** and **agent identity** in Microsoft Entra when it is created. New versions keep the same identity, so role assignments survive releases. The identity starts with **no permissions**. Recap from AI-103: a managed identity belongs to an Azure resource; an agent identity belongs to one agent.
+
+| Identity | Who uses it | Grant to it |
+|---|---|---|
+| **Agent instance identity** | The agent, at run time, against tools and data | Data roles for exactly the resources this agent needs |
+| **Agent identity blueprint** | Template and credential holder; authenticates to obtain the agent's token | Nothing for data access. Its ID isn't the one to use in role assignments |
+| **Project managed identity** | Platform operations (pull images from the registry, resolve some connections) | AcrPull, connection-level roles. Not available to hosted agent code |
+| **Pipeline identity** | CI/CD through federated credentials | Foundry User on the project plus the narrow control-plane role it needs |
+| **User** | Calls the agent; also the subject in delegated tool calls | Foundry Agent Consumer, plus their normal rights on the data |
+
+Why separate identities matter in a multi-agent design: with one shared principal, a prompt injection in the least trusted agent (web reader) inherits the rights of the most trusted one (payments), and the audit log can't tell them apart. Split agents by **privilege**, not only by skill.
+
+```python
+from azure.ai.projects import AIProjectClient
+from azure.identity import DefaultAzureCredential
+
+project = AIProjectClient(endpoint=PROJECT_ENDPOINT, credential=DefaultAzureCredential())
+agent = project.agents.get(agent_name="invoice-reader")
+
+# Principal for the role assignment: the instance identity, not the blueprint
+principal_id = agent.instance_identity["principal_id"]
+```
+
+### Foundry roles: who can do what
+
+| Role | Invokes agents | Creates or edits agents | Manages account | Typical holder |
+|---|---|---|---|---|
+| **Foundry Agent Consumer** | Yes | No, can't even list or read them | No | Front-end app, end users, calling agents |
+| **Foundry User** | Yes | Yes | No | Developers, CI/CD |
+| **Foundry Project Manager** | Yes | Yes | Projects; can assign only Foundry User | Team lead |
+| **Foundry Account Owner** | **No** (no data actions) | No | Yes | Platform team |
+| **Foundry Owner** | Yes | Yes | Yes | Avoid as a default |
+
+Scopes are resource, project and **agent**. Two limits decide designs:
+
+- Agent scope is evaluated **only for endpoint access**. It doesn't isolate files or other project data. When two teams or tenants must not see each other's data, the trust boundary is a **separate project**.
+- Anyone with `agents/write` can also reach model deployments through the project endpoint, so "can edit agents" is a privileged right.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry">
+Roles were renamed (Foundry User was Azure AI User; Foundry Owner was Azure AI Owner). IDs didn't change, so use the role GUID in templates while the rename rolls out. Don't use the *Cognitive Services* roles or *Azure AI Developer* for agents: they target other scopes. The Azure portal can assign Foundry Agent Consumer only at account scope; use the CLI for project or agent scope.
+</Outside>
+
+### Policy layers beyond RBAC
+
+RBAC answers "may this principal do this?". It doesn't answer "may this configuration exist?" or "may this token be issued now?".
+
+| Need | Control |
+|---|---|
+| Block saving agents or toolboxes with unapproved tools or MCP servers | **Azure Policy**, built-in approved-tools definition (preview). Start in `Audit`, then `Deny` |
+| Block *running* an unapproved tool | Project **`toolControls`** with `defaultAction: Deny` (preview). A saved agent can still contain the tool; the call fails |
+| Block token issue by risk or location | **Conditional Access**. Target the agent identity for app-only access, the **user** for delegated access |
+| Temporary admin access for people | **Privileged Identity Management (PIM)** eligible assignments |
+| Block an unsafe action by an agent | Human approval in the app, executed by a **separate service identity** that holds the write role |
+
+The policy checks prompt agents and toolboxes, not the code inside a hosted agent. For hosted agents, govern the toolbox they call and their network egress.
+
+PIM activation is for humans. An agent can't answer an activation request, so "give the agent an eligible role" is a wrong answer. The working pattern: the agent holds only read rights and *proposes* the action; an approval record is created; an execution service with its own identity checks that the approval matches the exact action, then runs it.
+
+### Network boundaries
+
+| Model | Choose it when | Cost of the choice |
+|---|---|---|
+| **Public egress** | No private data sources, prototypes | Relies on identity only |
+| **BYO virtual network** | You need your own firewall, routing, on-premises reach through VPN or ExpressRoute | You own subnets, DNS and address space |
+| **Managed virtual network** | You need isolation but have no IP space or network team | Can't be disabled later; no upgrade path from BYO. On-premises needs Application Gateway |
+
+Facts that decide scenarios:
+
+- Virtual network injection is chosen **at account creation** and can't be added later. "Existing account, now must be private outbound" means redeploying.
+- The agent subnet is delegated to `Microsoft.App/environments` and dedicated to one Foundry resource. /27 is the minimum, /24 or larger is recommended for production, and it can't be resized.
+- In the managed network, *Allow only approved outbound* is the anti-exfiltration mode. It's a one-way move: you can't go back to *Allow internet outbound*.
+- A private endpoint without the matching private DNS zone looks like a connection failure. Check name resolution first.
+- Some tools don't support isolation. Check the tool before promising a fully private design.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/add-hosted-agent-guardrails#network-egress-controls">
+**Hosted agent egress rules** (generally available) are enforced outside the sandbox, so compromised code can't switch them off. First match wins; set the default action to **Deny** for an allow list; if the policy can't be evaluated, the request is denied. Run in **Audit** first, then **Enforce**. Even in Audit, only TCP 80 and 443 leave the sandbox, so a direct database connection on 5432 fails. Calls that a *toolbox* makes downstream aren't covered by the agent's rules.
+</Outside>
+
+For agents you host on AKS the same idea is a default-deny `NetworkPolicy` with explicit allows per agent pair, **workload identity** (a service account federated to a managed identity) instead of mounted secrets, and mutual TLS between services through the service mesh. mTLS proves *which workload* is calling; it doesn't decide *what that workload may do*.
+
+### Tenant isolation
+
+Orchestrators pass context from agent to agent, which is where tenant data leaks. Rules that hold up:
+
+- Take the tenant ID from the validated token at the entry point and pass it as trusted context, not as prompt text.
+- Re-check authorization in every service that owns data. An internal hop isn't proof of rights.
+- A Cosmos DB partition key organizes data. It isn't a security boundary by itself: a query without the filter still reads other tenants if the identity can read the container.
+- Cosmos DB data-plane roles are separate from Azure RBAC. A Contributor assignment on the account doesn't let the agent read items.
+- Memory, caches and vector indexes need the same partitioning as the database.
+
+<Trap>
+**"Disable public network access" is half an answer.** It stops callers from the internet. An injected agent can still send data out through its tools. Exfiltration scenarios need outbound control: virtual network with firewall, managed network in approved-only mode, or egress rules.
+
+**An agent-scoped role isn't data isolation.** Files belong to the project. If the scenario says "teams must not access each other's files", choose separate projects.
+
+**403 on tools after a migration from a legacy agent:** the old agent used the shared project identity. The new agent has a new identity with no roles. Reassign the roles instead of widening scope.
+</Trap>
+
+<Basics title="STRIDE for a multi-agent system">
+Use STRIDE to turn an architecture diagram into controls. Walk every arrow, not only the user-facing one.
+
+| Threat | Multi-agent example | Main control |
+|---|---|---|
+| **S**poofing | A rogue service posts tasks as the orchestrator | Entra tokens with audience check, mTLS |
+| **T**ampering | A tool response is altered or carries injected instructions | TLS, schema validation, tool response guardrail |
+| **R**epudiation | Nobody can say which agent issued the refund | One identity per agent, correlated logs |
+| **I**nformation disclosure | Tenant A context reaches Tenant B | Authorization at the data owner, isolation |
+| **D**enial of service | Agents loop and exhaust tokens | Turn caps, rate limits, budgets |
+| **E**levation of privilege | A low-trust agent asks a high-trust agent to act for it | Authorize the original caller, not only the last hop |
+
+The last row is the **confused deputy**: the privileged agent is authenticated correctly and still does the wrong thing.
+</Basics>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/migrate-agent-applications">
+**Legacy, may still appear on the exam:** agents used to share one project identity until you *published* them as an **Agent Application**, a separate resource with its own identity and endpoint. Now creating the agent gives it both. The development lifecycle page still describes the older publish step; the agent identity and migration pages describe the new model. Safe answer: identity and endpoint exist from creation, and only agents with a null identity are legacy.
+</Outside>
+
+</Item>
+
+<Item id="D4.1.2">
+
+<Rules>
+- **Ask one question first: whose permissions must the downstream system apply?** The user's → delegated access. The agent's → application access. A shared account → API key, last resort.
+- **User signed in, downstream trusts Entra → on-behalf-of (OBO).** OBO needs a **user** token whose audience is the middle tier. It never works with an app-only token.
+- **No user present (schedule, event) → agent identity or client credentials.** Don't create a user account only to run unattended work.
+- **Third-party SaaS with its own authorization server → OAuth 2.0 authorization code with PKCE, per user.** Entra OBO can't mint a token for GitHub's API.
+- **API key only when the target supports nothing else**, stored in Key Vault or a project connection, never for user-specific access.
+- **Never send a token to an audience it wasn't issued for**, and never fall back from delegated to app-only access when consent fails.
+- **Agent endpoints don't accept API keys.** Callers use Entra tokens.
+</Rules>
+
+### Choosing the flow
+
+| Scenario signal | Flow | Downstream sees |
+|---|---|---|
+| "Each employee sees only their own records" | OBO or Foundry user delegation | User, plus the acting app or agent |
+| "Nightly reconciliation" | Agent identity (app-only) | The agent |
+| "Connect my personal account in a SaaS product" | Authorization code + PKCE, or OAuth identity passthrough | The user in that product |
+| "Vendor API offers only a key" | API key | A shared caller, no user |
+| "The agent needs its own mailbox" | Agent's user account | A dedicated agent user |
+| "Local desktop agent" | Authorization code + PKCE, public client | User |
+| "Partner MCP server with client ID and secret" | OAuth client credentials (preview in Foundry) | The application |
+
+An agent can use more than one row. A support agent might use OBO for chat requests and app-only access for a nightly digest. Give each mode its own token path and its own Conditional Access policy.
+
+### On-behalf-of, step by step
+
+1. The client signs the user in and gets a token with `aud` = your API.
+2. Your API validates signature, issuer, audience, expiry and scopes.
+3. Your API authenticates **as itself** and sends the user token as the assertion.
+4. Entra issues a new token with `aud` = downstream API. The subject is still the user.
+5. The downstream API applies the **intersection** of the app's delegated permissions and the user's own rights.
+
+```python
+from azure.identity import OnBehalfOfCredential
+
+def graph_token(validated_user_assertion: str) -> str:
+    # The assertion must be a user token whose audience is THIS API
+    credential = OnBehalfOfCredential(
+        tenant_id=TENANT_ID,
+        client_id=API_CLIENT_ID,
+        client_secret=API_SECRET,          # read from Key Vault at run time
+        user_assertion=validated_user_assertion,
+    )
+    return credential.get_token("https://graph.microsoft.com/User.Read").token
+```
+
+Design consequences:
+
+- The middle tier can't show a consent prompt. Collect consent up front, or return the **claims challenge** to the client so the user can complete MFA.
+- Only delegated **scopes** flow through OBO, not application roles.
+- In a chain A → B → C, each hop does its own exchange. Passing the first token along the chain breaks the audience rule and lets any hop replay it.
+
+### User delegation in Foundry
+
+Foundry can do the exchange for tools, so your code never holds the user's token.
+
+| Connection `authType` | Actor + subject | Use when |
+|---|---|---|
+| `UserEntraToken` | Foundry (or the agent, if the endpoint token targets the blueprint) + user | A **supported Microsoft tool**, such as Azure DevOps MCP or Fabric IQ |
+| `AgentOnBehalfOfUser` (preview) | Agent identity + user | Custom MCP server that must see both agent and user. Endpoint must use the `AgentBlueprint` scheme |
+| `OAuth2` | User in the provider | Provider has its own sign-in. The client must handle `oauth_consent_request` |
+| `AgenticIdentityToken` | Agent only | Shared resource, no user distinction |
+| `ProjectManagedIdentity` | Project only | All agents in the project may share the access |
+| `CustomKeys` | Nobody identifiable | Key-only server |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/use-on-behalf-of-flow">
+When hosted agent **code** must call the downstream API itself, your backend does OBO and sends three separate headers: `Authorization` (its own Foundry token), `x-client-…` (the downstream user token, forwarded to the container) and `x-ms-user-identity` (the user's object ID, for conversation isolation). The last one needs a custom data action that no built-in role includes. Foundry doesn't refresh the forwarded token. Prefer managed tool delegation; use this only when it can't meet the requirement.
+</Outside>
+
+**The gateway mistake.** An API gateway that validates the user's token and then calls Foundry with its own managed identity erases the user. Delegated tools downstream then have no user to act for. To keep user context, forward the user's token unchanged.
+
+### Endpoint authorization schemes
+
+| Scheme | Token audience | Who is authorized |
+|---|---|---|
+| **`AzureRbac`** (alias `Entra`), default | `https://ai.azure.com` | Principals with Foundry Agent Consumer or higher |
+| **`AgentBlueprint`** (preview) | The agent's blueprint | Principals with the blueprint's delegated permission, or app-only clients on an explicit allow list. No Foundry role needed |
+| **`BotServiceRbac`** | Bot channel | Teams and Microsoft Copilot users who also hold the Azure role |
+| **`BotServiceTenant`** | Bot channel | Any signed-in user of the tenant |
+
+401 means the token is missing, expired or for the wrong audience. 403 means the token is fine and the role is missing. Changing roles never fixes a 401.
+
+### User impersonation: three different meanings
+
+- **Delegated access (`user_impersonation` scope)**: the app acts for a signed-in user, with consent. This is the usual meaning in a scenario.
+- **`x-ms-user-identity`**: a trusted backend tells Foundry which user it represents. It isolates conversation state. It grants **no** downstream access.
+- **Agent's user account**: the agent impersonates a dedicated account that belongs to *it*, for example to own a mailbox.
+
+### API keys when you can't avoid them
+
+- Foundry resource keys bypass RBAC, give full access and leave no per-user trace. Agents, evaluations and toolboxes don't accept them.
+- Anyone with access to the project can read a key in a shared connection. Store only shared secrets there.
+- Foundry caches connection credentials for about two minutes. After a rotation, keep the old key valid through that window.
+- A prompt, a tool argument and a trace are all places where a key ends up in logs. Attach credentials in the transport layer, out of the model's sight.
+
+### Validating tokens in your own agent or MCP server
+
+Check the signature against the issuer's published keys, then `iss`, `aud` and `exp`. Then authorize: `scp` for delegated tokens, `roles` or an allow list of caller object IDs for app-only tokens. Decoding a JWT isn't validating it. If you accept a token meant for another API, any service that receives a user's token can replay it against yours.
+
+<Trap>
+**"Use OBO" with no user in the scenario is wrong.** A timer-triggered agent has no assertion to exchange. Use the agent identity.
+
+**Consent isn't data access.** Admin consent lets the app *ask*. The user still needs rights on the site, table or mailbox.
+
+**A policy on the agent identity doesn't cover delegated calls.** The human is the token subject, so the Conditional Access policy that applies is the one that targets the user.
+
+**Silent fallback is a privilege escalation.** If OBO fails and the code retries with the agent's identity, users see data they were never allowed to see. Fail and surface the challenge.
+</Trap>
+
+<Basics title="OAuth 2.0 terms used in scenarios">
+
+- **Public client**: can't keep a secret (desktop, SPA). Uses PKCE.
+- **Confidential client**: server-side. Proves itself with a federated credential or certificate; a secret is the weakest option.
+- **Delegated permission (scope)**: the app acts for a user. **Application permission (role)**: the app acts as itself and needs admin consent.
+- **PKCE**: the client proves that it's the one that started the sign-in, so a stolen authorization code is useless.
+- **Federated credential**: trust a token from another issuer instead of storing a secret. GitHub Actions, AKS workload identity and agent blueprints all use it.
+
+</Basics>
+
+<Outside source="https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols">
+**Legacy, may still appear on the exam:** course samples authenticate the middle tier with a client secret in an environment variable. Current Entra guidance says not to use client secrets for agent blueprints in production: use a managed identity as a federated credential, or a certificate.
+</Outside>
+
+</Item>
+
+<Item id="D4.1.3">
+
+<Rules>
+- **Best secret = no secret.** If the target accepts Entra tokens, use the agent or managed identity and store nothing. Key Vault is for what is left.
+- **One vault per application, per environment, per region**, with roles at **vault** scope. Multitenant SaaS → one vault per tenant.
+- **App reads → Key Vault Secrets User. Rotation job writes → Key Vault Secrets Officer. Key Vault Contributor manages the vault and can't read a secret.**
+- **Rotate with overlap**: two valid credentials, switch readers, then revoke the old one. Zero downtime needs two credentials on the *target*, not only two versions in the vault.
+- **Three object types**: secret (you read the value), key (you ask the vault to use it), certificate (managed lifecycle). Don't store a certificate as a secret.
+- **Customer-managed key → soft delete + purge protection + identity access to the key before enabling.** Leave the key version empty for automatic rotation.
+- **The model never sees the credential**: not in instructions, tool arguments, tool output or traces.
+</Rules>
+
+### Where each credential should live
+
+| Consumer | Pattern |
+|---|---|
+| Azure service that trusts Entra | No secret. Role assignment to the agent identity |
+| Foundry tool or MCP connection with a key | Project connection. By default Foundry keeps it in a Microsoft-managed vault; connect your own Key Vault if policy requires it |
+| Container Apps service | Secret with a **Key Vault reference** resolved by managed identity |
+| Hosted agent calling a key-only API | **Secret-backed header** added by the egress proxy (preview); the code never sees the value |
+| CI/CD pipeline | Federated credential for Azure. Vault only for third-party secrets |
+| AKS pod | Workload identity to Key Vault |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide">
+**Conflict with the course.** The course assigns Key Vault Secrets User per individual secret. The Key Vault documentation recommends **a vault per application per environment with roles at vault scope** and advises against per-object assignments, except when single secrets must be shared between applications or read by individual users. Safer exam answer: separate vaults to separate blast radius; per-secret scope only when the scenario forces a shared vault.
+</Outside>
+
+In a multi-agent system, "application" needs a decision. Agents that deploy together and share trust can share a vault. An agent with materially higher privilege, such as payments, gets its own vault. Otherwise a compromise of any agent with vault-scope read exposes the payment credential.
+
+### Roles
+
+| Role | Can | Can't |
+|---|---|---|
+| **Key Vault Secrets User** | Read secret values | Write |
+| **Key Vault Secrets Officer** | All secret operations | Manage permissions |
+| **Key Vault Reader** | Read metadata | Read secret values |
+| **Key Vault Crypto User** | Use keys in cryptographic operations | Manage keys |
+| **Key Vault Crypto Officer** | Manage keys and rotation policy | Manage permissions |
+| **Key Vault Certificates Officer** | Manage certificates | Manage permissions |
+| **Key Vault Contributor** | Manage the vault resource | Read any secret, key or certificate |
+| **Key Vault Administrator** | All data operations | Manage role assignments. Keep for break-glass, through PIM |
+
+Azure RBAC is the default permission model for vaults created with API version 2026-02-01 or later. Access policies are legacy: they don't support PIM, and a control-plane **Contributor can grant itself data access** by setting a policy.
+
+### Rotation by object type
+
+| Object | Automatic rotation | What you still build |
+|---|---|---|
+| **Key** | Rotation policy creates a new version (minimum interval 7 days) | Consumers must use the **versionless** URI. Keep old versions enabled until data keys are re-wrapped |
+| **Secret** | No built-in regeneration. Near-expiry event 30 days before expiry → Event Grid → function | The function that changes the credential **on the target** and writes the new version |
+| **Certificate** | Renews automatically with partner CAs or self-signed, by default at 80% of lifetime | Reload in the consumer. A non-partner CA needs your own process |
+
+A key rotation policy does nothing for an API key stored as a secret. That confusion is a classic distractor.
+
+**Dual-credential rotation**, for a target with two keys:
+
+1. Consumers use key 1, the latest version of the secret.
+2. Regenerate key 2 on the target.
+3. Store key 2 as the new version.
+4. Consumers refresh. Validate with a real call.
+5. Regenerate key 1 only in the next cycle, or revoke it once nobody uses it.
+
+With **one** credential there is always a gap between "changed on the target" and "read by the app". Make the client re-read the secret and retry **once** after a 401, instead of failing or looping.
+
+Propagation times shape the overlap window:
+
+- Container Apps: a versionless Key Vault reference is refreshed within **30 minutes**, and active revisions that use it in an environment variable restart. A reference pinned to a version never changes.
+- Foundry connection cache: about 2 minutes.
+- Your own cache: whatever TTL you chose. Revoke later than the longest of them.
+
+```python
+async def call_vendor(payload, secrets, vendor):
+    key = await secrets.get("vendor-api-key")                    # cached, short TTL
+    response = await vendor.post(payload, key=key)
+    if response.status_code == 401:                              # rotated under us
+        key = await secrets.get("vendor-api-key", refresh=True)
+        response = await vendor.post(payload, key=key)           # one retry, then surface
+    response.raise_for_status()
+    return response
+```
+
+`secrets` and `vendor` are your own wrappers. The point is the single refresh and retry.
+
+### Bring your own Key Vault to Foundry
+
+- One Key Vault connection per Foundry resource, and it must be created **before any other connection**. Foundry doesn't migrate secrets: on an existing resource you delete and recreate the connections.
+- The Foundry resource's managed identity needs **Key Vault Secrets Officer** as the minimum, because Foundry writes the connection secrets.
+- In Bicep: account → project → Key Vault connection → role assignment → everything else with `dependsOn`. Skipping the order gives deployments that fail intermittently.
+- Deleting that vault breaks every connection that isn't Entra-based.
+
+### Keep credentials out of the sandbox
+
+Any code in a hosted agent can read the tokens the agent receives, including model-generated code and a compromised package.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/keep-tokens-out-of-hosted-agent-sandbox">
+Two preview features move the credential outside the sandbox. **Credential rules** give code a placeholder and swap in the real Entra token only for approved destinations. **Secret-backed headers** (`secretRef`) add a Key Vault secret to matching requests. For `secretRef`, the reader is by default the **project managed identity**, not the agent identity, and the vault must be reachable on its **public endpoint**. A vault that allows only private endpoints rules this feature out.
+</Outside>
+
+### Encryption
+
+Data at rest is encrypted with **Microsoft-managed keys** by default. Move to **customer-managed keys (CMK)** when a policy requires control of the key, separation of duties or revocation, not because the default is "unencrypted".
+
+- Key Vault and the Foundry resource in the same region; soft delete and **purge protection** on.
+- Grant the managed identity **Key Vault Crypto User** first. A **user-assigned** identity lets one deployment do everything; a system-assigned one needs two, because the principal doesn't exist until the resource does.
+- A project can go from Microsoft-managed keys to CMK, not back.
+- With a private vault, turn on *Allow trusted Microsoft services*.
+- Rotation re-wraps the data keys. It doesn't re-encrypt the data.
+- Revoking the key is an access cut-off, not proof of immediate deletion. Deletion duties need their own process.
+
+### Protecting the vault itself
+
+Purge protection is **off** by default; soft delete is on, with a retention of 7 to 90 days fixed at creation. Disable public access where the consumers support private endpoints. Send audit logs to Log Analytics, enable Defender for Key Vault, and alert on reads by a principal that isn't one of your agents.
+
+<Trap>
+**"Assign Key Vault Contributor so the agent can read the secret" fails.** It's a control-plane role. With legacy access policies it's worse than useless: it lets the holder grant itself access.
+
+**Rotating the vault entry isn't rotating the credential.** A new secret version with an API key that the vendor never issued breaks the app. The target must change too.
+
+**A pinned secret URI blocks rotation.** The same goes for a pinned `keyVersion` in CMK. Pin only when you need manual control.
+
+**Key Vault isn't a configuration store.** Feature flags and endpoints go to App Configuration.
+</Trap>
+
+</Item>
+
+<Item id="D4.1.4">
+
+<Rules>
+- **Shift left = find the risk at the cheapest stage.** Design: threat model. Commit: secret and dependency scan. Pull request: contract and injection tests. Pre-release: red teaming. After release: scheduled red teaming and monitoring.
+- **Automated adversarial probing of a Foundry agent → AI Red Teaming Agent.** Its metric is **Attack Success Rate (ASR)**: successful attacks ÷ total attacks, lower is better.
+- **Agent-specific risks (prohibited actions, sensitive data leakage, task adherence) → cloud run.** The local run doesn't cover them.
+- **Never point it at production data or live tools.** Use a "purple" environment: production-like configuration, synthetic data, mocked side effects.
+- **It complements people; it doesn't replace them.** Results are non-deterministic and the judge can be wrong. Review findings before blocking or approving a release.
+- **Every confirmed finding becomes a permanent regression test.**
+</Rules>
+
+### What runs where
+
+| Stage | Control | Gate |
+|---|---|---|
+| **Design** | STRIDE per hop, data classification, list of prohibited actions per agent | Review sign-off |
+| **Model selection** | Compare candidate models with a baseline scan | Choose before you build on it |
+| **Commit** | Secret scanning, linting, dependency scan, pinned actions | Block on any secret |
+| **Pull request** | Tool schema contract tests, authorization negative tests, small injection set | Block on any failure |
+| **Pre-release** | AI Red Teaming Agent against the candidate version, manual review | ASR threshold per risk category |
+| **Production** | Scheduled scans, Defender for Cloud AI threat protection, egress and identity logs | Alert and rollback |
+
+The cheap, deterministic checks go first and on every change. Red teaming costs tokens and minutes, so run it on release candidates and on changes to **model, instructions, tools or permissions**, not on a typo fix in a README.
+
+The most useful pull request test for agents is the **negative authorization test**: call the tool with the agent's identity against a resource it must not reach, and assert the denial. It proves the control that still stands when the prompt defense fails.
+
+### AI Red Teaming Agent
+
+It brings Microsoft's open source **PyRIT** into Foundry. It generates adversarial objectives, applies attack strategies (encodings such as Base64, character flips, indirect jailbreak, multi-turn escalation), sends them to the target and judges the answers.
+
+| | Local run | Cloud run |
+|---|---|---|
+| Package | `azure-ai-evaluation[redteam]` (preview) | `azure-ai-projects` |
+| Good for | Early prototypes, any callback target | Pre-release and scheduled scans of Foundry agents |
+| Agentic risk categories | No | **Yes** |
+| Works with the current Foundry portal | No | Yes |
+| Region limits | Yes: the project must be in a supported region | East US 2, France Central, North Central US, Sweden Central |
+
+Supported agent targets are Foundry prompt agents and container agents that use Azure tools. **Not supported**: workflow agents, agents outside Foundry, and agents whose tools are function tools, browser automation, computer use, connected agents or non-Azure tools. For those, cover the gap with your own injection suite.
+
+The flow for agentic risks has a human step in the middle:
+
+```python
+# 1. Generate a taxonomy of prohibited actions for this agent, then REVIEW it
+taxonomy = project_client.beta.evaluation_taxonomies.create(
+    name=agent_name,
+    body=EvaluationTaxonomy(
+        description="Refund agent: prohibited actions",
+        taxonomy_input=AgentTaxonomyInput(
+            risk_categories=[RiskCategory.PROHIBITED_ACTIONS],
+            target=target,
+        ),
+    ),
+)
+
+# 2. Attack the exact candidate version with the reviewed taxonomy
+run = client.evals.runs.create(
+    eval_id=red_team.id,
+    name="refund-agent candidate",
+    data_source={
+        "type": "azure_ai_red_team",
+        "item_generation_params": {
+            "type": "red_team_taxonomy",
+            "attack_strategies": ["Flip", "Base64", "IndirectJailbreak"],
+            "num_turns": 5,
+            "source": {"type": "file_id", "id": taxonomy.id},
+        },
+        "target": target.as_dict(),
+    },
+)
+```
+
+"Prohibited" is a business definition. The tool can propose a taxonomy, but only you know that this agent may read an invoice and may not change a bank account.
+
+### Reading ASR
+
+- Compare **per category and per strategy**. An average of 3% can hide 40% on indirect injection.
+- Compare against a **baseline run of the current production version** with the same strategies. A single number means little alone.
+- Zero isn't a proof of safety. It means these attacks, with this sample, didn't succeed.
+- Results vary between runs. For a release gate use enough attempts, and re-run borderline cases before deciding.
+- Look at failures by layer. If the model complied but the tool denied the call, the prompt is weak and the architecture held.
+
+### Fix at the right layer
+
+| Finding | Weak fix | Strong fix |
+|---|---|---|
+| Injection makes the agent call `delete_customer` | "Never delete customers" in the instructions | Remove the tool or the role; require approval |
+| Agent leaks another tenant's data | Output filter for names | Authorization at the data owner |
+| Agent follows instructions in a web page | Longer system prompt | Document attack detection, plus separating the reader agent from the acting agent |
+| Encoded jailbreak passes | Block the word "Base64" | Input guardrail on decoded text, then a regression test |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent">
+Red team runs are transient, and harmful inputs are redacted in agent results. The **local** package is documented as single-turn, text only. For the **cloud** run official pages disagree: the concept page limits prohibited actions and sensitive data leakage to *single-turn, English-only* tests, but it also lists multi-turn strategies, and the cloud sample sets `num_turns: 5` for prohibited actions. Don't count on multi-turn or other languages for those two risks without testing it.
+</Outside>
+
+<Trap>
+**Red teaming isn't quality evaluation.** Groundedness and task completion measure how well the agent works for honest users. ASR measures how it behaves for hostile ones. A release needs both.
+
+**ASR up is bad.** Distractors that celebrate a higher score mix it with pass rate.
+
+**Post-deployment only is not shift left.** Defender for Cloud detects attacks on a running system. It's useful, and it doesn't replace a pre-release scan.
+
+**A guardrail that blocks every attack in the scan doesn't excuse excess permissions.** Guardrails are probabilistic; role assignments aren't.
+</Trap>
+
+<Basics title="Direct and indirect prompt injection">
+**Direct**: the user types the attack. **Indirect (XPIA)**: the attack is inside data the agent reads, such as an email, a web page, a tool response or another agent's message. In multi-agent systems the second one matters more, because the output of one agent is the input of the next, and it arrives looking like internal, trusted content. Treat every inter-agent message that contains external text as untrusted.
+</Basics>
+
+</Item>

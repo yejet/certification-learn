@@ -1,0 +1,164 @@
+[
+  {
+    "id": "D4.3.1-c1",
+    "item": "D4.3.1",
+    "front": "DTAP vs blue/green vs canary",
+    "back": "DTAP: where a release is validated. Blue/green: all traffic switches at once. Canary: a small share first, then steps."
+  },
+  {
+    "id": "D4.3.1-c2",
+    "item": "D4.3.1",
+    "front": "Can a Foundry agent endpoint split traffic between versions?",
+    "back": "No. One version at 100%. Two rules or a rule below 100% return HTTP 400."
+  },
+  {
+    "id": "D4.3.1-c3",
+    "item": "D4.3.1",
+    "front": "How to run a percentage canary with Foundry agents",
+    "back": "Split outside the endpoint: cohort or feature flag in the app, Container Apps revisions, or a gateway."
+  },
+  {
+    "id": "D4.3.1-c4",
+    "item": "D4.3.1",
+    "front": "Signals for blue/green",
+    "back": "Rollback in seconds, no mixed versions, breaking contracts between agents, budget for duplicate capacity."
+  },
+  {
+    "id": "D4.3.1-c5",
+    "item": "D4.3.1",
+    "front": "When is canary a poor choice?",
+    "back": "Low traffic (no statistical signal) or a breaking contract that makes mixed versions fail."
+  },
+  {
+    "id": "D4.3.1-c6",
+    "item": "D4.3.1",
+    "front": "Default routing of a new Foundry agent version",
+    "back": "The endpoint follows the latest version, so deploying is releasing. Pin the stable version first."
+  },
+  {
+    "id": "D4.3.1-c7",
+    "item": "D4.3.1",
+    "front": "Why assign a cohort per user or conversation?",
+    "back": "Per-request splitting can move one conversation between versions with different behavior."
+  },
+  {
+    "id": "D4.3.2-c1",
+    "item": "D4.3.2",
+    "front": "Safe release sequence for a hosted agent",
+    "back": "Pin stable → deploy candidate → test that version in a new session → approve → switch 100% → verify → keep stable."
+  },
+  {
+    "id": "D4.3.2-c2",
+    "item": "D4.3.2",
+    "front": "Fastest rollback for a Foundry agent",
+    "back": "Set the version selector back to the stable version at 100%. No build, no new version."
+  },
+  {
+    "id": "D4.3.2-c3",
+    "item": "D4.3.2",
+    "front": "What happens to sessions after a selector change?",
+    "back": "Running compute keeps its version. An idle session resumes on the version selected at that moment."
+  },
+  {
+    "id": "D4.3.2-c4",
+    "item": "D4.3.2",
+    "front": "Container Apps rollback in multiple revision mode",
+    "back": "Set the traffic weight to the last known good revision. Activating it isn't enough."
+  },
+  {
+    "id": "D4.3.2-c5",
+    "item": "D4.3.2",
+    "front": "Course rollback triggers",
+    "back": "Evaluation −5%, errors over 2× baseline, P95 over 150% of the SLO, schema violations over 1%."
+  },
+  {
+    "id": "D4.3.2-c6",
+    "item": "D4.3.2",
+    "front": "Partial rollback rule",
+    "back": "Revert the changed provider and every consumer of the new contract, using the release manifest."
+  },
+  {
+    "id": "D4.3.2-c7",
+    "item": "D4.3.2",
+    "front": "Model upgrade policy: stable, but with a safety net at retirement",
+    "back": "Once current version expires. Opt out stops working at retirement; new default changes behavior early."
+  },
+  {
+    "id": "D4.3.3-c1",
+    "item": "D4.3.3",
+    "front": "Test that catches a format change between two agents",
+    "back": "Contract test: provider samples validated against the consumer's schema. No model call."
+  },
+  {
+    "id": "D4.3.3-c2",
+    "item": "D4.3.3",
+    "front": "Order of the agent test pyramid",
+    "back": "Unit → contract → integration → evaluation → adversarial. Exact and cheap first."
+  },
+  {
+    "id": "D4.3.3-c3",
+    "item": "D4.3.3",
+    "front": "How to assert on non-deterministic agents",
+    "back": "Assert tools, arguments and state changes. Evaluate text with thresholds and repeated runs."
+  },
+  {
+    "id": "D4.3.3-c4",
+    "item": "D4.3.3",
+    "front": "Tool Selection vs Tool Input Accuracy vs Tool Call Success",
+    "back": "Right tool? Right parameters? Did the call run without technical errors?"
+  },
+  {
+    "id": "D4.3.3-c5",
+    "item": "D4.3.3",
+    "front": "What makes an evaluation gate trustworthy?",
+    "back": "Same dataset and pinned judge for candidate and baseline, a significance test, results per segment."
+  },
+  {
+    "id": "D4.3.3-c6",
+    "item": "D4.3.3",
+    "front": "Three layers of a regression suite",
+    "back": "20–30 critical canary cases first, the full curated and synthetic set, and historical failure probes."
+  },
+  {
+    "id": "D4.3.4-c1",
+    "item": "D4.3.4",
+    "front": "Pipeline authentication to Azure without secrets",
+    "back": "Workload identity federation (OIDC). Bind the subject to a protected environment, not only to a branch."
+  },
+  {
+    "id": "D4.3.4-c2",
+    "item": "D4.3.4",
+    "front": "403 creating an agent with a Contributor pipeline",
+    "back": "Missing data-plane role. Assign Foundry User on the project."
+  },
+  {
+    "id": "D4.3.4-c3",
+    "item": "D4.3.4",
+    "front": "What a read-only identity needs for Bicep what-if",
+    "back": "Reader plus `Microsoft.Resources/deployments/whatIf/action`, with the `providerNoRbac` validation level."
+  },
+  {
+    "id": "D4.3.4-c4",
+    "item": "D4.3.4",
+    "front": "Concurrency settings for production deployment",
+    "back": "One group for production, `cancel-in-progress: false`. It covers one repository, not other writers."
+  },
+  {
+    "id": "D4.3.4-c5",
+    "item": "D4.3.4",
+    "front": "azd evaluation gate",
+    "back": "`azd ai eval run start --fail-on pass-rate=0.8` (preview). Exit code 1 for a breach and also for operational failures."
+  },
+  {
+    "id": "D4.3.4-c6",
+    "item": "D4.3.4",
+    "front": "Does the Terraform state lock protect an agent endpoint?",
+    "back": "No. It protects state operations only. Serialize every tool that deploys the agent."
+  },
+  {
+    "id": "D4.3.4-c7",
+    "item": "D4.3.4",
+    "front": "Legacy: course pipeline authentication",
+    "back": "JSON service principal secret and a Foundry API key. Today: OIDC and Entra tokens; agent operations don't accept keys."
+  }
+]

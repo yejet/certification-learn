@@ -1,0 +1,965 @@
+---
+id: D2.4
+domain: D2
+title: Implement multi-agent orchestration
+summary: Whether you can pick and build the orchestration pattern that fits the control, latency and audit constraints, stop it safely for a person, bound its cost and concurrency with caches and limits, connect agents you don't own, and put logging, authorization and error handling in middleware that can't be skipped.
+items:
+  - id: D2.4.1
+    title: Implement multi-agent orchestration patterns, including hub-and-spoke, sequential, parallel, peer-to-peer, and orchestrator-subagent
+    priority: high
+    sources: [architect/02-aaai-implement-multi-agent-orchestration-azure-ai-foundry, architect/03-aaai-apply-task-decomposition-multi-agent-azure, architect/01-aaai-design-agentic-loops-azure-ai-agent-service, gaps/D2.3-D2.4]
+  - id: D2.4.2
+    title: Implement human-in-the-loop processes, including approval workflows, overrides, and edge case handling
+    priority: high
+    sources: [monitor/04-aaai-design-human-in-loop-approval-workflows, architect/01-aaai-design-agentic-loops-azure-ai-agent-service, gaps/D2.3-D2.4]
+  - id: D2.4.3
+    title: Design and implement a caching strategy, including prompt caching, semantic caching, and response caching
+    priority: high
+    sources: [monitor/03-aaai-optimize-multi-agent-performance-cost-azure, build/01-aaai-design-advanced-prompt-production-agents, gaps/D2.3-D2.4]
+  - id: D2.4.4
+    title: Implement scaling and control of multi-agent spawning, batching, and concurrent execution
+    priority: high
+    sources: [architect/02-aaai-implement-multi-agent-orchestration-azure-ai-foundry, monitor/03-aaai-optimize-multi-agent-performance-cost-azure, architect/03-aaai-apply-task-decomposition-multi-agent-azure, gaps/D2.3-D2.4]
+  - id: D2.4.5
+    title: Integrate existing agents into a multi-agent solution securely by using Agent2Agent (A2A) and/or MCP
+    priority: high
+    sources: [architect/04-aaai-design-enterprise-agent-communication-a2a, deploy/02-aaai-secure-multi-agent-systems-azure-zero-trust, build/02-aaai-build-enterprise-tool-ecosystems-mcp-azure, gaps/D2.3-D2.4]
+  - id: D2.4.6
+    title: Implement multi-agent orchestration frameworks, including Agent Framework, LangChain, and LangGraph
+    priority: high
+    sources: [architect/03-aaai-apply-task-decomposition-multi-agent-azure, architect/02-aaai-implement-multi-agent-orchestration-azure-ai-foundry, gaps/D2.3-D2.4]
+  - id: D2.4.7
+    title: Implement advanced multi-agent capabilities by using Hugging Face Transformers
+    priority: low
+    sources: [gaps/D2.3-D2.4]
+  - id: D2.4.8
+    title: Design middleware for reusable capabilities across the solution, including logging, authorization, and exception handling
+    priority: medium
+    sources: [deploy/02-aaai-secure-multi-agent-systems-azure-zero-trust, deploy/04-aaai-govern-enterprise-agent-lifecycle-azure, architect/02-aaai-implement-multi-agent-orchestration-azure-ai-foundry, gaps/D2.3-D2.4]
+---
+
+<Item id="D2.4.1">
+
+<Rules>
+- **Start with one agent.** Add another only for specialization, parallel work, separation of duties, a security boundary or independent release. If removing the second agent loses nothing, remove it.
+- **Known fixed order → sequential. Independent parts → concurrent. One party must see and control everything → hub-and-spoke or orchestrator-subagent. The next owner emerges from the conversation → handoff. The steps can't be planned ahead → Magentic.**
+- **Who owns the task?** In a **handoff**, the receiver owns it and talks to the user. With an **agent as a tool**, the caller keeps control and gets back only the result.
+- **Order known at design time? Put it in the graph,** not in an orchestrator's prompt. Code routing is cheaper, testable and auditable.
+- **Every loop needs an exit:** maximum rounds, a termination condition, a deadline and a "no progress" rule.
+- **Peer-to-peer grows as N(N−1)/2 links.** At 4 agents that's 6 links; at 10, it's 45.
+</Rules>
+
+### Pattern selection
+
+| Pattern | Control | Latency and cost | Fails by | Avoid when |
+|---|---|---|---|---|
+| **Sequential** | Fixed graph | Sum of all steps | Early error spreads down the chain | Steps are independent, or a step must go back |
+| **Parallel (concurrent)** | Fixed fan-out and fan-in | Slowest branch; tokens add up | Conflicting answers, quota bursts | Branches need each other's output |
+| **Hub-and-spoke** | One hub routes every message | Extra hub call per hop | Hub is a bottleneck and single point of failure | A strict order is already known |
+| **Orchestrator-subagent** | Orchestrator splits, delegates and merges | Planning plus subagents, often parallel | Bad split; subagent lacks context | The user must talk to the specialist |
+| **Peer-to-peer (handoff)** | The active agent decides | Low per turn, unpredictable total | Ping-pong, lost context | You need one audit point |
+| **Group chat** | A manager picks the next speaker | Shared thread grows every round | Endless debate | More than about 3 agents |
+| **Magentic** | Manager plans, tracks and replans | Highest and least predictable | Stalls, cost | The path is known, or time is short |
+
+**Hub-and-spoke or orchestrator-subagent?** Both are stars. A hub mainly **routes** to stable specialists. An orchestrator **decomposes** the goal, writes a brief for each subagent, may run many at once and synthesizes. If the question says "break into subtasks decided at run time", it's orchestrator-subagent.
+
+**Hierarchical and supervisor** are course variants. Hierarchical puts hubs under a hub, which suits many domains and adds latency per layer. A supervisor reviews output and sends it back, so it needs a retry limit.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns">
+
+The Architecture Center's order of preference: direct model call → one agent with tools → multi-agent, using **the lowest level of complexity that works**. For group chat it suggests **three agents or fewer**. A **maker-checker** loop needs explicit acceptance criteria, an iteration cap and a plan for what happens at the cap (escalate, or return the best result with a warning).
+
+</Outside>
+
+### Builders in Agent Framework
+
+```python
+from agent_framework.orchestrations import ConcurrentBuilder, HandoffBuilder, SequentialBuilder
+
+review = SequentialBuilder(
+    participants=[extractor, policy_checker, writer],
+    chain_only_agent_responses=True,      # default passes the full conversation on
+).build()
+
+research = ConcurrentBuilder(participants=[legal, finance, risk]).with_aggregator(merge).build()
+
+# Each agent needs require_per_service_call_history_persistence=True, or build() raises ValueError
+support = (
+    HandoffBuilder(
+        name="support",
+        participants=[triage, orders, refunds],
+        termination_condition=lambda conv: len(conv) > 20,
+    )
+    .with_start_agent(triage)
+    .add_handoff(triage, [orders])
+    .add_handoff(orders, [refunds, triage])   # triage can't reach refunds directly
+    .build()
+)
+```
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/">
+
+| Builder | Detail that decides a question |
+|---|---|
+| Sequential | A stage can't return control to an earlier one. Full history is passed unless `chain_only_agent_responses=True` |
+| Concurrent | The default aggregator returns one message per participant. It doesn't resolve conflicts: write an aggregator |
+| Handoff | Mesh, with no orchestrator. Without `add_handoff`, every agent can hand off to every other. Interactive by default; autonomous mode is experimental and capped at 50 turns by default |
+| Group chat | Choose `selection_func` (code) or `orchestrator_agent` (model). If you pass your own orchestrator class, the builder's `max_rounds` and `termination_condition` are ignored: set them in the class |
+| Magentic | `max_round_count`, `max_stall_count`, `max_reset_count`, `enable_plan_review` |
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff">
+
+**What the next agent doesn't see.** In handoff and group chat, messages are shared, but **tool calls and tool results are not broadcast**. If the refund agent needs the order data that the order agent read, the order agent must write it in its message or in shared state. The course says that all findings are broadcast; the current behavior is narrower.
+
+</Outside>
+
+**Loops between agents.** The course says that the framework detects circular routing. We found no such feature in the docs or the package, so don't count on it: restrict the edges with `add_handoff` and set a termination condition. Magentic is different: its manager's progress ledger records whether the team is in a loop, and `max_stall_count` acts on it.
+
+### Partial failure is an orchestration decision
+
+| Policy | Return when | Fits |
+|---|---|---|
+| Fail fast | First failure stops the rest | Every part is mandatory (compliance checks) |
+| Best effort | All finish or time out | Parts are additive (market research) |
+| Minimum quorum | N of M succeed | Redundant opinions, voting |
+
+```python
+import asyncio
+
+async def run_with_quorum(calls, minimum: int, deadline_s: float):
+    tasks = [asyncio.ensure_future(c) for c in calls]
+    done, late = await asyncio.wait(tasks, timeout=deadline_s)
+    for t in late:
+        t.cancel()                       # stops waiting; remote work may continue
+    good = [t.result() for t in done if not t.cancelled() and t.exception() is None]
+    if len(good) < minimum:
+        raise RuntimeError(f"only {len(good)} of {len(tasks)} agents answered")
+    return good
+```
+
+Tell the synthesizer **which branches are missing**. Without that, it writes a confident report with a hole in it.
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/concepts/workflows/edges">
+
+In a workflow graph, a **fan-in** target runs only when **all** sources have completed. For best effort or quorum, catch the error inside the branch and return a typed "failed" result, so that the fan-in still completes. Switch-case edges are evaluated in order and the first match wins; a predicate that raises fails the workflow and doesn't fall to `Default`.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow">
+
+**Legacy, may still appear on the exam:** Foundry **workflows** (visual or YAML orchestration in the portal) were retired on **December 1, 2026**: the designer and execution in the portal are gone, and calls can return `410 Gone`. The exported YAML is still useful. Agent Framework declarative workflows can run it with minimal changes, also inside a hosted agent. Use Agent Framework for code or declarative workflows, Azure Logic Apps for a visual designer, or A2A when one agent only has to call another.
+
+</Outside>
+
+<Trap>
+"Parallelize to reduce cost" is false. Parallel execution reduces **latency**. Token cost is the same or higher, and the burst can cause 429s that remove the gain.
+</Trap>
+
+</Item>
+
+<Item id="D2.4.2">
+
+<Rules>
+- **A policy rule beats confidence.** If policy says that refunds above $200 need a person, 0.99 confidence changes nothing.
+- **Gate the action, not the answer.** Put the approval immediately before the side effect, with the exact arguments that will run.
+- **Waiting must be durable.** Hours or days → persisted state and an external event. A `sleep` loop dies with the process.
+- **Every request needs an end:** approve, reject, edit, or time out. High stakes default to **reject** or escalate, never to auto-approve.
+- **Resume is a re-run risk.** Code before the pause can execute again, so make it idempotent.
+- **Record who, what, when, why** and the version of the proposal they approved, in an append-only log.
+</Rules>
+
+### When to stop for a person
+
+| Trigger | Example | Notes |
+|---|---|---|
+| Policy | Amount, data class, regulated decision | Deterministic and first in the order |
+| Impact | Irreversible or many customers affected | Consider reversibility, not only value |
+| Confidence | Below a calibrated threshold | Raw model confidence isn't a probability. Calibrate against outcomes |
+| Ambiguity or conflict | Two agents disagree | Send both positions and the evidence |
+| Novelty | No similar past case | Feeds the evaluation set later |
+
+The course sets confidence bands by risk (0.60, 0.75, 0.88). Its sample code lets a refund above $200 pass at 0.88 or higher, while its own check says that it always escalates. Take the stricter reading: **policy first, confidence second**.
+
+### Pick the mechanism
+
+| Situation | Mechanism |
+|---|---|
+| Approve one tool call in an interactive chat | Agent Framework `@tool(approval_mode="always_require")`, or Foundry `require_approval` |
+| Review between steps of a workflow | `ctx.request_info(...)` with `@response_handler`, plus checkpoint storage |
+| Wait for days, survive restarts, no compute while idle | **Durable extension** with an external event and a timer |
+| Review the output of selected agents in a sequence | `.with_request_info(agents=[...])` |
+| Approve a Magentic plan before it runs | `enable_plan_review=True`; answer with `approve()` or `revise(feedback)` |
+| Approvers work in Teams | Power Automate approval with an adaptive card that raises the event back |
+| LangChain agent | `HumanInTheLoopMiddleware` with a checkpointer |
+| LangGraph graph | `interrupt()` and `Command(resume=...)` |
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/hosting/durable-extension">
+
+```python
+from datetime import timedelta
+from durabletask.task import when_any
+
+@app.orchestration_trigger(context_name="context")
+def refund_flow(context, case: dict):
+    agent = app.get_agent(context, "RefundAgent")
+    proposal = yield agent.run(messages=f"Propose a refund for {case['id']}")
+    yield context.call_activity("notify_approver", input=proposal.text)
+
+    decision = context.wait_for_external_event("ApprovalDecision")
+    timeout = context.create_timer(context.current_utc_datetime + timedelta(hours=24))
+    winner = yield when_any([decision, timeout])
+
+    if winner == timeout:
+        result = yield context.call_activity("escalate", input=case["id"])
+        return result
+    timeout.cancel()
+    if not decision.result.get("approved"):
+        return "rejected"
+    result = yield context.call_activity("issue_refund", input=case)
+    return result
+```
+
+The approver's app calls `client.raise_event(instance_id, "ApprovalDecision", data)`. Orchestrator code must be **deterministic**: use `context.current_utc_datetime`, never the system clock, and put side effects in activities. An activity can run more than once, so `issue_refund` needs an idempotency key.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/workflows/checkpoints">
+
+**Checkpoints** are saved at the end of each superstep (current Python versions also save one before the first superstep and when responses arrive). They include pending requests, so a workflow can resume with `workflow.run(responses={request_id: answer}, checkpoint_id=...)`. The graph must have the same topology and executor IDs. A deployment that renames an executor strands every paused case. In-memory storage doesn't survive a restart: use file or Cosmos DB storage.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval">
+
+**Tool approval.** Requests belong to the `AgentSession` that created them. If one turn proposes several calls, **no tool runs until every approval is decided**. When an agent is used **as a tool**, approvals raised by the inner agent can't be answered interactively in Python and fail closed ([docs](https://learn.microsoft.com/en-us/agent-framework/journey/agents-as-tools)). Use a workflow when a subagent needs approval.
+
+</Outside>
+
+### Edge cases that separate a good design
+
+- **Late answer.** The timer fired and the case escalated, then the first approver clicks Approve. Accept only the first terminal decision, by comparing state or ETag.
+- **Stale proposal.** The price changed while the request waited. Revalidate before you execute, and bind the approval to a hash of the arguments.
+- **Edited arguments.** An override is a new action. Validate it with the same rules, and record both versions.
+- **Self-approval.** The requester can't be the approver. Check the identity on the server, not in the button.
+- **Rubber-stamping.** 99% approval in 4 seconds means that the gate has stopped working. Route fewer low-risk cases to people, and show evidence rather than only a summary.
+- **Reversal.** An override after execution is a **compensating action** (a credit note), not a rollback. Design it before launch.
+- **Reviewer unavailable.** Escalation chain with its own timeout, and a safe default at the end.
+
+<Trap>
+The course's approval sample writes `pending-approvals:{id}`, but polls `approval:{id}` inside `time.sleep`. The keys don't match, so it always times out, and polling holds a worker for the whole wait. Whenever a stem says "hours", "restart" or "no idle cost", the answer is an external event in a durable orchestration.
+</Trap>
+
+</Item>
+
+<Item id="D2.4.3">
+
+<Rules>
+- **Prompt caching** reuses the processed **prefix**. The model still runs and writes a new answer. Safe by default.
+- **Semantic caching** returns an **old answer to a similar question**. It can save the most, and it's the only one that can be wrong while looking right.
+- **Response caching** returns an old result for an **identical** request. Right for deterministic tool and API reads.
+- **Static first, variable last.** One timestamp or user name at the top of the prompt breaks prompt caching for everything after it.
+- **Partition by who may see the answer:** tenant, user or role, plus model and prompt version. A missing partition is a data leak, not a cache miss.
+- **Never semantic-cache** personal, real-time, or action-taking requests.
+- **Check the direction of the threshold.** Similarity: higher is stricter. Distance (API Management, RedisVL): **lower** is stricter.
+</Rules>
+
+### Three caches, three jobs
+
+| | Prompt | Semantic | Response |
+|---|---|---|---|
+| Key | Identical token prefix | Embedding of the prompt | Exact request key |
+| Model call avoided? | No | Yes | Yes, or the tool call |
+| Saves | Input cost and time to first token | The whole call, minus embedding and lookup | The whole call |
+| Main risk | Misses after a prefix change | **Wrong answer that looks right** | Stale data |
+| Good for | Long instructions, tool schemas, documents | FAQ-style traffic in one scope | Product data, exchange rates, repeated tool reads |
+
+They stack: response cache on tools, semantic cache in front of a public FAQ agent, prompt cache on everything that reaches a model.
+
+### Prompt caching
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching">
+
+- Minimum **1,024 tokens**, and the first 1,024 must be identical. Up to GPT-5.5, hits then grow in steps of 128 tokens.
+- Tools, images and the structured output schema are part of the prefix. **Reordering tools breaks the hit**, so dynamic tool lists work against prompt caching.
+- Caches aren't shared between subscriptions. A hit doesn't change the output.
+
+The newer controls apply to Standard pay-as-you-go deployments of GPT-5.6 and later. On provisioned throughput, only GPT-6 and later have them.
+
+| | Before GPT-5.6 | GPT-5.6 and later |
+|---|---|---|
+| Control | Automatic; `prompt_cache_key` helps routing (about 15 requests per minute per prefix and key) | `prompt_cache_options` with `mode` `implicit` or `explicit`, and `prompt_cache_breakpoint` on a block |
+| Lifetime | In memory 5–10 minutes, 1 hour at most, or `prompt_cache_retention: "24h"` (the default for `gpt-5.5`) | `ttl` of `30m` (default) or, where supported, `12h`, as a **minimum** |
+| Cost of writing | None | Writes can be charged |
+| Trap | Sending the new parameters returns **400** | `explicit` mode with no breakpoint turns caching **off** |
+
+Measure `cached_tokens` and, on newer models, `cache_write_tokens`. When writes are charged, a prefix that nobody reads again costs more than no cache.
+
+</Outside>
+
+```python
+messages = [
+    {"role": "system", "content": STATIC_POLICY},                      # identical for everyone
+    {"role": "user", "content": f"Today: {today}\nCustomer: {customer}\n{question}"},
+]
+```
+
+In a multi-agent system, give agents on the same model the **same prefix and tools in the same order**, with the role-specific part after it. If each agent starts with "You are the X agent", no prefix is shared.
+
+### Semantic caching
+
+<Outside source="https://learn.microsoft.com/en-us/azure/api-management/llm-semantic-cache-lookup-policy">
+
+```xml
+<policies>
+  <inbound>
+    <base />
+    <llm-semantic-cache-lookup score-threshold="0.05"
+        embeddings-backend-id="embeddings"
+        embeddings-backend-auth="system-assigned"
+        ignore-system-messages="true">
+      <vary-by>@(context.Subscription.Id)</vary-by>
+    </llm-semantic-cache-lookup>
+    <rate-limit calls="10" renewal-period="60" />
+  </inbound>
+  <outbound>
+    <llm-semantic-cache-store duration="60" />
+    <base />
+  </outbound>
+</policies>
+```
+
+- `score-threshold` runs from 0 to 1 and **lower means stricter**: a match above the threshold isn't used. Start at **0.05**; above 0.2 you risk mismatches.
+- The rate limit comes **right after** the lookup. It protects the model if the cache is down.
+- `ignore-system-messages="true"` is recommended, so if different agents share the gateway, partition by agent as well.
+- Storage is **Azure Managed Redis** with the **RediSearch** module, connected as an external cache. The module can be enabled only when you create the instance.
+
+</Outside>
+
+**Course conflict.** The course gives thresholds as **similarity** (0.92 is good, 0.60 is too loose). Both views are right in their own scale. Entering 0.92 as the API Management threshold would accept very loose matches.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/redis/tutorial-semantic-cache">
+
+Use the **gateway** cache when traffic already goes through API Management and one policy is enough. Use an **application** cache (RedisVL `SemanticCache` with `distance_threshold` and `ttl`) when you need your own partitions, metadata or a check before you reuse an answer. `distance_threshold` is a cosine distance from **0 to 2**. Lower is stricter there too, but don't copy a value from one product to the other.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/retirement-faq">
+
+**Legacy, may still appear on the exam:** the course also names **Azure Cache for Redis**. Its Basic, Standard and Premium tiers retire on **September 30, 2028**. The replacement is **Azure Managed Redis**.
+
+</Outside>
+
+### Response caching and invalidation
+
+<Outside source="https://learn.microsoft.com/en-us/azure/api-management/cache-lookup-policy">
+
+`cache-lookup` in API Management handles **GET requests only**, so it doesn't cache chat completions, which are POST. Use it for the REST APIs behind your tools. With an `Authorization` header, caching stays off unless you set `allow-private-response-caching`. If you do, also vary by that header. The built-in cache is volatile and per region.
+
+</Outside>
+
+| Strategy | Use when | Weakness |
+|---|---|---|
+| Expiry (TTL) | Some staleness is acceptable | Wrong until it expires |
+| Event or tag | The source publishes changes | A lost event leaves old data |
+| Version in the key | Prompt, model or index changes | Old entries fill memory until they expire |
+| Cascade | A result was built from other cached results | You must record dependencies |
+
+Put model, prompt version, index version and tenant in the key: `answer:v7:gpt-5-mini:idx42:tenant:hash`. A deployment then invalidates by itself.
+
+**Return on investment.** Saving = hit rate × cost of a call. Subtract embeddings for **every** request, lookup time on every miss, Redis, and the cost of a wrong answer. For example, at a 5% hit rate, a semantic cache adds latency to 95% of traffic for a small saving.
+
+<Trap>
+"Users in tenant B received an answer about tenant A's contract." The fix is `vary-by` tenant, not a stricter threshold: the two questions can be word-for-word identical. "Similar question, wrong product" is the opposite: tighten the threshold.
+</Trap>
+
+</Item>
+
+<Item id="D2.4.4">
+
+<Rules>
+- **Bound spawning in three ways:** how many run at once, how many in total, and how deep they can nest.
+- **Quota is shared.** Ten agents on one deployment compete for the same TPM and RPM. Size concurrency from quota, not from CPU.
+- **Latency binds → parallel. Cost binds → sequential or smaller models. Volume with no deadline → batch.**
+- **Batch API = 50% cheaper, 24-hour target, no guarantee.** Never on the path of a waiting user.
+- **Parallel writes conflict.** Give each agent its own output and merge in one place.
+- **Queue in front, cap behind.** Load goes into the queue and concurrency stays constant.
+</Rules>
+
+### Control spawning
+
+```python
+import asyncio
+
+class Spawner:
+    def __init__(self, max_parallel: int = 5, max_total: int = 20, max_depth: int = 2):
+        self._slots = asyncio.Semaphore(max_parallel)
+        self._left = max_total
+        self._max_depth = max_depth
+
+    async def run(self, agent, brief: str, depth: int, timeout_s: float = 60):
+        if depth > self._max_depth or self._left <= 0:
+            return {"status": "refused", "reason": "spawn_budget"}
+        self._left -= 1                         # no await between check and decrement
+        async with self._slots:
+            async with asyncio.timeout(timeout_s):
+                return await agent.run(brief)
+```
+
+- A semaphore alone limits **parallel** work, not **total** work: an orchestrator can still spawn 500 agents, five at a time.
+- **Don't hold a slot while you wait for children** that need slots from the same semaphore. When every slot belongs to a waiting parent, that's a deadlock. Use one limiter per level.
+- The timeout starts after the slot is acquired. If a call waits in the queue for 5 minutes, the user's deadline passes anyway, so also keep an overall deadline.
+- Course guidance: **3–5 agents** for most tasks. "Nano-tasks" cost more in coordination than the work itself. Give simple requests one agent and scale the count with complexity.
+
+### Quota arithmetic
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota">
+
+- TPM is granted per region, model and deployment type. RPM is set in proportion.
+- The **request rate** is evaluated over short windows, typically **1 or 10 seconds**. A fan-out of 60 calls in one second can get 429s although the minute total is well below the limit.
+- Read `retry-after-ms` and `x-ratelimit-remaining-*`. Failed requests count too, so blind retries make it worse.
+- The SDK already retries twice by default. If you add your own retry library, set `max_retries=0` on the client, or the attempts multiply.
+
+</Outside>
+
+A first estimate for parallel agents (our own method, not a documented formula): `TPM ÷ tokens per call ÷ calls per minute per agent`. With 120,000 TPM, 6,000 tokens per call and 2 calls per minute per agent, that's 10 agents at full quota. Plan with headroom, for example 7.
+
+| Lever | Effect |
+|---|---|
+| Semaphore per deployment | Removes the burst at the source |
+| Jitter on start | Spreads calls over the window |
+| Separate deployments for interactive and background work | Research can't starve the chat |
+| `llm-token-limit` in API Management, keyed per agent or tenant | Rate over the limit → **429**; long-term `token-quota` used up → **403** |
+| Model routing with a quality floor | Small model for classification, large one for synthesis |
+| Provisioned throughput | Predictable latency for steady load |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions">
+
+Foundry Agent Service has its own throttles. On a 429, read `error.additionalInfo.rate_limit_source` before you act: `agents_throttle` isn't solved by more model TPM.
+
+</Outside>
+
+### Batching
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/batch">
+
+The **Batch API** costs 50% less than Global Standard and targets completion in **24 hours**, without a guarantee. It has a separate enqueued-token quota, so it doesn't compete with live traffic. One JSONL file holds up to **100,000 requests** and 200 MB. Match results by **`custom_id`**, not by position. A canceled job returns, and bills, the work already done.
+
+</Outside>
+
+Each line is one independent model request. An agent loop with your own tools doesn't fit, because the tool result has to come back in the same loop. Batch the parts without tools (classification, extraction, evaluation) and keep the agent for exceptions.
+
+**Micro-batching** is different: you pack 20 short items in one prompt. It saves the repeated instructions, but one bad item can spoil the group, so ask for one result per item ID and check that all came back.
+
+### Concurrent execution at scale
+
+| Need | Runtime |
+|---|---|
+| A few branches, seconds, one process | `ConcurrentBuilder` or `asyncio` |
+| Many branches, minutes to days, survives restarts | Durable extension: `yield when_all([...])` |
+| Unknown number of items at run time | LangGraph `Send`, or a loop that creates durable tasks |
+| Spiky load from many users | Queue plus Container Apps or Functions scaling, with a maximum replica count |
+
+Autoscaling the workers without a cap moves the bottleneck to the model and turns a queue into a storm of 429s. **Maximum replicas × concurrency per replica ≤ what the quota supports.**
+
+**Shared state.** `asyncio.Lock` protects one process only. Across replicas, use an ETag in Cosmos DB (a conflict returns **412**), or avoid the conflict: each agent writes its own document and one reducer merges.
+
+**Critical path.** With branches of 4, 5 and 19 seconds, the fan-in waits 19. Speeding up the first two changes nothing. Shorten, split or time-box the slowest.
+
+<Trap>
+"Agents get 429 only during fan-out, average use is 40% of TPM." More quota is the expensive distractor. The cause is the short evaluation window: cap concurrency and add jitter.
+</Trap>
+
+</Item>
+
+<Item id="D2.4.5">
+
+<Rules>
+- **MCP connects an agent to tools. A2A connects an agent to another agent.** Need inputs and a result → MCP. Need a peer with its own reasoning, a long task or multi-turn state → A2A.
+- **Same process and team? Use neither.** Agent-as-tool or a workflow is faster and simpler.
+- **The caller keeps control** with the A2A tool. It isn't a handoff.
+- **An agent card is a claim, not a proof.** Allowlist agents, verify the host, and treat descriptions and replies as untrusted.
+- **Identity comes from the token.** Never authorize on a tenant or user ID in message metadata.
+- **Pin the protocol version.** Foundry serves **v0.3 (preview)** to requests without a version; ask for **1.0**.
+</Rules>
+
+### Choose the connection
+
+| Existing agent | Integration | Reason |
+|---|---|---|
+| Your own, same codebase | Agent as a tool, or workflow | No network, one deployment |
+| Foundry agent of another team | A2A endpoint with Entra and the Foundry Agent Consumer role | Separate owner and release; standard contract |
+| LangGraph or another framework | A2A server in front of it | Hides the framework |
+| Partner company | A2A through API Management | Edge policy, quota, audit, card rewriting |
+| Narrow, stateless capability | Expose it as an **MCP tool** | Clients already speak MCP; no task lifecycle |
+| Client is an IDE or a chat app that supports only MCP | Agent as an MCP server | Fits the client |
+
+### Outgoing: call a remote agent
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent">
+
+```python
+from azure.ai.projects.models import A2AProtocolVersion, A2ATool, PromptAgentDefinition
+
+connection = project.connections.get("claims-a2a")
+tool = A2ATool(
+    a2a_version=A2AProtocolVersion.V1_0,        # GA; the v0.3 tool is A2APreviewTool
+    project_connection_id=connection.id,
+)
+agent = project.agents.create_version(
+    agent_name="front-desk",
+    definition=PromptAgentDefinition(model=MODEL, instructions=RULES, tools=[tool]),
+)
+```
+
+The connection holds the endpoint and the credentials, so neither appears in the prompt.
+
+**Legacy, may still appear on the exam:** **Connected Agents** from the classic Agent Service did this inside one project. The A2A tool, or a workflow in Agent Framework, replaces it.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/integrations/by-component/agent-services/a2a">
+
+From Agent Framework, `A2AAgent` makes the remote agent a normal participant:
+
+```python
+from agent_framework.a2a import A2AAgent
+
+async with A2AAgent(
+    name="claims",
+    url="https://claims.contoso.com",
+    auth_interceptor=bearer_auth,
+    forwarded_kwargs=["trace_id"],      # everything else stays local
+) as claims:
+    response = await claims.run("Assess claim 88-201", background=True)
+    if response.continuation_token:
+        response = await claims.poll_task(response.continuation_token)
+```
+
+`forwarded_kwargs` is an allowlist, and the receiver has its own (`accepted_function_invocation_kwargs`). This metadata is **context, not authentication**.
+
+</Outside>
+
+### Incoming: expose a Foundry agent
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/enable-agent-to-agent-endpoint">
+
+- Enable it through the SDK or REST by updating the agent with an `agent_card` and a `protocol_configuration`. The portal can't do it.
+- **Entra ID only:** no keys and no anonymous access, not even for the card. Callers need **Foundry Agent Consumer**, or another role that grants access to the endpoint, at project or agent scope.
+- Send `A2A-Version: 1.0`, or use the `agentCard/v1.0` path. Conflicting versions in header and query return 400.
+- For prompt agents, v1.0 is JSON-RPC and **text only, without streaming**. Tasks are kept for **60 days**.
+- **Hosted agents** differ: A2A passthrough (preview) sends the request to your container. They accept **only v1.0**, so a request without a version is rejected, and your task store decides retention.
+
+A client that looks for a public `/.well-known/agent-card.json` won't find it here: Foundry uses its own path and needs a token.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/hosting/self-hosting/a2a/">
+
+**Self-hosted A2A** is the reverse: you own authentication. The client chooses the context ID, so a session stored by context ID alone lets one caller guess and read another caller's conversation. Combine it with the authenticated principal (`scoped_session_key`). The default task store is in memory, so tasks vanish on restart and aren't shared by replicas.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/api-management/agent-to-agent-api">
+
+**API Management** can front an A2A agent (JSON-RPC only). It rewrites the card's hostname and security requirements (it adds the subscription key), so clients discover the gateway and not the backend. Restrict the backend to the gateway, or callers can go around it.
+
+</Outside>
+
+### Identity across agents
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/user-delegation">
+
+| Downstream must know | Use | Risk if you choose wrong |
+|---|---|---|
+| Only which agent calls | **Agent identity** | All users share the agent's rights |
+| Which user it is for | **Delegation** (on-behalf-of, OAuth passthrough) | Without it, the agent becomes a **confused deputy** |
+
+A gateway or agent in the middle that replaces the user's token with its own breaks delegation for everything behind it.
+
+</Outside>
+
+**Secure an existing agent in five steps:** inventory it with an owner → give it its own identity with minimum roles → put it behind a gateway → allowlist its card and skills in the caller → validate its output as a tool result (D2.3.4) and trace across the call.
+
+**Registry.** The course keeps cards in Cosmos DB with a **300 s TTL** and a **60 s heartbeat**, so dead agents disappear. Include the tenant in the partition key and in every cache key.
+
+**Conflicting answers** from peer agents: priority (the legal agent wins on law), consensus, synthesis, or decoupling so that they don't answer the same question. High embedding similarity between two answers shows the same topic, **not** agreement: "approve" and "don't approve" are close.
+
+<Trap>
+"Wrap every agent as an MCP tool to standardize." You lose the task lifecycle, long-running progress and multi-turn clarification. "Use A2A to read a database" is the same mistake in reverse.
+</Trap>
+
+</Item>
+
+<Item id="D2.4.6">
+
+<Rules>
+- **Agent Framework** is Microsoft's framework for new multi-agent code: agents, orchestration builders, graph workflows, durable hosting.
+- **LangChain** `create_agent` = one agent loop plus middleware. **LangGraph** = the graph with state, persistence and interrupts under it.
+- **Existing LangGraph code? Keep it** and connect it to Foundry (hosted agent, toolbox, tracing, A2A). A rewrite needs a better reason than the vendor.
+- **Checkpoints sit at superstep boundaries.** Work inside an unfinished node runs again.
+- **Bound every graph:** `max_iterations` in Agent Framework, `recursion_limit` in LangGraph.
+- **Choose from constraints:** who holds control flow, how long it waits, what the team already runs.
+</Rules>
+
+### Concept map
+
+| Need | Agent Framework | LangChain and LangGraph |
+|---|---|---|
+| Single agent | `Agent(client=..., tools=...)` | `create_agent(model, tools, middleware=...)` |
+| Graph | `WorkflowBuilder(start_executor=...)` | `StateGraph(State)` |
+| Conditional route | `add_edge(..., condition=)`, `add_switch_case_edge_group` | `add_conditional_edges`, `Command(goto=...)` |
+| Fan-out, known branches | `add_fan_out_edges`, `ConcurrentBuilder` | Several edges from one node |
+| Fan-out chosen at run time | `add_multi_selection_edge_group` over existing targets | **`Send`**, one per item |
+| Merge | `add_fan_in_edges` → list | **Reducer** on the state key |
+| Human pause | `ctx.request_info` | `interrupt()` |
+| Persistence | `CheckpointStorage` | Checkpointer and `thread_id` |
+| Loop limit | `max_iterations` 100 → `WorkflowConvergenceException` | `recursion_limit` → `GraphRecursionError` |
+| Ready patterns | Sequential, Concurrent, Handoff, GroupChat, Magentic | Subagents, handoffs, router, skills |
+
+LangGraph's default recursion limit is now very high (about 10,000 supersteps), so set your own.
+
+### Agent Framework workflow
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/concepts/workflows/edges">
+
+```python
+from agent_framework import Case, Default, WorkflowBuilder
+
+def build_workflow(storage):
+    classify, human_review, policy_agent, auto_answer = make_executors()   # new instances
+    return (
+        WorkflowBuilder(start_executor=classify, max_iterations=30, checkpoint_storage=storage)
+        .add_switch_case_edge_group(classify, [
+            Case(condition=lambda r: r.risk == "high", target=human_review),
+            Case(condition=lambda r: r.risk == "medium", target=policy_agent),
+            Default(target=auto_answer),
+        ])
+        .build()
+    )
+```
+
+Order matters: cases are tested from top to bottom. A workflow and its agents **keep state between runs**, so build a new one per request or conversation in a helper function like this one ([docs](https://learn.microsoft.com/en-us/agent-framework/concepts/workflows/state)). A shared instance mixes users.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen">
+
+**Legacy, may still appear on the exam:** the course and older material use **AutoGen** (for example `RoundRobinGroupChat`) and **Semantic Kernel** agents. Agent Framework is the successor, with a migration guide for each. The course's Agent Framework samples also use older names: import orchestrations from `agent_framework.orchestrations`, and stream with `run(..., stream=True)` rather than `workflow.stream(...)`.
+
+</Outside>
+
+### LangGraph
+
+<Outside source="https://docs.langchain.com/oss/python/langgraph/graph-api">
+
+```python
+import operator
+from typing import Annotated, TypedDict
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import RetryPolicy, Send
+
+class State(TypedDict):
+    topics: list[str]
+    findings: Annotated[list[str], operator.add]     # parallel writes are appended
+
+def fan_out(state: State):
+    return [Send("research", {"topic": t}) for t in state["topics"]]
+
+async def research(task: dict) -> dict:
+    return {"findings": [await run_agent(task["topic"])]}
+
+graph = StateGraph(State)
+graph.add_node("research", research, retry_policy=RetryPolicy(max_attempts=3))
+graph.add_node("write", write_report)
+graph.add_conditional_edges(START, fan_out, ["research"])
+graph.add_edge("research", "write")
+graph.add_edge("write", END)
+app = graph.compile(checkpointer=checkpointer)
+result = await app.ainvoke({"topics": topics}, {
+    "configurable": {"thread_id": case_id},
+    "max_concurrency": 5,
+    "recursion_limit": 25,
+})
+```
+
+Without a reducer, two parallel writes to the same key raise an error ("Can receive only one value per step"). `max_concurrency` and `recursion_limit` are top-level config keys, not under `configurable`.
+
+</Outside>
+
+<Outside source="https://docs.langchain.com/oss/python/langgraph/interrupts">
+
+**`interrupt()` restarts its node from the beginning** when the graph resumes. An email sent before the interrupt is sent twice. Put the side effect after the interrupt or in its own node. An interrupt needs a checkpointer and the same `thread_id`. It works by raising an exception, so never wrap it in a broad `try/except`.
+
+</Outside>
+
+<Outside source="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">
+
+The default `RetryPolicy` skips errors such as `ValueError`, `TypeError`, `RuntimeError` and `OSError`, and for HTTP libraries the docs say that it retries only 5xx. **A 429 from `httpx` isn't retried** unless you pass your own `retry_on`. A retry runs the whole node again, so external writes need an idempotency key taken from durable state.
+
+</Outside>
+
+### Multi-agent in LangChain
+
+<Outside source="https://docs.langchain.com/oss/python/langchain/multi-agent">
+
+| Pattern | Model calls, first request | Same request again | Pick it when |
+|---|---|---|---|
+| Subagents (as tools) | 4 | 4 | Central control, isolation, parallel domains |
+| Handoffs | 3 | 2 | The specialist talks to the user over several turns |
+| Router | 3 | 3 | Clear categories, stateless |
+| Skills | 3 | 2 | One agent, knowledge loaded on demand |
+
+The extra subagent call is the result returning through the main agent: that's the price of control. The `langgraph-supervisor` package still exists, but its README recommends building the supervisor directly with tools.
+
+</Outside>
+
+### LangChain and LangGraph on Foundry
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/langchain-hosted-agents">
+
+- `langchain-azure-ai` provides models, tracing, Foundry agents as graph nodes, content safety middleware and the toolbox (preview). Its `hosting` extra exposes a compiled LangGraph graph as a Foundry **hosted agent**.
+- **Built-in tools of a Foundry agent run on the server.** Don't add a tool node for them; add one only for your own functions.
+- Persist with `FoundryCheckpointSaver` or a Cosmos DB saver. `MemorySaver` loses state with the container.
+
+</Outside>
+
+<Trap>
+"The team has a tested LangGraph solution and needs Entra identity, tracing and managed hosting." Deploy it as a **hosted agent**. Rewriting it in Agent Framework or splitting it into prompt agents adds risk without meeting a new requirement.
+</Trap>
+
+</Item>
+
+<Item id="D2.4.7">
+
+<Rules>
+- **Transformers runs models. It isn't an orchestrator.** Use it to give one or more agents an **open or fine-tuned model**; keep the orchestration in Agent Framework, LangGraph or smolagents.
+- **Good reasons:** data can't leave your network, a narrow fine-tuned specialist, high steady volume of a small task, no suitable hosted model.
+- **The chat template defines tool calling.** Always use `apply_chat_template`. If the template has no tool support, `tools=` has no effect and gives no error.
+- **You run the tool.** The model only writes a call, and its arguments are a **dict**, not a JSON string.
+- **Expose it as an OpenAI-compatible endpoint** so that any framework can use it.
+- **`trust_remote_code=True` runs code from the model repository.** Treat it like installing an unreviewed package.
+</Rules>
+
+This objective has no module in the course. What follows comes from the Hugging Face and Foundry docs.
+
+### Where an open model fits
+
+| Role in the system | Why an open model helps | Watch for |
+|---|---|---|
+| Router or classifier | Small model, low latency, low cost per call | Measure routing accuracy; an error costs a whole wrong branch |
+| Domain specialist | Fine-tuned on your data | Someone must retrain and evaluate it |
+| Guard or judge | A different model family gives a more independent opinion | Calibrate it against people |
+| Embedding or reranking | Runs next to the data | Changing the embedding model means reindexing |
+| Main planner | Only if it passes your tool-calling evaluation | Smaller models drop arguments and lose long plans |
+
+### Tool calling with the chat template
+
+<Outside source="https://huggingface.co/docs/transformers/en/chat_extras">
+
+```python
+def get_stock(sku: str) -> int:
+    """
+    Get the units in stock for one product.
+
+    Args:
+        sku: Product code, for example "A-100".
+    """
+    return lookup(sku)
+
+inputs = tokenizer.apply_chat_template(
+    messages,
+    tools=[get_stock],               # schema from type hints and the docstring
+    add_generation_prompt=True,
+    return_dict=True,
+    return_tensors="pt",
+).to(model.device)
+generated = model.generate(**inputs, max_new_tokens=256)
+
+# After you parse the call and run the function:
+messages.append({"role": "assistant", "tool_calls": [
+    {"type": "function", "function": {"name": "get_stock", "arguments": {"sku": "A-100"}}}]})
+messages.append({"role": "tool", "content": "42"})     # always a string
+```
+
+- The parser needs **type hints and a Google-style docstring** with every argument described.
+- `tokenizer.parse_response(...)` extracts the call when the tokenizer supports it. For other models, you parse the text.
+- OpenAI returns `arguments` as a **JSON string**; Transformers expects a **dict**. Mixing them up is the classic adapter bug.
+- Most models emit one tool call at a time. Don't design a parallel fan-out inside one turn without checking the model card.
+
+</Outside>
+
+### Serving it to several agents
+
+<Outside source="https://huggingface.co/docs/transformers/en/serve-cli/serving">
+
+`transformers serve` exposes `/v1/chat/completions`, `/v1/responses` and `/v1/models`, with tool calling. With **continuous batching**, finished requests leave the batch and new ones join at each step, which suits several agents calling at random times.
+
+The docs position it for **evaluation, experiments and moderate load**. For large-scale production they recommend **vLLM or SGLang** with Transformers as the model backend.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/hugging-face-models">
+
+**On Azure: Foundry managed compute**
+
+- Choose from the Hugging Face models in the catalog. It uses GPU capacity with a quota separate from your VM quota, and you call it at `https://<account>.services.ai.azure.com/openai/v1` with the **deployment name** as the model.
+- **Gated models** aren't available there, and models that need `trust_remote_code` are excluded as a rule. For gated models use managed compute in Foundry (classic) or an [Azure Machine Learning online endpoint](https://learn.microsoft.com/en-us/azure/machine-learning/how-to-deploy-models-from-huggingface), with a Hugging Face token in a workspace connection. Azure ML doesn't support `trust_remote_code` models from the catalog either.
+- Use two or more instances in production. You pay for compute, so an idle specialist costs the same as a busy one.
+
+</Outside>
+
+| Option | You manage | Choose when |
+|---|---|---|
+| Foundry managed compute | Capacity | Supported model, Entra or API key authentication, least operations |
+| Azure ML online endpoint | Endpoint and environment | Gated model or your own scoring code |
+| vLLM or SGLang on your own GPU cluster (AKS) | Everything | Full control, high volume |
+| In process | The model inside the agent's container | Tiny model, one agent. Every replica loads its own copy |
+
+### Multi-agent with smolagents
+
+<Outside source="https://huggingface.co/docs/smolagents/en/examples/multiagents">
+
+Hugging Face's agent classes are in the separate **smolagents** library. The current Transformers package has no agents module.
+
+```python
+from smolagents import CodeAgent, ToolCallingAgent, TransformersModel
+
+model = TransformersModel(model_id=MODEL_ID)          # trust_remote_code defaults to False
+web = ToolCallingAgent(
+    tools=[search], model=model, max_steps=10,
+    name="web_search", description="Runs web searches for you.",
+)
+manager = CodeAgent(tools=[], model=model, managed_agents=[web])
+answer = manager.run("Compare the two supplier policies.")
+```
+
+- A managed agent needs **`name` and `description`**: the manager selects by them.
+- `ToolCallingAgent` writes JSON calls. `CodeAgent` writes and runs **Python**, which can combine tools in fewer steps and creates a code-execution risk.
+
+</Outside>
+
+<Outside source="https://huggingface.co/docs/smolagents/en/tutorials/secure_code_execution">
+
+The docs warn that no local Python sandbox is completely secure. Remote executors (Docker, E2B and others) isolate the generated code, but that approach **doesn't support multi-agent setups**. For a manager with managed agents, run the **whole system** inside a sandbox and pass only the credentials it needs.
+
+</Outside>
+
+<Trap>
+"Use Hugging Face Transformers to coordinate the agents" is a distractor. Transformers supplies the model and the tool-call format. Turn-taking, state, retries and approvals need an orchestration layer.
+</Trap>
+
+</Item>
+
+<Item id="D2.4.8">
+
+<Rules>
+- **Middleware is for what every agent needs:** logging, authorization, limits, redaction, error mapping. Business rules stay in tools and workflows.
+- **Three levels:** **agent** (once per run), **chat** (every model call), **function** (every tool call). Choose the level where the event happens.
+- **Order is design.** The first one registered is the outermost: it runs first on the way in and last on the way out.
+- **Authorization goes in function middleware and the backend, never in the prompt.** It has to see the tool and the arguments.
+- **Guardrails must fail closed.** An ordinary exception in function middleware becomes a tool error and **the loop continues**.
+- **In-process middleware protects one app. A gateway protects all.** Use the gateway for limits and tokens that no team may skip.
+</Rules>
+
+### Choose the level
+
+| Requirement | Level | Why |
+|---|---|---|
+| Block a request before any model cost | Agent | Runs once, before the loop |
+| Count tokens or change messages per model call | Chat | One run can make many model calls |
+| Check rights for `issue_refund` and its amount | Function | Only here do you have name and arguments |
+| Log tool latency and result size | Function | Same reason |
+| Redact the final answer | Agent, after `call_next()` | Sees the complete output |
+| Same rule for agents in different languages | API Management | Outside every process |
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/concepts/agents/middleware/defining-middleware">
+
+```python
+from agent_framework import FunctionInvocationContext, FunctionMiddleware, MiddlewareFailure
+
+class AuthorizeTool(FunctionMiddleware):
+    def __init__(self, policy):
+        self._policy = policy
+
+    async def process(self, context: FunctionInvocationContext, call_next) -> None:
+        user = context.kwargs.get("user_id")             # from the host, not the model
+        try:
+            allowed = await self._policy.can(user, context.function.name, context.arguments)
+        except Exception as exc:
+            raise MiddlewareFailure("authorization unavailable") from exc   # fail closed
+        if not allowed:
+            context.result = "Denied by policy. Don't retry; tell the user."
+            return                                       # call_next() is not called
+        await call_next()
+```
+
+`call_next()` takes no arguments. If you don't await it, nothing further in the chain runs: that's how you block. If you forget it, you block by accident.
+
+</Outside>
+
+### Order
+
+With agent-level middleware A1, A2 and run-level R1, R2: **A1 → A2 → R1 → R2 → agent → R2 → R1 → A2 → A1**.
+
+The docs define only this wrapping. The order below for function middleware is **our design advice**, not a documented rule:
+
+| Position | Middleware | Reason |
+|---|---|---|
+| 1 (outermost) | Tracing and logging | Must also record denied and failed calls |
+| 2 | Exception mapping | Turns failures from everything inside into one format |
+| 3 | Authorization | Before any cost or side effect |
+| 4 | Cache | **After** authorization, or a cached result leaks |
+| 5 | Retry | Close to the call; repeats only the tool |
+| 6 (innermost) | Result validation | Sees the raw output of each attempt |
+
+- **Exception mapping must let `MiddlewareFailure` through.** A broad `except Exception` that turns it into a friendly text undoes the fail-closed design. Test this.
+- Approval and authorization are different. The first asks a person; the second checks rights. An approved call can still be forbidden.
+
+### Exceptions: open or closed
+
+| In function middleware | Effect | Use for |
+|---|---|---|
+| Ordinary exception | Tool error goes to the model, the loop continues | Lookup failed; the model can adapt |
+| `context.result = ...` and `return` | Tool is skipped, the model sees the text | Denial, cached value |
+| `MiddlewareTermination` | Ends the loop as a successful stop, with an optional result | Budget used up |
+| **`MiddlewareFailure`** | Cancels the batch and reaches the caller of `run` | A guard that can't decide |
+
+The first row is the trap: a policy service that is down raises an exception, the model reads "tool error" and **the run goes on**. If the guard was checking an output, that output may already exist, so clear `context.result` before you raise `MiddlewareFailure`.
+
+Cancellation is cooperative. A synchronous tool that is already running in the same batch can still finish its side effect.
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/agents/agent-hooks">
+
+**Agent Hooks** (experimental in Python, package `agent-hooks-sdk`) is a ready-made control layer for this. `create_agent_hooks_middleware(...)` adds one policy contract across agent, chat and function calls. Each interceptor returns a verdict (allow, deny or transform), and in `enforce` mode an interceptor that fails **blocks** the action. It's for control; use observability for traces.
+
+</Outside>
+
+### Logging without a leak
+
+- Log agent, tool, duration, outcome, tokens, correlation ID and policy decision. Leave out prompts, arguments and results by default, because they can contain personal data and secrets.
+- Add attributes to the OpenTelemetry spans that you already collect. A second home-made trace format won't join with the rest.
+- Pass the trace context through A2A and MCP calls. Without it, each agent has its own disconnected trace.
+- Shared middleware instances serve parallel runs. Keep per-run data in `context.metadata`, not in `self`.
+
+### Reuse across the solution
+
+| Scope | Vehicle | Trade-off |
+|---|---|---|
+| One agent | `middleware=[...]` on the agent | Simple; easy to forget in the next one |
+| All agents in a codebase | Internal package and an **agent factory** that always adds it | Version drift between services |
+| Every framework and team | **API Management** policies for model, MCP and A2A traffic | Sees traffic, not in-process tools |
+| Company data policy | `PurviewPolicyMiddleware` from `agent_framework.microsoft` | Needs Purview licensing and billing |
+
+<Outside source="https://docs.langchain.com/oss/python/langchain/middleware/custom">
+
+**LangChain** uses hooks: `before_agent`, `before_model`, `after_model`, `after_agent`, plus `wrap_model_call` and `wrap_tool_call`. `before_*` hooks run first to last, `after_*` run last to first, and `wrap_*` hooks nest with the first one outside. Tool authorization belongs in `wrap_tool_call`.
+
+</Outside>
+
+<Trap>
+"Add to the system prompt: only managers can approve refunds." A prompt is guidance and an injected instruction can override it. Enforce it in function middleware, and again in the backend API, because another client can call that API without your middleware.
+</Trap>
+
+</Item>

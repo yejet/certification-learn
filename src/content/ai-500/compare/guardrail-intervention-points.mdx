@@ -1,0 +1,75 @@
+---
+title: "Guardrail intervention points: user input vs tool call vs tool response vs output, and built-in vs custom"
+items: [D4.2.1, D4.2.2, D4.2.3]
+---
+
+## Verdict
+
+- The user types the attack → **user input**
+- The harm is an action → **tool call**
+- The attack arrives inside retrieved data → **tool response**
+- The harm is what the user reads → **output**
+- "Must never happen" → **code in the service that owns the action**, plus permissions; not a classifier
+
+| | User input | Tool call | Tool response | Output |
+|---|---|---|---|---|
+| Inspects | The user's message | Tool name and arguments before execution | Data returned by the tool | Final answer |
+| Main threats | Jailbreak, harmful request, PII at entry | Wrong or excessive action, data sent out | Indirect injection, excess data | Harmful text, PII leak, protected material, ungrounded claim |
+| Built-in for models | Yes | No | No | Yes |
+| Built-in for agents (preview) | Yes | Yes, supported tools only | Yes, supported tools only | Yes |
+| Typical custom control | Topic scope, length, redaction | Allow list, ranges, approval | Schema check, field minimization | Policy classifier, groundedness check |
+| When a built-in control blocks | Request stops before the model | Tool doesn't run, agent stops | Content isn't stored, agent stops | Answer is withheld |
+| Too late for | | | | **Any action already done** |
+
+| | Built-in guardrail | Agent middleware | Tool API or MCP server | Gateway |
+|---|---|---|---|---|
+| Best for | General harms and prompt attacks | Domain rules with conversation context | Business limits and authorization | Rate, size and allow lists across agents |
+| Decision | Classifier | Code, classifier or LLM judge | **Deterministic** | Rules |
+| Works for function and MCP tools | No | **Yes** | **Yes** | For traffic that passes through it |
+| Bypassed when | Tool isn't supported, policy ID is wrong | Another client calls the tool directly | Not for calls to that API | Traffic takes another route |
+| Failure default | Can fail open | You choose: fail closed for risky actions | You choose | You choose |
+
+Sources: [intervention points](https://learn.microsoft.com/en-us/azure/foundry/guardrails/intervention-points), [guardrails overview](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview), [hosted agent guardrails](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agent-guardrails), [Agent Framework middleware](https://learn.microsoft.com/en-us/agent-framework/concepts/agents/middleware/).
+
+## When to pick each
+
+<div className="picks">
+
+### User input
+- Public chat with jailbreak attempts. User prompt attack detection is on by default.
+- Personal data should never reach the agents: redact it here.
+
+### Tool call
+- The agent can pay, delete, send or change something.
+- Foundry IQ, Azure Functions, OpenAPI and the other supported tools → built-in control. Function tools and MCP → middleware or the API.
+- The call is well formed but nobody asked for it → Task Adherence (preview).
+
+### Tool response
+- The agent reads web pages, email, tickets or shared documents.
+- Enable **indirect attack** detection. Document attack detection is off by default.
+- Combine it with structure: the agent that reads doesn't write.
+
+### Output
+- PII, protected material or domain rules about what may be said.
+- Streaming where nothing harmful may appear → default buffered mode, not the asynchronous filter.
+
+### Custom control
+- Exact limit → code. Exact term → blocklist. Topic at high volume → classifier. Nuance → LLM judge.
+- Cascade from cheap to expensive, and tune the first layer for recall.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **A guardrail on a prompt agent replaces the model's guardrail.** On a hosted agent both apply.
+- **Hosted agent without `rai_config`** has no control at the agent boundary.
+- **A nonexistent policy ID fails open.** Prove the control with a prompt that must be blocked.
+- **Agents support only "annotate and block".** Observe mode needs your own middleware.
+- **Spotlighting and Groundedness do nothing on agents**, and the Groundedness guardrail retires on April 30, 2027.
+- **Blocking level High is the strictest**: it blocks low, medium and high severity.
+- **Content Safety custom categories aren't a target for new designs**: standard was set to retire in September 2026, rapid retires in April 2027.
+- **Guardrails aren't authorization.** They don't fix an agent with too many permissions.
+
+</div>

@@ -1,0 +1,24 @@
+---
+import '../styles/global.css';
+import { root } from '../lib/certs';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found</title>
+    <script is:inline define:vars={{ root }}>
+      // Links from before the site had several exams: everything was AI-103.
+      const rest = location.pathname.startsWith(root) ? location.pathname.slice(root.length) : '';
+      if (/^(skills|quiz|cards|cram|compare|progress|exam)(\/|$)/.test(rest)) location.replace(`${root}ai-103/${rest}${location.search}${location.hash}`);
+    </script>
+  </head>
+  <body>
+    <main class="page">
+      <h1>Page not found</h1>
+      <p>This address doesn't match any page. <a href={root}>Choose an exam</a> to continue.</p>
+    </main>
+  </body>
+</html>

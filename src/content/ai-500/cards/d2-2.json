@@ -1,0 +1,36 @@
+[
+  {"id": "D2.2.1-c1", "item": "D2.2.1", "front": "When does Agent Framework compaction have no effect?", "back": "When the service owns the history: Foundry agents, or the Responses API with storage on (default). It acts only on client-managed history."},
+  {"id": "D2.2.1-c2", "item": "D2.2.1", "front": "Compaction order, from least to most lossy", "back": "Collapse old tool results, summarize, sliding window, truncate. A tool call and its result stay or go together."},
+  {"id": "D2.2.1-c3", "item": "D2.2.1", "front": "What happens when a Foundry conversation exceeds the context window?", "back": "The model input is truncated automatically. The stored conversation doesn't change, so the loss is silent."},
+  {"id": "D2.2.1-c4", "item": "D2.2.1", "front": "Responses API compaction: main limitation for audits", "back": "The compaction item is opaque and encrypted. Nobody can read what was kept. Write your own structured summary if auditors need it."},
+  {"id": "D2.2.1-c5", "item": "D2.2.1", "front": "Three ways context grows in multi-agent systems", "back": "Accumulation along the agent chain, history bloat, and tool result over-injection. Fix tool results first by returning only the needed fields."},
+  {"id": "D2.2.1-c6", "item": "D2.2.1", "front": "What is a context digest?", "back": "A small key-value object that travels with the task. Each agent updates only its own fields, so values have an owner and don't collide."},
+  {"id": "D2.2.1-c7", "item": "D2.2.1", "front": "Why pass a reference instead of a copy between agents?", "back": "It costs fewer tokens, and the receiver reads with its own permissions. A copy carries the sender's access with it."},
+  {"id": "D2.2.1-c8", "item": "D2.2.1", "front": "Where does per-user data go in an Agent Framework context provider?", "back": "In the session state. One provider instance serves all sessions, so a field on the provider leaks data between users."},
+
+  {"id": "D2.2.2-c1", "item": "D2.2.2", "front": "Three memory tiers and a typical store for each", "back": "Session state: conversation or Managed Redis. Shared team state: Cosmos DB or workflow state with checkpoints. Long-term semantic: Cosmos DB vectors or Foundry Memory."},
+  {"id": "D2.2.2-c2", "item": "D2.2.2", "front": "Does a partition key per tenant isolate tenants?", "back": "Only logically. The application must authorize each request. A key, restore point or blast radius per tenant needs one account per tenant."},
+  {"id": "D2.2.2-c3", "item": "D2.2.2", "front": "Correct reaction to HTTP 412 on a shared state write", "back": "Read the item again, evaluate the decision again, write with the new ETag. Never resend the same body."},
+  {"id": "D2.2.2-c4", "item": "D2.2.2", "front": "Foundry Memory limits that decide a design", "back": "Public preview, 100 scopes per store, 10,000 memories per scope, no virtual network integration."},
+  {"id": "D2.2.2-c5", "item": "D2.2.2", "front": "Cosmos DB: item `ttl` is set but nothing expires. Why?", "back": "The container's default TTL is unset, so item values are ignored. Set it to `-1` to enable item TTL without a default expiry."},
+  {"id": "D2.2.2-c6", "item": "D2.2.2", "front": "Vector indexes in Cosmos DB for NoSQL", "back": "`flat` (exact, up to 505 dimensions), `quantizedFlat` (up to about 50,000 vectors in scope), `diskANN` (more). No HNSW."},
+  {"id": "D2.2.2-c7", "item": "D2.2.2", "front": "Where must an erasure request reach?", "back": "Raw episodes, derived summaries, embeddings, search copies and caches. Keep the evidence in a separate audit store without the content."},
+  {"id": "D2.2.2-c8", "item": "D2.2.2", "front": "Foundry conversation retention: basic vs standard setup", "back": "Basic: Microsoft-managed, deleted after 60 days. Standard: your Cosmos DB, 60 days by default and changeable."},
+
+  {"id": "D2.2.3-c1", "item": "D2.2.3", "front": "Right chunk in the top 50 but not in the top 5: what is wrong?", "back": "Ranking, not recall. Add or tune the semantic ranker or reranker. If it isn't in the top 50, work on chunking, hybrid search or filters."},
+  {"id": "D2.2.3-c2", "item": "D2.2.3", "front": "What does hierarchical parent-child chunking give you?", "back": "Small children for a precise match, and the parent section returned for enough context."},
+  {"id": "D2.2.3-c3", "item": "D2.2.3", "front": "Docs starting point for fixed-size chunks", "back": "512 tokens with 25% overlap. Then tune with labeled queries."},
+  {"id": "D2.2.3-c4", "item": "D2.2.3", "front": "How does vector `weight` work in a hybrid query?", "back": "It multiplies that vector query's RRF contribution (default 1.0). Text counts as 1.0. Below 1 favors keywords. It isn't a split that adds up to 1."},
+  {"id": "D2.2.3-c5", "item": "D2.2.3", "front": "How do you change the embedding model safely?", "back": "Build a second index with the new model, compare, swap the alias and keep the old index for rollback. Never mix models in one field."},
+  {"id": "D2.2.3-c6", "item": "D2.2.3", "front": "Where can't you use an index alias?", "back": "In an indexer's `targetIndexName` or in a knowledge source. A knowledge base needs its own cutover."},
+  {"id": "D2.2.3-c7", "item": "D2.2.3", "front": "How do you merge results from different indexes?", "back": "By rank (RRF) or by reranking all candidates with one model. Raw scores of different indexes aren't comparable."},
+
+  {"id": "D2.2.4-c1", "item": "D2.2.4", "front": "Retrieval effort: `minimal`, `low`, `medium`", "back": "Minimal: no planning, all sources, intents only. Low: one planning pass and source selection. Medium: adds at most one follow-up iteration."},
+  {"id": "D2.2.4-c2", "item": "D2.2.4", "front": "Which knowledge base tool can Foundry agents use, and with which role?", "back": "`knowledge_base_retrieve` over MCP. The project's managed identity needs Search Index Data Reader on the search service."},
+  {"id": "D2.2.4-c3", "item": "D2.2.4", "front": "What does `allowed_tools=[]` do on an MCP tool?", "back": "It allows ALL tools of the server. Use a nonempty list with the exact names."},
+  {"id": "D2.2.4-c4", "item": "D2.2.4", "front": "MCP tool vs MCP server knowledge source", "back": "Tool: the agent calls it, reads and writes, raw output. Knowledge source (preview): retrieval only, can be reranked with other sources, needs `low` effort or higher."},
+  {"id": "D2.2.4-c5", "item": "D2.2.4", "front": "Which header carries the end user's identity to a permission-enabled source?", "back": "`x-ms-query-source-authorization`. `Authorization` only proves that the application may query. If the user token is rejected, fail the request."},
+  {"id": "D2.2.4-c6", "item": "D2.2.4", "front": "What does HTTP 206 mean on a retrieve request?", "back": "A partial result, for example because a source failed. Read the activity log and disclose the gap. Critical sources: `alwaysQuerySource` plus `failOnError`."},
+  {"id": "D2.2.4-c7", "item": "D2.2.4", "front": "Knowledge base or tool for live stock levels and reservations?", "back": "A tool on the system of record. An index is an old copy, and a knowledge source can't write."},
+  {"id": "D2.2.4-c8", "item": "D2.2.4", "front": "Legacy: what is Azure AI Search called in current docs?", "back": "Foundry IQ. Indexes, semantic ranker, knowledge bases and the REST API belong to the same service."}
+]

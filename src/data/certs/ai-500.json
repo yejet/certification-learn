@@ -1,0 +1,370 @@
+{
+  "slug": "ai-500",
+  "exam": "AI-500",
+  "title": "Designing and Implementing Multi-Agent AI Solutions",
+  "certification": "Microsoft Certified: Multi-Agent AI Solutions Expert",
+  "level": "Expert",
+  "course": "AI-500T00",
+  "asOf": null,
+  "reviewed": "2026-12-30",
+  "minutes": null,
+  "source": "https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-500",
+  "requires": "ai-103",
+  "elsewhere": [
+    {
+      "href": "https://aka.ms/examdemo",
+      "name": "Microsoft exam sandbox",
+      "note": "Official demo of the real exam screen and question types, without content from this exam."
+    }
+  ],
+  "domains": [
+    {
+      "id": "D1",
+      "title": "Architect multi-agent solutions",
+      "short": "Architecture",
+      "weight": [
+        15,
+        20
+      ],
+      "groups": [
+        {
+          "id": "D1.1",
+          "slug": "d1-1",
+          "title": "Design logical architecture for multi-agent solutions",
+          "items": [
+            {
+              "id": "D1.1.1",
+              "title": "Decompose goals and objectives into workflows, agents, and tools"
+            },
+            {
+              "id": "D1.1.2",
+              "title": "Design workflows, including agents, subagents, control loops, and human-in-the-loop"
+            },
+            {
+              "id": "D1.1.3",
+              "title": "Specify agent personas, scopes, boundaries, autonomy levels, and behavioral guidelines"
+            },
+            {
+              "id": "D1.1.4",
+              "title": "Specify tool scopes, permission boundaries, and authentication methods"
+            },
+            {
+              "id": "D1.1.5",
+              "title": "Specify appropriate protocols for communication, including between multiple agents and between agents and other components"
+            },
+            {
+              "id": "D1.1.6",
+              "title": "Design controls and functionality to support human-AI experience (HAX) and to adhere to responsible AI principles"
+            },
+            {
+              "id": "D1.1.7",
+              "title": "Design short-term and long-term memory architectures, including context sharing"
+            },
+            {
+              "id": "D1.1.8",
+              "title": "Match task demands to model family capacities"
+            }
+          ]
+        },
+        {
+          "id": "D1.2",
+          "slug": "d1-2",
+          "title": "Specify technology components to include in a multi-agent solution",
+          "items": [
+            {
+              "id": "D1.2.1",
+              "title": "Specify integration components to coordinate agent-to-agent communication, agent-to-tool interactions, and agent-to-knowledge-source routing across a multi-agent production system"
+            },
+            {
+              "id": "D1.2.2",
+              "title": "Specify components for Zero Trust multi-agent solutions, including per-agent identity scoping, lateral movement prevention, and compliance control mapping for regulated deployments"
+            },
+            {
+              "id": "D1.2.3",
+              "title": "Specify multi-tier state persistence components that address session state, shared team state, and long-term semantic memory with lifecycle and tenant-isolation policies"
+            },
+            {
+              "id": "D1.2.4",
+              "title": "Specify compute components for multi-agent solutions that meet scalability, reliability, operational efficiency, security, and cost requirements"
+            },
+            {
+              "id": "D1.2.5",
+              "title": "Specify observability components, including cross-service trace correlation, structured logging of agent reasoning paths, and agent replay capture for reproducible debugging"
+            },
+            {
+              "id": "D1.2.6",
+              "title": "Specify monitoring components, including cross-agent coordination tracking, behavioral drift and quality regression detection, and automated remediation for agent failure patterns"
+            },
+            {
+              "id": "D1.2.7",
+              "title": "Specify developer tools and environment to support the Software Development Lifecycle (SDLC), including dev containers, Visual Studio Code extensions, command-line interface (CLI), dependency management, and AI instructions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "Develop multi-agent solutions in Azure",
+      "short": "Development",
+      "weight": [
+        30,
+        35
+      ],
+      "groups": [
+        {
+          "id": "D2.1",
+          "slug": "d2-1",
+          "title": "Design and implement advanced prompt engineering strategies in multi-agent solutions",
+          "items": [
+            {
+              "id": "D2.1.1",
+              "title": "Design and implement advanced prompt engineering techniques, including examples, dynamic context injection, defensive guidelines, and prompt lifecycle management"
+            },
+            {
+              "id": "D2.1.2",
+              "title": "Design and implement context-aware multi-agent behaviors"
+            },
+            {
+              "id": "D2.1.3",
+              "title": "Design and implement a strategy for fine-tuning agents and models, including data and frequency"
+            }
+          ]
+        },
+        {
+          "id": "D2.2",
+          "slug": "d2-2",
+          "title": "Design and implement agent memory, context management, and knowledge integration",
+          "items": [
+            {
+              "id": "D2.2.1",
+              "title": "Design and implement context management in single agents and between agents, including context accumulation, retrieval, injection, and compaction"
+            },
+            {
+              "id": "D2.2.2",
+              "title": "Design and implement single-agent and multi-agent memory strategies, including security, compliance, lifecycle, storage, and session management"
+            },
+            {
+              "id": "D2.2.3",
+              "title": "Design and implement a multi-agent RAG architecture, including chunking, embedding quality, and retrieval precision"
+            },
+            {
+              "id": "D2.2.4",
+              "title": "Design and implement knowledge integration for multi-agent consumption, including search, RAG, MCP-available sources, and semantic search"
+            }
+          ]
+        },
+        {
+          "id": "D2.3",
+          "slug": "d2-3",
+          "title": "Build and integrate tool ecosystems",
+          "items": [
+            {
+              "id": "D2.3.1",
+              "title": "Integrate external resources, including function calling, specified tool use, and dynamic tool use"
+            },
+            {
+              "id": "D2.3.2",
+              "title": "Design and build MCP servers and clients, including Azure Functions, Azure Logic Apps, and Azure API Management"
+            },
+            {
+              "id": "D2.3.3",
+              "title": "Design tool error-handling and fallback mechanisms"
+            },
+            {
+              "id": "D2.3.4",
+              "title": "Implement tool result validation and quality checks"
+            }
+          ]
+        },
+        {
+          "id": "D2.4",
+          "slug": "d2-4",
+          "title": "Implement multi-agent orchestration",
+          "items": [
+            {
+              "id": "D2.4.1",
+              "title": "Implement multi-agent orchestration patterns, including hub-and-spoke, sequential, parallel, peer-to-peer, and orchestrator-subagent"
+            },
+            {
+              "id": "D2.4.2",
+              "title": "Implement human-in-the-loop processes, including approval workflows, overrides, and edge case handling"
+            },
+            {
+              "id": "D2.4.3",
+              "title": "Design and implement a caching strategy, including prompt caching, semantic caching, and response caching"
+            },
+            {
+              "id": "D2.4.4",
+              "title": "Implement scaling and control of multi-agent spawning, batching, and concurrent execution"
+            },
+            {
+              "id": "D2.4.5",
+              "title": "Integrate existing agents into a multi-agent solution securely by using Agent2Agent (A2A) and/or MCP"
+            },
+            {
+              "id": "D2.4.6",
+              "title": "Implement multi-agent orchestration frameworks, including Agent Framework, LangChain, and LangGraph"
+            },
+            {
+              "id": "D2.4.7",
+              "title": "Implement advanced multi-agent capabilities by using Hugging Face Transformers"
+            },
+            {
+              "id": "D2.4.8",
+              "title": "Design middleware for reusable capabilities across the solution, including logging, authorization, and exception handling"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D3",
+      "title": "Evaluate, optimize, and monitor multi-agent solutions",
+      "short": "Evaluate & monitor",
+      "weight": [
+        20,
+        25
+      ],
+      "groups": [
+        {
+          "id": "D3.1",
+          "slug": "d3-1",
+          "title": "Design and implement evaluation and validation strategies for multi-agent solutions",
+          "items": [
+            {
+              "id": "D3.1.1",
+              "title": "Design and implement a human review process to evaluate solutions in Foundry"
+            },
+            {
+              "id": "D3.1.2",
+              "title": "Design and implement evaluations for memory, knowledge, tools, and prompts"
+            }
+          ]
+        },
+        {
+          "id": "D3.2",
+          "slug": "d3-2",
+          "title": "Optimize prompt and model performance for multi-agent solutions",
+          "items": [
+            {
+              "id": "D3.2.1",
+              "title": "Optimize task duration, including parallelism and rate limits"
+            },
+            {
+              "id": "D3.2.2",
+              "title": "Diagnose context window issues, including sliding-window amnesia, summary drift, vector-only recall, and entity continuity issues"
+            },
+            {
+              "id": "D3.2.3",
+              "title": "Design and implement continuous improvement, including large language model–as-a-judge (LLM-as-a-judge) frameworks, synthetic data generation, semantic optimization loops, and user feedback loops"
+            }
+          ]
+        },
+        {
+          "id": "D3.3",
+          "slug": "d3-3",
+          "title": "Design and implement observability and monitoring for multi-agent solutions",
+          "items": [
+            {
+              "id": "D3.3.1",
+              "title": "Design a strategy for monitoring reliability, including agent health, workflow failures, trace correlation, drift detection, quality regression, and remediation"
+            },
+            {
+              "id": "D3.3.2",
+              "title": "Design a strategy for monitoring solution and platform availability, performance, reliability, and service-level agreement adherence"
+            },
+            {
+              "id": "D3.3.3",
+              "title": "Design and implement a strategy for optimizing token usage, including token limits, loop controls, and tool calls"
+            },
+            {
+              "id": "D3.3.4",
+              "title": "Design a strategy for monitoring and managing cost, including usage, quotas, allocations, and chargebacks"
+            },
+            {
+              "id": "D3.3.5",
+              "title": "Implement tracing in Foundry, including tokens, prompts, correlation IDs, alerting, and execution tracking"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D4",
+      "title": "Secure, govern, and deploy multi-agent solutions",
+      "short": "Secure & deploy",
+      "weight": [
+        20,
+        25
+      ],
+      "groups": [
+        {
+          "id": "D4.1",
+          "slug": "d4-1",
+          "title": "Design and implement security for multi-agent solutions",
+          "items": [
+            {
+              "id": "D4.1.1",
+              "title": "Specify and implement resource access, including identity-based access, network boundaries, access control policies, and role-based access control (RBAC)"
+            },
+            {
+              "id": "D4.1.2",
+              "title": "Design and implement authentication flows in a multi-agent solution, including user impersonation, on-behalf-of, API keys, and OAuth 2.0"
+            },
+            {
+              "id": "D4.1.3",
+              "title": "Design the secrets management and retrieval approach for multi-agent solutions by using Azure Key Vault, including secrets, certificates, key rotation, role-based access to secrets, and encryption"
+            },
+            {
+              "id": "D4.1.4",
+              "title": "Implement shift-left security principles, including the AI Red Teaming Agent in Foundry"
+            }
+          ]
+        },
+        {
+          "id": "D4.2",
+          "slug": "d4-2",
+          "title": "Design and implement guardrails for multi-agent solutions",
+          "items": [
+            {
+              "id": "D4.2.1",
+              "title": "Design and implement a multi-intervention guardrail strategy covering user inputs, tool calls, tool responses, and outputs"
+            },
+            {
+              "id": "D4.2.2",
+              "title": "Design and implement custom guardrails for domain-specific constraints"
+            },
+            {
+              "id": "D4.2.3",
+              "title": "Design guardrail testing and validation, including using synthetic data"
+            }
+          ]
+        },
+        {
+          "id": "D4.3",
+          "slug": "d4-3",
+          "title": "Deploy multi-agent solutions to Azure",
+          "items": [
+            {
+              "id": "D4.3.1",
+              "title": "Choose a release methodology, including Development-Test-Acceptance-Production (DTAP), blue/green, and canary"
+            },
+            {
+              "id": "D4.3.2",
+              "title": "Design and implement multi-environment release strategies, including rollback strategies, release management, and rollout"
+            },
+            {
+              "id": "D4.3.3",
+              "title": "Design and implement a strategy for testing, including unit tests, regression tests, integration tests, and automated evaluations"
+            },
+            {
+              "id": "D4.3.4",
+              "title": "Specify continuous integration and continuous deployment (CI/CD) requirements for integration and release, including infrastructure-as-code deployments and testing"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

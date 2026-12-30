@@ -1,0 +1,72 @@
+---
+title: "Agent authentication: agent identity vs managed identity vs on-behalf-of vs OAuth 2.0 vs API key"
+items: [D4.1.2, D4.1.1, D4.1.3]
+---
+
+## Verdict
+
+- No user in the scenario, one agent needs access → **agent identity**
+- An Azure service or platform operation, not one agent, needs access → **managed identity**
+- Each user must see only their own data, and the target trusts Entra → **on-behalf-of (user delegation)**
+- Third-party product with its own sign-in → **OAuth 2.0 authorization code with PKCE**, per user
+- The target accepts nothing else → **API key** in Key Vault or a project connection
+
+| | Agent identity | Managed identity | On-behalf-of / user delegation | OAuth 2.0 with the provider | API key |
+|---|---|---|---|---|---|
+| Acts as | The agent | The Azure resource or project | The user, with the app or agent as actor | The user in the provider, or the app with client credentials | Nobody identifiable |
+| Needs a user | No | No | **Yes**, with a user token for the middle tier | Yes (authorization code), no (client credentials) | No |
+| Stored secret | None | None | Credential of the middle tier; avoid client secrets | Client credential and refresh tokens | The key |
+| Rights applied | Roles of that agent | Roles of that resource | **Intersection** of delegated permissions and user rights | Scopes the user consented to | Everything the key allows |
+| Least privilege per agent | **Yes** | No, shared by everything that uses it | Yes, per user | Per scope | No |
+| Conditional Access target | Agent identity | Not the agent | **The user** | The provider's own policy | None |
+| Audit shows | Agent | Resource | User and actor | User or app in the provider | A shared caller |
+| Foundry connection `authType` | `AgenticIdentityToken` | `ProjectManagedIdentity` | `UserEntraToken`, `AgentOnBehalfOfUser` (preview) | `OAuth2`, `OAuth2ClientCredentials` (preview) | `CustomKeys` |
+| Main risk | Role too broad: every caller of the agent benefits | Shared across agents | Lost user context, silent fallback to app access | Token storage per user | Leak, no revocation per user |
+
+Sources: [MCP authentication](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/mcp-authentication), [user delegation](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/user-delegation), [agent OAuth protocols](https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols).
+
+## When to pick each
+
+<div className="picks">
+
+### Agent identity
+- Scheduled, event-driven or background work.
+- The resource is the same for every caller, for example a public product index.
+- You need to prove which agent did what. New agents get their identity at creation, with no roles.
+
+### Managed identity
+- The project pulls container images, or a Container Apps service reads Key Vault.
+- It's the credential **behind** another identity: a managed identity can authenticate an agent blueprint as a federated credential.
+- Not for separating agents: all users of the identity share its roles.
+
+### On-behalf-of / user delegation
+- "Employees see only the documents they can already open."
+- Listed Microsoft tool → `UserEntraToken`. Custom MCP server that must see user **and** agent → `AgentOnBehalfOfUser` with the `AgentBlueprint` endpoint scheme.
+- Hosted agent code must call the API itself → the backend does OBO and forwards the resulting token in an `x-client-` header.
+
+### OAuth 2.0 with the provider
+- GitHub or another product with its own authorization server.
+- The client application can show the consent link when the response contains `oauth_consent_request`.
+- Local agents that sign the user in: public client with PKCE.
+- No user but a partner issues a client ID and secret: client credentials.
+
+### API key
+- Legacy or vendor API without another option.
+- Shared access is acceptable, and rotation with two keys is possible.
+- Never for agent endpoints: they don't accept keys.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **OBO without a user** is never right. An app-only token can't be the assertion.
+- **A token for your API can't be sent to Graph.** Exchange it; don't relay it.
+- **A gateway that replaces the user's token** with its managed identity removes the user, and delegated tools stop working.
+- **Admin consent isn't data access.** The user still needs rights on the resource.
+- **Agent user account ≠ the user of the agent.** It's a dedicated account that the agent owns, for example for a mailbox.
+- **`x-ms-user-identity` isolates conversations.** It doesn't authorize a downstream call.
+- **When delegated access fails, don't fall back to the agent's identity.** That's privilege escalation.
+
+</div>

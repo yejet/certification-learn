@@ -1,0 +1,982 @@
+[
+  {
+    "id": "D1.2.1-q1",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "Nine agents, some outside Foundry, use the same eight MCP and OpenAPI tools. Each agent stores its own credentials, and each tool change means redeploying all nine. What should you specify?",
+    "options": [
+      {
+        "text": "A Foundry toolbox with central credentials and a promoted default version",
+        "correct": true,
+        "why": "One MCP endpoint serves all clients, and promoting a version updates them without redeploying."
+      },
+      {
+        "text": "An A2A agent that receives every tool request and decides which tool to call",
+        "correct": false,
+        "why": "It adds a model call and a decision to operations that are already defined."
+      },
+      {
+        "text": "A shared code package with the tool definitions that every agent must install",
+        "correct": false,
+        "why": "Each change still needs nine upgrades and deployments, and credentials stay distributed."
+      },
+      {
+        "text": "An API Center inventory in which each team looks up the current tool settings",
+        "correct": false,
+        "why": "It helps people find tools, but credentials and tool definitions stay copied in each agent."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.1-q2",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "An agent has 90 tools attached. It often picks the wrong one, and tool definitions use many input tokens. Three tools are needed in almost every conversation. What should you do?",
+    "options": [
+      {
+        "text": "Shorten each tool description to one word so the list uses fewer tokens",
+        "correct": false,
+        "why": "Selection depends on descriptions, so accuracy would become worse."
+      },
+      {
+        "text": "Raise the reasoning effort so that the model compares all of the tools",
+        "correct": false,
+        "why": "It adds cost and keeps all 90 definitions in the prompt."
+      },
+      {
+        "text": "Create 90 agents with one tool each and connect them with handoffs",
+        "correct": false,
+        "why": "It moves the selection problem to routing and adds many handoffs."
+      },
+      {
+        "text": "Enable tool search in the toolbox, and pin the three tools used most",
+        "correct": true,
+        "why": "The agent loads only relevant definitions, and the pinned tools are always available."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.1-q3",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "A company places API Management in front of its models and tools. Later, an MCP tool that was added in Foundry with the server's own URL ignores the gateway's rate limits. What is the cause?",
+    "options": [
+      {
+        "text": "Foundry applies the gateway's policies only after an agent is redeployed",
+        "correct": false,
+        "why": "Redeployment doesn't change the endpoint, so traffic would still go direct."
+      },
+      {
+        "text": "API Management can't apply rate limits to any traffic that uses MCP",
+        "correct": false,
+        "why": "API Management supports MCP servers and applies policies to them."
+      },
+      {
+        "text": "The tool uses the direct URL, since Foundry doesn't add the gateway route",
+        "correct": true,
+        "why": "You must create the route first and register the gateway's URL as the endpoint."
+      },
+      {
+        "text": "Rate limits for MCP must be configured per tool in the agent definition",
+        "correct": false,
+        "why": "Runtime limits belong in the gateway, not in the agent definition."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.1-q4",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "Five agents need answers from SharePoint, Blob Storage and an existing search index. Users must see only the documents they can access. The team wants one place to manage source selection. What should you specify?",
+    "options": [
+      {
+        "text": "One retrieval agent per source, with an orchestrator that merges the answers",
+        "correct": false,
+        "why": "It adds agents and calls for routing that a knowledge base already does."
+      },
+      {
+        "text": "A Foundry IQ knowledge base with three knowledge sources and permission checks",
+        "correct": true,
+        "why": "It selects sources, runs subqueries and can enforce document permissions at query time."
+      },
+      {
+        "text": "One index with all documents, and an instruction to hide restricted content",
+        "correct": false,
+        "why": "Instructions don't enforce permissions, and restricted text would reach the model."
+      },
+      {
+        "text": "One MCP server per source, with all of them attached to each of the five agents",
+        "correct": false,
+        "why": "Source selection would be repeated in five agents, and permissions depend on each server."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.1-q5",
+    "item": "D1.2.1",
+    "kind": "multi",
+    "stem": "You put API Management in front of an MCP server whose backend applies each user's own permissions. You must keep per-user access and limit calls per consumer. What should you configure? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "An API Center entry that states the maximum number of calls for each consumer",
+        "correct": false,
+        "why": "API Center documents and catalogs. It doesn't enforce limits at runtime."
+      },
+      {
+        "text": "Pass-through of the user's token to the backend, with no replacement by policy",
+        "correct": true,
+        "why": "The backend needs the user's identity to apply that user's permissions."
+      },
+      {
+        "text": "A rate-limit policy on the MCP server that is defined in API Management",
+        "correct": true,
+        "why": "Runtime limits per consumer belong in the gateway policy."
+      },
+      {
+        "text": "A policy that replaces the user's token with the gateway's managed identity",
+        "correct": false,
+        "why": "The backend would see one identity for all users and lose per-user access."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.2-q1",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "Twelve agents on AKS run in one namespace with default network settings. A security test shows that a compromised summary agent can call the payment agent directly. Which change should come first?",
+    "options": [
+      {
+        "text": "Store the payment agent's address in Key Vault so that other agents can't find it",
+        "correct": false,
+        "why": "Hiding an address isn't access control, and the network path stays open."
+      },
+      {
+        "text": "Move all twelve agents to a private cluster with a private API server endpoint",
+        "correct": false,
+        "why": "It protects access to the control plane, not traffic between pods."
+      },
+      {
+        "text": "Enable mTLS so that all traffic between the pods in the namespace is encrypted",
+        "correct": false,
+        "why": "Encryption protects traffic but, without authorization rules, the call still succeeds."
+      },
+      {
+        "text": "Apply default-deny network policies, and allow only the documented agent pairs",
+        "correct": true,
+        "why": "By default all pods can talk to each other. Default-deny removes this path."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.2-q2",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "You need Conditional Access to block a Foundry agent that runs unattended with its own identity. A policy that targets all users doesn't affect it. What should you do?",
+    "options": [
+      {
+        "text": "Assign the agent a PIM eligible role so that the policy runs at activation",
+        "correct": false,
+        "why": "PIM role activation isn't how an unattended agent gets a token."
+      },
+      {
+        "text": "Target the agent identity or its blueprint, since the flow is app-only",
+        "correct": true,
+        "why": "Policies follow the token's subject. In an app-only flow, that is the agent."
+      },
+      {
+        "text": "Add the agent's developer to the user group that is targeted by the policy",
+        "correct": false,
+        "why": "The token doesn't belong to the developer, so their group doesn't matter."
+      },
+      {
+        "text": "Move the agent to a private network so that the user policy can evaluate it",
+        "correct": false,
+        "why": "Network location doesn't change the subject of the token."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.2-q3",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "A German health insurer requires patient data to be processed and stored only in Germany. The design uses a hosted agent, Cosmos DB and Storage in Germany West Central, and a global model deployment. What must change?",
+    "options": [
+      {
+        "text": "The hosted agent, because agents always run in the region of the model provider",
+        "correct": false,
+        "why": "A hosted agent runs in its Foundry region. It isn't tied to a provider's region."
+      },
+      {
+        "text": "Cosmos DB, because it always replicates to the paired region of the main region",
+        "correct": false,
+        "why": "Replication to more regions is configured by the customer. It isn't automatic."
+      },
+      {
+        "text": "The model deployment type, because global deployments can process data elsewhere",
+        "correct": true,
+        "why": "Storage is in the region, but inference with a global deployment can run in other regions."
+      },
+      {
+        "text": "Nothing, because data at rest in Germany is enough to meet the requirement",
+        "correct": false,
+        "why": "The requirement also covers processing, and inference is processing."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.2-q4",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "An auditor asks how you prove that access by agents to health data is reviewed. You show that Defender for Cloud's compliance dashboard is green. What is missing?",
+    "options": [
+      {
+        "text": "Evidence of the control itself, such as access reviews and sign-in logs per agent",
+        "correct": true,
+        "why": "The dashboard covers automated checks. The auditor asks for evidence of a specific process."
+      },
+      {
+        "text": "A second dashboard from another vendor that confirms the same automated result",
+        "correct": false,
+        "why": "A second automated tool would still not show that a review was done."
+      },
+      {
+        "text": "A signed statement from the model provider about the training data that it used",
+        "correct": false,
+        "why": "Training data isn't related to agent access reviews."
+      },
+      {
+        "text": "An export of all agent conversations that shows which patient data they read",
+        "correct": false,
+        "why": "It exposes health data and doesn't show that access was reviewed."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.2-q5",
+    "item": "D1.2.2",
+    "kind": "multi",
+    "stem": "You design a multi-agent system for payments under Zero Trust. If one agent is compromised, it must not be able to reach other agents' data or run payments. What should you include? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "A payment service that checks a single-use approval for the exact transaction",
+        "correct": true,
+        "why": "The compromised agent can propose a payment but can't execute one alone."
+      },
+      {
+        "text": "A separate identity per agent, with roles only on the resources that it needs",
+        "correct": true,
+        "why": "A compromised agent has only its own limited access."
+      },
+      {
+        "text": "One shared managed identity for all agents, reviewed every three months",
+        "correct": false,
+        "why": "Every agent would have the combined permissions, so one breach reaches everything."
+      },
+      {
+        "text": "One private virtual network for all agents, with no public endpoints",
+        "correct": false,
+        "why": "It blocks external access, but a compromised agent inside can still move to others."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q1",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "A B2B platform stores agent memory for 40 enterprise customers. Contracts require a customer-managed key per customer and restore of one customer's data without affecting others. Which Cosmos DB design should you specify?",
+    "options": [
+      {
+        "text": "One container with the tenant ID as the partition key and one key for the account",
+        "correct": false,
+        "why": "All tenants would share the key, backup and account settings."
+      },
+      {
+        "text": "One account per customer, managed as a fleet and with its own key and backup",
+        "correct": true,
+        "why": "Encryption keys and account settings are per account, so this meets both contract terms."
+      },
+      {
+        "text": "One container per customer in a shared account, each with its own throughput",
+        "correct": false,
+        "why": "Containers separate throughput, but customer-managed keys are set for the account."
+      },
+      {
+        "text": "One container with hierarchical keys for tenant, user and session identifiers",
+        "correct": false,
+        "why": "It improves distribution, but keys and restore points are still shared."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q2",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "A chat container in Cosmos DB has documents with a ttl property of 86400, but nothing is ever deleted. The container has no default time to live. What should you do?",
+    "options": [
+      {
+        "text": "Change the ttl values to milliseconds, because the container reads that unit",
+        "correct": false,
+        "why": "TTL is in seconds. The unit isn't the problem."
+      },
+      {
+        "text": "Create an index on the ttl property so that expired documents can be located",
+        "correct": false,
+        "why": "TTL doesn't depend on an index that you create on the property."
+      },
+      {
+        "text": "Read each document once a day so that the service can check whether it expired",
+        "correct": false,
+        "why": "Expiry runs in the background and doesn't depend on reads."
+      },
+      {
+        "text": "Set the container's default TTL to -1 so that the ttl of each item takes effect",
+        "correct": true,
+        "why": "Item TTL is ignored while the container has no default. The value -1 enables it with no default expiry."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q3",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "A hosted agent saves progress for each user in the durable state store. A developer creates store names such as \"progress-ana@contoso.com\". What should you recommend?",
+    "options": [
+      {
+        "text": "Move the progress to the container's local disk, because each session has one",
+        "correct": false,
+        "why": "It ties progress to one session and it is deleted with that session."
+      },
+      {
+        "text": "Save all users in one store and use the email address as the key of each item",
+        "correct": false,
+        "why": "Any bug in the key gives one user access to another user's data."
+      },
+      {
+        "text": "Turn on user isolation, and use the same store name for all of the users",
+        "correct": true,
+        "why": "The platform partitions data by the caller, so no user ID is needed in the name."
+      },
+      {
+        "text": "Hash the email in the store name so that personal data isn't directly visible",
+        "correct": false,
+        "why": "Isolation would still depend on a name that the app builds, instead of the authenticated caller."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q4",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "A team keeps the shared plan of each multi-agent task only in Azure Managed Redis with a 5-minute expiry. After a cache restart, active tasks lost their plans. What should you specify?",
+    "options": [
+      {
+        "text": "Cosmos DB as the system of record, with Redis as a cache-aside layer",
+        "correct": true,
+        "why": "The plan survives cache loss, and Redis still serves fast reads."
+      },
+      {
+        "text": "Each agent's prompt, with the full plan copied into every message it sends",
+        "correct": false,
+        "why": "Copies diverge when the plan changes, and token use grows."
+      },
+      {
+        "text": "Foundry memory, with one memory item for each step of the current plan",
+        "correct": false,
+        "why": "It's long-term memory that extracts and consolidates items, not exact transactional state."
+      },
+      {
+        "text": "Redis with a 24-hour expiry so that no active task can outlive its plan",
+        "correct": false,
+        "why": "A longer expiry doesn't protect against a restart or eviction."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q5",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "You need vector search over long-term memory with embeddings of 3,072 dimensions. Queries are filtered by tenant, and the largest tenant has 4 million memories. Which vector index should you choose?",
+    "options": [
+      {
+        "text": "quantizedFlat, because it is recommended for the largest search scopes",
+        "correct": false,
+        "why": "It suits up to about 50,000 vectors in the search scope."
+      },
+      {
+        "text": "No vector index, because the tenant filter reduces the search enough",
+        "correct": false,
+        "why": "A brute-force scan of 4 million vectors is slow and expensive."
+      },
+      {
+        "text": "flat, because an exact search is needed to keep each tenant isolated",
+        "correct": false,
+        "why": "Isolation comes from the filter and partition, and flat supports only up to 505 dimensions."
+      },
+      {
+        "text": "diskANN, because the search scope is far above 50,000 vectors per query",
+        "correct": true,
+        "why": "It is designed for large scopes and supports up to 4,096 dimensions."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q1",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "A team of four must run a LangGraph agent with its own identity, isolated sessions and scale to zero. They have no Kubernetes skills. Releases can go to all users at once. Which compute should you specify?",
+    "options": [
+      {
+        "text": "Foundry hosted agents",
+        "correct": true,
+        "why": "They run LangGraph code with a built-in identity, a sandbox per session and scale to zero."
+      },
+      {
+        "text": "Azure Kubernetes Service",
+        "correct": false,
+        "why": "It can run the agent, but the team would have to operate a platform it doesn't know."
+      },
+      {
+        "text": "Foundry prompt agents",
+        "correct": false,
+        "why": "They are defined by a prompt and tools. They don't run LangGraph code."
+      },
+      {
+        "text": "Azure Virtual Machines",
+        "correct": false,
+        "why": "They don't scale to zero, and the team must build identity, isolation and patching."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q2",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "You need to send 5% of traffic to a new version of a containerized agent, keep two replicas always running, and mount a file share. The team doesn't need the Kubernetes API. What should you choose?",
+    "options": [
+      {
+        "text": "Foundry hosted agents",
+        "correct": false,
+        "why": "They send all traffic to one version, have no replica count and can't mount your storage."
+      },
+      {
+        "text": "Azure Functions Flex Consumption",
+        "correct": false,
+        "why": "It can mount Azure Files, but it has no deployment slots to split traffic between two versions."
+      },
+      {
+        "text": "Azure Container Apps",
+        "correct": true,
+        "why": "It supports traffic splitting by revision, minimum replicas and storage mounts without Kubernetes work."
+      },
+      {
+        "text": "Azure Kubernetes Service",
+        "correct": false,
+        "why": "It can do all this, but it adds cluster operations that the scenario doesn't need."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q3",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "An agent writes Python code with the model and executes it to analyze files from users. Today the code runs in the agent's own container. Which component reduces the risk most?",
+    "options": [
+      {
+        "text": "A prompt guardrail that blocks requests that mention files or the network",
+        "correct": false,
+        "why": "Filtering prompts doesn't contain code that is already running."
+      },
+      {
+        "text": "Container Apps dynamic sessions, with one isolated session for each user",
+        "correct": true,
+        "why": "Each session is a Hyper-V sandbox made for untrusted or generated code."
+      },
+      {
+        "text": "A Container Apps job that runs the code with the agent's managed identity",
+        "correct": false,
+        "why": "Generated code could use the agent's identity, and jobs aren't designed as a sandbox for it."
+      },
+      {
+        "text": "A second container in the same pod, with a different Python environment",
+        "correct": false,
+        "why": "Containers in a pod share the kernel and network. Isolation is weak for untrusted code."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q4",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "A hosted agent accepts a request, returns \"accepted\" and continues for 40 minutes in a background thread. Work often stops after 15 minutes. The container isn't crashing. What is the cause?",
+    "options": [
+      {
+        "text": "The conversation reaches its retention limit and is deleted by the service",
+        "correct": false,
+        "why": "Retention is measured in days, not in minutes."
+      },
+      {
+        "text": "The session goes idle, because work after the response doesn't keep it active",
+        "correct": true,
+        "why": "The default idle timeout is 15 minutes, and a plain background thread doesn't reset it. A resilient task would keep the session active."
+      },
+      {
+        "text": "The model deployment reaches its token limit after fifteen minutes of use",
+        "correct": false,
+        "why": "It would produce throttling errors, not a stop at the same time."
+      },
+      {
+        "text": "The hosted agent's version is replaced automatically after each request",
+        "correct": false,
+        "why": "Versions change only when you deploy or update the agent."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q5",
+    "item": "D1.2.4",
+    "kind": "multi",
+    "stem": "A claims workflow fans out to 30 documents, waits up to five days for a customer and then pays. It must survive a crash and never pay twice. What should you specify? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "A durable orchestration that uses Durable Task Scheduler to persist its state",
+        "correct": true,
+        "why": "It supports fan-out, long waits and recovery with a managed backend."
+      },
+      {
+        "text": "A larger session size so that the process stays in memory for the five days",
+        "correct": false,
+        "why": "Memory doesn't survive a crash, and an active session for five days is costly."
+      },
+      {
+        "text": "An idempotency key on the payment call, stored together with the claim record",
+        "correct": true,
+        "why": "Durable execution can repeat an activity, so the payment itself must be idempotent."
+      },
+      {
+        "text": "A hosted agent in background mode, which resumes at the exact line of the crash",
+        "correct": false,
+        "why": "Recovery starts the handler again. It doesn't resume at the failed line."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.5-q1",
+    "item": "D1.2.5",
+    "kind": "single",
+    "stem": "An orchestrator on Container Apps calls a pricing agent with a custom HTTP client. Both export telemetry to the same Application Insights resource, but each request shows two separate traces. What should you do?",
+    "options": [
+      {
+        "text": "Raise the sampling rate so that the spans of both services are always kept",
+        "correct": false,
+        "why": "Both traces are present, so sampling isn't the problem."
+      },
+      {
+        "text": "Add the session ID as a metric dimension on both of the services' metrics",
+        "correct": false,
+        "why": "It doesn't join traces, and it creates high-cardinality metrics."
+      },
+      {
+        "text": "Point both services at one Log Analytics workspace instead of one resource",
+        "correct": false,
+        "why": "They already send data to one place. The link between spans is missing."
+      },
+      {
+        "text": "Inject traceparent in the outgoing call, and extract it in the pricing agent",
+        "correct": true,
+        "why": "A custom client doesn't carry the context by itself, so the receiver starts a new trace."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.5-q2",
+    "item": "D1.2.5",
+    "kind": "single",
+    "stem": "Last week an agent rejected a valid claim. Engineers rerun the same prompt at temperature 0 and get an approval. Traces show only spans and durations. What was missing from the design?",
+    "options": [
+      {
+        "text": "Capture of tool responses, retrieved data, state and versions for each run",
+        "correct": true,
+        "why": "The result depended on inputs that have changed. Recording them makes a replay possible."
+      },
+      {
+        "text": "A higher sampling rate so that a span is available for each of the claims",
+        "correct": false,
+        "why": "Spans for this claim exist. More spans of the same kind don't help."
+      },
+      {
+        "text": "A longer retention period for the traces in the Application Insights resource",
+        "correct": false,
+        "why": "The traces still exist. They don't contain what a replay needs."
+      },
+      {
+        "text": "A fixed random seed in the model request to make each output reproducible",
+        "correct": false,
+        "why": "It doesn't restore old tool data, retrieval results or memory."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.5-q3",
+    "item": "D1.2.5",
+    "kind": "single",
+    "stem": "Compliance wants to know why an agent chose each route. Privacy rules forbid storing personal data and full prompts in logs. What should you log?",
+    "options": [
+      {
+        "text": "Only the agent name and the latency, since any other field is a privacy risk",
+        "correct": false,
+        "why": "It meets the privacy rule but doesn't explain why the route was chosen."
+      },
+      {
+        "text": "The complete prompt and answer, encrypted with a key owned by the company",
+        "correct": false,
+        "why": "Encryption doesn't change the fact that forbidden content is stored."
+      },
+      {
+        "text": "The route, options, evidence IDs and a short reason, linked to the trace ID",
+        "correct": true,
+        "why": "It explains the decision with structured data and keeps content out of the logs."
+      },
+      {
+        "text": "The raw internal reasoning of the model, saved as one text field per request",
+        "correct": false,
+        "why": "It isn't normally available in full, and it can contain personal data."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.5-q4",
+    "item": "D1.2.5",
+    "kind": "single",
+    "stem": "Application Insights costs are too high for a system with 3 million agent runs a day. Engineers must still see every failed and every slow run. What should you specify?",
+    "options": [
+      {
+        "text": "Head sampling at 5%, applied by the first service that receives a request",
+        "correct": false,
+        "why": "The decision is made before the result is known, so most failures would be lost."
+      },
+      {
+        "text": "Full tracing for one agent and no tracing for the agents that rarely fail",
+        "correct": false,
+        "why": "Failures across agents couldn't be followed through the untraced ones."
+      },
+      {
+        "text": "A shorter retention time, while still collecting every trace from each run",
+        "correct": false,
+        "why": "Ingestion is still paid for every run, and that is the main volume."
+      },
+      {
+        "text": "Tail sampling that keeps errors and slow runs, plus a sample of normal ones",
+        "correct": true,
+        "why": "The decision is made after the run ends, so important traces are kept at a lower cost."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.5-q5",
+    "item": "D1.2.5",
+    "kind": "multi",
+    "stem": "You are designing a replay environment for incidents in a system that sends emails and updates orders. Engineers must reproduce the orchestration path safely. What should you include? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "An isolated identity that has no write access to any production resource",
+        "correct": true,
+        "why": "If a mock fails, the replay still can't change production."
+      },
+      {
+        "text": "The production identity, so that permissions match those in the incident",
+        "correct": false,
+        "why": "A replay error could then send real emails or change real orders."
+      },
+      {
+        "text": "The newest model version, so that the replay reflects the current behavior",
+        "correct": false,
+        "why": "It changes a key condition. A replay needs the version used in the incident."
+      },
+      {
+        "text": "Recorded tool responses, so that the replay doesn't call the live systems",
+        "correct": true,
+        "why": "It reproduces the original conditions and prevents real emails or updates."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.6-q1",
+    "item": "D1.2.6",
+    "kind": "single",
+    "stem": "Each agent in a six-agent pipeline reports 98% success and normal latency, but customers complain about unfinished tasks. Which metric should you add first?",
+    "options": [
+      {
+        "text": "End-to-end task completion, with handoffs and dropped steps for each trace",
+        "correct": true,
+        "why": "Small failure rates multiply across six agents. Only the complete task shows the result."
+      },
+      {
+        "text": "CPU and memory of each agent, sampled every 10 seconds during peak hours",
+        "correct": false,
+        "why": "Infrastructure looks normal, and these metrics don't show if tasks finish."
+      },
+      {
+        "text": "Success rate of each agent, calculated in 1-minute rather than hourly windows",
+        "correct": false,
+        "why": "The same local metric in more detail still hides failures between agents."
+      },
+      {
+        "text": "Tokens per request for each agent, compared with the average of last month",
+        "correct": false,
+        "why": "It shows cost and possible extra work, not whether the task was completed."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.6-q2",
+    "item": "D1.2.6",
+    "kind": "single",
+    "stem": "An agent's quality falls about 1% per week for two months. Alerts with dynamic thresholds never fire. What should you specify?",
+    "options": [
+      {
+        "text": "Dynamic thresholds with higher sensitivity on the same weekly quality metric",
+        "correct": false,
+        "why": "They keep learning from recent data, so a slow fall still looks normal."
+      },
+      {
+        "text": "Daily manual review of all conversations by the team that built the agent",
+        "correct": false,
+        "why": "It doesn't scale and has no fixed point of comparison."
+      },
+      {
+        "text": "Scheduled evaluation on a fixed dataset, compared with a frozen baseline",
+        "correct": true,
+        "why": "Constant inputs and an unchanged reference show the accumulated decline."
+      },
+      {
+        "text": "A static alert on latency, because slow responses come before quality loss",
+        "correct": false,
+        "why": "Latency and quality can change independently."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.6-q3",
+    "item": "D1.2.6",
+    "kind": "single",
+    "stem": "Ten minutes after a new agent version is released, task adherence falls from 94% to 71%. The previous version is available, and no other component changed. What should automated remediation do?",
+    "options": [
+      {
+        "text": "Raise the evaluation threshold so that the alert stops during analysis",
+        "correct": false,
+        "why": "It hides the signal and leaves users with the bad version."
+      },
+      {
+        "text": "Return to the previous version, check recovery, and open an incident",
+        "correct": true,
+        "why": "The cause is likely the release, and the action is known, safe and reversible."
+      },
+      {
+        "text": "Ask an LLM agent to correct the prompt and publish it to production",
+        "correct": false,
+        "why": "It releases an untested change during an incident."
+      },
+      {
+        "text": "Scale out the agent so that each session has more CPU and memory available",
+        "correct": false,
+        "why": "Nothing suggests a capacity problem."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.6-q4",
+    "item": "D1.2.6",
+    "kind": "single",
+    "stem": "A single slow database causes 40 alerts from eight agents every time. On-call engineers have started to ignore them. What should you change?",
+    "options": [
+      {
+        "text": "Group alerts by trace and shared dependency into one incident with a cause",
+        "correct": true,
+        "why": "One incident points to the database and removes duplicate alerts."
+      },
+      {
+        "text": "Disable alerts on the agents and monitor only the database from now on",
+        "correct": false,
+        "why": "Failures that start in the agents would no longer be detected."
+      },
+      {
+        "text": "Raise all of the thresholds until the eight agents produce fewer alerts",
+        "correct": false,
+        "why": "Real problems in a single agent would then be missed."
+      },
+      {
+        "text": "Send each agent's alerts to a different engineer so that nobody gets forty",
+        "correct": false,
+        "why": "The noise is only divided, and nobody sees the common cause."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.6-q5",
+    "item": "D1.2.6",
+    "kind": "multi",
+    "stem": "You must detect whether answer quality in production is falling because users ask new kinds of questions or because the agent itself changed. What should you use? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "A weekly red-team scan that reports the attack success rate for the agent",
+        "correct": false,
+        "why": "It measures resistance to attacks, not the quality of normal answers."
+      },
+      {
+        "text": "Dynamic thresholds on the number of tokens that each response consumes",
+        "correct": false,
+        "why": "Token use doesn't separate changes in questions from changes in the agent."
+      },
+      {
+        "text": "Scheduled evaluation of the same agent on a dataset that doesn't change",
+        "correct": true,
+        "why": "If this score is stable while production falls, the inputs changed. If it falls, the agent changed."
+      },
+      {
+        "text": "Continuous evaluation of sampled production responses with fixed evaluators",
+        "correct": true,
+        "why": "It measures quality on what users really ask, including new kinds of questions."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.7-q1",
+    "item": "D1.2.7",
+    "kind": "single",
+    "stem": "New developers need two days to set up Python, the Azure CLI, azd and the right extensions. Builds differ between laptops and Codespaces. What should you add to the repository?",
+    "options": [
+      {
+        "text": "An extensions.json file in .vscode that lists all of the recommended tools",
+        "correct": false,
+        "why": "It only recommends extensions. It doesn't install Python or CLIs."
+      },
+      {
+        "text": "A dev container definition with pinned tools, extensions and a lock file",
+        "correct": true,
+        "why": "Laptops and Codespaces build the same environment from one definition."
+      },
+      {
+        "text": "A copilot-instructions.md file that tells the assistant which tools to use",
+        "correct": false,
+        "why": "It guides the AI assistant. It doesn't create an environment."
+      },
+      {
+        "text": "A setup page in the wiki with the exact version of each tool to be installed",
+        "correct": false,
+        "why": "People still install by hand, so the environments keep diverging."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.7-q2",
+    "item": "D1.2.7",
+    "kind": "single",
+    "stem": "A repository has Python agents and Bicep templates. The team wants its Copilot rules for Bicep to apply only when it works on Bicep files. What should you use?",
+    "options": [
+      {
+        "text": "A comment at the top of each Bicep file that contains the full rules",
+        "correct": false,
+        "why": "It duplicates the rules in every file and is hard to maintain."
+      },
+      {
+        "text": "A section titled \"Bicep\" in the .github/copilot-instructions.md file",
+        "correct": false,
+        "why": "That file is always included, so the rules would also load for Python work."
+      },
+      {
+        "text": "A Bicep extension listed in the dev container's customizations section",
+        "correct": false,
+        "why": "It adds language support, not rules for the AI assistant."
+      },
+      {
+        "text": "A .instructions.md file with an applyTo pattern for the Bicep files",
+        "correct": true,
+        "why": "The pattern limits the instructions to matching files."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.7-q3",
+    "item": "D1.2.7",
+    "kind": "single",
+    "stem": "After a routine rebuild with no code changes, an agent began to send wrong tool arguments. The requirements file lists the SDK with no version. Which change prevents this best?",
+    "options": [
+      {
+        "text": "Tell the AI coding assistant to use only stable versions of the SDK",
+        "correct": false,
+        "why": "It's guidance for generated code and doesn't fix what is installed."
+      },
+      {
+        "text": "Pin the Python version of the base image and rebuild it every night",
+        "correct": false,
+        "why": "The runtime isn't what changed. The SDK would still move."
+      },
+      {
+        "text": "Commit a lock file, and run the agent evaluation set on each update",
+        "correct": true,
+        "why": "The build becomes repeatable, and updates are checked for changes in behavior."
+      },
+      {
+        "text": "Add unit tests for each tool, and keep the requirements file as it is",
+        "correct": false,
+        "why": "Unit tests with fixed arguments might not show how the model uses the tools."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.7-q4",
+    "item": "D1.2.7",
+    "kind": "single",
+    "stem": "A company found an API key in a repository and added \"Never commit secrets\" to AGENTS.md. A security reviewer rejects this as the control. What should replace it?",
+    "options": [
+      {
+        "text": "Secret scanning with push protection, and Entra authentication without keys",
+        "correct": true,
+        "why": "It blocks the commit technically, and without keys there is nothing to leak."
+      },
+      {
+        "text": "A private repository, so that only employees can see a key that is committed",
+        "correct": false,
+        "why": "The key would still be exposed to everyone with access and stay in the history."
+      },
+      {
+        "text": "A pull request template with a box that confirms that there are no secrets",
+        "correct": false,
+        "why": "It depends on people noticing, and the secret is already pushed by then."
+      },
+      {
+        "text": "The same rule in copilot-instructions.md so that more assistants can read it",
+        "correct": false,
+        "why": "It's still guidance that people and tools can ignore."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.7-q5",
+    "item": "D1.2.7",
+    "kind": "single",
+    "stem": "Developers want their coding assistant to inspect Azure resources while they build agents. Security requires each developer to have only their own permissions. Which component should you specify?",
+    "options": [
+      {
+        "text": "An API Center catalog that lists the resource APIs used by the solution",
+        "correct": false,
+        "why": "It helps find APIs but doesn't let the assistant inspect resources."
+      },
+      {
+        "text": "A Foundry toolbox with a shared connection that has the Contributor role",
+        "correct": false,
+        "why": "All developers would work with the same broad permissions."
+      },
+      {
+        "text": "A service principal secret stored in the repository's dev container file",
+        "correct": false,
+        "why": "It exposes a secret and shares one identity."
+      },
+      {
+        "text": "The Azure MCP Server, signed in with each of the developers' credentials",
+        "correct": true,
+        "why": "It gives the assistant Azure tools limited by the developer's own Entra roles."
+      }
+    ]
+  }
+]

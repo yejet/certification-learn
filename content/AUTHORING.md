@@ -1,19 +1,22 @@
-# Authoring guide: AI-103 study content
+# Authoring guide
 
-This app replaces course AI-103T00 for one developer cramming for exam AI-103 in under two weeks.
+This app replaces the official Microsoft course of each certification for one developer cramming for the exam.
 They already know AI/LLM basics, Azure fundamentals, portal navigation and lab setup.
+For AI-500 they also hold (or are about to hold) AI-103: teach what AI-500 adds, and recap AI-103 facts in one line.
+
+`<cert>` below is the certification slug: `ai-103`, `ai-500`. The outline the app reads is `src/data/certs/<cert>.json`.
 Read PRODUCT.md (repo root) first.
 
 ## Inputs
-- `content/study-guide-ai-103.md`: the official outline. IDs: domain D1–D5, group D1.1, item D1.1.1.
-- `content/raw/<path>/<NN>-<module>.md`: faithful course extractions, each ending with "Exam mapping".
-- `content/gaps/*.md`: official-doc research on skills the course covers thinly, with sources.
-- `content/manifest.json`: module titles and URLs.
+- `content/<cert>/study-guide.md`: the official outline. IDs: domain D1, group D1.1, item D1.1.1.
+- `content/<cert>/raw/<path>/<NN>-<module>.md`: the course text (git-ignored). `scripts/fetch-course.mjs` downloads it.
+- `content/<cert>/gaps/*.md`: official-doc research on skills the course covers thinly, with sources.
+- `content/<cert>/manifest.json`: module titles and URLs.
 
 ## Output files (one skill group = one set)
 For group `D1.1` the slug is `d1-1`.
 
-### 1. `src/content/skills/d1-1.mdx`
+### 1. `src/content/<cert>/skills/d1-1.mdx`
 Frontmatter (YAML, exact keys):
 ```yaml
 id: D1.1
@@ -62,7 +65,7 @@ Rules:
 - No HTML comments, no imports, no emojis. Escape `{` `}` and `<` in prose (MDX), or put them in code spans.
 - If an item has no course coverage and no gap file, write what the official study guide implies, mark it `<Outside source="https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-103">` and keep claims conservative.
 
-### 2. `src/content/quiz/d1-1.json`
+### 2. `src/content/<cert>/quiz/d1-1.json`
 Exam-style practice questions, about 5 per item. JSON array:
 ```json
 [{
@@ -81,13 +84,13 @@ Exam-style practice questions, about 5 per item. JSON array:
 - Use 4 options. Distractors must be real Azure or Foundry services, options, or parameters, and plausible. Every option needs a `why`.
 - The questions are authored practice, not official ones. Never claim otherwise.
 
-### 3. `src/content/cards/d1-1.json`
+### 3. `src/content/<cert>/cards/d1-1.json`
 Flashcards for hard facts: names, limits, parameters, "which service does X". About 5–8 per item.
 ```json
 [{"id": "D1.1.1-c1", "item": "D1.1.1", "front": "Question or term", "back": "Answer, 1–3 lines"}]
 ```
 
-### 4. Comparison sheets (only when asked): `src/content/compare/<slug>.mdx`
+### 4. Comparison sheets (only when asked): `src/content/<cert>/compare/<slug>.mdx`
 ```yaml
 title: Content Understanding vs Document Intelligence
 items: [D5.2.1, D3.2.5]
@@ -103,4 +106,4 @@ The course and the exam can lag behind the product. When they disagree:
 - Never state a conflict as settled. If two official pages disagree, say so in one line and give the safer exam answer.
 
 ## Validation
-Run `npm run check:content` from the repo root after writing. It must pass.
+Run `node scripts/check-content.mjs <cert>` (or `<cert>/d1-1`) from the repo root after writing. It must pass.

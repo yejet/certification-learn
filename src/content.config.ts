@@ -3,7 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 const skills = defineCollection({
-  loader: glob({ pattern: '*.mdx', base: './src/content/skills' }),
+  loader: glob({ pattern: '*/skills/*.mdx', base: './src/content' }),
   schema: z.object({
     id: z.string().regex(/^D\d\.\d$/),
     domain: z.string().regex(/^D\d$/),
@@ -21,7 +21,7 @@ const skills = defineCollection({
 });
 
 const compare = defineCollection({
-  loader: glob({ pattern: '*.mdx', base: './src/content/compare' }),
+  loader: glob({ pattern: '*/compare/*.mdx', base: './src/content' }),
   schema: z.object({
     title: z.string(),
     items: z.array(z.string()).default([]),

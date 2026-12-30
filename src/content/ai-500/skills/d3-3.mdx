@@ -1,0 +1,416 @@
+---
+id: D3.3
+domain: D3
+title: Design and implement observability and monitoring for multi-agent solutions
+summary: Whether you can follow one request across agents, separate a platform fault from a workload fault, alert on slow quality decay as well as sudden failure, stop runaway loops, and charge every token to the team that spent it.
+items:
+  - id: D3.3.1
+    title: Reliability monitoring, drift and remediation
+    priority: high
+    sources: [monitor/01-aaai-implement-distributed-observability-multi-agent-opentelemetry, monitor/05-aaai-debug-production-multi-agent-incidents-azure, monitor/02-aaai-design-evaluation-frameworks-multi-agent-azure, gaps/D3]
+  - id: D3.3.2
+    title: Availability, performance and SLA adherence
+    priority: medium
+    sources: [monitor/05-aaai-debug-production-multi-agent-incidents-azure, monitor/01-aaai-implement-distributed-observability-multi-agent-opentelemetry, gaps/D3]
+  - id: D3.3.3
+    title: Token usage, loop controls and tool calls
+    priority: high
+    sources: [monitor/03-aaai-optimize-multi-agent-performance-cost-azure, architect/01-aaai-design-agentic-loops-azure-ai-agent-service, gaps/D3]
+  - id: D3.3.4
+    title: Cost, quotas, allocation and chargeback
+    priority: high
+    sources: [deploy/04-aaai-govern-enterprise-agent-lifecycle-azure, monitor/03-aaai-optimize-multi-agent-performance-cost-azure, gaps/D3]
+  - id: D3.3.5
+    title: Tracing in Foundry
+    priority: high
+    sources: [monitor/01-aaai-implement-distributed-observability-multi-agent-opentelemetry, monitor/05-aaai-debug-production-multi-agent-incidents-azure, gaps/D3]
+---
+
+<Item id="D3.3.1">
+
+<Rules>
+- **HTTP 200 isn't health.** An agent can answer quickly, without errors and wrongly. Monitor four layers: platform, run (errors, latency), workflow (hand-offs, loops, escalations) and quality.
+- **One trace ID from entry to last tool call.** Without it you have five agent logs, not one incident.
+- **Fixed threshold for known limits, dynamic threshold for seasonal metrics, fixed baseline for slow decay.** A dynamic threshold learns gradual drift and stays silent.
+- **Alert on symptoms users feel; use causes for diagnosis.** Group correlated anomalies into one incident.
+- **Segment before you average:** by agent, version, journey and model deployment.
+- **Automate only known, reversible, idempotent fixes,** with a time limit, a rate limit and an audit log. Everything else pages a person.
+- **Contain first, find the cause second.** Roll back or open the circuit, then analyze the trace.
+</Rules>
+
+### Signals by layer
+
+| Layer | Signals | What only this layer shows |
+|---|---|---|
+| Platform | Service Health, Resource Health, `ModelAvailabilityRate`, 429 and 5xx | The fault isn't yours |
+| Run | Run success, P50/P95/P99 per agent, tool errors | Which agent or dependency is slow or failing |
+| Workflow | Hand-off failures, iterations per run, abandoned runs, escalation rate | Loops and lost context between agents that all look healthy |
+| Quality | Task completion, groundedness, output distribution, user feedback | Wrong answers with status 200 |
+
+### Drift and regression
+
+| Type | Meaning | Detection |
+|---|---|---|
+| Input drift | Users ask different things | Topic mix and embedding distribution over time |
+| Output drift | Decisions shift, e.g. approvals from 60% to 75% | Distribution against a **fixed** reference window |
+| Quality regression | Same input, worse answer | Scheduled evaluation on a frozen dataset |
+| Dependency drift | A model, index or tool changed | Same dataset, correlated with version attributes |
+
+Course baselines: 14-day rolling window, 2σ warning and 3σ critical. Course alerts: P95 50% above its 1-hour baseline for 10 minutes; more than 5% errors for one agent in 5 minutes; escalations at 3 times the daily average; tokens at 2 times normal over 4 hours. A rolling baseline has the same blind spot as a dynamic threshold, so add a **week-over-week or fixed-reference** comparison.
+
+### From alert to cause
+
+1. **Check the platform** (Service Health, model availability). It takes a minute and can end the search.
+2. **Compare with recent changes:** model deployment, prompt, tool, orchestration, configuration.
+3. **Open failed traces and find the first bad span,** not the last error. A synthesis failure often starts with an empty retrieval two agents earlier.
+4. **Compare with a good trace** of the same journey.
+5. **Reproduce** from a snapshot: input, model and prompt versions, mocked tool responses. A model call that runs again isn't guaranteed to be identical, so mock it when you need determinism, and never let a replay touch production tools.
+
+### Remediation
+
+A circuit breaker is **closed** (normal), **open** (fail fast) or **half-open** (a few probe calls). Course settings: open at 40% failures in the last 50 requests, probe every 30 s. Pair it with a real fallback: another deployment, a cached answer, reduced scope or a human queue.
+
+A safe runbook is idempotent, limited in time (course: 5 minutes) and in frequency (3 times an hour), logged, and escalates when the fix doesn't hold. A runbook that restarts the same agent every 10 minutes hides the defect.
+
+<Trap>
+"Groundedness fell from 4.5 to 3.8 over ten weeks and the dynamic threshold alert never fired." That is expected behavior, not a broken rule. Higher sensitivity adds noise. Add a static limit or a comparison with a fixed baseline.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-dynamic-thresholds">
+
+**Dynamic thresholds**
+
+- They calculate from the last 10 days for hourly and daily patterns and need **3 weeks** for weekly seasonality. No alert fires before 3 days and at least 30 samples exist.
+- The docs state that slow behavior changes probably won't trigger an alert.
+- They can't be used in rules with multiple conditions, or in log search rules that run every minute.
+- The course equates Low, Medium and High sensitivity with about 3σ, 2σ and 1.5σ. The current page publishes no such mapping, so don't rely on the numbers.
+
+[Alert processing rules](https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-processing-rules) add or suppress **action groups** on fired alerts, for example during maintenance. The alert still fires. They don't affect Service Health alerts.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/agent-insights">
+
+**Insights** groups recurring problems from traces (tool call failures, context and memory, hallucinations, latency, cost and tokens, and others). It finds patterns **nobody wrote an evaluator for**; evaluators measure behavior you already defined. The first run looks back 7 days. Validate the evidence traces before you act.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard">
+
+**Agent Monitoring Dashboard** (agent > **Monitor**): token usage, latency, run success, evaluation and red teaming results. Docs guidance: investigate above 10 s latency or below 95% run success. Evaluation alerts and scheduled red teaming are set there (preview).
+
+**Legacy, may still appear on the exam:** the course correlates agents in Foundry *workflows* and in AutoGen or Semantic Kernel orchestrations. Foundry workflows were retired on December 1, 2026, and Microsoft Agent Framework is the replacement. The correlation design is unchanged.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.3.2">
+
+<Rules>
+- **SLI = what you measure. SLO = your internal target. SLA = the contract.** Set the SLO stricter than the SLA you promise, so that you react before you owe credits.
+- **Service Health = Azure events. Resource Health = one resource of yours. Metric alerts = your own traffic.** You need all three.
+- **Service Health doesn't detect a regression specific to your workload.**
+- **Percentiles, not averages,** and SLOs per journey: a chat answer and a 5-minute research task can't share a latency target.
+- **Preview features have no SLA.** A preview component on the critical path means part of your promise has no backing.
+- **Foundry has no automatic failover or disaster recovery.** Global Standard routes inference, not your regional endpoint.
+- **An agent SLO needs a correctness SLI.** A system that answers 99.9% of requests, many of them wrongly, still meets an availability target.
+</Rules>
+
+### Which tool answers the question
+
+| Question | Tool |
+|---|---|
+| Is Azure having an outage or planned maintenance in my region? | **Service Health** alert (services and regions you select) |
+| Was *this* resource unavailable, and was it the platform or us? | **Resource Health** (Available, Degraded, Unavailable, Unknown) |
+| Are my model calls failing or slowing? | Metric alerts on the Foundry resource |
+| Can users reach the public endpoint? | Application Insights **availability (Standard) test** |
+| Which agent caused the delay? | Traces |
+
+### Error budgets
+
+An SLO of 99.9% over 30 days leaves **43.2 minutes**; 99.5% leaves 216 minutes. Page on **burn rate**, not on each error: a short, fast burn pages now, a slow burn opens a ticket. When the budget is spent, stop risky releases.
+
+**Dependencies in series.** Five steps that each succeed 99.5% of the time give about 97.5% if failures are independent. So remove steps from the critical path, run optional agents without blocking, and give every dependency a fallback. Use the product only as a rough upper bound, never as your promise.
+
+**Classify before you count.** Decide whether a content filter block, a refusal, a 429 caused by the customer or a human wait consumes the budget. Exclude human approval time from machine latency and report it separately.
+
+Track **MTTD, MTTR and MTBF**: a high MTTD needs better signals; a high MTTR needs runbooks and rollback.
+
+<Trap>
+"All regions are green in Service Health, so the latency problem is in our code." Service Health lists platform events. Shared-capacity variability, your own TPM limit and a longer prompt don't appear there. Look at the model metrics next.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/stay-informed-service-health">
+
+**Model metrics to alert on**
+
+| Problem | Metric | First response |
+|---|---|---|
+| Errors | `ModelRequests` split by `StatusCode` | 5xx: check Service Health, fail over. 429: backoff, spread load, quota or PTU |
+| Availability | `ModelAvailabilityRate` = (calls − server errors) / calls | **429 doesn't lower it**, because only responses of 500 and above count |
+| Time to first token | `TimeToResponse` | PTU for a latency commitment; check prompt growth |
+| Generation speed | `NormalizedTimeBetweenTokens` | PTU, or a smaller model |
+
+Add splitting by `ModelDeploymentName` so that one bad deployment isn't averaged away. The [metrics reference](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/monitor-models) describes the two latency metrics as applying to PTU deployments; measure end-to-end latency in your own traces for the rest.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/high-availability-resiliency">
+
+**Resilience is shared.** Microsoft runs the control plane and agent runtime. In Standard setup you own the durability of Cosmos DB, Azure AI Search and Storage. For model endpoints, put an API Management gateway in front of deployments in two regions, with load balancing and a circuit breaker. PTU spillover covers *overage*, not a regional outage.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/reliability/concept-service-level-agreements">
+
+**Reading an SLA.** Look at what counts as downtime, the measurement period and the exclusions. An outage of several minutes can still meet a monthly SLA. The docs warn against multiplying SLAs into a composite promise: failures aren't independent and the definitions differ.
+
+**Legacy, may still appear on the exam:** the course's sample targets (SLO 99.9%, SLA 99.5%) and P1–P4 incident levels are design examples, not Azure values. The course itself notes that Azure Monitor alert severity uses **levels 0 through 4**; map them to your own incident levels.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.3.3">
+
+<Rules>
+- **Input tokens grow with every turn and hand-off.** In long multi-agent runs, repeated context usually costs more than generated text.
+- **Every loop needs three independent stops:** maximum iterations, a token or cost budget, and a no-progress check. Semantic "done" alone isn't a safety limit.
+- **Limit tool rounds, total calls and duration.** In Agent Framework, call count and duration are **unlimited by default**.
+- **Cut tool output at the source:** select fields, page, summarize large results, keep the raw data by reference.
+- **Stable content first, variable content last,** so the prompt cache can match the prefix (1,024 tokens or more).
+- **Measure tokens per *successful* task.** A cheaper call that fails and retries costs more.
+- **A low output cap isn't a saving.** You pay for a truncated answer and then for the retry.
+</Rules>
+
+### Find the waste before you cut
+
+| Trace pattern | Cause | Fix |
+|---|---|---|
+| Input grows on every turn, output is flat | History bloat | Compaction, pinned facts |
+| One tool returns 20,000 tokens and the answer uses 300 | Over-injection | Field selection, paging, reference to stored data |
+| The same tool runs with the same arguments | Loop, or a cache is missing | No-progress stop, result cache |
+| Every specialist receives the whole transcript | Broadcast hand-off | Structured hand-off with only what the agent needs |
+| Many tool definitions, few used | Tool sprawl | Fewer tools per agent, tool search |
+| Many reasoning tokens on simple steps | Model too large | Route to a smaller model with a quality floor |
+
+The course gives agents budgets of 2,000, 4,000 or 8,000 tokens, depending on the role. When a budget is tight, fill it in priority order: instructions, current task, critical facts, retrieved evidence, history.
+
+### Loop controls
+
+```python
+client.function_invocation_configuration.update({
+    "max_iterations": 5,           # model round trips
+    "max_function_calls": 20,      # default None: unlimited
+    "max_duration_seconds": 30.0,  # default None: unlimited
+})
+```
+
+Limits inside one agent don't bound the system. If agent A calls B and B calls A, each stays under its own limit. Carry a **shared budget and hop count** in the workflow state and enforce it in the orchestrator.
+
+**No-progress check.** Hash the tool name plus normalized arguments; stop at the second or third identical call. Also compare state between iterations: no new fact means no progress. On stop, return partial results with a reason, or escalate, and record the stop reason as a metric.
+
+<Trap>
+A cap that is reached often is a symptom. If 15% of runs stop at `max_iterations`, raising the cap raises cost and rarely the success rate. Read the traces: look for an unclear completion criterion or a tool error the model can't interpret.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools">
+
+**What happens at the limit.** The client stops calling tools and asks the model for a final text answer. The limits are best effort: they are checked **after each batch**, so parallel calls can exceed them, and time spent waiting for tool approval counts toward `max_duration_seconds`.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching">
+
+**Prompt caching now has a cost side**
+
+- It needs at least 1,024 tokens, and the first 1,024 must be identical. One different character, such as a timestamp at the start, causes a miss.
+- Before GPT-5.6: writes are free; use `prompt_cache_key` to route related requests. **GPT-5.6 and later: cache writes can be charged**, and `prompt_cache_breakpoint` marks the end of the reusable prefix.
+- From GPT-5.6, the default mode `implicit` also puts a breakpoint on the **latest message**, so each call can write. Mode `explicit` uses only your breakpoints; with none, there is no caching and no write charge. `prompt_cache_options.ttl` is `30m` (default) or `12h`, and 12-hour writes are charged since November 1, 2026. `prompt_cache_retention` applies only to earlier models.
+- Compare `cached_tokens` with `cache_write_tokens`. Many writes with few reads mean that you pay for a cache you don't use.
+- Keep history append-only. Compaction rewrites old turns, so the prefix changes from that point.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/api-management/llm-token-limit-policy">
+
+**Gateway limits per caller:** `llm-token-limit` with `counter-key`. `tokens-per-minute` exceeded returns **429**; `token-quota` exceeded returns **403**. Concurrent requests can overshoot, because real usage is known only after the response. Counters are **per gateway**, not global in a multi-region instance.
+
+**Legacy, may still appear on the exam:** the course treats cached prefixes as a pure saving and routes between gpt-4o tiers. Current docs describe charged cache writes from GPT-5.6 on, and offer [model router](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router) for traffic of mixed difficulty.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.3.4">
+
+<Rules>
+- **Usage arrives in minutes, billed cost in 8–24 hours.** Only a control that counts requests as they run can stop an overrun today.
+- **Azure budgets alert; they never block.** Foundry **cost controls** (preview) can block. Quota limits throughput, not spend.
+- **Foundry roles don't include cost.** Use Cost Management Reader: resource group for project cost, **subscription** for agent and model cost.
+- **Showback informs, chargeback bills.** Start with showback until teams trust the numbers.
+- **Attribute at the time of the call** (project, agent, deployment or tenant). You can't split an untagged bill afterwards.
+- **Allocate the shared baseline explicitly** and reconcile usage-based shares with the actual bill. Tagged parts usually add up to less than the total.
+</Rules>
+
+### Choose the control
+
+| Control | Limits | Blocks? | Granularity | Speed |
+|---|---|---|---|---|
+| **Foundry cost control** (preview) | USD or tokens per day, week or month | Yes: 429 with `x-ms-budget-cause: budget_exceeded` | Resource, project, deployment, agent, session | As requests run |
+| **Azure Cost Management budget** | Billed cost | **No**; an action group can start automation | Subscription, resource group, resource | 8–24 h after usage |
+| **Quota (TPM)** | Throughput | Throttles with 429 | Subscription, region, model | Real time |
+| **APIM `llm-token-limit`** | Tokens per minute or per period | Yes: 429 or 403 | Any key: app, user, tenant | Real time |
+| **Azure Policy** | Which models can be deployed | Blocks deployments, not requests | Resource configuration | At deployment |
+
+**Decide by granularity.** Per project or agent → cost control. Per user, tenant or calling app → API Management, because cost controls have no budget per user. Whole estate, including Search and storage → Cost Management budget.
+
+### Chargeback design
+
+1. **Isolate where it's cheap:** one project per team gives you the `project` tag with no code.
+2. **Meter where you share:** for tenants on one deployment, emit token metrics with a tenant dimension from the gateway.
+3. **Price from actuals:** tenant share = tenant's weighted tokens ÷ all weighted tokens × billed cost. Weight input, output and cached tokens by their price, or output-heavy tenants pay too little.
+4. **Shared baseline** (gateway, monitoring, idle PTU; the course assumes 10–15%): split evenly or by usage, and publish the rule.
+5. **Reconcile monthly** and show an "unallocated" line instead of hiding the difference.
+
+**Quota is an allocation too.** One shared deployment lets a batch job starve interactive agents. Give interactive, batch and critical workloads separate deployments with their own TPM.
+
+<Trap>
+"Create an Azure budget at 100% to stop the agents." A budget sends a notification about cost that can already be a day old. To *stop* requests, use a cost control with **Block usage** or a gateway token quota.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/cost-controls">
+
+**Limits of cost controls (preview)**
+
+- Up to 5 **Send alert** thresholds and 1 **Block usage** threshold. Alerts go to an **Event Grid topic**, so a person is notified only if something subscribes.
+- **Not counted:** PTU deployments, tool charges, hosted agent compute and models from other providers such as Claude. Model router isn't fully supported.
+- The request that crosses the threshold can finish. Changes take up to 15 minutes. If the check can't complete in time, **the request runs**.
+- A project's own cost control counts chat completions requests but doesn't block them; use one on the Foundry resource for that.
+- Spending is an estimate that isn't reconciled with the bill.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/analyze-costs-cost-management">
+
+**Attribution in billing data.** Foundry adds the tags `project` (preview), `deployment` and `agent.name` (from November 2026) to supported model usage. Marketplace models and Claude have no project attribution yet: use a separate resource with your own tags. Cost by agent covers model calls only.
+
+[Cost allocation rules](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/allocate-costs) move shared cost to other subscriptions, resource groups or tags **in reports**. The invoice doesn't change, and purchases such as reservations aren't supported.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/api-management/llm-emit-token-metric-policy">
+
+**Tenant metrics from the gateway.** `llm-emit-token-metric` sends token counts to Application Insights with up to **5 custom dimensions**. API Management tracks at most 100 unique values per dimension and **silently discards** the rest, so a metric dimension per tenant fails with hundreds of tenants. Use logs instead.
+
+**Legacy, may still appear on the exam:** token limits for the API Management AI gateway used to be set in the Foundry portal. Those settings are now [read-only in Foundry](https://learn.microsoft.com/en-us/azure/foundry/control-plane/how-to-enforce-limits-models); edit the policy in API Management. The cost overview page still names the Foundry portal but links to that same how-to page, so follow the how-to. Don't confuse this with the newer [Azure AI Gateway](https://learn.microsoft.com/en-us/azure/ai-gateway/overview) resource, a separate product with its own management experience.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.3.5">
+
+<Rules>
+- **Connect Application Insights first.** Foundry agents then emit **server-side traces with no code**. Add client-side instrumentation only for your own code around them.
+- **W3C Trace Context carries the correlation:** `traceparent` = version, trace ID, parent span ID, flags. Custom HTTP calls between agents need explicit **inject and extract**.
+- **One trace, nested spans:** `invoke_agent` contains `chat` and `execute_tool`. Tokens sit on the model span, arguments on the tool span.
+- **Content recording is off by default in your code. Turning it off there doesn't stop server-side content.** Protect the table and control who can read it.
+- **Alert on metrics, investigate with traces.** Metrics aren't sampled; traces may be.
+- **Head sampling loses rare errors.** To keep every error, use tail-based sampling in an OpenTelemetry Collector.
+- **Instrument before the client is created,** or its calls aren't correlated.
+</Rules>
+
+### Correlation identifiers
+
+| ID | Scope | Use |
+|---|---|---|
+| Trace ID (`operation_Id`) | One request across all agents | Join requests, dependencies and exceptions |
+| Span ID and parent ID | One operation | Order and nesting |
+| Conversation or session ID | Many traces | Reconstruct a multi-turn problem |
+| Response ID | One stored response | Evaluate or fetch exactly that answer |
+| Agent name and version | Many traces | Compare releases |
+
+A trace ID isn't a conversation ID: a ten-turn chat has about ten traces. Add session, tenant and prompt version as span attributes; otherwise you can't filter by them later.
+
+### Propagate across a custom hop
+
+```python
+from opentelemetry import trace
+from opentelemetry.propagate import inject, extract
+
+tracer = trace.get_tracer("claims")
+
+# caller
+headers = {}
+inject(headers)                              # writes traceparent
+await http.post(specialist_url, json=task, headers=headers)
+
+# callee
+ctx = extract(request.headers)
+with tracer.start_as_current_span("specialist", context=ctx) as span:
+    span.set_attribute("app.prompt_version", "triage-v14")
+```
+
+If the callee doesn't use the extracted context, it starts a **new root trace**: the portal shows two unrelated short traces. For queues, put the context in the message properties, because no HTTP header survives.
+
+### Sampling
+
+| Strategy | Decides | Keeps every error? |
+|---|---|---|
+| Fixed rate, e.g. 5% | At the start | No, about 5% of them |
+| Rate limited, e.g. 5 traces/s | At the start | No |
+| Tail-based in a Collector | After the trace ends | **Yes**, plus slow traces and a small share of the rest |
+
+Course policy: 100% of errors, 10% of slow traces, 1% of successes. Tail sampling needs memory for open traces, and all spans of a trace must reach the same Collector instance.
+
+### Query and alert
+
+```kusto
+dependencies
+| where timestamp > ago(1h) and success == false
+| summarize failures = count(), traces = dcount(operation_Id) by target, name
+| order by traces desc
+```
+
+Use a log search alert when the condition needs a join or custom logic like this. For a value that already exists as a metric, a metric alert is simpler and isn't affected by trace sampling.
+
+<Trap>
+"The parent agent's trace ends at the HTTP call and the specialist appears as a separate trace." The exporter and Application Insights work, because both traces arrive. The missing part is context propagation: inject in the caller, extract in the callee.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side">
+
+**Client-side tracing with the Projects SDK**
+
+- Set `AZURE_EXPERIMENTAL_ENABLE_GENAI_TRACING=true` **before** `AIProjectInstrumentor().instrument()`, and get the client with `get_openai_client()` **after** it.
+- Trace context goes to Azure OpenAI by default. `baggage` is off by default because it can carry user data.
+- `@trace_function` records parameters and return values **always**, even with content recording off. Don't put it on a function that receives personal data.
+- Traces take 2–5 minutes to appear.
+
+[Agent Framework](https://learn.microsoft.com/en-us/agent-framework/agents/observability) emits spans natively and propagates context to MCP servers in `params._meta`, but only for MCP connections that **your process opens**, not for hosted MCP tools. It keeps content out unless `ENABLE_SENSITIVE_DATA` is `true`.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/traces-sensitive-content">
+
+**Protect prompts in traces.** Foundry can store sensitive `gen_ai.*` attributes in the `AppGenAIContent` table. Set that table to **Protected**, and grant **Privileged Monitoring Data Reader** only to people who need prompt text. Until you register the `protectGenAISensitiveData` feature flag, or the feature becomes generally available, the same content is **also** written to the ordinary trace tables, so protecting one table isn't enough. `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false` affects only spans that your code emits.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-replay">
+
+**Trace Replay** visualizes a **recorded** run step by step, with a trajectory by duration or token cost. It doesn't call the model or tools again. To test a fix, run an evaluation on the case.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-sampling">
+
+**Sampling defaults.** The Microsoft OpenTelemetry Distro for .NET, Node.js and Python defaults to **5 traces per second**. Ingestion sampling isn't recommended, because it can break traces. The daily cap stops ingestion until the next day: a last resort that can blind you in the middle of an incident.
+
+**Legacy, may still appear on the exam:** the course sets everything up by hand with `configure_azure_monitor()` and custom spans around Semantic Kernel or AutoGen agents. Current docs start with automatic server-side tracing, native Agent Framework spans, and `microsoft-opentelemetry` for LangChain and LangGraph.
+
+</Outside>
+
+</Item>

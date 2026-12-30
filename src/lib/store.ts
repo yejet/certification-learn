@@ -16,12 +16,16 @@ export type State = {
   stop?: { href: string; label: string; at: number };
 };
 
-const KEY = 'ai103:v1';
+/** Every certification keeps its own progress: "ai-103" is stored under "ai103:v1". */
+const prefixOf = (cert: string) => cert.replace('-', '');
+const CERT = (window as any).__CERT as string | undefined;
+export const PREFIX = CERT ? prefixOf(CERT) : 'study';
+const KEY = `${PREFIX}:v1`;
 const empty = (): State => ({ v: 1, items: {}, quiz: {}, cards: {} });
 
-export function load(): State {
+export function load(cert?: string): State {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(cert ? `${prefixOf(cert)}:v1` : KEY);
     if (!raw) return empty();
     const s = JSON.parse(raw);
     return s && s.v === 1 ? { ...empty(), ...s } : empty();
@@ -36,7 +40,7 @@ export function save(s: State) {
   } catch {
     /* storage full or blocked: progress stays in memory for this tab */
   }
-  window.dispatchEvent(new CustomEvent('ai103:change'));
+  window.dispatchEvent(new CustomEvent('study:change'));
 }
 
 export function update(fn: (s: State) => void) {
@@ -57,7 +61,7 @@ export function setItem(id: string, patch: Partial<ItemState>) {
 }
 
 export function onChange(fn: () => void) {
-  window.addEventListener('ai103:change', fn);
+  window.addEventListener('study:change', fn);
   window.addEventListener('storage', (e) => e.key === KEY && fn());
 }
 
@@ -77,7 +81,7 @@ export function daysTo(date?: string) {
 /** True when this browser lets the app keep progress between visits. */
 export function storageOk() {
   try {
-    const k = '__ai103_probe';
+    const k = '__study_probe';
     localStorage.setItem(k, '1');
     localStorage.removeItem(k);
     return true;
@@ -87,12 +91,13 @@ export function storageOk() {
 }
 
 export function exportState() {
-  return JSON.stringify(load(), null, 2);
+  return JSON.stringify({ cert: CERT, ...load() }, null, 2);
 }
 
 export function importState(json: string) {
-  const s = JSON.parse(json);
-  if (!s || s.v !== 1) throw new Error('Not an AI-103 progress file.');
+  const { cert = 'ai-103', ...s } = JSON.parse(json); // files exported before other exams existed carry no cert
+  if (s.v !== 1) throw new Error('This is not a progress file.');
+  if (cert !== CERT) throw new Error(`This file holds ${cert.toUpperCase()} progress.`);
   save({ ...empty(), ...s });
 }
 

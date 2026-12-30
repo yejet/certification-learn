@@ -1,0 +1,215 @@
+---
+id: D3.1
+domain: D3
+title: Design and implement evaluation and validation strategies for multi-agent solutions
+summary: Whether you can put human judgment where it adds signal (reviewers, annotations, golden datasets, judge calibration) and pick the evaluator that isolates a memory, knowledge, tool or prompt failure instead of only reporting that the whole system got worse.
+items:
+  - id: D3.1.1
+    title: Human review process in Foundry
+    priority: high
+    sources: [monitor/02-aaai-design-evaluation-frameworks-multi-agent-azure, monitor/04-aaai-design-human-in-loop-approval-workflows, gaps/D3]
+  - id: D3.1.2
+    title: Evaluations for memory, knowledge, tools, and prompts
+    priority: high
+    sources: [monitor/02-aaai-design-evaluation-frameworks-multi-agent-azure, build/01-aaai-design-advanced-prompt-production-agents, build/03-aaai-implement-advanced-rag-azure-ai-search, build/04-aaai-design-multi-agent-memory-azure-cosmos-db, gaps/D3]
+---
+
+<Item id="D3.1.1">
+
+<Rules>
+- **Human review creates ground truth; it doesn't scale to every response.** Use people to define "good", label a small set, calibrate the judge and settle disagreements. Use automated evaluators for volume.
+- **Reviewers rating live answers from the preview app → Human Evaluation template** (one active per agent). **Experts correcting real runs → trace annotations** (rating, tags, comment, expected output) turned into a dataset.
+- **Annotation → dataset → reviewed rows → evaluate → fix → promote to golden.** The `golden` tag records a decision; it validates nothing.
+- **Never trust an uncalibrated judge.** Compare it with human labels on 50–100 items and accept it when **Cohen's kappa is above 0.7** (course threshold). Below that, fix the rubric before you change the model.
+- **Annotate successes as well as failures.** A failure-only set can't show that a fix broke what already worked.
+- **Reviewers need less than builders:** Foundry User on the project plus Reader on the account. Creating templates needs Foundry Project Manager or higher.
+- **Review isn't approval.** Review scores finished output and improves the next version. A human approval gate blocks one action at run time.
+</Rules>
+
+### Where human judgment belongs
+
+| Decision | Who | Why not automate |
+|---|---|---|
+| What counts as success per journey type | Domain experts | The rubric is a business decision; a judge only applies it |
+| Labels for judge calibration | 2+ experts on the same items | Kappa needs independent labels; one person's label hides ambiguity in the rubric |
+| Judge disagreement | Expert queue | The course routes items to people when judges differ by more than 3 points on a 0–10 scale |
+| Sampled production traffic | Reviewers, stratified by journey, agent and risk | Finds failure types nobody wrote an evaluator for |
+| Every production response | Nobody | Cost and fatigue; use continuous evaluation and send only low scores to people |
+
+**Sampling design.** Random sampling over-represents easy, frequent requests. Stratify by interaction type, then add all low-score, thumbs-down and escalated cases. The course prioritizes feedback with `0.4 × confidence mismatch + 0.3 × novelty + 0.3 × frequency`: a rejected answer that the agent gave with high confidence teaches more than one it was already unsure about.
+
+**Multi-agent specifics.** Review the **whole conversation**, not only the last message. A correct final answer can hide a duplicated tool call, a lost hand-off or an unapproved action. Ask reviewers to tag *which stage* failed (routing, retrieval, tool, synthesis) so that the finding goes to an agent owner.
+
+### Calibrating the judge against people
+
+1. Pick 50–100 items that cover every interaction type and both good and bad outcomes.
+2. Have two or more experts label them **independently**, with the same rubric the judge uses.
+3. Measure human-human agreement first. If experts disagree, the criterion is ambiguous and no judge can match it.
+4. Measure judge-human agreement with **Cohen's kappa**, which removes agreement expected by chance. Raw percent agreement looks high when 90% of the labels are "pass".
+5. Read the disagreements and change the rubric. In the course, telling the judge to ignore politeness moved kappa from 0.62 to 0.78.
+6. Recalibrate after a change of judge model, rubric or domain.
+
+<Trap>
+Exam wording: "The judge agrees with humans 91% of the time, but 90% of the samples pass." Percent agreement proves almost nothing on imbalanced labels. Choose a chance-corrected statistic (kappa) and add more failing samples.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/human-evaluation">
+
+**Human Evaluation templates** (agent > **Evaluation** > **Human Evaluation**)
+
+- Question types: thumbs, slider, multiple choice, free text. A new template starts **Inactive**, and **only one template is active at a time**: activating another deactivates the first.
+- Reviewers open the agent's **preview web app**, get a response, select **Feedback** and save. They can skip a response or submit more than one evaluation for it, so the number of rows isn't the number of responses.
+- Results go to the connected **Application Insights** resource, and follow its retention. You view each instance as JSON; the download is a **CSV** with one row per evaluation instance. Application Insights is a prerequisite.
+- Deleting a template removes its results from the portal, and you can't get them back there. Export first.
+- Roles: **Foundry Project Manager** or higher to build templates; **Foundry User** on the project and **Reader** on the account to review.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/human-in-the-loop">
+
+**Human-in-the-loop improvement cycle (preview)**
+
+| Step | What happens | Design note |
+|---|---|---|
+| Annotate | Rating, tags (task outcome, failure category), comment and expected output, in Trace view or Conversation view | Write the expected output as the fact or action required, not as a perfect paragraph |
+| Create dataset | Selected traces become rows. Expected outputs are copied unchanged; an optional rubric of up to **20 criteria per row** is generated | Private content is redacted by default. Editing an annotation later **doesn't** regenerate criteria |
+| Review rows | Experts correct the generated criteria | An empty `rubric_dimensions` is ambiguous: read `rubric_metadata.generation_status` (`success` or `failed`) |
+| Evaluate | `builtin.task_level_rubric` scores each row against its own criteria | Compare versions on the **same dataset version** |
+| Promote | Tag the approved version `golden` | Keep it small and high signal; after any change to the dataset, evaluate the baseline again |
+
+```python
+sources = [TracesDataGenerationJobSource(
+    description="Annotated refund agent traces.",
+    agent_name="refund-agent",
+    start_time=start_time, end_time=end_time,
+    trace_ids=annotated_trace_ids,        # only the traces people reviewed
+)]
+configuration = TracesDataGenerationJobConfiguration(
+    generate_test_case_rubric=True,       # per-row criteria from the annotations
+    model_options=DataGenerationModelOptions(model=model_deployment),
+)
+```
+
+These are passed to `project_client.datasets.begin_create_generation_job(...)` (`azure-ai-projects>=2.11.0`). Conversation-level rows use `ConversationsDataGenerationJobConfiguration`.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-annotations">
+
+**Annotation storage and permissions**
+
+- An annotation is an OpenTelemetry event, `gen_ai.evaluation.result`, linked to the original trace and span. New annotations are **appended**; earlier ones are never overwritten, so reports must decide which one counts.
+- `microsoft.gen_ai.human_evaluation.source` separates **builder** annotations from **end_user** feedback. Don't average them: experts apply the rubric, users report satisfaction.
+- Reading traces and writing annotations are separate permissions. If a reviewer can open traces but saving fails, another Reader role won't help. With Microsoft Entra ingestion, the identity that **writes the telemetry** needs **Monitoring Metrics Publisher** on Application Insights. First check which identity writes: the reviewer, your app or the connection's identity.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/human-evaluation">
+
+**Legacy, may still appear on the exam:** the course (October 2026) collects review results with custom Python and the local `azure-ai-evaluation` SDK, and its examples use gpt-4o, AutoGen and Semantic Kernel. Current Foundry has built-in Human Evaluation templates, trace annotations and annotated datasets. The course method (independent labels, kappa, disagreement queue) still holds; choose the built-in feature when an option offers it.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.1.2">
+
+<Rules>
+- **System evaluators tell you that it failed; component evaluators tell you where.** Run both. Task completion alone can't separate bad retrieval from a wrong tool argument.
+- **Retrieval has two tests.** Labeled relevance (qrels) → **Document Retrieval** (NDCG, fidelity, no judge). No labels → **Retrieval** (LLM judge).
+- **Groundedness = precision** (nothing invented). **Response Completeness = recall** (nothing missing, needs `ground_truth`). A cautious agent can be fully grounded and still incomplete.
+- **Tools: selection, input, success, use of the output.** Each has its own evaluator. For a known required sequence, use **Task Navigation Efficiency** with `expected_actions`; it needs no judge.
+- **Memory has no single built-in score in this flow.** Test recall, isolation, freshness and lift: run the same tasks **with and without memory**.
+- **Prompts: change one thing, keep the dataset version fixed, compare with the baseline.** Set the regression threshold above run-to-run variance.
+- **Deterministic check first, judge second.** Use a code grader for schema, amounts, IDs and required calls. Use a rubric for meaning.
+</Rules>
+
+### What to measure per target
+
+| Target | Failure you must detect | Measure | Diagnostic comparison |
+|---|---|---|---|
+| **Memory** | Right fact stored but not recalled; stale fact wins; another user's memory leaks | Recall@k on seeded facts, contradiction rate, cross-scope leak count (must be 0) | Same tasks with memory off and on; if scores match, memory only adds tokens |
+| **Knowledge** | Right document not retrieved, or retrieved and ignored | Document Retrieval (NDCG), Retrieval, Groundedness, Response Completeness | Good retrieval with poor groundedness → prompt or model. Poor retrieval → index or query |
+| **Tools** | Wrong tool, wrong arguments, silent error, result ignored | Tool Selection, Tool Input Accuracy, Tool Call Success, Tool Output Utilization | Good selection with poor input → parameter descriptions |
+| **Prompts** | Fix for one case breaks another | Fixed regression set per journey type, A/B with the previous version | One-variable change; segment results, never only the average |
+
+**System layer above them.** The course uses three tiers: whole system → interaction type → individual agent. Task completion is binary and reported *per interaction type*, because an average that passes can hide a segment that dropped 12 points.
+
+### Regression suite design
+
+- **Canaries (20–30 cases)** run first and stop the pipeline early. Then the full set, then **probes built from past incidents**.
+- Course example thresholds: block on more than −2 points in completion, −0.3 in goal score, or −5 points in any single type. Measure natural variance first (run the same version several times); a threshold inside the noise blocks good releases at random.
+- Generated outputs vary. Define ground truth as **acceptable variation** (required facts, forbidden claims, valid actions), not as an exact string.
+- Refresh the set on a schedule and version it. When the dataset changes, evaluate the baseline again before you compare.
+
+### Prompt A/B tests
+
+Randomize by **conversation or user**, not by message: one conversation that sees both prompts contaminates both arms. Fix the primary metric and the sample size before the test starts, and keep cost, latency and safety as guardrails. A **semantic diff** (what the new prompt changes in meaning) tells you which journey types to over-sample; a text diff doesn't.
+
+<Trap>
+"Task completion fell after we changed the index, the prompt and the model in one release." No evaluator can attribute that. Roll back, change one variable per run, and use the component evaluators to choose which variable comes first.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators">
+
+**Agent evaluators in Foundry**
+
+| Evaluator | Answers | Input that matters |
+|---|---|---|
+| Task Completion, Task Adherence, Intent Resolution (preview) | Did the run finish, follow its rules, understand the request | Query, response, tool calls |
+| Tool Selection | Were the right tools chosen, none missing or unnecessary | `tool_definitions` |
+| Tool Input Accuracy | Were the arguments correct | Tool calls and definitions |
+| Tool Call Success | Did calls run without technical failure | Tool results |
+| Tool Output Utilization | Was the returned data used correctly | Tool results and response |
+| Tool Call Accuracy | Overall quality of the calls | Tool calls and definitions |
+| Task Navigation Efficiency | Did the run follow the expected steps | `expected_actions`, plus `matching_mode`: `exact_match`, `in_order_match`, `any_order_match` |
+
+- Task Navigation Efficiency returns precision, recall and F1 with **no judge model**. Use `any_order_match` when parallel agents finish in different orders; use `exact_match` only when any extra step is a defect.
+- For generated agent output map `{{sample.output_items}}`, which includes tool calls. `{{sample.output_text}}` contains only the text, so a tool evaluator sees no calls.
+- Level: `turn` (default) or `conversation` (needs `messages`). Task Completion, Customer Satisfaction, Output Quality and Tool Use Quality support conversation level.
+- **Output Quality** and **Tool Use Quality** (preview) group several checks into one judge call. The primary result passes only when every applicable component passes.
+- Support is limited for tool evaluators and groundedness when the agent uses Foundry IQ or Azure AI Search, Bing grounding, SharePoint, Fabric, Code Interpreter or Web Search. Check it before you make one a release gate; wrap the call in a function tool or evaluate retrieval separately.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators">
+
+**Knowledge evaluators.** Document Retrieval compares results with qrels and reports Fidelity, NDCG, XDCG, Max Relevance and Holes. It's cheap and repeatable, so use it to sweep `top_k`, chunk size and search mode. **Holes** counts retrieved documents without a label: many holes mean the labels are incomplete, not that search is bad. Groundedness Pro (preview) needs no judge deployment of your own, but only runs in some regions.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/custom-evaluators">
+
+**Custom evaluators**
+
+| Need | Choose | Limit to remember |
+|---|---|---|
+| Domain quality with several weighted criteria | **Rubric** (recommended start for a new custom judge) | Up to 20 dimensions; inapplicable ones are excluded from the score |
+| One specific criterion in your own words | Prompt-based | One criterion per evaluator; returns `result` and `reason` |
+| Exact rule: schema, amount, required ID | **Code-based** (preview), `grade(sample, item)` returning 0–1 | Sandbox without network; an error or timeout scores **0.0** |
+| Your own service, private data or network access | **Endpoint-based** | You host it and own its availability. The docs recommend it over code-based for new custom code that needs more than self-contained scoring |
+| Match against fixed text or labels | Azure OpenAI graders: `string_check`, `text_similarity`, `label_model`, `score_model` | The first two are deterministic; the last two call a model |
+
+A code grader that starts to throw looks like a quality collapse. If every row scores 0.0 at once, check the grader before the agent.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluation-permissions">
+
+**Permissions.** Running evaluations needs **Foundry User**. If the evaluation calls a model deployment, such as a judge, assign it at **Foundry account scope**: a project-only assignment doesn't authorize model inference. Continuous and scheduled rules run as the **project managed identity**, which needs Foundry User; for trace evaluations it also needs **Reader** on Application Insights, plus **Privileged Monitoring Data Reader** if the tables are protected. For your own storage account, the permissions and troubleshooting pages name **Storage Blob Data Contributor** while the regions and limits page names **Storage Blob Data Owner**: official pages disagree. Contributor is the least-privilege answer that two of them support.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent">
+
+**Red teaming isn't quality evaluation.** The AI Red Teaming Agent sends adversarial prompts and reports the **attack success rate (ASR)**. Prohibited actions, sensitive data leakage and task adherence risks are agent-only and **cloud-only**; run them in a "purple" environment (non-production, with production-like resources).
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators">
+
+**Legacy, may still appear on the exam:** the course runs evaluator classes locally with `evaluate()` from `azure-ai-evaluation`. Current docs run evaluations in the cloud with `openai_client.evals.create` and `evals.runs.create` through `azure-ai-projects`, using `builtin.*` names. **Quality Grader** still appears in the built-in list as preview, but the agent evaluator page says it's deprecated and can't be run. Treat it as retired and use Output Quality.
+
+</Outside>
+
+</Item>

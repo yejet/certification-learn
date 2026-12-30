@@ -1,0 +1,182 @@
+[
+  {
+    "id": "D3.2.1-q1",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "A trip planner spends 2 s on planning, then runs four independent specialist agents in parallel that take 4 s, 5 s, 6 s and 9 s, then spends 3 s on synthesis. The target is 11 s or less. All agents share one deployment that runs at 60% of its TPM. Which change meets the target?",
+    "options": [
+      {"text": "Cut the 6 s, 5 s and 4 s specialists to 2 s each with cached tool results.", "correct": false, "why": "None of these branches is on the critical path. The run still takes 2 + 9 + 3 = 14 s."},
+      {"text": "Double the TPM of the shared deployment so that all four specialist agents get more quota.", "correct": false, "why": "The deployment isn't throttled at 60% use. More quota doesn't make a single call faster."},
+      {"text": "Cut the 9 s specialist to 6 s with a smaller model that passes its quality floor.", "correct": true, "why": "The critical path is planning, the slowest branch and synthesis: 2 + 6 + 3 = 11 s."},
+      {"text": "Split the 5 s specialist into two parallel agents that each take about 3 s.", "correct": false, "why": "The 9 s branch still decides when synthesis can start, so the total doesn't change."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q2",
+    "item": "D3.2.1",
+    "kind": "multi",
+    "stem": "An orchestrator went from sequential calls to an uncapped fan-out over 12 agents. Median duration fell, but P95 doubled. Logs show bursts of HTTP 429 from the model deployment, followed by many requests that retry in the same second. No quota increase is possible this month. Which two changes should you make? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Limit concurrent branches with a semaphore sized from the deployment's TPM.", "correct": true, "why": "A cap keeps peak consumption under the limit, which removes the cause of the 429 bursts."},
+      {"text": "Set `service_tier` to `priority` on the requests from all 12 agents.", "correct": false, "why": "Priority processing uses the same quota as Standard processing, so the 429 responses continue."},
+      {"text": "Raise the maximum number of retries so that all of the throttled branches finish.", "correct": false, "why": "Failed requests count toward the per-minute limit, so more retries make the storm worse."},
+      {"text": "Honor the retry header and add exponential backoff with random jitter.", "correct": true, "why": "Waiting for the advised time and adding jitter stops clients from retrying together and using the quota again."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q3",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "Agents in several projects of one subscription and region are called through the Responses API and return HTTP 429 during short bursts. The model deployments are at 35% of their TPM. The error body has code `rate_limit_exceeded` and `rate_limit_source` set to `agents_throttle`. What should you do?",
+    "options": [
+      {"text": "Stop idle hosted agent sessions to release capacity for new requests.", "correct": false, "why": "That fixes `session_quota_exceeded`. This error is about request rate, not about concurrent sessions."},
+      {"text": "Move half of the affected agents to a new project in the same subscription and region.", "correct": false, "why": "All projects in the same subscription and region share this limit, so a new project adds nothing."},
+      {"text": "Assign more TPM to the model deployments that the affected agents call.", "correct": false, "why": "The deployments have spare quota. The model isn't the component that rejects these requests."},
+      {"text": "Smooth the bursts across all projects, or request a higher Agent Service limit.", "correct": true, "why": "`agents_throttle` identifies the Agent Service request limit, which is shared per subscription and region and counts requests per second."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q4",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "A company runs an interactive claims assistant and a nightly job that classifies 300,000 documents. Both use one Global Standard deployment. When the job overruns into the morning, users get throttled. Results may arrive up to two days later, and finance wants a lower unit price. What should you recommend?",
+    "options": [
+      {"text": "Run the nightly job with a higher concurrency so that it ends before the morning.", "correct": false, "why": "The job shares the TPM limit. Higher concurrency brings more throttling and no price reduction."},
+      {"text": "Move the nightly job to a Global Batch deployment and leave Standard to the assistant.", "correct": true, "why": "Batch targets a 24-hour turnaround at a lower price and takes the bulk load off the interactive deployment."},
+      {"text": "Enable priority processing for the assistant, and keep both workloads on the same deployment.", "correct": false, "why": "Priority processing shares the Standard quota and costs more, so the job can still throttle users."},
+      {"text": "Send an `X-Request-Priority` header with a high value from the claims assistant.", "correct": false, "why": "We found no such documented header in Azure OpenAI. Even where a gateway implements one, it wouldn't lower the job's price."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q5",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "Three tools update the same draft order. In Microsoft Agent Framework for Python the model often returns all three calls in one message, and the order is sometimes left inconsistent. The tools must run in the order that the model gave. Complete the code.\n\n```python\nclient.function_invocation_configuration[\"___\"] = False\n```",
+    "options": [
+      {"text": "`max_function_calls`", "correct": false, "why": "This limits the total number of calls. Its value is a number, and it doesn't order the calls."},
+      {"text": "`allow_multiple_tool_calls`", "correct": false, "why": "This is a provider-side option about how many calls the model may return. It isn't the client's execution setting."},
+      {"text": "`include_detailed_errors`", "correct": false, "why": "This controls whether exception details go back to the model. It has no effect on execution order."},
+      {"text": "`allow_concurrent_invocation`", "correct": true, "why": "Calls in one message run concurrently by default. `False` makes the client run them in model order, which protects the shared state."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q1",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "In a benefits assistant, users state their state of residence in the first message. After about 20 turns the agent applies another state's rules. If the user repeats the state, the next answers are right. History uses a sliding window of the last 10 turns with no summaries. Token cost must stay almost flat. What should you do?",
+    "options": [
+      {"text": "Add hybrid search with semantic ranking to the policy knowledge index.", "correct": false, "why": "The agent retrieves rules for the wrong state because the fact left the prompt. Search ranking isn't the cause."},
+      {"text": "Increase the sliding window from the last 10 turns to the last 40 turns.", "correct": false, "why": "This delays the failure and raises tokens on every turn, which breaks the flat cost requirement."},
+      {"text": "Replace the sliding window with a running summary that is updated on every turn.", "correct": false, "why": "Repeated summaries can change or drop the state, so this swaps amnesia for summary drift."},
+      {"text": "Pin the residence in a structured facts block that is added to every turn.", "correct": true, "why": "The failure appears after a number of turns and a repeat fixes it, which is sliding-window amnesia. Pinning costs a few tokens per turn."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q2",
+    "item": "D3.2.2",
+    "kind": "multi",
+    "stem": "A project agent compresses its history every 10 turns by summarizing the previous summary plus the new messages. In week three it states a budget of 48,000, but the user approved 84,000 in week one. The original messages are still in storage. Which two changes address the cause? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Delete the original messages once the new summary passes a length check.", "correct": false, "why": "This removes the only evidence that can correct the wrong amount."},
+      {"text": "Store approved amounts as structured facts that are copied verbatim.", "correct": true, "why": "Exact values shouldn't pass through generated text. A verbatim field can't be paraphrased or transposed."},
+      {"text": "Build each summary from the original messages, not from the earlier summary.", "correct": true, "why": "Each summary of a summary can add errors. Going back to the source stops them from accumulating."},
+      {"text": "Give the summarizer a larger output limit so that each summary can keep more detail.", "correct": false, "why": "A longer summary of a wrong summary still carries the error forward."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q3",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "A maintenance agent stores past work orders as embeddings and retrieves the top 5 by cosine similarity. Asked about unit `HX-2207-B`, it confidently quotes the torque value of `HX-2270-B`. The right record exists, and descriptions of the two units are almost the same. What should you change?",
+    "options": [
+      {"text": "Raise the retrieval depth from 5 to 25 records with the same vector query.", "correct": false, "why": "The right record might appear, but the wrong one still ranks close to it, and 20 more records add noise and tokens."},
+      {"text": "Switch to an embedding model with more dimensions and index the records again.", "correct": false, "why": "A larger embedding still encodes meaning. It doesn't guarantee an exact match on a part number."},
+      {"text": "Pin the torque values of every unit in the system instructions of the agent.", "correct": false, "why": "This doesn't scale with the number of units, and the data becomes stale when records change."},
+      {"text": "Use hybrid search with semantic ranking and filter on the unit ID.", "correct": true, "why": "Embeddings place the two similar records close together. Keyword matching and an exact filter separate identifiers that differ by a few characters."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q4",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "A clinic agent serves patients across phone and chat. It has memories for \"Ana Ruiz\", \"A. Ruiz\" and \"Mrs. Ruiz\". Two of them are the same person and one is a different patient. The agent sometimes gives one patient's appointment to the other. What is the best design?",
+    "options": [
+      {"text": "Merge memories whenever the names have a similarity score above 0.85.", "correct": false, "why": "Similar names are the problem here. Automatic merging would combine two real patients."},
+      {"text": "Resolve each mention to a patient ID at write and read time, and ask when unsure.", "correct": true, "why": "This is an entity continuity failure. A stable ID joins the aliases of one person, separates the other, and asking avoids a harmful wrong merge."},
+      {"text": "Keep a longer conversation history in both channels so that the names always stay in the prompt.", "correct": false, "why": "The mix-up happens across channels and sessions, where the conversation history isn't shared."},
+      {"text": "Rank memories by recency so that the latest appointment is always used.", "correct": false, "why": "The latest memory may belong to the other patient. Recency doesn't establish identity."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q5",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "You add `SlidingWindowStrategy(keep_last_groups=20)` to an Agent Framework client that calls an existing Foundry agent. Input tokens per turn don't change at all. The strategy raises no error. What explains this?",
+    "options": [
+      {"text": "System messages are always preserved, and they make up all of the input tokens.", "correct": false, "why": "System messages are preserved, but a growing conversation would still show a reduction if the strategy were active."},
+      {"text": "The window counts tokens instead of groups, and the conversation is still shorter than 20 tokens.", "correct": false, "why": "`keep_last_groups` counts message groups, not tokens."},
+      {"text": "The strategy needs a summarizer client before it can remove any older group.", "correct": false, "why": "Only the summarization strategy needs a model client. A sliding window just excludes older groups."},
+      {"text": "Foundry manages the conversation context on the server, so the strategy has no effect.", "correct": true, "why": "Compaction applies only to agents that keep their own history in memory. For service-managed context it does nothing."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q1",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "In pairwise tests a judge prefers the new prompt in 64% of cases. When you swap the order of the two answers, it prefers the old prompt in 61% of cases. The new answers are also about 40% longer. What should you conclude and do?",
+    "options": [
+      {"text": "The old prompt is better, because the last run is the one without any bias.", "correct": false, "why": "Neither order is free from bias. Each run favors the answer in the first position."},
+      {"text": "The judge is too small, so repeat the original order with a stronger model.", "correct": false, "why": "A stronger model can have the same position bias, and one fixed order can't reveal it."},
+      {"text": "Position bias dominates: score both orders, count flips as ties and control for length.", "correct": true, "why": "The winner is mostly the answer shown first. Order swapping removes that effect, and the length difference must also be ruled out."},
+      {"text": "The new prompt is better by 3 points across both orders, so release it to a small canary group.", "correct": false, "why": "The difference between 64% and 61% isn't an unbiased estimate. The preference follows the position, not the prompt."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q2",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "A multi-agent tax assistant launches in three weeks. It has no users yet. You must test multi-turn journeys, including rare and adversarial ones, and find gaps in coverage before launch. Which approach fits best?",
+    "options": [
+      {"text": "Collect thumbs-up and thumbs-down ratings from the first week of production.", "correct": false, "why": "This starts after launch, while the requirement is to find the gaps before it."},
+      {"text": "Ask one model for 1,000 simple question-and-answer pairs about tax rules.", "correct": false, "why": "These rows are single-turn, and free-form generation repeats common cases instead of covering rare ones."},
+      {"text": "Generate a dataset from traces with intelligent sampling and 1,000 as the maximum.", "correct": false, "why": "There are no production traces before launch, so there is nothing to sample."},
+      {"text": "Cross a taxonomy of topics, complexity, personas and attacks to seed simulated conversations.", "correct": true, "why": "A crossed taxonomy makes rare cells visible, and simulation produces multi-turn conversations with no real traffic."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q3",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "Agent Optimizer returns five candidates. The best scores 0.84 on the optimization dataset, and the baseline scores 0.79. On a held-out validation dataset the same candidate scores 0.77 and the baseline 0.78. Repeated runs vary by about 0.02. What should you do?",
+    "options": [
+      {"text": "Promote the candidate, because a gain of 0.05 is larger than the variance.", "correct": false, "why": "The gain exists only on the rows that the optimizer used. The held-out result is the one that predicts production."},
+      {"text": "Keep the baseline, and improve the dataset before the next optimization run.", "correct": true, "why": "The gain disappears on unseen data, which indicates overfitting. A candidate that doesn't beat the baseline shouldn't be deployed."},
+      {"text": "Add the held-out rows to the optimization dataset and promote the next winner.", "correct": false, "why": "This destroys the holdout, so you could no longer detect overfitting in the next run."},
+      {"text": "Average both datasets for each version and promote the one with more points.", "correct": false, "why": "Averaging hides the overfitting that the held-out set was meant to reveal."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q4",
+    "item": "D3.2.3",
+    "kind": "multi",
+    "stem": "Thumbs-down feedback on a returns agent rose from 3% to 7%. Product wants the prompt rewritten automatically from the comments every night. Comments are free text from anonymous users. You must improve quality without letting feedback steer the agent directly. Which two steps belong in the loop? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Link feedback to traces and have experts write the expected output for sampled cases.", "correct": true, "why": "A comment is a signal, not a label. The trace makes the case reproducible and the expert turns it into ground truth."},
+      {"text": "Use the share of thumbs-up ratings as the only score when you rank prompts.", "correct": false, "why": "Ratings are sparse and biased toward extremes, and they arrive only after users have seen the prompt."},
+      {"text": "Release a new prompt only after it beats the baseline on a fixed regression set.", "correct": true, "why": "The gate stops a change that fixes the complaints but breaks other journeys, and it limits manipulated feedback."},
+      {"text": "Add the most frequent comments to the system prompt every night as additional user preferences.", "correct": false, "why": "This puts untrusted text from anonymous users into the instructions, which is a prompt injection path."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q5",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "Quality scores of a production agent slowly fall over two months. You didn't change the agent, but user questions have changed, and the hosted model may have been updated. You need a recurring check that shows whether the *system* changed, independently of the traffic. What should you configure?",
+    "options": [
+      {"text": "A scheduled evaluation that scores a sample of the latest production traces each week.", "correct": false, "why": "The traces also reflect the new user questions, so this can't isolate a change in the system."},
+      {"text": "A Human Evaluation template that reviewers complete for new responses.", "correct": false, "why": "Reviewers would score changing questions, and their own standards may move over two months."},
+      {"text": "A scheduled evaluation that sends the same dataset to the agent each week.", "correct": true, "why": "With fixed inputs, any change in the score comes from the model, tools or knowledge, not from new user questions."},
+      {"text": "A continuous evaluation rule that scores each completed live response.", "correct": false, "why": "Live traffic changes at the same time as the system, so the two causes stay mixed."}
+    ]
+  }
+]

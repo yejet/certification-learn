@@ -1,0 +1,315 @@
+---
+id: D3.2
+domain: D3
+title: Optimize prompt and model performance for multi-agent solutions
+summary: Whether you can shorten the critical path without creating a quota storm, name a context failure from its symptom and apply the matching fix, and run an improvement loop in which judges, synthetic data, optimizers and user feedback each do the job they are good at.
+items:
+  - id: D3.2.1
+    title: Task duration, parallelism and rate limits
+    priority: high
+    sources: [monitor/03-aaai-optimize-multi-agent-performance-cost-azure, architect/01-aaai-design-agentic-loops-azure-ai-agent-service, deploy/04-aaai-govern-enterprise-agent-lifecycle-azure, gaps/D3]
+  - id: D3.2.2
+    title: Context window failures
+    priority: high
+    sources: [build/04-aaai-design-multi-agent-memory-azure-cosmos-db, monitor/03-aaai-optimize-multi-agent-performance-cost-azure, gaps/D3]
+  - id: D3.2.3
+    title: Continuous improvement loops
+    priority: high
+    sources: [monitor/02-aaai-design-evaluation-frameworks-multi-agent-azure, monitor/04-aaai-design-human-in-loop-approval-workflows, build/01-aaai-design-advanced-prompt-production-agents, gaps/D3]
+---
+
+<Item id="D3.2.1">
+
+<Rules>
+- **Optimize the critical path.** With parallel branches, duration is the slowest branch plus the sequential steps. Speeding up any other branch changes nothing.
+- **Parallelism buys latency with peak quota, not with free capacity.** Total tokens stay the same or grow; tokens *per minute* rise.
+- **Parallelize only independent work, when latency is the binding constraint and TPM headroom exists.** True data dependencies stay sequential.
+- **Cap concurrency from the quota:** `asyncio.Semaphore(n)`, with n derived from TPM ÷ tokens each branch uses per minute.
+- **On 429: honor `retry-after-ms` or `Retry-After`, then back off exponentially with jitter, with a retry cap.** Failed requests still count toward the per-minute limit.
+- **Find out who throttled you first.** Model deployment quota, Agent Service request limits, session quota and an APIM policy all return 429, and each has a different fix.
+- **Offline work leaves the interactive deployment:** Batch or Flex. Predictable interactive load → provisioned throughput.
+</Rules>
+
+### Work out the gain before you parallelize
+
+Four specialists take 4 s, 6 s, 5 s and 9 s; planning takes 2 s and synthesis 3 s.
+
+| Design | Duration | Peak load |
+|---|---|---|
+| Sequential | 2 + 24 + 3 = **29 s** | 1 call |
+| Parallel | 2 + 9 + 3 = **14 s** | 4 calls |
+| Parallel, 6 s branch cut to 2 s | still **14 s** | 4 calls |
+| Parallel, 9 s branch cut to 6 s | 2 + 6 + 3 = **11 s** | 4 calls |
+
+After the change, the next limit is usually the slowest branch or the synthesis step, whose input grows with every branch added.
+
+### Bounded fan-out
+
+```python
+import asyncio
+
+limit = asyncio.Semaphore(4)              # sized from TPM headroom, not from CPU
+
+async def run_branch(agent, task):
+    async with limit:
+        async with asyncio.timeout(12):   # one slow branch must not hold the join
+            return await agent.run(task)
+
+results = await asyncio.gather(
+    *(run_branch(a, t) for a, t in branches),
+    return_exceptions=True,               # keep partial results; decide at the join
+)
+```
+
+**Sizing.** A deployment has 240,000 TPM. Each branch uses 6,000 tokens and lasts 15 s, so one slot consumes 24,000 tokens per minute. The ceiling is 10 slots; reserve headroom for other traffic and start at 6 or 7. That limit is **per deployment**: ten app instances with a semaphore of 7 each allow 70 branches.
+
+**Join policy.** Decide what the orchestrator does with a missing branch: fail, continue with a stated gap, or use a cached result. Waiting without a limit turns one slow dependency into a failed SLA.
+
+### Choose the pattern
+
+| Constraint | Pattern | Cost |
+|---|---|---|
+| Latency binds, work is independent, headroom exists | Concurrent fan-out with a cap | Peak TPM and more synthesis input |
+| Each step needs the previous output | Sequential; shorten steps instead | Latency adds up |
+| Quota binds | Sequential or queued, smaller model for easy steps | Slower single run, higher throughput overall |
+| Thousands of offline items | Batch, or Flex for each request | No interactive latency guarantee |
+| Interactive and bulk share a quota | Separate deployments with their own TPM | Unused TPM on one side |
+
+Other levers, in the order that usually pays off: remove model calls that code can do, stream the final answer (perceived latency), route easy steps to smaller models with a quality floor, reuse a stable prompt prefix, cache results of idempotent tools.
+
+<Trap>
+"The team moved from 1 to 8 parallel agents and the P95 got worse." The usual cause is a **quota storm**: peak TPM crosses the limit, 429s trigger retries, and synchronized retries consume more quota. Adding retries makes it worse. Reduce concurrency or add quota first.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota">
+
+**Standard rate limiting.** TPM counts **actual input and generated tokens**; a higher output cap reserves nothing. RPM is evaluated over short windows (typically 1 or 10 seconds), so a burst can get 429 below the per-minute figure. The OpenAI Python SDK already retries twice with backoff. If your code adds another retry loop on top, attempts multiply.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions">
+
+**A 429 doesn't always mean model quota**
+
+| Signal | Source | Fix |
+|---|---|---|
+| `rate_limit_source` = `agents_throttle` | Agent Service requests per second, shared by all projects in the subscription and region (default 350/s for the Responses API) | Spread bursts evenly; request a higher limit. More TPM doesn't help |
+| `rate_limit_exceeded` from the deployment | TPM or RPM of the model deployment | Lower concurrency, add TPM, or use another deployment |
+| `session_quota_exceeded` | Concurrent hosted agent sessions in the subscription and region | Stop sessions that don't need compute, or request an increase |
+| Header `x-ms-budget-cause: budget_exceeded` | Foundry cost control | A retry can't succeed before the reset or a budget change |
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses-multi-agent">
+
+**Responses API multi-agent orchestration (preview, GPT-5.6 models).** The root model creates subagents itself. `max_concurrent_subagents` (default 3) limits active subagents across the **whole tree**, not the total created. Avoid it when you need a fixed, deterministic graph, when steps depend on each other or when agents write to the same state.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools">
+
+**Agent Framework:** function calls returned in one assistant message run **concurrently by default**. Set `allow_concurrent_invocation` to `False` when tools share mutable state or must run in model order.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing">
+
+**Service tiers.** `service_tier: "priority"` gives lower, more consistent latency at pay-as-you-go rates, but uses the **same quota** as Standard, so it doesn't fix 429s. `service_tier: "flex"` (preview) costs 50% less and has no latency or service SLA.
+
+**Legacy, may still appear on the exam:** the course gives interactive traffic precedence with an `X-Request-Priority` header that it says Azure OpenAI honors. We found no such header in current docs. Use separate deployments, `service_tier` or an API Management policy. The course's concurrency samples also use Semantic Kernel and AutoGen, which Microsoft Agent Framework replaces.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.2.2">
+
+<Rules>
+- **Sliding-window amnesia:** an early constraint disappears after N turns. Fix: pin critical facts outside the window; evict by importance as well as age.
+- **Summary drift:** details change or vanish after several summaries of summaries. Fix: summarize from the **original** messages, keep structured facts verbatim, validate.
+- **Vector-only recall:** meaning matches, but the exact ID, dose, date or code is wrong. Fix: **hybrid search plus semantic ranking**, with filters for exact keys.
+- **Entity continuity:** "she", "the second order" or two similar customers get merged or split. Fix: resolve to a **stable entity ID** and store memories under it.
+- **Diagnose from the assembled prompt of the failing turn.** Was the fact stored, retrieved, included, and used? The first "no" names the fault.
+- **A larger context window postpones amnesia.** It costs more per turn and repairs neither drift, nor recall, nor identity.
+</Rules>
+
+### Diagnose by asking four questions in order
+
+| Question | If the answer is no | Typical failure |
+|---|---|---|
+| Is the fact in durable storage? | It was never extracted, or it expired | Extraction rule, TTL |
+| Did retrieval return it for this turn? | It exists but ranks low or sits under another entity | Vector-only recall, entity continuity |
+| Is it in the prompt sent to the model? | It was evicted, truncated or summarized away | Sliding-window amnesia, summary drift |
+| Is the value in the prompt still correct? | It was changed by summarization or is stale | Summary drift, missing recency rule |
+
+If all four are yes, the context is fine: check the instructions, conflicting facts in the prompt or the model.
+
+### Symptoms that look alike
+
+| Observation | Amnesia | Drift | Vector-only recall | Entity continuity |
+|---|---|---|---|---|
+| Starts after a fixed number of turns or tokens | **Yes** | After repeated compaction | No | No |
+| The agent says it doesn't know | Often | Rarely | Sometimes | Sometimes |
+| The agent states a plausible wrong value | Rarely | **Yes**, a changed version of the truth | **Yes**, the value of a *similar* record | **Yes**, the value of *another person or order* |
+| Wrong on the first turn of a new session | No | If the summary was persisted | **Yes** | **Yes** |
+| Fast confirmation | Repeat the fact and the answer is right | Compare the summary with the originals | Search the exact ID with keywords | List memories by resolved entity ID |
+
+### Fixes and what they cost
+
+- **Pinned facts.** A small structured block (allergies, limits, approved amounts, current goal) that is rebuilt every turn and never summarized. Keep it short: everything pinned means nothing is prioritized.
+- **Importance-aware window.** The course keeps the last 3 turns plus items with importance of at least 0.75, and fills memory slots 70% by importance and 30% by recency. The importance scorer becomes a component that you must evaluate.
+- **Controlled summaries.** Summarize each segment once from raw text, keep a pointer to the source, and check that names, numbers and dates survive. If a summary and an episode disagree, trust the episode.
+- **Hybrid retrieval.** Course ranking example: 0.5 similarity + 0.3 importance + 0.2 recency. In the course's test, 5 memories gave 92% accuracy and 10 gave 93% with 40% more tokens: stop where the curve flattens.
+- **Entity resolution.** Resolve aliases at write *and* read time, partition by entity ID, and ask the user when two candidates are close. A wrong merge is worse than a question, because it also exposes someone else's data.
+
+**In multi-agent systems** the same failures happen at hand-offs. A hand-off digest is a summary, so it can drift. Pass structured fields (IDs, constraints, decisions, open questions) and a reference to the full record, not only prose.
+
+<Trap>
+The course's consolidation sample deletes the original memories after merging them. That removes the only source that can correct a bad summary. On a question about drift, prefer an option that keeps or archives originals and links them to the summary.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction">
+
+**Compaction in Agent Framework (experimental)**
+
+| Python strategy | Effect | Risk |
+|---|---|---|
+| `ToolResultCompactionStrategy` | Collapses old tool results into short messages | Lowest: user messages stay intact |
+| `SummarizationStrategy` | A model summarizes older groups | Drift; the summarizer also receives tool data |
+| `SlidingWindowStrategy` | Keeps the last `keep_last_groups` groups | Amnesia |
+| `TruncationStrategy` | Drops the oldest groups to reach a budget | Amnesia; use it as the last resort |
+
+- Order from gentle to aggressive in `TokenBudgetComposedStrategy(token_budget=…, strategies=[…])`; it stops when the budget is met.
+- A tool call and its results are one atomic group. If you trim the message list yourself and split them, the API call fails.
+- It applies only to agents that hold **their own in-memory history**. With Foundry agents, or the Responses API with `store` enabled, the service manages the context and a compaction strategy **has no effect**.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses">
+
+**Service-side compaction.** Set `context_management` with a `compact_threshold`, or call `responses.compact`. The compaction item is encrypted and opaque: you can't inspect it for drift, so keep facts that must be exact in your own store.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-memory">
+
+**Foundry memory (preview)** extracts, consolidates and retrieves user profile, chat summary and procedural memories. Retrieve the user profile near the start of the conversation and chat summaries per turn. `scope` partitions memory; `{{$userId}}` in the memory search tool resolves the end user. A shared static scope causes identity mixing by design. Use Foundry IQ, not memory, for curated organizational content.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview">
+
+**Hybrid search** runs full-text and vector queries in parallel in one request and merges them with Reciprocal Rank Fusion. The docs name product codes, specialized jargon, dates and people's names as cases where keyword search does better. Semantic ranking is optional; set vector `k` to 50 to give the ranker enough candidates.
+
+**Legacy, may still appear on the exam:** the course writes its own window and consolidation code over Azure Cosmos DB with gpt-4o era models. The four failure names come from the study guide and that module, not from a product feature. Current docs add managed memory (preview) and built-in compaction for the same problems.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.2.3">
+
+<Rules>
+- **The loop:** observe → cluster failures → choose one hypothesis → generate a change → evaluate against a fixed baseline → release gradually → feed new failures into the dataset.
+- **An optimizer proposes; an evaluation decides.** Don't deploy a candidate that doesn't beat the baseline on held-out data.
+- **One judge per criterion, calibrated against people.** Control for position, length and verbosity bias.
+- **Synthetic data covers what traffic hasn't shown yet; traces show what users really do.** Use synthetic before launch and for rare cases, traces afterwards, and keep both.
+- **User feedback is a signal, not a label.** It's sparse and biased toward extremes. Turn it into reviewed test cases before you optimize on it.
+- **Keep a holdout set.** If you optimize and report on the same rows, you measure memorization.
+</Rules>
+
+### Judge design
+
+| Problem | Sign | Control |
+|---|---|---|
+| Position bias | In pairwise tests the first answer wins more often | Swap the order, score both, count disagreements as ties |
+| Length or verbosity bias | Score correlates with answer length | Say in the rubric that length isn't quality; test with padded answers |
+| Mixed criteria | One score moves for unknown reasons | One judge per criterion |
+| Family bias | The judge prefers answers from its own model family | Judge from another family, or several judges |
+| Judge drift | Scores move with no agent change | Score a frozen anchor set in every run; recalibrate after a judge change |
+
+Spend judge cost in tiers: deterministic checks on everything, a cheap judge on a sample, a stronger judge on failures and borderline cases, people on disagreements.
+
+### Synthetic data that finds defects
+
+The course builds a **taxonomy** and crosses it: 20 categories × 5 complexity levels × 2 personas × 2 (normal or adversarial) = 400 cases. Crossing dimensions finds gaps that free-form "generate 400 questions" never reaches, because a model repeats the common case. Then:
+
+- Have experts review a sample for realism and for correct ground truth.
+- Remove near-duplicates and check that no prompt example leaked into the test set.
+- Compare the distribution with production traces and refresh it every quarter.
+
+### Semantic optimization loop
+
+The study guide doesn't define this term, and neither the course nor the docs we read use it. The safe reading is a loop that optimizes **meaning** (instructions, tool descriptions, retrieved context) with evaluator feedback, rather than model weights:
+
+1. Cluster failing traces by semantic similarity and name the shared cause.
+2. Draft candidates that address that cause, and read the **semantic diff**: which behaviors change, not which words.
+3. Score the baseline and the candidates on the same dataset version, with cost and latency as guardrails.
+4. Accept only an improvement larger than noise, with no journey-level regression. Then run a canary or an A/B test.
+5. Stop when gains fall inside variance. Continuing overfits to the judge.
+
+### User feedback loop
+
+Collect it with low friction (thumbs, then an optional reason) and **attach it to the trace ID**, or you can't reproduce anything. Triage by confidence mismatch, novelty and frequency; have a person write the expected output; add the case to the regression set; fix; confirm that the pattern disappears. Close the loop with a metric, for example the rejection rate for that category, not with the number of tickets.
+
+<Trap>
+"Automatically rewrite the prompt from thumbs-down comments and deploy it nightly." There is no reviewed label, no baseline and no gate, and any user can steer the prompt (prompt injection through feedback). Look for the option with review, evaluation and a staged release.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-optimizer-overview">
+
+**Prompt optimizer, Agent Optimizer and optimization from Insights**
+
+| Tool | Input | Output | Evaluates? |
+|---|---|---|---|
+| Prompt optimizer | Instructions only | A rewrite based on best practices, with reasoning | **No.** Nothing is persisted; you must evaluate |
+| Agent Optimizer (preview) | Baseline version, dataset, evaluators | Ranked candidates (5 by default) for instructions, function tool descriptions and model; hosted agents also skills | Yes, a composite score from 0 to 1 against the baseline |
+| Optimize from Insights (preview) | Recurring issues found in traces | Candidate that targets those issues | Yes, with a regression check |
+
+- A run calls the agent's tools **for real**. The exception is function tools of *prompt* agents: they run in your client, so the optimizer doesn't execute them. Point tools with side effects at isolated or read-only resources.
+- Add a held-out validation dataset, and don't promote a candidate if none beats the baseline.
+- Status: the general availability and cost pages label Agent Optimizer as preview, while its own overview page shows no preview banner. Answer "preview".
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluation-dataset-synthetic">
+
+**Synthetic datasets in Foundry**
+
+| Type | Row content | Use for |
+|---|---|---|
+| Simple Q&A | `query` and `ground_truth` | Turn-level correctness and completeness |
+| Simulation seed | Scenario in `test_case_description` | Multi-turn: a simulator model plays the user, and conversation-level evaluators score the result |
+
+Sources: agent, prompt or file (a file only together with an agent or a prompt), 1–1,000 samples. For [datasets from traces](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/traces-to-dataset), intelligent sampling drops low-intent traffic and near-duplicates.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation">
+
+**Production evaluation uses evaluation rules**
+
+| | Continuous | Scheduled |
+|---|---|---|
+| Trigger | `RESPONSE_COMPLETED` | `TIMER_TRIGGER` |
+| Data | Live responses, limited by `max_hourly_runs` (default 100) | Recent traces or a fixed dataset |
+| Best at | Quality regression on today's traffic | **Drift:** the same dataset isolates model or dependency changes from traffic changes |
+| External agents | Not available | Trace evaluation, by `agent_id` |
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/decision-model-judge">
+
+**Decision model as judge (preview).** Microsoft-Decision-1 returns a probability for a pass or fail decision: faster and more consistent, but with **no explanation**. Pattern: decision model on all rows, generative judge on failed and borderline rows.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action">
+
+**CI gate.** The GitHub Action compares agent versions (`agent-ids`, `baseline-agent-id`) and reports confidence intervals and statistical significance. The docs advise against running it on every commit, to control cost.
+
+**Legacy, may still appear on the exam:** the course hand-codes judges, consensus and prompt updates with gpt-4o. Current Foundry provides rubric evaluators, evaluation rules, Insights and optimizers for the same loop. The course principles (calibration, taxonomy, holdout, gate) remain the answer when no product is named.
+
+</Outside>
+
+</Item>

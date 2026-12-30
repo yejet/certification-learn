@@ -1,0 +1,60 @@
+---
+title: "Context management techniques: window, summary, retrieval, compaction and handoff payloads"
+items: [D2.2.1, D2.1.2, D2.1.1, D1.1.7]
+---
+
+## Verdict
+
+- Big tool outputs → **project the fields in the tool**, then collapse old results
+- Only recent turns matter → **sliding window**
+- Long dialogue with decisions → **structured summary plus pinned facts**
+- Much history, few relevant pieces → **retrieval on demand**
+- Service-managed history, nobody needs to read the result → **Responses API compaction**
+- Next agent needs conclusions → **handoff payload or digest**
+
+| | Sliding window | Summarization | Retrieval | Responses compaction | Handoff payload |
+|---|---|---|---|---|---|
+| Keeps | Last N message groups | Meaning of older turns | The most relevant pieces | State chosen by the service | Facts, decisions, open questions |
+| Loses | Everything older | Nuance, numbers, exceptions | What the query doesn't find | Unknown: the item is opaque | Tone and the path to the decision |
+| Extra cost | None | One model call | Search and storage | Compaction processing | Little; needs a schema |
+| Readable by auditors | Yes | Yes | Yes, with sources | **No** (encrypted) | Yes |
+| Works with service-managed history | No | No, unless you start a new conversation with it | Yes | **Yes** | Yes |
+| Typical failure | Amnesia about early commitments | Drift from summaries of summaries | Missed or stale memory | Can't inspect a wrong result | Missing field, so the next agent asks again |
+
+## When to pick each
+
+<div className="picks">
+
+### Sliding window
+- Short, independent tasks. Combine it with pinned facts if users state constraints early.
+
+### Summarization
+- Conversations with many decisions. Summarize **raw turns**, use required fields, validate, and fall back to the full context when a field is missing.
+
+### Retrieval
+- Memory across sessions, or a history too large to summarize. Cap tokens and include source and date.
+
+### Responses API compaction
+- The Responses API holds the history, or you use `store=False` and only need continuity. Use `context_management` with a threshold, or `responses.compact` on demand.
+
+### Agent Framework compaction (experimental)
+- Client-managed history. `TokenBudgetComposedStrategy` goes from gentle to aggressive steps.
+
+### Handoff payload, digest or reference
+- Several agents. Pass a **reference** when content is large or restricted, so that the reader is authorized again.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- Agent Framework compaction **does nothing** for Foundry agents or stored Responses. Ask first who owns the history.
+- Automatic truncation in Foundry changes the **model input**, not the conversation. The loss is silent.
+- Handoff orchestration broadcasts messages, **not tool results**. A verified fact must go into state or the message.
+- Never drop a tool result and keep its call: they are one unit.
+- A larger context window isn't compaction. Cost and noise keep growing.
+- With `previous_response_id`, don't prune earlier items by hand.
+- The summarizer reads tool data, so it needs the same trust level and region as the main model.
+
+</div>
