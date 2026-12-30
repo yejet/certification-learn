@@ -82,6 +82,7 @@ Exam-style practice questions, about 5 per item. JSON array:
 - `kind`: "single" (exactly 1 correct) or "multi" (2+ correct; the stem says "Each correct answer presents part of the solution. Choose two.").
 - Most questions should be scenarios ("A company needs… You need to… What should you do?"), like real Microsoft exams. Mix in a few code-completion questions ("Which method completes the code?") where the content has SDK code.
 - Use 4 options. Distractors must be real Azure or Foundry services, options, or parameters, and plausible. Every option needs a `why`.
+- Option length must not reveal the key. Keep the four options similar in length and detail; across an exam the key should be the longest, and the shortest, about a quarter of the time. The validator rejects more than 35%. Move extra detail to the `why`.
 - The questions are authored practice, not official ones. Never claim otherwise.
 
 ### 3. `src/content/<cert>/cards/d1-1.json`

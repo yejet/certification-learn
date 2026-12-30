@@ -377,7 +377,7 @@ def run(req):
 - **Embed each chunk** with the **Azure OpenAI Embedding** skill at context `/document/pages/*`, and give the index a **vectorizer** with the same model so queries can be text (integrated vectorization).
 - **Write chunks with index projections**, not output field mappings: one search document per chunk, `parentKeyFieldName` linking back to the source document, and `projectionMode: skipIndexingParentDocuments` for a chunk-only RAG index (recommended).
 - **The chunk index key field must be `Edm.String` with the `keyword` analyzer**; the parent ID field is a filterable string, not the key. Create the index before the skillset and indexer.
-- **Fastest path:** the portal **Import data (new) / vectorize** wizard builds data source, skillset (chunk + embed), index with vectorizer, and indexer in one go. Foundry IQ knowledge sources (Blob, Azure SQL, OneLake, indexed SharePoint) generate the same pipeline automatically.
+- **Fastest path:** the portal **Import data** wizard (earlier "Import and vectorize data") builds data source, skillset (chunk + embed), index with vectorizer, and indexer in one go. Foundry IQ knowledge sources (Blob, Azure SQL, OneLake, indexed SharePoint) generate the same pipeline automatically.
 </Rules>
 
 ### Reference pipeline

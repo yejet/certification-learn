@@ -118,22 +118,22 @@
     "stem": "You must pick a model for an internal coding assistant that generates Python functions. You want objective evidence before deploying. What should you use in the Foundry model catalog?",
     "options": [
       {
-        "text": "The model leaderboard and Benchmarks tab, comparing code benchmarks such as MBPP+ and the coding scenario leaderboard",
+        "text": "The Benchmarks tab and coding leaderboard, including MBPP+",
         "correct": true,
         "why": "The coding leaderboard ranks models on BigCodeBench, LiveBench, LiveCodeBench and MBPP+. The course also names HumanEval+."
       },
       {
-        "text": "The ROUGE score from an evaluation run",
+        "text": "The ROUGE score from an evaluation run on sample functions",
         "correct": false,
         "why": "ROUGE is an NLP metric for summarization against ground truth, not a pre-deployment code benchmark."
       },
       {
-        "text": "The WMDP benchmark",
+        "text": "The WMDP benchmark scores for each candidate model",
         "correct": false,
         "why": "WMDP measures dangerous knowledge in biosecurity, cybersecurity and chemical security; it says nothing about code quality."
       },
       {
-        "text": "The Estimated cost benchmark only",
+        "text": "The Estimated cost benchmark for each candidate model",
         "correct": false,
         "why": "Cost alone doesn't tell you whether the model generates correct code."
       }
@@ -146,22 +146,22 @@
     "stem": "A travel agency's chat app invents hotel names when asked what the agency offers. The hotel catalog changes every week. What should you implement?",
     "options": [
       {
-        "text": "Retrieval-augmented generation that retrieves catalog data at query time and adds it to the prompt",
+        "text": "Retrieval-augmented generation over the current catalog",
         "correct": true,
-        "why": "RAG grounds answers in private, frequently changing data without retraining."
+        "why": "RAG retrieves catalog data at query time and adds it to the prompt, which grounds answers in private, frequently changing data without retraining."
       },
       {
-        "text": "Supervised fine-tuning on last month's catalog",
+        "text": "Supervised fine-tuning repeated each month on the catalog",
         "correct": false,
-        "why": "Fine-tuning targets consistent style and format; the knowledge would be stale within a week and need retraining."
+        "why": "Fine-tuning targets consistent style and format; the knowledge would be stale within a week of each retraining."
       },
       {
-        "text": "Raise temperature to 1.2",
+        "text": "A temperature of 1.2 so that answers are more varied",
         "correct": false,
         "why": "Higher temperature increases randomness and makes fabrication more likely, not less."
       },
       {
-        "text": "Switch to a reasoning model",
+        "text": "A reasoning model with a high reasoning effort",
         "correct": false,
         "why": "Reasoning models still lack the private catalog; they can't reason about data they never see."
       }
@@ -230,7 +230,7 @@
     "stem": "Three agents (support, developer help, HR) need grounded answers from SharePoint, Blob Storage and OneLake. You want to configure each data source once and let all agents share it, with automatic reindexing. What should you use?",
     "options": [
       {
-        "text": "Foundry IQ knowledge bases connected to each agent through MCP",
+        "text": "Foundry IQ knowledge bases shared through MCP",
         "correct": true,
         "why": "Foundry IQ is a managed, shared knowledge platform on Azure AI Search; knowledge bases are organized by domain and reused by many agents."
       },
@@ -258,22 +258,22 @@
     "stem": "An HR agent with a Foundry IQ knowledge tool sometimes answers \"Most companies offer 2-3 weeks of vacation\" instead of quoting the handbook. What should you change first?",
     "options": [
       {
-        "text": "Rewrite the instructions to always search the knowledge base first, never answer from training data, cite in a fixed format, and use a fixed fallback when nothing is found",
+        "text": "Require a knowledge base search before each answer in the instructions",
         "correct": true,
-        "why": "Retrieval behavior is controlled by instructions: when to retrieve, how to cite, and what to do when unsure."
+        "why": "Retrieval behavior is controlled by instructions: when to retrieve (never answer from training data), how to cite, and which fallback to use when nothing is found."
       },
       {
-        "text": "Increase the agent model's max_output_tokens",
+        "text": "Increase the agent model's max_output_tokens so it can quote more text",
         "correct": false,
         "why": "A longer answer limit doesn't make the agent retrieve."
       },
       {
-        "text": "Replace the embedding model with text-embedding-3-large",
+        "text": "Replace the embedding model with text-embedding-3-large and reindex",
         "correct": false,
         "why": "The problem is that retrieval isn't triggered, not embedding quality."
       },
       {
-        "text": "Enable Global Provisioned deployment for the model",
+        "text": "Move the agent's model to a Global Provisioned deployment",
         "correct": false,
         "why": "Deployment type affects throughput and billing, not grounding behavior."
       }
@@ -286,9 +286,9 @@
     "stem": "Your app passes a function tool named get_order_status to responses.create. The response contains an item with type \"function_call\". What must your application do next?",
     "options": [
       {
-        "text": "Run get_order_status with the item's arguments and send a function_call_output item with the same call_id back to the model",
+        "text": "Run get_order_status and return a function_call_output with its call_id",
         "correct": true,
-        "why": "The model only requests the call; your code executes it and returns the output so the model can finish the answer."
+        "why": "The model only requests the call; your code executes it with the item's arguments and returns the output under the same call_id so the model can finish the answer."
       },
       {
         "text": "Wait for the model to run the function and poll responses.retrieve",
@@ -296,12 +296,12 @@
         "why": "The model never runs your functions; nothing happens until your code acts."
       },
       {
-        "text": "Convert the call into a web_search tool request",
+        "text": "Convert the call into a web_search tool request and resend it",
         "correct": false,
         "why": "web_search searches the internet; it doesn't run your order lookup."
       },
       {
-        "text": "Resend the original prompt with temperature 0",
+        "text": "Resend the original prompt with temperature 0 to get the answer",
         "correct": false,
         "why": "This doesn't execute the function or return its result."
       }
@@ -342,22 +342,22 @@
     "stem": "In a Microsoft Agent Framework declarative workflow (YAML), a Triage agent returns JSON with category and confidence, saved to Local.TriageOutputJson. Tickets with confidence of 0.6 or lower must ask the user for more detail; others continue. Which action should you use?",
     "options": [
       {
-        "text": "An `If` action with the Power Fx condition `=Local.TriageOutputJson.confidence > 0.6`",
+        "text": "An `If` action with a Power Fx condition on the confidence value",
         "correct": true,
-        "why": "`If` runs its `then` or `else` actions based on a Power Fx condition, and the agent's structured output is in a local variable. The retired Foundry workflow designer used an If/Else node with the same expression."
+        "why": "`If` runs its `then` or `else` actions based on a Power Fx condition such as `=Local.TriageOutputJson.confidence > 0.6`, and the agent's structured output is in a local variable. The retired Foundry workflow designer used an If/Else node with the same expression."
       },
       {
-        "text": "A `Foreach` action over Local.TriageOutputJson",
+        "text": "A `Foreach` action that loops over Local.TriageOutputJson",
         "correct": false,
         "why": "`Foreach` loops over a list; it doesn't branch on a threshold."
       },
       {
-        "text": "A `GotoAction` that jumps to the last action",
+        "text": "A `GotoAction` that jumps back to the user question",
         "correct": false,
         "why": "`GotoAction` jumps unconditionally; it doesn't evaluate the confidence."
       },
       {
-        "text": "A `ResetVariable` action on Local.TriageOutputJson",
+        "text": "A `ResetVariable` action on Local.TriageOutputJson before asking",
         "correct": false,
         "why": "`ResetVariable` clears a variable; it makes no decision."
       }
@@ -408,12 +408,12 @@
         "why": "A plain sequential workflow runs every step without pausing for approval."
       },
       {
-        "text": "Group chat",
+        "text": "Group chat with a manager",
         "correct": false,
         "why": "In a group chat, agents collaborate in one conversation run by a manager; it isn't the approval pattern."
       },
       {
-        "text": "Concurrent",
+        "text": "Concurrent with aggregation",
         "correct": false,
         "why": "Concurrent runs agents in parallel on independent work; it doesn't pause for a person."
       }
@@ -426,7 +426,7 @@
     "stem": "In a Microsoft Agent Framework workflow, one travel request must go to a flights executor and a hotels executor at the same time, and a summary executor must then combine both results. Which edge types do you need?",
     "options": [
       {
-        "text": "Fan-out edges to the two executors, then fan-in edges to the summary executor",
+        "text": "Fan-out and fan-in edges",
         "correct": true,
         "why": "Fan-out sends one message to several executors at once; fan-in merges their outputs into one step."
       },
@@ -436,12 +436,12 @@
         "why": "Direct edges chain executors one after another; they don't run branches in parallel or merge them."
       },
       {
-        "text": "Switch-case edges",
+        "text": "Switch-case edges with a Default case",
         "correct": false,
         "why": "Switch-case routes a message to one of several executors based on a condition, not to all of them."
       },
       {
-        "text": "Conditional edges",
+        "text": "Conditional edges on each executor",
         "correct": false,
         "why": "Conditional edges fire only when a condition is met; they don't broadcast and merge."
       }
@@ -469,7 +469,7 @@
         "why": "Coherence measures logical flow, not whether claims are supported by the context."
       },
       {
-        "text": "BLEU",
+        "text": "BLEU against reference answers",
         "correct": false,
         "why": "BLEU measures n-gram overlap with reference text, mainly for translation, and needs ground truth answers."
       }
@@ -510,22 +510,22 @@
     "stem": "You want to evaluate a newly deployed model in Foundry, but you have no test data. What should you do?",
     "options": [
       {
-        "text": "Create an evaluation with the Model target and choose Synthetic generation for the dataset, giving a generating deployment, a row count and a prompt",
+        "text": "Create a Model target evaluation with Synthetic generation",
         "correct": true,
-        "why": "Synthetic generation creates test inputs from a topic prompt when you lack data; the Model target generates outputs during the run."
+        "why": "Synthetic generation creates test inputs from a generating deployment, a row count and a topic prompt when you lack data; the Model target generates outputs during the run."
       },
       {
-        "text": "Create an evaluation with the Dataset target",
+        "text": "Create a Dataset target evaluation and upload the outputs",
         "correct": false,
         "why": "The Dataset target evaluates outputs that already exist in your file, which you don't have."
       },
       {
-        "text": "Run NLP metrics such as F1 and METEOR",
+        "text": "Run NLP metrics such as F1 and METEOR on sample outputs",
         "correct": false,
         "why": "NLP metrics need ground truth answers, which you don't have."
       },
       {
-        "text": "Check the model's quality index on the leaderboard",
+        "text": "Check the model's quality index on the model leaderboard",
         "correct": false,
         "why": "Benchmarks use public datasets; they don't evaluate your deployment against your scenario."
       }
@@ -538,22 +538,22 @@
     "stem": "A risk and safety evaluation reports a 4% defect rate for the Hateful and unfair content evaluator. What does that number mean?",
     "options": [
       {
-        "text": "4% of responses exceeded the severity threshold (typically Medium) for hateful and unfair content",
+        "text": "4% of responses exceeded the severity threshold for that content",
         "correct": true,
-        "why": "For content harm evaluators, defect rate is the percentage of responses above the severity threshold."
+        "why": "For content harm evaluators, defect rate is the percentage of responses above the severity threshold (typically Medium)."
       },
       {
-        "text": "The model blocked 4% of user prompts",
+        "text": "The content filter blocked 4% of user prompts as hateful",
         "correct": false,
         "why": "Blocking is done by content filters (guardrails); evaluators measure outputs, they don't block."
       },
       {
-        "text": "4% of the attack prompts succeeded on HarmBench",
+        "text": "4% of the attack prompts succeeded on the HarmBench benchmark",
         "correct": false,
         "why": "That describes Attack Success Rate, a model benchmark, not an evaluation of your deployment."
       },
       {
-        "text": "Responses scored 4 out of 5 on average",
+        "text": "Responses scored 4 out of 5 on average for hateful and unfair content",
         "correct": false,
         "why": "Defect rate is a percentage of failing responses, not an average rating."
       }
@@ -566,22 +566,22 @@
     "stem": "An agent uses a web grounding tool. It produced a fluent answer with a link, but you're not sure the tool was called. You also want to know whether bad answers come from poor search results or poor use of the evidence. What should you do? Each correct answer presents part of the solution. Choose two.",
     "options": [
       {
-        "text": "Inspect Traces in the playground to see which tools were called, their arguments, and returned evidence",
+        "text": "Inspect Traces to see which tools ran and what they returned",
         "correct": true,
-        "why": "Traces show the actual tool calls; a fluent answer with a link doesn't prove retrieval happened."
+        "why": "Traces in the playground show the actual tool calls, their arguments and the returned evidence; a fluent answer with a link doesn't prove retrieval happened."
       },
       {
-        "text": "Evaluate retrieval (relevant, current sources) and generation (accurate use and citation of evidence) separately",
+        "text": "Evaluate retrieval and generation separately",
         "correct": true,
-        "why": "Separating the two tells you whether to fix the search settings or the instructions."
+        "why": "Retrieval checks for relevant, current sources; generation checks for accurate use and citation of evidence. Separating the two tells you whether to fix the search settings or the instructions."
       },
       {
-        "text": "Lower temperature to 0 and compare outputs",
+        "text": "Lower temperature to 0 and compare outputs over several runs",
         "correct": false,
         "why": "Temperature changes randomness; it doesn't show tool calls or separate retrieval from generation."
       },
       {
-        "text": "Run a Fluency evaluator on the answers",
+        "text": "Run a Fluency evaluator on the answers that include links",
         "correct": false,
         "why": "Fluency measures language quality, not whether evidence was retrieved or used."
       }
@@ -622,9 +622,9 @@
     "stem": "You created a triage agent in a Foundry project, named ContosoTriage. You need to run it from a Python backend that uses the project's OpenAI client. Which call completes the code after creating a conversation with openai_client.conversations.create()?",
     "options": [
       {
-        "text": "openai_client.responses.create(conversation=conversation.id, extra_body={\"agent_reference\": {\"name\": \"ContosoTriage\", \"type\": \"agent_reference\"}}, input=\"Start\", stream=True)",
+        "text": "openai_client.responses.create(..., extra_body={\"agent_reference\": {...}})",
         "correct": true,
-        "why": "Agents are invoked by name through an agent_reference in extra_body on responses.create, and the conversation keeps the history."
+        "why": "Agents are invoked by name on responses.create through extra_body={\"agent_reference\": {\"name\": \"ContosoTriage\", \"type\": \"agent_reference\"}}, and conversation=conversation.id keeps the history."
       },
       {
         "text": "project_client.agents.run(name=\"ContosoTriage\")",
@@ -706,22 +706,22 @@
     "stem": "Your application needs Foundry Agent Service agents, cloud evaluations and tracing, plus plain model inference. Which approach matches Microsoft's guidance?",
     "options": [
       {
-        "text": "Use the Foundry SDK (azure-ai-projects, AIProjectClient) for project features, and its get_openai_client() (or the OpenAI SDK) for inference",
+        "text": "AIProjectClient for project features and its get_openai_client() for inference",
         "correct": true,
-        "why": "The Foundry SDK covers agents, evaluations, tracing and connections; inference uses an OpenAI-compatible client, and both SDKs can be combined."
+        "why": "The Foundry SDK (azure-ai-projects) covers agents, evaluations, tracing and connections; inference uses an OpenAI-compatible client (get_openai_client() or the OpenAI SDK), and both SDKs can be combined."
       },
       {
-        "text": "Use only the OpenAI SDK with the Azure OpenAI endpoint",
+        "text": "The OpenAI SDK with the Azure OpenAI endpoint for all of these features",
         "correct": false,
         "why": "The OpenAI SDK doesn't provide Foundry-specific features like agents or evaluations."
       },
       {
-        "text": "Use the Foundry Tools SDKs",
+        "text": "The Foundry Tools SDKs for agents and tracing, and the OpenAI SDK for inference",
         "correct": false,
         "why": "Foundry Tools SDKs target prebuilt services such as Language and Speech, not agents and evaluations."
       },
       {
-        "text": "Call the agent's published endpoint with an API key",
+        "text": "The agent's published endpoint with an API key for every call",
         "correct": false,
         "why": "Published agent endpoints accept Entra ID only, and this doesn't give you evaluations or tracing."
       }
@@ -734,22 +734,22 @@
     "stem": "An agent uses MCPTool to call a remote MCP server. You created it without setting require_approval. The app's responses now contain mcp_approval_request items and never finish the task. Why?",
     "options": [
       {
-        "text": "require_approval defaults to always, so the app must return mcp_approval_response items (approval_request_id, approve) and call responses.create again",
+        "text": "require_approval defaults to always, and the app never approves a call",
         "correct": true,
-        "why": "With the default, each tool call waits for approval; set require_approval to never or handle the approval round trip."
+        "why": "With the default, each tool call waits for approval. Return mcp_approval_response items (approval_request_id, approve) and call responses.create again, or set require_approval to never."
       },
       {
-        "text": "The server_label is missing",
+        "text": "The server_label is missing, so the service can't match the tool",
         "correct": false,
         "why": "server_label identifies the server; a missing value wouldn't produce approval requests."
       },
       {
-        "text": "MCP servers only work with ChatCompletions",
+        "text": "MCP approvals need ChatCompletions, and the app uses the Responses API",
         "correct": false,
-        "why": "Foundry agents call MCP tools through the Responses API."
+        "why": "Foundry agents call MCP tools and handle their approvals through the Responses API."
       },
       {
-        "text": "The agent needs a code_interpreter tool to run MCP calls",
+        "text": "The agent needs a code_interpreter tool to run the MCP calls",
         "correct": false,
         "why": "Foundry-managed MCPTool needs no client session, wrappers or code interpreter."
       }
@@ -767,9 +767,9 @@
         "why": "AIProjectClient takes the project endpoint shown on the project's Overview/Home page."
       },
       {
-        "text": "https://<resource>.openai.azure.com/openai/v1",
+        "text": "https://<resource>.openai.azure.com/openai/deployments/<deployment>",
         "correct": false,
-        "why": "That is the Azure OpenAI endpoint, used with the OpenAI SDK's OpenAI client."
+        "why": "That is a deployment path on the Azure OpenAI endpoint, used for direct inference calls, not for the project client."
       },
       {
         "text": "https://<resource>.services.ai.azure.com",
@@ -790,9 +790,9 @@
     "stem": "A production web app on Azure App Service must call a model through the OpenAI SDK without storing any secrets. Which client configuration should you use?",
     "options": [
       {
-        "text": "OpenAI(base_url=\"https://<resource>.openai.azure.com/openai/v1/\", api_key=get_bearer_token_provider(DefaultAzureCredential(), \"https://ai.azure.com/.default\"))",
+        "text": "OpenAI(base_url=..., api_key=token_provider) with DefaultAzureCredential",
         "correct": true,
-        "why": "Keyless Entra ID auth: DefaultAzureCredential uses the app's managed identity in Azure, and the token provider supplies bearer tokens."
+        "why": "Keyless Entra ID auth: DefaultAzureCredential uses the app's managed identity in Azure, and token_provider = get_bearer_token_provider(DefaultAzureCredential(), \"https://ai.azure.com/.default\") supplies bearer tokens. The base_url is https://<resource>.openai.azure.com/openai/v1/."
       },
       {
         "text": "OpenAI(base_url=..., api_key=\"<project key>\") with the key in appsettings",
@@ -800,7 +800,7 @@
         "why": "That stores a secret; keys should be avoided in production and kept in Key Vault if used."
       },
       {
-        "text": "OpenAI() with OPENAI_API_KEY set to the project key",
+        "text": "OpenAI(base_url=...) with OPENAI_API_KEY set to the project key in App Service",
         "correct": false,
         "why": "Environment variables still hold a key; this isn't keyless."
       },
@@ -846,9 +846,9 @@
     "stem": "A developer runs code that uses DefaultAzureCredential on a laptop and gets an authentication error. The Foundry project and deployment exist. What should they do first?",
     "options": [
       {
-        "text": "Sign in with az login (adding --tenant if the account spans several tenants)",
+        "text": "Sign in with az login in the right tenant",
         "correct": true,
-        "why": "On a dev machine DefaultAzureCredential uses the Azure CLI sign-in; the code must run in an authenticated session."
+        "why": "On a dev machine DefaultAzureCredential uses the Azure CLI sign-in; the code must run in an authenticated session. Add --tenant if the account spans several tenants."
       },
       {
         "text": "Paste the project key into DefaultAzureCredential()",
@@ -861,7 +861,7 @@
         "why": "The scope is https://ai.azure.com/.default; changing it breaks token requests."
       },
       {
-        "text": "Switch the deployment type to Developer",
+        "text": "Switch the deployment type to Developer and retry",
         "correct": false,
         "why": "Deployment type doesn't affect client authentication, and Developer is for fine-tuned model evaluation only."
       }
@@ -889,7 +889,7 @@
         "why": "The deployment name routes the request to your deployment."
       },
       {
-        "text": "The Azure subscription ID",
+        "text": "The Azure subscription ID that contains the Foundry resource",
         "correct": false,
         "why": "Inference calls don't take the subscription ID; it's needed for management operations, not for calling the model."
       }
