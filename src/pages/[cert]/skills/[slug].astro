@@ -8,7 +8,7 @@ import Basics from '../../../components/Basics.astro';
 import Outside from '../../../components/Outside.astro';
 import Table from '../../../components/Table.astro';
 import Icon from '../../../components/Icon.astro';
-import { anchorOf, certs, getCert, ofCert, slugOf } from '../../../lib/certs';
+import { anchorOf, certs, getCert, ofCert, slugOf, weightText } from '../../../lib/certs';
 import '../../../styles/item.css';
 
 export async function getStaticPaths() {
@@ -31,7 +31,7 @@ const first = group.items[0];
   <div class="page skill-page" data-mode="full">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={base}>Review</a><Icon name="chevron" />
-      <span>{domain.id} {domainShort[domain.id]} <span class="mono">{domain.weight[0]}–{domain.weight[1]}%</span></span>
+      <span>{domain.id} {domainShort[domain.id]} <span class="mono">{weightText(domain.weight)}</span></span>
     </nav>
     <header class="group-head">
       <h1><span class="mono gid">{group.id}</span> {group.title}</h1>

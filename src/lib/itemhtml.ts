@@ -115,6 +115,24 @@ const TERMS: Record<string, [string, string][]> = {
     ['canary', 'release-strategies'],
     ['Prompt Shields', 'guardrail-intervention-points'],
   ],
+  'ccar-f': [
+    ['prompt chaining', 'decomposition-patterns'],
+    ['dynamic decomposition', 'decomposition-patterns'],
+    ['coordinator', 'decomposition-patterns'],
+    ['fork_session', 'session-resume-fork-or-fresh'],
+    ['permission rules', 'claude-code-customization'],
+    ['path-scoped rules', 'claude-code-customization'],
+    ['slash commands', 'claude-code-customization'],
+    ['MCP resources', 'mcp-scopes-and-primitives'],
+    ['project scope', 'mcp-scopes-and-primitives'],
+    ['structured outputs', 'structured-output-options'],
+    ['forced tool', 'structured-output-options'],
+    ['Message Batches API', 'batch-vs-synchronous'],
+    ['transient errors', 'error-types-and-recovery'],
+    ['valid empty result', 'error-types-and-recovery'],
+    ['scratchpad', 'context-preservation-techniques'],
+    ['case facts', 'context-preservation-techniques'],
+  ],
 };
 
 const SKIP = new Set(['a', 'code', 'pre', 'h2', 'h3', 'h4', 'summary', 'th', 'script', 'style']);

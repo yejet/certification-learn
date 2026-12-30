@@ -1,7 +1,7 @@
 ---
 import '../../styles/options.css';
 import Base from '../../layouts/Base.astro';
-import { certPaths, getCert } from '../../lib/certs';
+import { certPaths, getCert, weightText } from '../../lib/certs';
 import { questionsOf } from '../../lib/bank';
 
 export const getStaticPaths = certPaths;
@@ -14,7 +14,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
   <div class="page quiz-page">
     <div class="setup" data-setup>
       <h1>Practice questions</h1>
-      <p class="sub">Scenario questions in the style of the exam, written from the course and official docs. They are not official Microsoft questions. Every option has an explanation.</p>
+      <p class="sub">Scenario questions in the style of the exam, written from the {cert.course ? 'course' : 'exam guide'} and official docs. They are not official {cert.vendor} questions. Every option has an explanation.</p>
       <form class="setup-form" data-form>
         <fieldset>
           <legend>Scope</legend>
@@ -24,7 +24,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
             <option value="flagged">Items I flagged</option>
             <option value="unknown">Items not marked known</option>
             {domains.map((d) => (
-              <optgroup label={`${d.id} ${domainShort[d.id]} (${d.weight[0]}–${d.weight[1]}%)`}>
+              <optgroup label={`${d.id} ${domainShort[d.id]} (${weightText(d.weight)})`}>
                 <option value={d.id}>All of {d.id} ({countBy(d.id)})</option>
                 {d.groups.map((g) => <option value={g.slug}>{g.id} {g.title} ({countBy(g.id)})</option>)}
               </optgroup>
@@ -50,7 +50,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
         <button class="btn btn-primary start" type="submit">Start practice</button>
         <p class="note" data-note role="status"></p>
       </form>
-      <p class="to-exam"><a class="btn" href={`${base}exam/`}>Exam simulation</a> <span>50 questions, 100 minutes, no feedback until you submit.</span></p>
+      <p class="to-exam"><a class="btn" href={`${base}exam/`}>Exam simulation</a> <span>{cert.forms[0].n} questions, {cert.forms[0].min} minutes, no feedback until you submit.</span></p>
     </div>
 
     <div class="run" data-run hidden>

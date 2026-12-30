@@ -7,18 +7,24 @@ export type Domain = DomainWeight & { title: string; short: string; groups: Omit
 export type OutlineItem = Item & { group: string; domain: string; weight: number };
 type Link = { href: string; name: string; note: string };
 type CertData = {
-  slug: string; exam: string; title: string; certification: string; level: string; course: string;
-  /** Date of the published skills outline; null when Microsoft doesn't state one. */
+  slug: string; vendor: 'Microsoft' | 'Anthropic'; exam: string; title: string; certification: string; level: string;
+  /** Official course the content was built from; null when it was written from the exam guide and public docs. */
+  course: string | null;
+  /** Date of the published skills outline; null when the vendor doesn't state one. */
   asOf: string | null;
   /** When the content was last checked against the docs. */
   reviewed: string;
-  /** Official exam time; null when Microsoft doesn't publish it for this exam. */
+  /** Official exam time; null when the vendor doesn't publish it. */
   minutes: number | null;
+  /** Official number of questions; null when the vendor only gives a range. */
+  questions: number | null;
   source: string; requires: string | null; elsewhere: Link[]; domains: Domain[];
 };
 
 export const root = import.meta.env.BASE_URL;
 export const mid = (w: number[]) => (w[0] + w[1]) / 2;
+/** "25–30%", or "27%" when the vendor publishes one figure. */
+export const weightText = ([a, b]: number[]) => (a === b ? `${a}%` : `${a}–${b}%`);
 export const slugOf = (groupId: string) => groupId.toLowerCase().replace('.', '-');
 export const groupOfItem = (itemId: string) => itemId.split('.').slice(0, 2).join('.');
 export const anchorOf = (itemId: string) => 'i-' + itemId.toLowerCase().replaceAll('.', '-');
@@ -37,6 +43,8 @@ function build(data: CertData) {
     groups,
     items,
     totalWeight: items.reduce((s, i) => s + i.weight, 0),
+    /** Exam simulation lengths, full size first. */
+    forms: [1, 2].map((k) => ({ n: (data.questions ?? 50) / k, min: (data.minutes ?? 100) / k, label: k === 1 ? 'Full' : 'Half' })),
     domainShort: Object.fromEntries(data.domains.map((d) => [d.id, d.short])) as Record<string, string>,
     itemHref: (itemId: string) => `${base}skills/${slugOf(groupOfItem(itemId))}/#${anchorOf(itemId)}`,
   };
