@@ -10,6 +10,13 @@
   "minutes": null,
   "source": "https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-500",
   "requires": "ai-103",
+  "elsewhere": [
+    {
+      "href": "https://aka.ms/examdemo",
+      "name": "Microsoft exam sandbox",
+      "note": "Official demo of the real exam screen and question types, without content from this exam."
+    }
+  ],
   "domains": [
     {
       "id": "D1",

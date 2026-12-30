@@ -1,10 +1,12 @@
 ---
-import '../styles/options.css';
-import Base from '../layouts/Base.astro';
-import Icon from '../components/Icon.astro';
-import { domains, domainShort, itemHref, items } from '../lib/outline';
+import '../../styles/options.css';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { certPaths, getCert } from '../../lib/certs';
 
-const base = import.meta.env.BASE_URL;
+export const getStaticPaths = certPaths;
+const cert = getCert(Astro.params.cert);
+const { base, domains, domainShort, itemHref, items, elsewhere } = cert;
 const forms = [
   { n: 50, min: 100, label: 'Full' },
   { n: 25, min: 50, label: 'Half' },
@@ -12,14 +14,8 @@ const forms = [
 const meta = {
   base,
   domains: domains.map((d) => ({ id: d.id, weight: d.weight, name: domainShort[d.id] })),
-  hrefs: Object.fromEntries(items.map((i) => [i.id, itemHref(base, i.id)])),
+  hrefs: Object.fromEntries(items.map((i) => [i.id, itemHref(i.id)])),
 };
-const elsewhere = [
-  { href: 'https://aka.ms/AI103-PA', name: 'Microsoft Practice Assessment', note: 'Official and free. Needs a Microsoft sign-in.' },
-  { href: 'https://aka.ms/examdemo', name: 'Microsoft exam sandbox', note: 'Official demo of the real exam screen and question types. No AI-103 content.' },
-  { href: 'https://www.measureup.com/catalogsearch/result/?q=AI-103', name: 'MeasureUp practice test', note: 'Paid, third party.' },
-  { href: 'https://portal.tutorialsdojo.com/courses/free-ai-103-azure-ai-app-and-agent-developer-associate-practice-exams-sampler/', name: 'Tutorials Dojo sampler', note: 'Free, 20 questions, third party.' },
-];
 ---
 <Base title="Exam simulation" current="quiz">
   <div class="page exam-page">
@@ -47,7 +43,7 @@ const elsewhere = [
             ))}
           </div>
         </fieldset>
-        <p class="hint">The real AI-103 gives you 100 minutes. Microsoft exams usually have 40 to 60 questions.</p>
+        <p class="hint">{cert.minutes ? `The real ${cert.exam} gives you ${cert.minutes} minutes.` : `Microsoft doesn't state the time for ${cert.exam}; associate and expert exams give 100 minutes, or 120 with labs.`} Microsoft exams usually have 40 to 60 questions.</p>
         <button class="btn btn-primary start" type="submit">Start exam</button>
         <p class="note" data-note role="alert"></p>
       </form>
@@ -124,10 +120,10 @@ const elsewhere = [
 
 <script is:inline define:vars={{ meta }}>window.__EXAM = meta;</script>
 <script>
-  import type { Question } from '../lib/bank';
-  import { draw, isRight, score, type DomainWeight, type ExamResult, type ExamRun } from '../lib/exam';
-  import { fmt } from '../lib/quiz';
-  import { load, update } from '../lib/store';
+  import type { Question } from '../../lib/bank';
+  import { draw, isRight, score, type DomainWeight, type ExamResult, type ExamRun } from '../../lib/exam';
+  import { fmt } from '../../lib/quiz';
+  import { load, update } from '../../lib/store';
 
   const meta = (window as any).__EXAM as { base: string; domains: (DomainWeight & { name: string })[]; hrefs: Record<string, string> };
   const root = document.querySelector<HTMLElement>('.exam-page')!;

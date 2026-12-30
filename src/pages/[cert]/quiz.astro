@@ -1,10 +1,13 @@
 ---
-import '../styles/options.css';
-import Base from '../layouts/Base.astro';
-import { domains, domainShort } from '../lib/outline';
-import { questions } from '../lib/bank';
+import '../../styles/options.css';
+import Base from '../../layouts/Base.astro';
+import { certPaths, getCert } from '../../lib/certs';
+import { questionsOf } from '../../lib/bank';
 
-const base = import.meta.env.BASE_URL;
+export const getStaticPaths = certPaths;
+const cert = getCert(Astro.params.cert);
+const { base, domains, domainShort } = cert;
+const questions = questionsOf(cert.slug);
 const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(prefix + '.')).length;
 ---
 <Base title="Practice" current="quiz">
@@ -87,11 +90,11 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
 
 <script is:inline define:vars={{ base }}>window.__BASE = base;</script>
 <script>
-  import { load, update } from '../lib/store';
-  import type { Option, Question } from '../lib/bank';
-  import { fmt, shuffle } from '../lib/quiz';
+  import { load, update } from '../../lib/store';
+  import type { Option, Question } from '../../lib/bank';
+  import { fmt, shuffle } from '../../lib/quiz';
   const base = (window as any).__BASE as string;
-  const meta = (window as any).__AI103 as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
+  const meta = (window as any).__STUDY as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
   // Scoped to the page: the layout's exam bar has its own [data-next] link.
   const root = document.querySelector<HTMLElement>('.quiz-page')!;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;

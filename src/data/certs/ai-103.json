@@ -10,6 +10,28 @@
   "minutes": 100,
   "source": "https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-103",
   "requires": null,
+  "elsewhere": [
+    {
+      "href": "https://aka.ms/AI103-PA",
+      "name": "Microsoft Practice Assessment",
+      "note": "Official and free. Needs a Microsoft sign-in."
+    },
+    {
+      "href": "https://aka.ms/examdemo",
+      "name": "Microsoft exam sandbox",
+      "note": "Official demo of the real exam screen and question types, without content from this exam."
+    },
+    {
+      "href": "https://www.measureup.com/microsoft-microsoft-ai-103-practice-test.html",
+      "name": "MeasureUp practice test",
+      "note": "Paid, third party."
+    },
+    {
+      "href": "https://portal.tutorialsdojo.com/courses/free-ai-103-azure-ai-app-and-agent-developer-associate-practice-exams-sampler/",
+      "name": "Tutorials Dojo sampler",
+      "note": "Free, 20 questions, third party."
+    }
+  ],
   "domains": [
     {
       "id": "D1",

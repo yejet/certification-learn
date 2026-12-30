@@ -1,9 +1,11 @@
 ---
-import Base from '../layouts/Base.astro';
-import { cramOrder } from '../lib/cram';
-import { itemHref, totalWeight, domainShort } from '../lib/outline';
-const base = import.meta.env.BASE_URL;
-const order = await cramOrder();
+import Base from '../../layouts/Base.astro';
+import { cramOrder } from '../../lib/cram';
+import { certPaths, getCert } from '../../lib/certs';
+export const getStaticPaths = certPaths;
+const cert = getCert(Astro.params.cert);
+const { itemHref, totalWeight, domainShort } = cert;
+const order = await cramOrder(cert);
 const tiers = (['high', 'medium', 'low'] as const).map((p) => ({ p, list: order.filter((i) => i.priority === p) }));
 const label = { high: 'High priority', medium: 'Medium priority', low: 'Low priority' };
 const blurb = {
@@ -26,7 +28,7 @@ const blurb = {
           {list.map((it) => (
             <li class="row" data-row={it.id}>
               <span class="mk" aria-hidden="true"></span>
-              <a href={itemHref(base, it.id)}><span class="mono id">{it.id}</span> <span class="t">{it.title}</span><span class="visually-hidden" data-sr></span></a>
+              <a href={itemHref(it.id)}><span class="mono id">{it.id}</span> <span class="t">{it.title}</span><span class="visually-hidden" data-sr></span></a>
               <span class="dom">{domainShort[it.domain]}</span>
               <span class="mono share">{((it.weight / totalWeight) * 100).toFixed(1)}%</span>
             </li>
@@ -38,7 +40,7 @@ const blurb = {
 </Base>
 
 <script>
-  import { load, onChange, itemMark } from '../lib/store';
+  import { load, onChange, itemMark } from '../../lib/store';
   function paint() {
     const s = load();
     document.querySelectorAll<HTMLElement>('[data-row]').forEach((r) => {

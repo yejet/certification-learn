@@ -54,44 +54,73 @@ function foldCode(html: string) {
 }
 
 // Term → comparison sheet slug. Longer terms first so they win over substrings.
-const TERMS: [string, string][] = [
-  ['Content Understanding', 'extraction-cu-vs-docintel-vs-language-vs-llm'],
-  ['Document Intelligence', 'extraction-cu-vs-docintel-vs-language-vs-llm'],
-  ['Foundry IQ', 'agent-knowledge-foundry-iq-vs-search-vs-file-search-vs-web'],
-  ['File Search', 'agent-knowledge-foundry-iq-vs-search-vs-file-search-vs-web'],
-  ['Web IQ', 'agent-knowledge-foundry-iq-vs-search-vs-file-search-vs-web'],
-  ['agentic retrieval', 'search-vector-hybrid-semantic-agentic'],
-  ['semantic ranker', 'search-vector-hybrid-semantic-agentic'],
-  ['hybrid search', 'search-vector-hybrid-semantic-agentic'],
-  ['vector search', 'search-vector-hybrid-semantic-agentic'],
-  ['fine-tuning', 'prompting-vs-rag-vs-fine-tuning'],
-  ['Global Standard', 'deployment-types'],
-  ['Data Zone', 'deployment-types'],
-  ['PTU', 'deployment-types'],
-  ['Responses API', 'apis-and-sdks'],
-  ['Chat Completions', 'apis-and-sdks'],
-  ['Agent Framework', 'apis-and-sdks'],
-  ['OpenAPI', 'agent-tool-types'],
-  ['function calling', 'agent-tool-types'],
-  ['group chat', 'multi-agent-orchestration'],
-  ['handoff', 'multi-agent-orchestration'],
-  ['Magentic', 'multi-agent-orchestration'],
-  ['A2A', 'multi-agent-orchestration'],
-  ['Voice Live', 'speech-options'],
-  ['Translator', 'speech-options'],
-  ['Prompt Shields', 'guardrails-and-safety-evaluation'],
-  ['groundedness', 'guardrails-and-safety-evaluation'],
-  ['red teaming', 'guardrails-and-safety-evaluation'],
-  ['managed identity', 'auth-keys-vs-entra-vs-managed-identity'],
-  ['keyless', 'auth-keys-vs-entra-vs-managed-identity'],
-  ['Sora', 'image-and-video-generation'],
-  ['gpt-image', 'image-and-video-generation'],
-];
+const TERMS: Record<string, [string, string][]> = {
+  'ai-103': [
+    ['Content Understanding', 'extraction-cu-vs-docintel-vs-language-vs-llm'],
+    ['Document Intelligence', 'extraction-cu-vs-docintel-vs-language-vs-llm'],
+    ['Foundry IQ', 'agent-knowledge-foundry-iq-vs-search-vs-file-search-vs-web'],
+    ['File Search', 'agent-knowledge-foundry-iq-vs-search-vs-file-search-vs-web'],
+    ['Web IQ', 'agent-knowledge-foundry-iq-vs-search-vs-file-search-vs-web'],
+    ['agentic retrieval', 'search-vector-hybrid-semantic-agentic'],
+    ['semantic ranker', 'search-vector-hybrid-semantic-agentic'],
+    ['hybrid search', 'search-vector-hybrid-semantic-agentic'],
+    ['vector search', 'search-vector-hybrid-semantic-agentic'],
+    ['fine-tuning', 'prompting-vs-rag-vs-fine-tuning'],
+    ['Global Standard', 'deployment-types'],
+    ['Data Zone', 'deployment-types'],
+    ['PTU', 'deployment-types'],
+    ['Responses API', 'apis-and-sdks'],
+    ['Chat Completions', 'apis-and-sdks'],
+    ['Agent Framework', 'apis-and-sdks'],
+    ['OpenAPI', 'agent-tool-types'],
+    ['function calling', 'agent-tool-types'],
+    ['group chat', 'multi-agent-orchestration'],
+    ['handoff', 'multi-agent-orchestration'],
+    ['Magentic', 'multi-agent-orchestration'],
+    ['A2A', 'multi-agent-orchestration'],
+    ['Voice Live', 'speech-options'],
+    ['Translator', 'speech-options'],
+    ['Prompt Shields', 'guardrails-and-safety-evaluation'],
+    ['groundedness', 'guardrails-and-safety-evaluation'],
+    ['red teaming', 'guardrails-and-safety-evaluation'],
+    ['managed identity', 'auth-keys-vs-entra-vs-managed-identity'],
+    ['keyless', 'auth-keys-vs-entra-vs-managed-identity'],
+    ['Sora', 'image-and-video-generation'],
+    ['gpt-image', 'image-and-video-generation'],
+  ],
+  'ai-500': [
+    ['Agent Framework', 'orchestration-frameworks'],
+    ['LangGraph', 'orchestration-frameworks'],
+    ['A2A', 'agent-protocols-a2a-vs-mcp'],
+    ['hosted agent', 'agent-compute-hosting'],
+    ['Container Apps', 'agent-compute-hosting'],
+    ['semantic memory', 'agent-memory-and-state-stores'],
+    ['Cosmos DB', 'agent-memory-and-state-stores'],
+    ['compaction', 'context-management-techniques'],
+    ['sliding window', 'context-management-techniques'],
+    ['hub-and-spoke', 'orchestration-patterns'],
+    ['Magentic', 'orchestration-patterns'],
+    ['group chat', 'orchestration-patterns'],
+    ['semantic caching', 'caching-strategies'],
+    ['prompt caching', 'caching-strategies'],
+    ['MCP server', 'mcp-server-hosting'],
+    ['LLM-as-a-judge', 'evaluation-methods'],
+    ['human evaluation', 'evaluation-methods'],
+    ['summary drift', 'context-window-failures'],
+    ['OpenTelemetry', 'monitoring-signals-and-tools'],
+    ['Application Insights', 'monitoring-signals-and-tools'],
+    ['on-behalf-of', 'agent-auth-flows'],
+    ['agent identity', 'agent-auth-flows'],
+    ['blue/green', 'release-strategies'],
+    ['canary', 'release-strategies'],
+    ['Prompt Shields', 'guardrail-intervention-points'],
+  ],
+};
 
 const SKIP = new Set(['a', 'code', 'pre', 'h2', 'h3', 'h4', 'summary', 'th', 'script', 'style']);
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function linkTerms(html: string, base: string) {
+function linkTerms(html: string, cert: string, base: string) {
   const used = new Set<string>();
   const parts = html.split(/(<[^>]+>)/);
   const stack: string[] = [];
@@ -109,7 +138,7 @@ function linkTerms(html: string, base: string) {
     if (stack.length || !p.trim()) continue;
     // Collect non-overlapping matches against the original text, then splice once.
     const hits: { at: number; len: number; slug: string; word: string }[] = [];
-    for (const [term, slug] of TERMS) {
+    for (const [term, slug] of TERMS[cert] ?? []) {
       if (used.has(slug)) continue;
       const re = new RegExp(`(^|[^\\w-])(${esc(term)})(?![\\w-])`, term === term.toLowerCase() ? 'i' : '');
       const m = re.exec(p);
@@ -130,6 +159,6 @@ function linkTerms(html: string, base: string) {
   return parts.join('');
 }
 
-export function restructureItem(html: string, base: string) {
-  return linkTerms(foldCode(groupTraps(html)), base);
+export function restructureItem(html: string, cert: string, base: string) {
+  return linkTerms(foldCode(groupTraps(html)), cert, base);
 }

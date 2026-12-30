@@ -1,6 +1,6 @@
 ---
-name: AI-103 Study Console
-description: The AI-103 exam outline as a proctored-exam review screen; every sub-skill is an item with a state.
+name: Certification Study Console
+description: A certification exam outline as a proctored-exam review screen; every sub-skill is an item with a state.
 colors:
   ground: "oklch(96.4% 0.004 120)"
   surface: "oklch(98.8% 0.002 120)"
@@ -149,13 +149,13 @@ components:
     padding: "0.55rem 0.75rem"
 ---
 
-# Design System: AI-103 Study Console
+# Design System: Certification Study Console
 
 ## Overview
 
 **Creative North Star: "The Exam Console"**
 
-You study inside the grammar of the exam itself. The site borrows the chrome of a proctored-exam delivery screen: a sticky top exam bar, a review grid of numbered item squares, and item sheets with an ID box, a weight, and Flag / Mark known controls. The organizing idea is the exam outline, not a docs sidebar; the 64 sub-skills are items, and each item carries a state that is read by the form of its mark, not by its color.
+You study inside the grammar of the exam itself. The site borrows the chrome of a proctored-exam delivery screen: a sticky top exam bar, a review grid of numbered item squares, and item sheets with an ID box, a weight, and Flag / Mark known controls. The organizing idea is the exam outline, not a docs sidebar; the exam sub-skills are items, and each item carries a state that is read by the form of its mark, not by its color.
 
 The material is flat and quiet. A cool off-white ground, graphite ink, hairline 1px seams, 2px corners, no shadows and no gradients. Chroma is rationed: one navigator blue does every primary and active job, amber means only "flagged for review", red appears only for wrong answers and traps, green only for correct answers. Every ID, weight, count, percentage, and date is set in a monospaced face with tabular figures, so the numbers read as instrument readouts.
 
@@ -225,7 +225,9 @@ Reading pages use a scale with steps of at least 1.25, exposed as tokens `--fs-b
 
 A centered 76rem console column (`page`: padding s6/s5/s8, s5/s4/s8 under 40rem) under a sticky 3.25rem exam bar. Tool pages narrow the column to their task: quiz 52rem, flashcards 46rem, cram 60rem, skill-group pages and comparison sheets 50rem.
 
-The home opens with the plan (daily quota: "Today N of M known", a meter, a verdict, then days left, items to go counting weak ones, and a one-line standing) and **Study next**, the ranked picks from `src/lib/pick.ts`; the bar's Next button always opens the first of those picks. Below sit the filter chips, the Key (open on wide screens, folded under 40rem) and the review grid. The grid is one bordered sheet of five domain rows in outline order D1–D5, matching the rest of the app (DOM, visual and tab order agree); weight reads from the big range and the bar length. Each row has a 15rem head (domain, big weight range, per-item share, a bar whose length is the domain's weight relative to the heaviest and whose fill is the share known, and known/practice stats) and its groups in an auto-filling grid of item squares with a 0.5rem gap. At 60rem and below the head stacks above the groups, the nav drops to a horizontally scrolling second row of the bar, and the lower panels collapse to one column. Skill-group and comparison pages use one centered 50rem reading column: header, item sheets, rules, traps, tables and code all share its width. Item-sheet heads are a two-column grid (ID / title+meta) that stacks to one column under 40rem; item actions live in the item footer and in the sticky item rail under the exam bar. Under 40rem, tables stack into labelled rows (`td[data-label]`).
+The root page picks the exam: one bordered sheet per exam (grey head with the mono exam code and title, then the segmented domain bar, whose segments follow the exam weight and fill with the share known, a one-line standing, and one primary Start/Continue button). It has no exam bar. Everything below describes the pages of one exam.
+
+Each exam's home opens with the plan (daily quota: "Today N of M known", a meter, a verdict, then days left, items to go counting weak ones, and a one-line standing) and **Study next**, the ranked picks from `src/lib/pick.ts`; the bar's Next button always opens the first of those picks. Below sit the filter chips, the Key (open on wide screens, folded under 40rem) and the review grid. The grid is one bordered sheet of domain rows in outline order (D1, D2…), matching the rest of the app (DOM, visual and tab order agree); weight reads from the big range and the bar length. Each row has a 15rem head (domain, big weight range, per-item share, a bar whose length is the domain's weight relative to the heaviest and whose fill is the share known, and known/practice stats) and its groups in an auto-filling grid of item squares with a 0.5rem gap. At 60rem and below the head stacks above the groups, the nav drops to a horizontally scrolling second row of the bar, and the lower panels collapse to one column. Skill-group and comparison pages use one centered 50rem reading column: header, item sheets, rules, traps, tables and code all share its width. Item-sheet heads are a two-column grid (ID / title+meta) that stacks to one column under 40rem; item actions live in the item footer and in the sticky item rail under the exam bar. Under 40rem, tables stack into labelled rows (`td[data-label]`).
 
 Spacing follows an eight-step rem scale (s1 0.25rem through s8 4.5rem); s2–s5 carry nearly all component padding and gaps.
 
@@ -262,7 +264,7 @@ The review-screen mark, 2.375rem with a 1.5px graphite-2 outline and the sub-ski
 One sub-skill as an exam item: sheet white, 1px seam, 2px corners. The head is console grey with a bordered mono ID box (inverted to graphite when known, amber tab when flagged), the title, a weight/priority meta list, and item position, exam share and priority; Flag / Mark known live in the item footer and the sticky item rail. The body opens with the **Decision rules** box (2px graphite top rule), then prose, the red-bordered **Exam trap** callout, the dashed **Basics** disclosure, and the dashed **Outside the course** note with a mono tag and source link.
 
 ### Exam Bar (navigation)
-Sticky console-grey bar with a strong-seam bottom edge: mono "AI-103" mark, section links (600, 0.94rem, graphite-2; hover read grey; current page graphite with a 2px blue underline), then the status cluster: days-to-exam button (opens a date popover), known percentage readout, and the primary Next/Resume button. On narrow screens the links scroll horizontally on a second row with a right-edge fade.
+Sticky console-grey bar with a strong-seam bottom edge: mono exam mark ("AI-103"), an "All exams" link, section links (600, 0.94rem, graphite-2; hover read grey; current page graphite with a 2px blue underline), then the status cluster: days-to-exam button (opens a date popover), known percentage readout, and the primary Next/Resume button. On narrow screens the links scroll horizontally on a second row with a right-edge fade.
 
 ### Answer Options
 Bordered rows with a native radio, a bold letter, and the option text. Hover is console grey; selected is navigator wash with blue border. After checking, correct takes green wash and border with a "(correct)" suffix, wrong takes red wash and border, and every option shows its explanation in graphite-2.

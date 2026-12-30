@@ -1,8 +1,11 @@
 ---
-import Base from '../layouts/Base.astro';
-import { domains, domainShort } from '../lib/outline';
-import { cards } from '../lib/bank';
-const base = import.meta.env.BASE_URL;
+import Base from '../../layouts/Base.astro';
+import { certPaths, getCert } from '../../lib/certs';
+import { cardsOf } from '../../lib/bank';
+export const getStaticPaths = certPaths;
+const cert = getCert(Astro.params.cert);
+const { base, domains, domainShort } = cert;
+const cards = cardsOf(cert.slug);
 const countBy = (prefix: string) => cards.filter((c) => c.item.startsWith(prefix + '.')).length;
 ---
 <Base title="Flashcards" current="cards">
@@ -48,7 +51,7 @@ const countBy = (prefix: string) => cards.filter((c) => c.item.startsWith(prefix
 
 <script is:inline define:vars={{ base }}>window.__BASE = base;</script>
 <script>
-  import { load, update } from '../lib/store';
+  import { load, update } from '../../lib/store';
   type Card = { id: string; item: string; front: string; back: string };
   const base = (window as any).__BASE as string;
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
