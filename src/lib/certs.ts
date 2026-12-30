@@ -43,6 +43,8 @@ function build(data: CertData) {
     groups,
     items,
     totalWeight: items.reduce((s, i) => s + i.weight, 0),
+    /** Scaled passing score, out of 1,000. */
+    passing: data.vendor === 'Anthropic' ? 720 : 700,
     /** Exam simulation lengths, full size first. */
     forms: [1, 2].map((k) => ({ n: (data.questions ?? 50) / k, min: (data.minutes ?? 100) / k, label: k === 1 ? 'Full' : 'Half' })),
     domainShort: Object.fromEntries(data.domains.map((d) => [d.id, d.short])) as Record<string, string>,

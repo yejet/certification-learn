@@ -1,4 +1,14 @@
-/* Answer options, shared by practice and the exam simulation. */
+/* Question stem and answer options, shared by practice and the exam simulation. */
+.q-stem { font-size: 1.12rem; margin: 0 0 var(--s4); }
+.q-stem > * { margin: 0 0 var(--s3); }
+.q-stem > :last-child { margin-bottom: 0; }
+.q-stem :is(p, ul, ol) { max-width: 68ch; }
+.q-stem :is(ul, ol) { padding-left: 1.4rem; }
+.q-stem .table-wrap { width: fit-content; max-width: 100%; font-size: 1rem; }
+.q-stem th { white-space: nowrap; }
+/* Long endpoints and signatures break instead of widening the page. */
+:is(.q-stem :is(p, li), .opt, .legacy) { overflow-wrap: anywhere; }
+
 .opt { border: 1px solid var(--seam-strong); border-radius: var(--r); }
 .opt label { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: start; padding: var(--s3) var(--s4); cursor: pointer; }
 .opt label:hover { background: var(--chrome); }

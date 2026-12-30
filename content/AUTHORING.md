@@ -82,6 +82,8 @@ Exam-style practice questions, about 5 per item. JSON array:
 - `kind`: "single" (exactly 1 correct) or "multi" (2+ correct; the stem says "Each correct answer presents part of the solution. Choose two.").
 - Most questions should be scenarios ("A company needs… You need to… What should you do?"), like real Microsoft exams. Mix in a few code-completion questions ("Which method completes the code?") where the content has SDK code.
 - Use 4 options. Distractors must be real Azure or Foundry services, options, or parameters, and plausible. Every option needs a `why`.
+- Stems render paragraphs, `- ` and `1. ` lists, `|` tables, fenced code, `code` and `**bold**`. Options and `why` texts are one line: only `code` and `**bold**`.
+- The app shuffles the options and letters them A–D, so never call an alternative in the stem A, B, C or D when the options refer to it: use X and Y, or a name.
 - Option length must not reveal the key. Keep the four options similar in length and detail; across an exam the key should be the longest, and the shortest, about a quarter of the time. The validator rejects more than 35%. Move extra detail to the `why`.
 - The questions are authored practice, not official ones. Never claim otherwise.
 

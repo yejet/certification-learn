@@ -62,7 +62,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
       </div>
       <ol class="track" data-track aria-hidden="true"></ol>
       <form class="q" data-q data-answered="false">
-        <p class="q-stem" data-stem></p>
+        <div class="q-stem" data-stem></div>
         <p class="q-kind" data-kind></p>
         <ol class="opts" data-opts></ol>
         <p class="legacy" data-legacy hidden></p>
@@ -92,7 +92,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
 <script>
   import { load, update } from '../../lib/store';
   import type { Option, Question } from '../../lib/bank';
-  import { fmt, shuffle } from '../../lib/quiz';
+  import { fmt, fmtBlock, fmtLine, shuffle } from '../../lib/quiz';
   const base = (window as any).__BASE as string;
   const meta = (window as any).__STUDY as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
   // Scoped to the page: the layout's exam bar has its own [data-next] link.
@@ -146,7 +146,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
     $('[data-item-tag]').textContent = q.item;
     $('[data-score]').textContent = pos ? `${right}/${pos} correct` : '';
     drawTrack();
-    $('[data-stem]').innerHTML = fmt(q.stem);
+    $('[data-stem]').innerHTML = fmtBlock(q.stem);
     const nCorrect = q.options.filter((o) => o.correct).length;
     const type = q.kind === 'multi' ? 'checkbox' : 'radio';
     const opts = shuffle(q.options);
@@ -218,7 +218,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
     $('[data-misses]').replaceChildren(...misses.map((q) => {
       const li = document.createElement('li');
       const c = meta.cram.find((x) => x.id === q.item);
-      li.innerHTML = `<a href="${c?.href ?? '#'}"><span class="mono">${q.item}</span> ${fmt(q.stem.slice(0, 140))}${q.stem.length > 140 ? '…' : ''}</a>`;
+      li.innerHTML = `<a href="${c?.href ?? '#'}"><span class="mono">${q.item}</span> ${fmtLine(q.stem, 140)}</a>`;
       return li;
     }));
     if (!misses.length) $('[data-misses]').innerHTML = '<li class="none">No misses.</li>';
@@ -309,7 +309,6 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
   .track :global(li[data-state='right']) { background: var(--right); }
   .track :global(li[data-state='wrong']) { background: var(--wrong); }
   .q { background: var(--surface); border: 1px solid var(--seam-strong); padding: var(--s5) var(--s5) 0; border-radius: 0 0 var(--r) var(--r); }
-  .q-stem { font-size: 1.12rem; margin: 0 0 var(--s2); max-width: 68ch; }
   .q-kind { margin: 0 0 var(--s4); color: var(--ink-2); font-size: 0.92rem; font-weight: 700; }
   .q-kind::after { content: ' · ' attr(data-hint) ', Enter to check'; font-weight: 400; }
   .q:not([data-answered='false']) .q-kind::after, .q:not([data-answered='false']) .q-kind { display: none; }
