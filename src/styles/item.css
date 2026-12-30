@@ -41,6 +41,8 @@
 .prose li::marker { color: var(--ink-3); }
 .prose strong { font-weight: 700; }
 .prose :not(pre) > code { overflow-wrap: anywhere; }
+/* A name in the first column widens it before it breaks: `invalid_request_error` stays whole. */
+.prose td:first-child > code { overflow-wrap: break-word; }
 .prose a.ref { color: inherit; text-decoration: underline dotted var(--nav); text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
 .prose a.ref:hover { color: var(--nav); text-decoration-style: solid; }
 
