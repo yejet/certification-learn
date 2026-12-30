@@ -12,7 +12,7 @@ Astro + MDX, fully static output. Interactive pieces (quizzes, flashcards, progr
 
 ## Users
 
-One person: a working software developer preparing for AI certifications, one exam at a time: Microsoft AI-103 and AI-500, and Anthropic's Claude Certified Architect – Foundations (CCAR-F) and Professional (CCAR-P). They already know AI/LLM basics, Azure fundamentals, portal navigation, and lab setup, and they do not want to spend time on any of it. They study on desktop and on their phone.
+One person: a working software developer preparing for AI certifications, one exam at a time: Microsoft AI-103 and AI-500, and Anthropic's Claude Certified Architect – Foundations (CCAR-F) and Professional (CCAR-P), and Claude Certified Developer – Foundations (CCDV-F). They already know AI/LLM basics, Azure fundamentals, portal navigation, and lab setup, and they do not want to spend time on any of it. They study on desktop and on their phone.
 
 ## Product Purpose
 
