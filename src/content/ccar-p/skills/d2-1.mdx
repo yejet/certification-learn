@@ -1,0 +1,156 @@
+---
+id: D2.1
+domain: D2
+title: Model Tier Selection
+summary: Which model tier meets every binding limit of a stated workload on latency, cost and quality, and which specific limit rules out each of the other tiers.
+items:
+  - id: D2.1.1
+    title: Match a model tier to latency, cost and quality limits
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.1.2
+    title: Explain why each rejected tier fails
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.1.1">
+
+<Rules>
+- **Find the binding limits first.** A limit binds when it removes at least one candidate. "Must answer in 2 seconds" binds; "should be fast" doesn't until someone puts a number on it.
+- **Filter, then optimize.** Drop every tier that breaks a limit. Among the ones left, take the cheapest or the fastest, whichever the business asked for.
+- **Quality is measured on your task.** Use a labeled set from real traffic and a threshold agreed before the test. A public benchmark doesn't answer the question.
+- **Compare the cost of a completed task**, not the price of a token. Retries, longer outputs and human corrections belong to the cost.
+- **Test effort before you change tier.** The same model at another effort level is often the cheaper fix.
+- **One workload can need two tiers.** Split it when the easy part and the hard part have different limits.
+</Rules>
+
+### The line-up on 30 December 2026
+
+These are facts with a date. The exam asks for the reasoning, and a good question gives you the numbers.
+
+| | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 | Fable 5.2 |
+|---|---|---|---|---|
+| Latency class in the docs | Fastest | Fast | Moderate | Moderate |
+| USD per million tokens, input / output | From 0.10 / 0.50 | 2 / 10 | 4 / 20 | 8 / 40 |
+| Context window | 1M tokens | 1M tokens | 1M tokens | 1M tokens |
+| Maximum output | 128K | 128K | 128K | 128K |
+| Default effort | medium | medium | medium | high |
+| Thinking | Adaptive, can be turned off | Adaptive, always on | Adaptive, always on | Adaptive, always on |
+| Position in the docs | High-volume classification, extraction, routing | Best mix of speed and intelligence | Long agentic coding and knowledge work | Hardest reasoning, long-horizon agents |
+
+Source: [models overview](https://platform.claude.com/docs/en/about-claude/models/overview). One detail changes calculations: a Haiku 5.5 request with a prompt over 100,000 tokens is billed at five times the rate, for the whole request.
+
+**On the exam:** the guide speaks of model tiers and doesn't list versions. Think "small and fast", "balanced", "most capable", and use the numbers in the stem.
+
+### Turn the workload into limits
+
+A workload profile usually has more numbers than you need. Sort them:
+
+| Question | What it gives you | Typical mistake |
+|---|---|---|
+| Is a person waiting? For the first token or for the full answer? | A latency limit with a percentile, such as p95 under 3 s | Using the average, or the wrong moment |
+| How many requests, with how many input and output tokens? | Cost per day or month | Multiplying only the input |
+| What does an error cost, and who finds it? | A quality threshold | Asking for "the best model" |
+| Is there a hard gate: context size, region, retention, a required API feature? | A yes or no before any trade-off | Finding out after the evaluation |
+
+Hard gates come first because no saving compensates for them. For example, an organization with a zero data retention arrangement has to check the retention requirements of each model before it chooses.
+
+### A worked selection
+
+An insurer sorts 200,000 claim emails a day into 14 queues: 1,500 input tokens and 150 output tokens each. The limits are 100 USD a day, p95 under 2 seconds, and at least 94% agreement with the experts.
+
+```python
+def daily_cost(price_in, price_out, requests=200_000, tokens_in=1_500, tokens_out=150):
+    return requests * (tokens_in * price_in + tokens_out * price_out) / 1_000_000
+
+daily_cost(0.10, 0.50)   # 45 USD
+daily_cost(2, 10)        # 900 USD
+```
+
+The cost limit alone removes the balanced tier and everything above it. So the open question isn't "which model is best?" but "does the small tier reach 94%?". If it reaches 91%, the work is on the prompt, on examples, on effort, or on sending the uncertain cases to a stronger tier. Paying nine times the budget isn't on the list.
+
+Thinking tokens are billed as output. Measure `output_tokens` in a real run before you trust a calculation like this one.
+
+### Two ways to start
+
+The docs describe both ([choosing a model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model)):
+
+- **Efficiency first:** start with the small tier and move up only when the evaluation shows a gap. It fits high volume, tight latency and simple tasks.
+- **Capability first:** start with a strong tier, prove that the task can be done, then lower effort or tier while quality holds. It fits complex reasoning and tasks where an error is expensive.
+
+If you're unsure, the docs suggest Opus 5.6 as the first model to test for most workloads. That's a starting point, not a result.
+
+### Combine tiers
+
+- **Router or cascade:** the small tier handles all requests and passes the uncertain ones up. You need a signal that finds them, and the cases that go up pay for both calls and wait for both. If more than 5% go up, they decide the p95.
+- **Orchestrator and workers:** a strong model plans, cheap ones do bounded subtasks.
+- **Executor with an advisor:** a cheaper model does the work and asks a stronger one at decision points.
+
+A split adds a part that can fail. It pays when most of the volume is easy and the hard part is easy to recognize.
+
+<Trap>
+"Use the most capable model, quality matters" ignores two of the three limits. "Use the cheapest, volume is high" ignores the third. The right answer names the limit that decides, and the evidence that the chosen tier meets the other two.
+</Trap>
+
+</Item>
+
+<Item id="D2.1.2">
+
+<Rules>
+- **Reject with a limit and a number.** "p95 is 4.8 s against a limit of 3 s" is a reason. "Too slow" isn't.
+- **One broken limit is enough.** A tier that wins on two limits and fails the third is out.
+- **"Better than needed" isn't a failure in itself.** A stronger tier is rejected for its cost or latency, or because it adds nothing that the threshold rewards.
+- **Check that the failure belongs to the tier.** High effort, a cold cache, a bad prompt or missing data can produce the same symptom.
+- **Say what would reverse the decision.** New prices, a higher volume or a stricter threshold can bring a rejected tier back.
+</Rules>
+
+### A rejection table
+
+Your team measured four configurations for a clinic's visit summaries. Limits: p95 under 6 s, under 0.02 USD per summary, at least 95% of the required facts present.
+
+| Configuration | p95 | USD per summary | Facts present | Verdict |
+|---|---|---|---|---|
+| Small tier | 1.9 s | 0.001 | 89% | Out: quality, 6 points short |
+| Balanced tier, low effort | 3.4 s | 0.011 | 95.6% | **Meets all three** |
+| Balanced tier, high effort | 7.2 s | 0.019 | 97% | Out: latency |
+| Top tier, low effort | 5.7 s | 0.034 | 97% | Out: cost |
+
+Read each row on its own. The third row has the best quality within the budget, and it's still out. The two points above the threshold have no value here, because nobody asked for them.
+
+The numbers are invented for the exercise. In your project they come from an evaluation with your data.
+
+### Symptoms that look like the wrong tier
+
+| Symptom | Possible cause that isn't the tier | Cheap check |
+|---|---|---|
+| Slow answers | Long output, high effort, no streaming, a slow tool | Look at output tokens and at the time spent in tools |
+| Wrong facts | The document isn't in the context, or retrieval failed | Put the right document in by hand and ask again |
+| Inconsistent format | Vague instructions, no schema | Add the schema and repeat |
+| High bill | History sent again each turn, cache never read | Look at the usage fields by turn |
+| Misses on hard cases only | Effort too low | Raise effort one level on the failed cases |
+
+A stronger model can hide some of these causes for a while. Missing information is the clearest example: a better model writes a better sentence about a fact that it doesn't have.
+
+### Write the decision down
+
+A decision record needs four lines for each rejected tier:
+
+1. The limit it breaks.
+2. The measured or calculated value, with the date and the configuration.
+3. What was tried to save it, such as lower effort or a shorter prompt.
+4. The condition that would reopen the decision.
+
+The last line is useful with models, because prices and versions change several times a year. The next person repeats one calculation instead of the whole discussion. This format is our recommendation, not a product rule.
+
+<Outside source="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">
+
+The cost guide separates "free" savings from trade-offs. Caching, removing useless tokens and batch processing don't touch quality, so apply them before you reject a tier on cost. Batch gives a 50% discount and can take up to 24 hours, which rules it out whenever someone is waiting.
+
+</Outside>
+
+<Trap>
+A comparison is unfair when one tier ran with a tuned prompt and the others with a first draft, or when each one ran at a different effort level that nobody wrote down. Then you know which **configuration** failed, not which tier.
+</Trap>
+
+</Item>

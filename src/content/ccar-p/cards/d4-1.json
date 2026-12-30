@@ -1,0 +1,12 @@
+[
+  {"id": "D4.1.1-c1", "item": "D4.1.1", "front": "The six metric dimensions in the guide for D4.1", "back": "Accuracy, groundedness, latency, cost, safety, security."},
+  {"id": "D4.1.1-c2", "item": "D4.1.1", "front": "Three grading targets for an agent run", "back": "The final message, the transcript (tool calls, turns, sources) and the outcome (state left in the real system)."},
+  {"id": "D4.1.1-c3", "item": "D4.1.1", "front": "Correct but ungrounded: how is that possible?", "back": "The answer is right, but the passages of this run don't support it. Accuracy passes, groundedness fails."},
+  {"id": "D4.1.1-c4", "item": "D4.1.1", "front": "Five gaps that keep a suite green", "back": "Case, target, dimension, aggregation and fidelity. Check them in this order."},
+  {"id": "D4.1.1-c5", "item": "D4.1.1", "front": "Safety or security?", "back": "Safety: what the system does to people with ordinary input. Security: what an adversary can make it do."},
+  {"id": "D4.1.2-c1", "item": "D4.1.2", "front": "Six parts of a complete metric", "back": "What is counted, which cases, which grader, which statistic, which threshold, and what happens below it."},
+  {"id": "D4.1.2-c2", "item": "D4.1.2", "front": "How do you backtest a new metric?", "back": "It must fail on the release with the incident and pass on the last good one."},
+  {"id": "D4.1.2-c3", "item": "D4.1.2", "front": "0 failures in n cases: what is the 95% upper bound?", "back": "About 3/n. 0 of 60 allows up to 5%; for 0.1% you need about 3,000 clean cases."},
+  {"id": "D4.1.2-c4", "item": "D4.1.2", "front": "Capability suite or regression suite?", "back": "Capability: low pass rate at first, room to climb. Regression: close to 100%, and a drop means that something broke."},
+  {"id": "D4.1.2-c5", "item": "D4.1.2", "front": "Why not one weighted total as a gate?", "back": "A gain in a harmless dimension can hide a loss in a critical one. Give each critical dimension its own pass line."}
+]

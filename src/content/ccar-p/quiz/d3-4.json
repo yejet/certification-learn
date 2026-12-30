@@ -1,0 +1,282 @@
+[
+ {
+  "id": "D3.4.1-q1",
+  "item": "D3.4.1",
+  "kind": "single",
+  "stem": "Incident report of an electronics retailer: \"From 3 to 17 March, the stock tool's token was expired. The wrapper caught the 401 and returned `{\"items\": []}` with a success status. The assistant told 11,000 customers that products were out of stock. Dashboards showed 0.1% tool errors, p95 of 1.9 s and 99.98% uptime. Traces of all runs were stored.\" Which missing signal would have revealed this on the first day?",
+  "options": [
+   {
+    "text": "The number of failed tool calls for each tool, with a lower alert threshold than the one used at present.",
+    "correct": false,
+    "why": "The failure was recorded as a success. No threshold on errors would have been crossed."
+   },
+   {
+    "text": "The full text of each conversation, so that analysts can search for complaints about the product catalog.",
+    "correct": false,
+    "why": "The traces were already stored and nobody opened them. More content doesn't tell anyone to look."
+   },
+   {
+    "text": "The share of empty results for each tool, compared with its usual level, and with an alert when it jumps.",
+    "correct": true,
+    "why": "The wrapper turned errors into empty lists, so the empty rate is the first thing that changed. It would have gone to 100% within an hour."
+   },
+   {
+    "text": "The time that each tool call takes, by percentile, so that a slow dependency is visible to the team on call.",
+    "correct": false,
+    "why": "The calls failed quickly and the p95 was normal. Time didn't change."
+   }
+  ]
+ },
+ {
+  "id": "D3.4.1-q2",
+  "item": "D3.4.1",
+  "kind": "single",
+  "stem": "A due-diligence system runs a coordinator and five subagents. For three weeks, the litigation subagent stopped at its turn limit in 30% of the runs and returned an empty summary. The coordinator wrote complete-looking reports without a litigation section. All requests ended normally, and reviewers noticed it by chance. Which gap in the instrumentation matters most?",
+  "options": [
+   {
+    "text": "The outcome of each subagent isn't recorded, so an unfinished one looks like one that found nothing to report.",
+    "correct": true,
+    "why": "Silent loss happens at the handoff. A completion status per subagent, plus a coverage check, separates \"none found\" from \"not finished\"."
+   },
+   {
+    "text": "The coordinator's final answer isn't stored, so nobody can compare the reports of different weeks with each other.",
+    "correct": false,
+    "why": "Reviewers had the reports and still missed it. A stored copy doesn't show that a section is absent."
+   },
+   {
+    "text": "The token use of the five subagents isn't split, so the cost of the litigation research can't be seen by itself.",
+    "correct": false,
+    "why": "Cost might hint at it, but it wouldn't say that the work was cut short and its result left out."
+   },
+   {
+    "text": "The latency of the coordinator isn't measured by section, so the time for the litigation part goes unnoticed.",
+    "correct": false,
+    "why": "The run ends normally with or without that part. Time doesn't show missing content."
+   }
+  ]
+ },
+ {
+  "id": "D3.4.1-q3",
+  "item": "D3.4.1",
+  "kind": "single",
+  "stem": "A logistics platform sees customer complaints rise after a release. The model provider's status page is green and your own error rate is flat. You find in the raw response logs of the last ten days: `status=200 stop_reason=refusal` 0.3% → 6.1%, `status=200 stop_reason=end_turn` 99% → 93%. The dashboards show only HTTP status, latency and tokens. What was missing?",
+  "options": [
+   {
+    "text": "A trace for each request, with a span for each retry, since refused requests are repeated by the SDK first.",
+    "correct": false,
+    "why": "A refusal is a valid response, so the SDK doesn't retry it. A trace per request still raises no alarm."
+   },
+   {
+    "text": "A second status check from another region, since the provider's page can stay green in a local interruption.",
+    "correct": false,
+    "why": "The API answered every request with 200. There was no interruption to detect."
+   },
+   {
+    "text": "A higher sampling rate for the logs, since a problem that affects 6% of the traffic is easy to miss in a sample.",
+    "correct": false,
+    "why": "The raw logs show the change clearly. The gap is that no metric or alert was built on them."
+   },
+   {
+    "text": "A rate for each stop reason, with an alert on change, since a refusal arrives as a successful HTTP response.",
+    "correct": true,
+    "why": "The data existed, but nothing counted it. HTTP status can't separate an answer from a refusal."
+   }
+  ]
+ },
+ {
+  "id": "D3.4.1-q4",
+  "item": "D3.4.1",
+  "kind": "single",
+  "stem": "An SDK-based agent runs as a job in short-lived containers for a survey institute. The run finishes, writes its result and the container is killed at once. Finance sees 900 results a day in the database. The telemetry backend shows complete metrics for about 200 sessions, and no export errors appear in the job's output. What should you suspect first?",
+  "options": [
+   {
+    "text": "The agents of the other 700 jobs fail early, and the result in the database comes from an older run of the job.",
+    "correct": false,
+    "why": "Finance sees 900 results from the day. Nothing suggests that they're old copies."
+   },
+   {
+    "text": "Buffered telemetry is lost when the container is killed, so the export needs time to flush before the exit.",
+    "correct": true,
+    "why": "Telemetry is sent in intervals, and failures to export don't stop the run. The gap between 900 and 200 is the symptom."
+   },
+   {
+    "text": "The backend samples sessions, so 200 is the expected number and the metrics must be multiplied for the reports.",
+    "correct": false,
+    "why": "Nobody configured sampling in the stem. Assuming it would hide a real loss of data."
+   },
+   {
+    "text": "The telemetry is off by default for jobs without a terminal, so the 200 sessions are runs started by developers.",
+    "correct": false,
+    "why": "Export is enabled by configuration, not by a terminal. The stem describes one job type with partial data."
+   }
+  ]
+ },
+ {
+  "id": "D3.4.1-q5",
+  "item": "D3.4.1",
+  "kind": "multi",
+  "stem": "You review the monitoring of a ticketing agent that serves 340 tenants with one service credential. It has metrics for uptime, global error rate and mean latency. There's one log line per service with its own request ID. Last month one tenant received wrong refunds for five days. The team couldn't tell which tenants were affected or which step went wrong. Which two gaps explain this? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "No tenant attribute on the telemetry, so the failures of one customer disappear in the totals of all of them.",
+    "correct": true,
+    "why": "With one shared credential, the identity in the logs is always the service. The tenant has to be added as an attribute."
+   },
+   {
+    "text": "No shared trace ID across the services, so the steps of one refund can't be put together in their order.",
+    "correct": true,
+    "why": "Each service has its own request ID. Without a common trace, the step that went wrong can't be found."
+   },
+   {
+    "text": "No separate credential for each of the tenants, so the provider can't report the token usage by customer.",
+    "correct": false,
+    "why": "It could help with cost, but it says nothing about wrong refunds. An attribute gives the same split."
+   },
+   {
+    "text": "No alert on the mean latency, so slow requests from the affected tenant weren't noticed by the team on call.",
+    "correct": false,
+    "why": "The refunds were wrong, not slow."
+   }
+  ]
+ },
+ {
+  "id": "D3.4.2-q1",
+  "item": "D3.4.2",
+  "kind": "single",
+  "stem": "A ride-hailing company falls back to a second model when the first is overloaded. After an incident in April, the switch never returned to the first model. For seven weeks, all requests ran on the second one. Uptime was 100%. Complaints about wrong fares rose slowly. Which monitoring would have surfaced it soonest at the lowest cost?",
+  "options": [
+   {
+    "text": "A daily evaluation of 500 fare answers by a judge model, with an alert if the score falls below its baseline.",
+    "correct": false,
+    "why": "It might find the effect after some days, at a higher cost, and it wouldn't point to the switch."
+   },
+   {
+    "text": "A weekly report of complaints by category, with a review if one category grows for two weeks in a row.",
+    "correct": false,
+    "why": "It depends on customers to find the problem, and it arrives weeks later."
+   },
+   {
+    "text": "The share of requests by serving model, with an alert if the fallback share stays above a level for an hour.",
+    "correct": true,
+    "why": "It's one counter, and it changes in the first minute. The duration in the alert separates a short event from a stuck switch."
+   },
+   {
+    "text": "A synthetic request to the first model every minute, with an alert if that model doesn't answer correctly.",
+    "correct": false,
+    "why": "The first model was healthy again after the incident. The check would be green while no traffic went to it."
+   }
+  ]
+ },
+ {
+  "id": "D3.4.2-q2",
+  "item": "D3.4.2",
+  "kind": "single",
+  "stem": "An agent for an airline's crew office handles 40 steps per case, with three subagents and nine tools. The team already gets an alert when a case ends with the wrong roster, about twice a week. Finding the cause takes two days, since each service writes its own log. What should be added?",
+  "options": [
+   {
+    "text": "Alerts on the error rate of each of the nine tools, so that a failing tool is known before the roster is wrong.",
+    "correct": false,
+    "why": "The stem doesn't say that tools fail. A wrong value can pass through nine healthy tools."
+   },
+   {
+    "text": "Distributed traces with one context passed to subagents and tools, so that a case can be read as one tree of steps.",
+    "correct": true,
+    "why": "Detection works; diagnosis doesn't. Nested spans show which step got or produced the wrong value."
+   },
+   {
+    "text": "A judge model that scores each roster, so that wrong ones are found before the crew office opens the case.",
+    "correct": false,
+    "why": "The wrong rosters are already detected. It doesn't shorten the two days of search."
+   },
+   {
+    "text": "Longer retention for the logs of each service, so that the engineers can go back further than they can today.",
+    "correct": false,
+    "why": "The logs exist but aren't connected. Keeping them longer adds more to search by hand."
+   }
+  ]
+ },
+ {
+  "id": "D3.4.2-q3",
+  "item": "D3.4.2",
+  "kind": "single",
+  "stem": "An insurer's document agent answers questions with citations to policy files. After a reindex on Friday, 35% of the answers had no citation, although every answer must have one. The agent said \"generally, policies cover…\". It was found on Tuesday by an auditor. The CTO asks for the simplest monitor that would have caught it on Friday. What do you propose?",
+  "options": [
+   {
+    "text": "A judge model that grades how well each answer is supported, with an alert if the average grade goes down.",
+    "correct": false,
+    "why": "It could work, but it costs a model call per answer and adds variance to a rule that code can check."
+   },
+   {
+    "text": "A regression suite of 300 questions before each release of the agent, with a gate on the share of citations.",
+    "correct": false,
+    "why": "The agent wasn't released on Friday; the index was. A suite tied to agent releases wouldn't have run."
+   },
+   {
+    "text": "A dashboard with the latency and the number of results for each search, reviewed by the team every Monday.",
+    "correct": false,
+    "why": "Its review comes on Monday, and the search may return as many results as before, only poor ones."
+   },
+   {
+    "text": "A counter of answers without a citation, with an alert if the share leaves its normal range for 15 minutes.",
+    "correct": true,
+    "why": "The rule is deterministic: each answer must cite. A count is exact, immediate and nearly free."
+   }
+  ]
+ },
+ {
+  "id": "D3.4.2-q4",
+  "item": "D3.4.2",
+  "kind": "single",
+  "stem": "A public-transport operator exports Agent SDK telemetry: metrics and log events to its own collector. The security officer rejected `OTEL_LOG_TOOL_CONTENT` and prompt logging because of passenger data. A new requirement says: \"Show which internal MCP tool fails most, by day.\" The current chart shows a single entry for all MCP tools. What do you change?",
+  "options": [
+   {
+    "text": "Enable tool details so that MCP tool names are recorded, and check with the officer which arguments it adds.",
+    "correct": true,
+    "why": "MCP tools share a generic name unless tool details are on. The switch also records inputs, so the filter for them has to be agreed."
+   },
+   {
+    "text": "Enable tool content for the internal servers, since the name of the tool is part of the content of each result.",
+    "correct": false,
+    "why": "Content is what the officer rejected, and the name isn't in it. Details are a separate switch."
+   },
+   {
+    "text": "Give each MCP server its own service name in the exporter, so that the chart can separate them by service.",
+    "correct": false,
+    "why": "The service name describes the agent process, not the server it calls. Tools would still share one entry."
+   },
+   {
+    "text": "Count the failures in the text of the agent's answers, since it usually tells the user which system is down.",
+    "correct": false,
+    "why": "It depends on the model's wording and needs the logging of responses."
+   }
+  ]
+ },
+ {
+  "id": "D3.4.2-q5",
+  "item": "D3.4.2",
+  "kind": "single",
+  "stem": "A bank's onboarding agent creates accounts through a queue. Each component reports success: the agent sent the request, the queue accepted it and the worker consumed it. In June, a schema change made the core system discard 2% of the requests without an error. It was found in the quarterly audit. All spans are green. Which control would have found it within a day?",
+  "options": [
+   {
+    "text": "An alert when the queue length passes its usual maximum, since discarded requests accumulate before the worker.",
+    "correct": false,
+    "why": "The worker consumed the messages. The queue stays short while requests are lost behind it."
+   },
+   {
+    "text": "A daily reconciliation of the accounts that the agent reported as created with those present in the core system.",
+    "correct": true,
+    "why": "No component sees a failure, so no span or error rate can show it. Only comparing both ends reveals the gap."
+   },
+   {
+    "text": "Complete traces for all requests rather than a sample, since 2% is too rare for the sampling rate now in use.",
+    "correct": false,
+    "why": "All spans are green, also the ones of lost requests. Keeping more of them doesn't show the loss."
+   },
+   {
+    "text": "A synthetic account request every hour, since a test that runs all day will meet the discarded requests in time.",
+    "correct": false,
+    "why": "One request per hour against a 2% loss would often take days, and it depends on whether the test data has the fault."
+   }
+  ]
+ }
+]

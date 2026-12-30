@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D5.4.1-q1",
+    "item": "D5.4.1",
+    "kind": "single",
+    "stem": "A university's admissions agent works through these steps. A person approves only step 3.\n\n1. Check whether documents are missing\n2. Ask for missing documents, with a fixed template in the portal\n3. Send the rejection letter\n4. Offer the free place to the next person on the waiting list, binding on dispatch\n5. Write a note into the internal file\n\nWhich step is wrongly without a gate?",
+    "options": [
+      {"text": "Step 5, because the note becomes part of a file that's kept for several years", "correct": false, "why": "The note is internal and can be corrected. A gate would only cost time."},
+      {"text": "Step 4, because the university can't take back the offer once it has been sent", "correct": true, "why": "It's irreversible and has a high stake. It needs approval directly before dispatch."},
+      {"text": "Step 2, because the message goes to a person outside the university", "correct": false, "why": "The text is fixed, and the request for documents does little harm if it's wrong."},
+      {"text": "Step 1, because a mistake here affects the other steps that come after it", "correct": false, "why": "It's a check without an outside effect, and it can be repeated at any time."}
+    ]
+  },
+  {
+    "id": "D5.4.1-q2",
+    "item": "D5.4.1",
+    "kind": "single",
+    "stem": "A finance team wants a person to confirm each payment:\n\n```python\noptions = ClaudeAgentOptions(\n    allowed_tools=[\"Read\", \"mcp__bank__pay_invoice\"],\n    can_use_tool=ask_controller,\n)\n```\n\nIn a test, a payment goes through and `ask_controller` is never called. What's the reason, and what fixes it?",
+    "options": [
+      {"text": "The callback isn't supported together with MCP servers; use `bypassPermissions` and check it there", "correct": false, "why": "MCP tools reach the callback if nothing approved them earlier. The suggested mode approves even more calls."},
+      {"text": "The allow rule approves the call before the callback; enforce the approval in a `PreToolUse` hook", "correct": true, "why": "Entries in `allowed_tools` are decided earlier in the flow. The hook runs for these calls too, and its deny counts."},
+      {"text": "The model has decided that no approval is needed; describe the approval duty in the system prompt", "correct": false, "why": "The model doesn't decide on the callback. The configuration does, and a prompt wouldn't enforce it."},
+      {"text": "The callback is limited to built-in tools; move the payment into a Bash script so that it gets asked", "correct": false, "why": "The callback also covers MCP tools. A shell script would be harder to control, not easier."}
+    ]
+  },
+  {
+    "id": "D5.4.1-q3",
+    "item": "D5.4.1",
+    "kind": "single",
+    "stem": "Log of a marketing agent:\n\n`10:02 approval: \"Send voucher to segment Gold\" (212 customers), by M. Ortiz`\n`10:04 segment Gold recalculated: 21,180 customers`\n`10:05 send_campaign(segment=\"Gold\") → 21,180 sent`\n\nThe gate worked as designed. Which change prevents a repetition?",
+    "options": [
+      {"text": "Ask the agent to repeat the segment size in its final message, so that the team notices deviations", "correct": false, "why": "The message comes after the dispatch, and it depends on the agent."},
+      {"text": "Require a second approver for campaigns, so that two people look at the segment before dispatch", "correct": false, "why": "Both would have seen 212 customers at 10:02. The change came afterwards."},
+      {"text": "Bind the approval to a fingerprint of recipients and text, and refuse to send if it doesn't match", "correct": true, "why": "What runs is then exactly what the person saw. A changed list needs a new approval."},
+      {"text": "Shorten the time between approval and dispatch to one minute, so that fewer changes can happen", "correct": false, "why": "It lowers the probability. A recalculation within the minute has the same effect."}
+    ]
+  },
+  {
+    "id": "D5.4.1-q4",
+    "item": "D5.4.1",
+    "kind": "multi",
+    "stem": "A hosted agent has the custom tool `wire_transfer`, which your application runs. Its permission policy is `auto`: a server-side check allows, denies or pauses each call. The bank's rule: a person approves **every** transfer. Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Run the transfer in your application only after an approval has been recorded for that call", "correct": true, "why": "Your application executes custom tools. If it ignores the outcome, the policy has no effect."},
+      {"text": "Set the policy of the tool to `always_ask`", "correct": true, "why": "Each call then waits for a decision. With `auto`, calls can be allowed without a person."},
+      {"text": "Tell the agent to describe each transfer in the chat and to wait for a \"yes\" there", "correct": false, "why": "The wait depends on the model. Relayed text could also contain the \"yes\"."},
+      {"text": "Keep `auto`, since the server pauses each call that it can't classify clearly", "correct": false, "why": "Calls that it classifies as safe run without a person. The rule says every transfer."}
+    ]
+  },
+  {
+    "id": "D5.4.1-q5",
+    "item": "D5.4.1",
+    "kind": "single",
+    "stem": "An architect argues: \"Changing the delivery address of an order doesn't need a gate. There's an undo endpoint that works for 10 minutes.\" Operations finds wrong addresses in the evening check. The parcels leave the warehouse after an hour. How do you assess this?",
+    "options": [
+      {"text": "It's reversible, since a technical way back exists; the evening check just has to use the endpoint more often", "correct": false, "why": "The endpoint stops working hours before the check. Using it more often isn't possible."},
+      {"text": "It's irreversible in principle, as any write access is; so all writes of the agent should have the same gate", "correct": false, "why": "Many writes can be corrected at leisure. Gates on all of them would slow down harmless work."},
+      {"text": "In practice it can't be undone, so the check has to come before the effect or the window has to be longer", "correct": true, "why": "Reversible means that someone notices and can act in time. Here, both the undo window and the parcel are gone by then."},
+      {"text": "It's a question of model quality; with a test accuracy above 98%, neither a gate nor an undo is necessary", "correct": false, "why": "The remaining errors still send parcels to the wrong place. A rate doesn't make an effect reversible."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q1",
+    "item": "D5.4.2",
+    "kind": "single",
+    "stem": "Approval data of a purchasing agent for one month:\n\n| Order value | Requests | Approved unchanged | Average wait |\n|---|---|---|---|\n| up to 50 EUR | 7,760 | 99.7% | 5 h |\n| 50 to 2,000 EUR | 190 | 94% | 5 h |\n| over 2,000 EUR | 50 | 71% | 6 h |\n\nGoods can be returned within 30 days. Which change relieves the queue at acceptable risk?",
+    "options": [
+      {"text": "Orders up to 50 EUR run at once, with a daily cap for each supplier; all others still wait for approval", "correct": true, "why": "The gate goes where it changes decisions. The cap limits the sum of many small orders."},
+      {"text": "The agent rates how risky each order is and asks for approval when it isn't sure enough about it", "correct": false, "why": "The trigger would then depend on the judgment of the model. The value is available as a fixed criterion."},
+      {"text": "All orders run at once, and purchasing checks a random sample of 5% at the end of each month", "correct": false, "why": "In the top group, 29% weren't approved as proposed. A late sample would miss most of them."},
+      {"text": "Three more people approve orders, so that the average wait for each of the groups falls below one hour", "correct": false, "why": "It pays for 7,700 confirmations that hardly ever change anything."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q2",
+    "item": "D5.4.2",
+    "kind": "single",
+    "stem": "An agent built with the Agent SDK runs in containers that stop after 15 minutes without activity. A callback waits for the approval of a contract change. On average, the decision takes six hours, and the work done until then is lost. Which design fits?",
+    "options": [
+      {"text": "If no answer arrives within 15 minutes, the change is applied, and the approver gets a message about it", "correct": false, "why": "It turns silence into consent. A contract change needs the decision first."},
+      {"text": "A hook defers the call, the session is saved outside the container, and it's resumed after the decision", "correct": true, "why": "The process can end. The pending call and the work done so far are kept."},
+      {"text": "The run ends without a result; after the approval, a new run starts from the beginning with a short note", "correct": false, "why": "All of the work is repeated, and the second run can propose another change than the approved one."},
+      {"text": "The container's idle limit is raised to 24 hours, so that the callback is still waiting when the answer comes", "correct": false, "why": "It keeps a process running for hours for one answer, and a restart loses everything."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q3",
+    "item": "D5.4.2",
+    "kind": "single",
+    "stem": "A hosted agent pauses for approval before it deletes records. After two weeks, 31 sessions have been waiting for more than nine days, and nobody knew. The gate itself is required. What's missing?",
+    "options": [
+      {"text": "A policy that allows the deletion as soon as a session has waited longer than one day", "correct": false, "why": "It would remove the required gate for exactly the cases that nobody has looked at."},
+      {"text": "A larger budget for each session, so that the agent can continue its work while it waits", "correct": false, "why": "The sessions wait for a person. Money doesn't change that."},
+      {"text": "A job that interrupts sessions after an hour and marks their deletion requests as done", "correct": false, "why": "The requests would be marked as done although nobody decided and nothing was deleted."},
+      {"text": "An alert and a regular list of waiting sessions, with an owner and a time for escalation", "correct": true, "why": "A paused session waits without end. Someone has to learn about it and be responsible."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q4",
+    "item": "D5.4.2",
+    "kind": "single",
+    "stem": "An MCP server offers `cancel_contract` and asks the user for confirmation through elicitation. Excerpt from the server code:\n\n`if not client_supports_elicitation: proceed()`\n`if result.action in (\"accept\", \"cancel\"): proceed()`\n\nWhat should the server do instead?",
+    "options": [
+      {"text": "Proceed without support, but send the customer an email that allows an objection within 14 days", "correct": false, "why": "The effect would occur without consent. The customer has to act to repair it."},
+      {"text": "Leave the check to the model: it should ask in the chat and then call the tool with `confirmed=true`", "correct": false, "why": "The model could set the argument on its own. The server would lose control of the gate."},
+      {"text": "Cancel the contract on `accept` or `cancel`, but refuse if the client doesn't support elicitation", "correct": false, "why": "`cancel` means that the user closed the question without a decision. It isn't about the contract."},
+      {"text": "Cancel the contract only on `accept`; in every other case, leave it unchanged and return the reason", "correct": true, "why": "Closing the dialog isn't consent, and a client without support can't deliver any. No answer means no."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q5",
+    "item": "D5.4.2",
+    "kind": "multi",
+    "stem": "An agent proposes the purchase of raw material. The approval takes up to two days. Then the session resumes and places the order. Last month, one order was placed at a price that had risen by 30%. Another one went out five weeks after its approval, when the material was no longer needed. Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Have the order placed directly after the proposal, and let the approver cancel it within two days", "correct": false, "why": "It reverses the gate: the order is binding before anyone has agreed to it."},
+      {"text": "Check the price and the quantity again before the order, and ask again if they have changed", "correct": true, "why": "The approval was for another price. Conditions have to be valid at the time of execution."},
+      {"text": "Ask the agent to judge in each case whether an approval still seems recent enough to be used", "correct": false, "why": "The gate would then depend on the judgment of the model. Time and price can be checked in code."},
+      {"text": "Let each approval expire at a fixed time, and treat an expired one as if it had been refused", "correct": true, "why": "An old yes can then no longer release an order. The code enforces it, whatever the agent remembers."}
+    ]
+  }
+]

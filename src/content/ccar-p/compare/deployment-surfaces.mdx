@@ -1,0 +1,65 @@
+---
+title: "Deployment surfaces: Claude API, AWS, Google Cloud and Microsoft Foundry"
+items: [D1.6.1, D1.6.3]
+---
+
+## Verdict
+
+- AWS must be the only processor → **Amazon Bedrock**
+- Google must be the processor → **Google Cloud, Google managed** (the guide's "Google Vertex AI")
+- Inference must stay in the EU → **Amazon Bedrock** with an `eu` profile called from an EU member state, or **Google managed** with the `eu` endpoint
+- Newest features with an AWS or Google Cloud contract → the offering that **Anthropic operates** there
+- Identity, billing and network in Azure → **Microsoft Foundry**, with Anthropic as the processor
+- None of these constraints → **Claude API**
+
+| | Claude API | Claude Platform on AWS | Amazon Bedrock | Google Cloud, Anthropic managed | Google Cloud, Google managed | Microsoft Foundry |
+|---|---|---|---|---|---|---|
+| Operator and processor | Anthropic | Anthropic | **AWS** | Anthropic | **Google** | Anthropic |
+| Inference location | `global` or `us` | `global` or `us` | Profiles such as `global`, `us`, `eu`, `jp`, `au` | `global` or `us` | Global, multi-region `us` or `eu`, some single regions | Global, or a US data zone |
+| Sign-in | API key or federated identity | IAM or a key from the AWS Console | IAM or a Bedrock API key | Google Cloud credentials | Google Cloud credentials | Entra ID or a Foundry key |
+| Billing | Anthropic | AWS Marketplace | AWS | Google Cloud Marketplace | Google Cloud | Azure |
+| New features | First | Typically the same day | On AWS's schedule | Most of the Claude API | Smaller set | Depends on the hosting option |
+| Files API and code execution | Yes | Yes | No | Yes | No | Only hosted on Anthropic |
+| Skills through the API | Yes | Yes | No | Yes | No | Only hosted on Anthropic |
+| Anthropic's Message Batches API | Yes | Yes | No | Yes | No | No |
+| Managed Agents (beta) | Yes | Yes | Preview, run by AWS | Yes | No | No |
+
+As of 30 December 2026, from the pages on [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [Amazon Bedrock](https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock), [Google Cloud](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/overview) and [Microsoft Foundry](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry). Features and models change often, so check the exact offering before you decide. The last row is about the hosted service: a self-hosted Managed Agents server can send its model calls to Bedrock, Google managed or Foundry.
+
+Messages, tool use with your own tools and prompt caching are available on all of them. The Agent SDK and headless Claude Code also work with each one.
+
+## When to pick each surface
+
+<div className="picks">
+
+### Claude API
+- No cloud boundary. You want the newest models and features first and accept US or global inference.
+
+### Claude Platform on AWS
+- You want Claude API features with IAM and an AWS invoice, and Anthropic may process the data.
+
+### Amazon Bedrock
+- AWS has to be the processor, or you need a geography that Anthropic's own setting doesn't offer. You can replace the missing features.
+
+### Google Cloud
+- Google managed for Google as the processor and an `eu` endpoint. Anthropic managed for more features with Google Cloud sign-in and billing.
+
+### Microsoft Foundry
+- Azure identity and billing matter, and Anthropic is accepted as the processor. Choose the hosting option by model, feature and location.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **Marketplace means cloud boundary:** the invoice says nothing about the processor.
+- **Region of the workspace or resource:** it doesn't pin inference by itself. Look for the inference setting.
+- **The `eu` prefix on Bedrock as proof:** called from London or Zurich, the profile can also run there. Check the destination regions.
+- **The newest model in every geography:** it may exist only with a `global` or `us` profile.
+- **"Hosted on Azure" means Microsoft processes:** Anthropic operates both hosting options.
+- **Feature exists on the Claude API, so it exists everywhere:** check the exact offering.
+- **Missing feature means the surface is out:** your own sandbox, MCP client or file-based Skills may replace it.
+- **Failover to a surface that breaks residency:** the second path has to meet the same hard constraints.
+
+</div>

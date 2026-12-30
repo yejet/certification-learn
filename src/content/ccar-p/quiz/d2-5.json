@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D2.5.1-q1",
+  "item": "D2.5.1",
+  "kind": "single",
+  "stem": "A request is built in this order: tools; system block 1 with the current time and the user's name; system block 2 with 15,000 tokens of safety rules and a cache breakpoint at its end; then the question. The usage data shows a cache write on every call and no reads. What do you change?",
+  "options": [
+   {
+    "text": "Move the time and the name behind the rules, into the message with the question.",
+    "correct": true,
+    "why": "The prefix up to the breakpoint then stays the same, so the next call can read it."
+   },
+   {
+    "text": "Choose the longer lifetime, so that the entry is still there for the next call.",
+    "correct": false,
+    "why": "The entry doesn't expire too early. It never matches, because its beginning is different each time."
+   },
+   {
+    "text": "Move the breakpoint to the end of block 1, so that the time and name are stored.",
+    "correct": false,
+    "why": "It stores the part that changes with each call. The rules would then have no entry at all."
+   },
+   {
+    "text": "Add a second breakpoint after the tools and keep the order of the system blocks.",
+    "correct": false,
+    "why": "The tools could be read, but the 15,000 tokens of rules still follow a value that changes."
+   }
+  ]
+ },
+ {
+  "id": "D2.5.1-q2",
+  "item": "D2.5.1",
+  "kind": "single",
+  "stem": "A platform for tax advisers sends: tools and general rules (10,000 tokens, equal for all), the file of one client (30,000 tokens, used for about 15 questions in a row), and the question. There's one breakpoint, at the end of the client file. For the first question about each new client, the usage shows a write of 40,000 tokens and no read. How do you improve it?",
+  "options": [
+   {
+    "text": "Add a breakpoint at the end of the general rules and keep the one after the client file.",
+    "correct": true,
+    "why": "A write happens only at a breakpoint. With an entry after the rules, a new client reads 10,000 tokens and writes only the file."
+   },
+   {
+    "text": "Send the first question for each client twice, so that the second call finds an entry.",
+    "correct": false,
+    "why": "It pays for a complete extra call. The rules would still be written again for every client."
+   },
+   {
+    "text": "Remove the breakpoint after the client file and set one at the end of the general rules.",
+    "correct": false,
+    "why": "The rules would be shared, but the 30,000 tokens of the file would be paid in full 15 times."
+   },
+   {
+    "text": "Move the client file in front of the general rules and keep one breakpoint at the end.",
+    "correct": false,
+    "why": "Then nothing is shared between clients. The order must go from general to specific."
+   }
+  ]
+ },
+ {
+  "id": "D2.5.1-q3",
+  "item": "D2.5.1",
+  "kind": "single",
+  "stem": "An assistant for site engineers has a stable prefix of 20,000 tokens. An engineer asks a question, walks to the next inspection point, and asks again after 10 to 25 minutes, about 12 times a day. Each engineer has a separate prefix. The default lifetime of the cache is a few minutes; a longer one of an hour has a higher write price. What fits?",
+  "options": [
+   {
+    "text": "The default lifetime, with an extra call every four minutes that keeps the entry alive all day.",
+    "correct": false,
+    "why": "It works technically, but it pays for well over 100 reads a day to serve 12 questions."
+   },
+   {
+    "text": "The longer lifetime, because the reads during the day should outweigh the higher write price.",
+    "correct": true,
+    "why": "With the default, almost every question finds an expired entry and writes again. With an hour, most questions read."
+   },
+   {
+    "text": "No cache, because 12 questions a day are too few for a stored prefix to pay off for one user.",
+    "correct": false,
+    "why": "What counts is the reads for each write. Several questions within each hour are enough to gain."
+   },
+   {
+    "text": "The default lifetime, because its write price is lower and the engineers ask few questions.",
+    "correct": false,
+    "why": "The low price is paid nearly 12 times and buys no reads, since the gaps are longer than the lifetime."
+   }
+  ]
+ },
+ {
+  "id": "D2.5.1-q4",
+  "item": "D2.5.1",
+  "kind": "multi",
+  "stem": "In a long agent session with a well-ordered cached prefix, the read share drops from 90% to almost zero at certain moments. The log of changes shows what the application did just before. Which two actions explain a loss of the **whole** cached prefix, tools and system included? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "It added a tool to the list of definitions because the user changed to another task.",
+    "correct": true,
+    "why": "Tools come first in the prefix. A change there invalidates everything after it."
+   },
+   {
+    "text": "It serialized the tool schemas again, and their JSON keys came out in a different order.",
+    "correct": true,
+    "why": "The cache compares the exact content. Another order is another prefix, although the meaning is the same."
+   },
+   {
+    "text": "It appended the last answer and a new user message at the end of the conversation.",
+    "correct": false,
+    "why": "Adding to the end leaves the prefix as it was. That's the normal, cheap case."
+   },
+   {
+    "text": "It changed `tool_choice` for one request so that the model would answer without a tool.",
+    "correct": false,
+    "why": "It affects only the cache of the messages. Tools and system stay valid."
+   }
+  ]
+ },
+ {
+  "id": "D2.5.2-q1",
+  "item": "D2.5.2",
+  "kind": "single",
+  "stem": "A hotel group has one assistant with a system prompt of 26,000 tokens. It contains 14 procedures, such as lost property, group bookings and pool closures. A typical conversation needs one of them, and the user's words show which. The house rules on privacy apply to all conversations. How do you package this?",
+  "options": [
+   {
+    "text": "One Skill with the 14 procedures in its body and the privacy rules in the system prompt.",
+    "correct": false,
+    "why": "As soon as it's used, all 14 procedures come in. The separation brings almost nothing."
+   },
+   {
+    "text": "Privacy rules in the system prompt; each procedure as a Skill with a precise description.",
+    "correct": true,
+    "why": "What always applies is always there. The procedures load when the request matches, and only their descriptions are always in context."
+   },
+   {
+    "text": "All 14 procedures and the privacy rules as Skills, so that the system prompt stays minimal.",
+    "correct": false,
+    "why": "The privacy rules would hold only when that Skill is loaded. A rule for every conversation can't depend on that."
+   },
+   {
+    "text": "The full prompt as it is, with a cache breakpoint at the end to reduce the price of the tokens.",
+    "correct": false,
+    "why": "It lowers the cost, but each conversation still carries 13 irrelevant procedures that take space and attention."
+   }
+  ]
+ },
+ {
+  "id": "D2.5.2-q2",
+  "item": "D2.5.2",
+  "kind": "single",
+  "stem": "A Skill named `expense-audit` has the description \"Useful for finance.\" The body is excellent. In production, Claude audits expense reports without loading the Skill in 7 of 10 cases. What do you change?",
+  "options": [
+   {
+    "text": "The body: the most important audit rules should move to its first lines.",
+    "correct": false,
+    "why": "Claude sees the body only after the Skill has been chosen. The choice is what fails."
+   },
+   {
+    "text": "The effort level: more reasoning lets Claude search for a suitable Skill.",
+    "correct": false,
+    "why": "It raises the cost of all requests, and the description still gives no hint."
+   },
+   {
+    "text": "The description: what the Skill does and which requests should trigger it.",
+    "correct": true,
+    "why": "Before loading, Claude sees only the name and the description. \"Useful for finance\" doesn't connect it with an expense report."
+   },
+   {
+    "text": "The structure: the reference files should be merged into one `SKILL.md`.",
+    "correct": false,
+    "why": "It makes the loaded Skill larger and has no influence on whether it's loaded."
+   }
+  ]
+ },
+ {
+  "id": "D2.5.2-q3",
+  "item": "D2.5.2",
+  "kind": "single",
+  "stem": "A Skill for freight quotes asks Claude to calculate a volume weight from three dimensions, compare it with the real weight and look up a zone in a table of 3,000 lines. The results are wrong in 4% of cases, and the table uses many tokens. What improves both?",
+  "options": [
+   {
+    "text": "Put the table in the system prompt behind a cache breakpoint and keep the calculation.",
+    "correct": false,
+    "why": "The tokens get cheaper but still take space, and the errors stay."
+   },
+   {
+    "text": "Put the table in a reference file and have Claude open it only for the zone lookup.",
+    "correct": false,
+    "why": "The table still enters the context each time a zone is needed, and the calculation isn't improved."
+   },
+   {
+    "text": "Put the calculation and the lookup in a script of the Skill and have Claude run it.",
+    "correct": true,
+    "why": "The steps are deterministic. Code gives the same result each time, and only its output enters the context."
+   },
+   {
+    "text": "Put five worked examples of quotes in the Skill and have Claude follow them exactly.",
+    "correct": false,
+    "why": "Examples add tokens, and the arithmetic and the lookup are still done by the model."
+   }
+  ]
+ },
+ {
+  "id": "D2.5.2-q4",
+  "item": "D2.5.2",
+  "kind": "single",
+  "stem": "A media company has eight request routes. The code knows the route before each call. All routes share 6,000 tokens of editorial rules, and each needs one module of 1,500 tokens. Today each route has its own complete prompt, with the module first and the rules after it. Which structure gets the most out of the cache?",
+  "options": [
+   {
+    "text": "The common rules first with a breakpoint, then the module of the route.",
+    "correct": true,
+    "why": "All eight routes read the same 6,000 tokens. Only the module differs."
+   },
+   {
+    "text": "The common rules and the module as one text, mixed by topic for each route.",
+    "correct": false,
+    "why": "Each mix is a different text, so the routes share nothing."
+   },
+   {
+    "text": "The module of the route first, then the common rules with a breakpoint.",
+    "correct": false,
+    "why": "This is today's order. The module changes the beginning, so there are eight separate copies of the rules."
+   },
+   {
+    "text": "All eight modules and the common rules in one prompt with a breakpoint.",
+    "correct": false,
+    "why": "It gives one shared prefix, but each call carries seven modules that it doesn't need."
+   }
+  ]
+ }
+]

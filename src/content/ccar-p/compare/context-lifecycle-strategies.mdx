@@ -1,0 +1,64 @@
+---
+title: "Context editing, memory tool or compaction, and when to combine them"
+items: [D2.6.2, D2.4.2]
+---
+
+## Verdict
+
+- Old tool results fill the window and can be fetched again → **context editing**
+- Facts must survive the session, a restart or a summary → **memory tool**
+- One long conversation whose thread matters → **compaction**
+- A long session **and** exact values that must hold → **compaction plus memory**
+- A short session → **none of them**
+
+| | Context editing | Memory tool | Compaction |
+|---|---|---|---|
+| Action | Removes old tool results or thinking blocks | Reads and writes files outside the window | Replaces earlier messages with a summary |
+| Keeps | Dialog and recent results | What was written down | The meaning, and recent turns if configured |
+| Can lose | The content of old results | What nobody saved | Exact values, reasons, exceptions |
+| Works across sessions | No | **Yes** | Only if you store the block |
+| Who runs it | The API, on the server | Your application executes each file command | The API, on demand (preferred in the docs) or at a threshold |
+| Your extra work | Trigger, how many results to keep, exclusions | Storage, tenant separation, path checks, cleaning | Instructions for the summary, a check of the facts |
+| Effect on the cache | Invalid from the point of the cut | None on the prefix | The conversation part is written again |
+| State on 30 December 2026 | Beta | Generally available | Beta |
+| Docs say | For special cases with many tool results | For facts across sessions | Main strategy for most long conversations |
+
+Sources: [context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing), [memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool), [compaction](https://platform.claude.com/docs/en/build-with-claude/compaction).
+
+## When to pick each strategy
+
+<div className="picks">
+
+### Context editing
+- An agent reads many files, pages or logs, uses each one once, and can read it again. Clear a large amount at once, because each cut writes the cache again.
+
+### Memory tool
+- The work continues tomorrow in a new session, or several sessions share a state. Save decisions, limits and progress.
+
+### Compaction
+- A long dialog comes close to the limit. Do it at a natural break, and name in the instructions what the summary must contain.
+
+### Compaction plus memory
+- Memory holds the exact values. The summary holds the story. After the cut, Claude reads the file again.
+
+### Context editing plus memory
+- Save what matters from a tool result before it's cleared. Or exclude that tool from clearing.
+
+### None
+- The session ends long before the limit. A strategy adds a cost and a possible loss.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **Compaction as long-term memory:** the summary belongs to one conversation.
+- **Clearing results that can't be repeated**, such as a code that is issued only once or what a user said.
+- **A larger window as the solution:** accuracy can fall long before the limit.
+- **Exact amounts only in a summary:** a summary is lossy by design.
+- **Caching to free space:** a cached token still occupies the window.
+- **One memory folder for all customers:** facts leak from one tenant to another.
+- **Compaction in the middle of a task:** the detail that disappears is the one in use.
+
+</div>

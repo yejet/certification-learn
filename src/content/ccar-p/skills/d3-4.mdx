@@ -1,0 +1,178 @@
+---
+id: D3.4
+domain: D3
+title: Instrumentation and Monitoring Gaps
+summary: Whether you can take a failure that nobody noticed in a scaled agent system, name the signal that was missing, and choose the instrumentation that would have shown it in time.
+items:
+  - id: D3.4.1
+    title: Find the signal that was missing
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.4.2
+    title: Choose the monitoring that would have surfaced the failure
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.4.1">
+
+<Rules>
+- **Ask what the failure changed that a machine could observe.** The missing signal is that change, not "more logs".
+- **HTTP 200 isn't success.** Refusals, empty tool results, cut-off answers and wrong actions all arrive with a healthy status.
+- **Detection and diagnosis are different gaps.** Without an alert, nobody knew. Without a trace, somebody knew and couldn't say why.
+- **Look at the boundaries.** Handoff to a subagent, retrieval, an external tool, a fallback to another model: silent failures happen where one component trusts another.
+- **An average over everything hides one segment.** Split by agent, tool, tenant, model and version.
+- **Silence can be the failure.** A telemetry pipeline that stopped looks like a quiet night.
+- **A signal without an owner and a threshold isn't monitoring.** It's an archive.
+</Rules>
+
+### From the failure to the signal
+
+Read the incident and work backward with three questions:
+
+1. **What was observable first?** An event, a rate, a change in distribution, or only the business outcome.
+2. **Was it recorded?** If not, that's an **instrumentation** gap: add the span, metric or attribute.
+3. **If it was recorded, who would have looked?** If nobody, it's an **alerting** gap: a threshold, a comparison with a baseline, and a person who receives it. More instrumentation doesn't fix this one.
+
+Scenarios often give you data that already contained the signal. "The dashboard shows it in hindsight" points to question 3.
+
+### Failures that usual monitoring misses
+
+| Failure | Why uptime, error rate and latency looked fine | Signal that was missing |
+|---|---|---|
+| A tool returns an empty list because its credential expired and the wrapper hides the error | The call "succeeds", and it's fast | Share of empty results per tool; error type kept in the tool result |
+| A subagent fails, and the coordinator writes a report without its part | The request ends normally | Outcome of each subagent; coverage in the final output |
+| Requests end with `stop_reason: "refusal"` | HTTP 200 | Rate per `stop_reason` |
+| Answers are cut at the token limit | HTTP 200 | Rate of `max_tokens` as the stop reason |
+| Retries hide a provider problem for weeks | The final result is a success | Attempts per request, retries per cause |
+| Fallback to another model became permanent | Availability is perfect | Requests per *serving* model; fallback rate |
+| Retrieval quality falls after a reindex | The search answers quickly | Retrieval score distribution, share of answers without a source, scheduled retrieval test |
+| The agent repeats one call 40 times | Each call is healthy | Turns and calls per session; repeated identical calls |
+| An MCP server didn't connect, and the agent works without its tools | No tool error, since there was no call | Connection status per server at session start |
+| Quality declines slowly after a prompt change | Nothing fails | Online evaluation on a sample, by version (D4) |
+
+### Why agents need more than request logs
+
+One user request becomes model calls, tool calls and subagents, with a different path each time. A log line per service can't answer "which of the 23 steps introduced the wrong customer number?". That needs a **trace**: spans with a parent, all with the same trace ID, from the web request to the last tool.
+
+Trace context must cross each boundary. When an orchestrator starts a worker through a queue or calls an MCP server, and the trace ID isn't passed on, you get two half-traces that nobody can join. In the Agent SDK, W3C trace context from your application reaches the agent process, and [MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic) can carry it in a request's `_meta`.
+
+### Whose action was it?
+
+At scale, one service credential serves thousands of users. If telemetry carries only that identity, you can't answer "which tenants were affected?". Add the end user or the tenant as an attribute (a pseudonymous ID is enough), together with the agent's name, the version of the prompt and the configuration.
+
+### The gap in the telemetry itself
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/observability">
+
+Claude Code and the Agent SDK drop telemetry without failing the run. If the collector is unreachable, exports fail without a message in the normal output; `CLAUDE_CODE_OTEL_DIAG_STDERR=1` shows the errors. Data is sent in batches, so a short-lived job that's killed at the end loses the last interval. In both cases the agent works, and the dashboard is empty.
+
+</Outside>
+
+The general rule: monitor the monitor. Alert when an active agent sends **no** data, and compare the number of sessions in telemetry with the number in the business system.
+
+<Trap>
+
+"Log all prompts and responses" as the answer to each gap. It records everything and surfaces nothing. It also puts personal data in one more system. First ask if a count or a rate would have shown the failure.
+
+</Trap>
+
+<Trap>
+
+A better eval suite before release, when the failure started in production: an expired token, a new document format, a server that changed its tools. Those need a live signal.
+
+</Trap>
+
+</Item>
+
+<Item id="D3.4.2">
+
+<Rules>
+- **Match the type to the question.** Metric: how often, and is it changing? Event or log: what happened exactly? Trace: where in the run? Evaluation: was it right?
+- **Alert on symptoms that need an action,** by segment, against a baseline. Use traces to explain.
+- **Choose the earliest reliable signal.** The connection event beats the error rate, and the error rate beats the customer complaint.
+- **Add the cheapest signal that would have caught it.** A counter on `stop_reason` may be enough where someone proposes an LLM judge.
+- **Record structure by default and content by exception.** Names, durations, sizes and outcomes answer most questions without personal data.
+- **Sample the healthy traffic, keep all failures.** Decide after the run ends if you want to keep complete traces of failed runs.
+- **Prove it on the incident.** Replay the failure: does the alert fire, and how soon?
+</Rules>
+
+### Choosing the type of monitoring
+
+| You need to know | Use | Example |
+|---|---|---|
+| If a rate moved | Metric with a baseline alert | Empty results of `search_stock` went from 3% to 40% in an hour |
+| What happened in one case | Structured event with IDs | `tool_result` with success flag, duration and size |
+| Where in a long run it went wrong | Trace with nested spans | The second subagent received no customer number |
+| If plausible output is right | Online evaluation on a sample, human review | 200 answers a day graded against their sources |
+| If the whole path works now | Synthetic check | A known question every five minutes, with a known answer |
+| If the result reached the business | Reconciliation | Orders confirmed by the agent = orders in the ERP |
+
+The last two are missed most often. A **synthetic check** finds a broken path at 3 a.m. without users. A **reconciliation** finds what no component reports, because each one believes that it succeeded.
+
+### What Claude's tooling gives you
+
+Agents built on the [Agent SDK](https://code.claude.com/docs/en/agent-sdk/observability) and Claude Code export three OpenTelemetry signals. Each one needs its own exporter:
+
+```bash
+export CLAUDE_CODE_ENABLE_TELEMETRY=1
+export OTEL_METRICS_EXPORTER=otlp
+export OTEL_LOGS_EXPORTER=otlp
+export OTEL_TRACES_EXPORTER=otlp
+export CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1   # traces are beta
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318
+export OTEL_RESOURCE_ATTRIBUTES="service.version=2.3.1,tenant.id=t-481"
+```
+
+| Signal | Contains | Answers |
+|---|---|---|
+| Metrics | Tokens, cost, sessions, decisions about tools | Trends and budgets |
+| Log events | API requests, errors and refusals, retries exhausted, tool results and decisions, MCP server connections, subagents completed | What happened, and how often |
+| Traces | Spans for the interaction, each model request, each tool and its wait for approval; subagents nested under the call that started them | Where time and errors arose |
+
+Two limits to know for a design review:
+
+- **Telemetry is data, not alerting.** Thresholds, dashboards and joins with business data are built in your own backend.
+- **Prompts, responses, tool arguments and tool content are off by default.** Separate switches turn them on. In metrics and log events, your MCP tools appear under a generic name unless `OTEL_LOG_TOOL_DETAILS` is on, so a chart "errors per MCP tool" built on them needs that switch. It also records tool arguments. The tool spans of the beta traces carry the real name in any case.
+
+<Outside source="https://platform.claude.com/docs/en/manage-claude/opentelemetry">
+
+Applications that call the Claude API directly have their own OpenTelemetry support, from two sides. Tracing in the SDK sees your client: the whole request with its retries, the tools that you run, and your own spans around them. Tracing on the API side sees what runs at Anthropic: server tools, tools of the MCP connector, turns of Managed Agents. If a failure happens inside a server-side tool, client spans alone show one long request. Both carry metadata only by default.
+
+</Outside>
+
+### Alerts that people keep on
+
+- **Segment before the threshold.** One of 60 tools failing completely may move the global error rate by 0.4%. Alert per tool, with a minimum number of calls.
+- **Compare with the same hour of last week** when traffic has a daily pattern.
+- **Use two speeds.** A page for a fast, large change; a ticket for a slow drift.
+- **Put the next step in the alert:** a link to failed traces, the last deployment, the owner.
+
+### Worked example
+
+A travel agency's agent confirmed hotel bookings for six days while the supplier returned "accepted, pending", and many were later rejected. Error rate 0%, latency normal, customer satisfaction high. Which monitoring would have shown it on day one?
+
+- *Log full conversations*: they show happy customers and a wrong word, if somebody reads them.
+- *A judge for the tone and helpfulness of answers*: the answers were excellent.
+- *An alert on tool errors*: there were none.
+- **A daily or hourly reconciliation between confirmations and the supplier's final status**, plus the supplier's status as an attribute of the tool span. The difference grows from the first day, and the attribute shows why.
+
+<Trap>
+
+Tracing as the answer to "nobody noticed". A trace explains a run that you open. Something must first tell you to open it.
+
+</Trap>
+
+<Trap>
+
+A single quality score from a judge model for a failure that a deterministic rule can catch. If each answer must cite a source, count the answers without one. It's exact, immediate and nearly free.
+
+</Trap>
+
+<Basics title="Span, trace and attribute">
+
+A span is one operation with a start, an end and a parent. A trace is the tree of spans of one request. An attribute is a key and a value on a span, such as `tool.name` or `tenant.id`, that you can filter by.
+
+</Basics>
+
+</Item>

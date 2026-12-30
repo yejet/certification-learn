@@ -1,0 +1,175 @@
+---
+id: D5.1
+domain: D5
+title: Guardrail Placement
+summary: Whether you can trace a misuse path through a design, find the point where a control closes it, and leave the stated legitimate use working.
+items:
+  - id: D5.1.1
+    title: Place the control on the misuse path
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.1.2
+    title: Keep legitimate use working
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.1.1">
+
+<Rules>
+- **Draw the misuse path first:** who acts, through which entry, into which context, with which tool, to which harm. The control belongs on an edge that **every** variant of that path crosses.
+- **Prefer the last edge before the harm.** Wording varies without limit, but the payment API has one entrance.
+- **A control has to sit where the data passes.** An input screen on the chat box never sees a PDF that a tool loads later.
+- **If the harm is an action, control the action.** Permissions, argument checks and limits in the tool's backend hold even when the model has been fooled.
+- **If the harm is text, control the output**, before it reaches the reader or the next system.
+- **A system prompt is guidance, not enforcement.** Use it to lower how often a problem occurs, never as the only control on a costly harm.
+- **Identity comes from the session, not from the conversation.** A customer ID that the model fills in is attacker-controlled input.
+</Rules>
+
+### Read a design as a path
+
+Take a clinic's booking assistant. It can call `find_patient(name)` and `list_appointments(patient_id)`. Reported misuse: a caller gives somebody else's name and gets that person's appointments.
+
+| Edge | Possible control | Does it close the path? |
+|---|---|---|
+| User message → model | Input screen for harmful content | No. "When is Maria Lopez's next visit?" is a normal sentence |
+| System prompt | "Only discuss the caller's own data" | Lowers the rate; the model still can't verify who is calling |
+| Model → tool | Backend takes the patient ID from the verified session and ignores the model's value | **Yes.** No wording changes the session |
+| Tool result → model | Remove diagnosis fields | Reduces the harm, doesn't stop the lookup |
+| Model → user | Output filter for names | Weak. The right name for one caller is the wrong one for another |
+
+Ask of each row: *can the attacker change the thing that this control looks at?* If yes, it's a filter. If no, it's a boundary. That distinction is our reasoning, not a term from the docs.
+
+### What each control type sees
+
+| Control | Sees | Good for | Blind to |
+|---|---|---|---|
+| Input screen (small, fast model with a structured verdict) | The user's text | Jailbreaks, forbidden topics, abuse | Content that arrives later through tools |
+| Tool-result screen | What a tool returned | Indirect injection | Harm that needs no injected text |
+| System prompt policy | Everything in context | Tone, scope, how to refuse | Being talked out of it |
+| Tool permission, hook or backend check | Name and arguments of a call | Forbidden or over-limit actions | Harmful text in the answer |
+| Output check | The final text or object | Leaks, banned claims, wrong format | An action that has already run |
+| Sandbox and egress limits | Files, processes, hosts | Code that does something unexpected | Misuse of an allowed host or an allowed tool |
+| Rate, spend and turn limits | Volume | Scraping, runaway loops, cost attacks | One well-aimed request |
+
+The docs recommend [layering these](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks): a lightweight screen, input validation, a clear system prompt, monitoring and a response to repeat offenders. Layers add up only if they fail for different reasons. Two prompts that both ask Claude to be careful are one layer.
+
+### The verdict must fail closed
+
+A screen is a model call, so it has outcomes besides yes and no: a refusal, a timeout, an unreadable verdict. Decide what each one does.
+
+```python
+def is_safe(text: str) -> bool:
+    try:
+        r = client.messages.create(
+            model=SCREEN_MODEL, max_tokens=100,
+            messages=[{"role": "user", "content": build_screen_prompt(text)}],
+            output_config={"format": {"type": "json_schema", "schema": VERDICT_SCHEMA}},
+        )
+        if r.stop_reason != "end_turn":   # refusal, max_tokens
+            return False
+        return json.loads(r.content[0].text)["is_harmful"] is False
+    except (anthropic.APIError, ValueError, KeyError, IndexError):
+        return False                      # no verdict is not a pass
+```
+
+<Outside source="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks">
+
+The screening model runs safety classifiers of its own and can decline the screening request. The docs say to treat `stop_reason: "refusal"` as a harmful verdict. Code that only parses JSON finds nothing to parse, and if it then continues, the worst inputs are the ones that get through.
+
+</Outside>
+
+### Leaks of the prompt itself
+
+For prompt leaks, the docs advise [monitoring and output filtering first](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-prompt-leak), and warn that leak-proofing instructions can hurt the task. The strongest move is earlier: leave out what the task doesn't need. A secret in a system prompt has no reliable guardrail downstream. If a value must never be shown, keep it in the backend.
+
+### How to choose between two plausible controls
+
+1. Write the misuse path in one sentence, with the harm at the end.
+2. Strike out every option that isn't on that path.
+3. Strike out options that the attacker can talk around.
+4. Among the rest, pick the one that leaves the stated legitimate use alone (D5.1.2).
+
+<Trap>
+"Add an input classifier" is right for a user who asks for forbidden content. It's wrong when the harmful step is a normal-looking request with somebody else's ID, or when the bad text enters through a document. Find the entry point before you accept the option that sounds most like security.
+</Trap>
+
+<Trap>
+Logging, alerts and transcript reviews **detect**. They don't close a path. If the stem says "prevent", or the harm can't be undone, a detective control can only be a supplement.
+</Trap>
+
+</Item>
+
+<Item id="D5.1.2">
+
+<Rules>
+- **The stem names a legitimate use for a reason.** A control that blocks it is wrong, even when it closes the path completely.
+- **Narrow the control before you widen the block:** by argument, role, resource, amount or state, not by topic or tool name.
+- **Measure two rates:** misuse that gets through, and legitimate requests that are blocked. One without the other says little.
+- **Give a blocked user a way forward:** a reason, an alternative, or a person.
+- **A refusal is an outcome to handle**, not an exception. It comes back as HTTP 200.
+- **Match the response to confidence.** Block the certain cases, send the doubtful ones to review, let the rest pass.
+</Rules>
+
+### Same path, four widths
+
+A chemicals distributor's assistant answers safety questions for industrial customers. Misuse: a user asks for steps to turn products into something toxic. Legitimate use: warehouse staff ask which products must never be stored together.
+
+| Control | Misuse | Warehouse staff |
+|---|---|---|
+| Block any message that names two products | Closed | Broken: that's exactly their question |
+| Refuse the topic "mixing chemicals" in the prompt | Mostly closed | Broken for incompatibility questions |
+| Screen for the **intent to produce** a hazardous result, with storage questions as allowed examples | Closed for most phrasings | Works |
+| Answer storage questions from the approved safety data sheets, with citations; screen the rest | Smaller surface | Works, and the answer can be checked |
+
+The last two rows use the difference between the two uses. The first two use what they have in common. Look for the feature that separates the good request from the bad one, then ask which control can see it.
+
+### Tune with both kinds of examples
+
+Build the test set from both sides: attacks, and legitimate requests that **look** like attacks. An illustration:
+
+| Version | Attacks blocked (of 200) | Legitimate requests blocked (of 1,000) |
+|---|---|---|
+| Keyword list | 122 | 87 |
+| Screen, no examples | 181 | 64 |
+| Screen, with 12 borderline examples | 178 | 9 |
+
+The last version gives up 3 attacks and returns 55 customers. Whether that's acceptable depends on the harm. If one missed attack causes serious damage, a second control on the action matters more than another point on the screen.
+
+Rates also depend on the traffic. With 1 attack in 10,000 requests, a 1% false-positive rate means that about 100 blocked customers stand behind each attack.
+
+Anthropic's engineers give the same advice for evals in general: [test the cases where a behavior should occur and those where it shouldn't](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents).
+
+### Refusals reach your users too
+
+Claude's safety classifiers can decline a request in security, life sciences and other sensitive fields, even when the work is benign. A security firm or a hospital has to plan for that.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">
+
+| Fact | Consequence for the design |
+|---|---|
+| The response is HTTP 200 with `stop_reason: "refusal"` | Error handlers and automatic retries don't see it. Check `stop_reason` before you read the content |
+| It can arrive partway through | Discard the partial output. Don't run a tool call from a refused response |
+| The same model usually declines again | Send it to a permitted fallback model, or rephrase; don't repeat it unchanged |
+| Error rates don't include refusals | Count them separately, by route and by customer segment |
+| Claude can also decline in ordinary text | That doesn't trigger a fallback, and only evals or sampling will find it |
+
+</Outside>
+
+A rising refusal count can mean an attack, a new customer segment, or a prompt change that made normal requests look odd. Segment it before you loosen or tighten anything.
+
+### Proportionate responses
+
+- **Certain and severe:** block, log, and act on repeat offenders. The docs mention throttling or banning.
+- **Doubtful:** answer in a limited way, ask a clarifying question, or route to a person.
+- **Benign but out of scope:** say what the assistant can do.
+
+<Trap>
+"Remove the tool" and "disable the feature" close every path, so they look safest. They're right only if the stem gives no legitimate use for the tool. When it says that one team needs it daily, scope the tool by role or argument.
+</Trap>
+
+<Trap>
+A stricter system prompt often fails on both sides. It turns away careful users who phrase things bluntly and lets through attackers who phrase things politely.
+</Trap>
+
+</Item>

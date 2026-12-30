@@ -1,0 +1,61 @@
+---
+title: "Connection mechanisms: MCP, direct API or CLI, and agent-to-agent handoff"
+items: [D3.6.1, D3.6.2, D3.1.2, D3.2.2]
+---
+
+## Verdict
+
+- The same call in every request → **API call in code**, without a tool
+- One application, few operations → **custom tool over the API**
+- Several clients share a system → **MCP**
+- The agent has a sandboxed shell and the CLI is well known → **CLI**
+- The other side needs its own judgment, rights or many steps → **agent handoff**
+
+| | MCP | Direct API as a tool | CLI | Agent handoff |
+|---|---|---|---|---|
+| Added latency | One or two model turns, plus a hop | One or two model turns | One or two model turns, plus a process | All turns of the second agent |
+| Context cost | Definitions, unless deferred | Small | Almost none until used | The result only |
+| Reuse | High | Per application | Where there's a shell | Per specialist |
+| Credential | OAuth for each server; stdio uses the environment | In your backend | Login of the CLI, readable in the sandbox | Its own identity |
+| Main risk | Third-party tools that change; forwarded tokens | One wide service account | The breadth of the shell | More rights than the user who asked |
+| State | Handles in arguments. No protocol session in current versions | In your backend | Files of the sandbox | The receiver starts from zero |
+| Long work | Job ID and status, or the tasks extension | Job ID and status | Background process | Natural fit, with a completion status |
+| Maintained by | Owner of the server | You | Vendor | Owner of the agent |
+
+## When to pick each one
+
+<div className="picks">
+
+### MCP
+- Two or more agents or products need the same operations.
+- A maintained server exists and you can allowlist what you need.
+- Users sign in with their own rights.
+
+### Direct API
+- A tight latency limit, a hot path, exact control of arguments.
+- If the step never varies, take it out of the model's hands.
+
+### CLI
+- Repository, cloud and pipeline work in a sandbox.
+- Large output that a pipe can cut before the model reads it.
+
+### Agent handoff
+- Another department owns the procedure or the data.
+- 20 steps whose details the caller doesn't need.
+- The task can be described on its own and its result can be checked.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **MCP against REST as a latency debate:** the extra model turn costs far more than the hop.
+- **An agent for a lookup:** a function is faster, cheaper and exact.
+- **A handoff with one sentence:** the receiver doesn't see your conversation. Send facts, limits and references.
+- **Sticky sessions for state:** lost at the next restart. Use a shared store and a handle.
+- **A handle as proof of permission:** check the owner in each call.
+- **A shell for hostile documents:** use a narrow tool.
+- **Holding a connection open for 20 minutes:** return a job ID.
+
+</div>

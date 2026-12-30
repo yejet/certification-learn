@@ -1,0 +1,194 @@
+[
+  {
+    "id": "D1.6.1-q1",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "A payroll company has a contract that names AWS as the only permitted processor of prompts and outputs. The draft architecture says: \"Claude Platform on AWS, bought in AWS Marketplace, access through IAM roles, private connection from our VPC.\" What is your finding?",
+    "options": [
+      {"text": "It meets the contract, because IAM and the private connection keep the prompts inside AWS.", "correct": false, "why": "They control access and the network path. They don't change who operates the service and processes the prompts."},
+      {"text": "It meets the contract as soon as the workspace is in the region that the contract names.", "correct": false, "why": "A region is a question of location. The contract asks who the processor is."},
+      {"text": "It breaks the contract, because Marketplace shares the invoice data with Anthropic.", "correct": false, "why": "The contract covers prompts and outputs, not invoices. The problem is the processing itself."},
+      {"text": "It breaks the contract, because Anthropic runs this service. Amazon Bedrock would fit.", "correct": true, "why": "AWS handles access and billing there, and Anthropic is the processor. On Amazon Bedrock, AWS operates the inference."}
+    ]
+  },
+  {
+    "id": "D1.6.1-q2",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "A Spanish insurer must process all prompts in member states of the EU. It can work with any provider and needs only messages, its own tools and prompt caching. The team has collected these facts from the documentation:\n\n| Surface and setting | Where inference can run |\n|---|---|\n| Claude API | `global`: any geography; `us`: United States |\n| Amazon Bedrock, `global` profile | Any commercial AWS region |\n| Amazon Bedrock, `eu` profile, called from Frankfurt | Six regions, all in EU member states |\n| Amazon Bedrock, `eu` profile, called from London | The same six regions, and London |\n| Microsoft Foundry | Global, or a US data zone |\n\nWhich design meets the requirement?",
+    "options": [
+      {"text": "Bedrock with the `eu` profile, called from Frankfurt, and a policy that blocks the rest", "correct": true, "why": "All six possible regions are in EU member states, and the policy keeps a developer from choosing another profile or calling region."},
+      {"text": "Bedrock with the `global` profile, called from Frankfurt, with all the logs stored there", "correct": false, "why": "Neither the calling region nor the place of the logs decides where inference runs. A global profile can use any commercial region."},
+      {"text": "Bedrock with the `eu` profile, called from London, where the insurer already has servers", "correct": false, "why": "From London, the profile can also process in London, which isn't in an EU member state. The prefix alone doesn't prove the location."},
+      {"text": "Microsoft Foundry with a resource in Spain and a deployment of the global type", "correct": false, "why": "The location of the resource doesn't bind the inference when the deployment type is global."}
+    ]
+  },
+  {
+    "id": "D1.6.1-q3",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "An energy company uses Claude on Google Cloud with the offering that Google operates (the guide calls it Google Vertex AI). Its contracts require Google as the processor. A new design uploads reports through Anthropic's Files API and analyzes them with the code execution tool. The documentation lists both as not supported on this offering. What should the architect change?",
+    "options": [
+      {"text": "Move to the offering on Google Cloud that Anthropic operates, because it has both features", "correct": false, "why": "The features exist there, but Anthropic would become the processor. The contracts forbid that."},
+      {"text": "Send the reports inside the requests, and run the analysis code in a sandbox of the company", "correct": true, "why": "The surface stays, and the two missing features are replaced by parts that the company operates."},
+      {"text": "Keep the design, and add the beta headers of the two features to each of the requests", "correct": false, "why": "A header can't turn on a function that the provider doesn't offer."},
+      {"text": "Keep the design, and wait until Google offers the two features in one of its regions", "correct": false, "why": "There's no date for that, and a design can't depend on it. Both functions can be replaced now."}
+    ]
+  },
+  {
+    "id": "D1.6.1-q4",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "A game studio has no residency rules and accepts Anthropic as the processor. It wants new Claude features on the day of their release. Finance insists that the usage appears on the AWS invoice, and security insists on IAM roles instead of a further set of accounts. Which surface fits?",
+    "options": [
+      {"text": "Amazon Bedrock, because it's the AWS service with IAM and an AWS invoice", "correct": false, "why": "It meets the wishes of finance and security, but new features follow the schedule of AWS."},
+      {"text": "The Claude API, because new features are always released there first", "correct": false, "why": "The features fit, but there's no AWS invoice for direct use."},
+      {"text": "Claude Platform on AWS, because Anthropic runs it and AWS bills it", "correct": true, "why": "Anthropic operates it and typically releases features there on the same day. Access runs through IAM and billing through AWS."},
+      {"text": "Microsoft Foundry with deployments that are hosted on Anthropic", "correct": false, "why": "It uses the identities and the invoice of Azure, not of AWS."}
+    ]
+  },
+  {
+    "id": "D1.6.1-q5",
+    "item": "D1.6.1",
+    "kind": "multi",
+    "stem": "A bank reviews the draft risk assessment for Claude in Microsoft Foundry. The planned deployment is \"hosted on Azure\", with the type Global Standard and a resource in Sweden. The draft makes four statements. Which two are right? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Anthropic operates the service, although the inference runs on Azure infrastructure.", "correct": true, "why": "The hosting option changes the infrastructure and not the operator. Anthropic's data terms apply."},
+      {"text": "Microsoft is the only processor, so an assessment of Anthropic isn't necessary.", "correct": false, "why": "Anthropic processes prompts and outputs under both hosting options."},
+      {"text": "Each model and feature has to be checked for this specific hosting option.", "correct": true, "why": "Deployments hosted on Azure have fewer models and lack functions that the other option has."},
+      {"text": "Inference stays in Sweden, because the bank creates its Azure resource there.", "correct": false, "why": "The deployment type decides that. Global Standard isn't bound to the region of the resource."}
+    ]
+  },
+  {
+    "id": "D1.6.1-q6",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "A pension administrator has two fixed rules: AWS is the only processor, and inference stays in the EU. The task needs at least 90% on the internal evaluation. The architect notes this about two Claude models on Amazon Bedrock:\n\n| | Newer model | Older model |\n|---|---|---|\n| Evaluation result | 96% | 93% |\n| `global` profile | Yes | Yes |\n| `us` profile | Yes | Yes |\n| `eu` profile from Frankfurt | No | Yes |\n| Single region in the EU | No | No |\n\nWhat do you recommend?",
+    "options": [
+      {"text": "The newer model with the `global` profile, called only from a region in the EU", "correct": false, "why": "The calling region doesn't bind the inference. With `global`, a request can be processed outside the EU."},
+      {"text": "The older model with the `eu` profile for simple cases, and the newer one for the rest", "correct": false, "why": "The other cases would leave the EU, because the newer model has no `eu` profile. The target is already met without it."},
+      {"text": "The older model with the `eu` profile, and a review once the newer one offers it", "correct": true, "why": "It meets both rules and passes the target of 90%. A better result can't outweigh a rule that the newer model breaks."},
+      {"text": "The newer model through Claude Platform on AWS, which gets most features earlier", "correct": false, "why": "Anthropic operates and processes there, which breaks the first rule. Its inference setting offers no EU value either."}
+    ]
+  },
+  {
+    "id": "D1.6.2-q1",
+    "item": "D1.6.2",
+    "kind": "single",
+    "stem": "A chat agent built with the Claude Agent SDK runs in containers. Users come back over several days. After each release, and whenever the platform moves a container, users report that the agent has forgotten the conversation. The settings are the defaults. Which change solves the problem?",
+    "options": [
+      {"text": "Give each container more memory, so that long conversations stay available", "correct": false, "why": "Memory is lost with the container, however large it is."},
+      {"text": "Copy the transcripts to external storage, and resume each session by its ID", "correct": true, "why": "By default, transcripts are on the local disk of the container. A session store lets any new container continue."},
+      {"text": "Always send a user to the same container, based on a hash of the user ID", "correct": false, "why": "It helps while the container lives. After a release, that container and its disk are gone."},
+      {"text": "Write a summary of the user's wishes into the system prompt of the agent", "correct": false, "why": "The prompt is the same for all users, and a summary isn't the conversation."}
+    ]
+  },
+  {
+    "id": "D1.6.2-q2",
+    "item": "D1.6.2",
+    "kind": "single",
+    "stem": "Three analysts at a foundation need an agent that researches for two to four hours, runs code and continues after a break. Nobody can operate servers or be on call. The foundation uses the Claude API, accepts beta services, and allows Anthropic to store the transcripts. Which runtime fits?",
+    "options": [
+      {"text": "The Agent SDK in containers on a small cluster, with a store for the sessions", "correct": false, "why": "It can do the task, but the team would operate the cluster, the isolation and the store."},
+      {"text": "A Messages API loop in serverless functions that keeps its state in a database", "correct": false, "why": "The team would have to write the loop, split runs of several hours and build a sandbox for the code."},
+      {"text": "Headless Claude Code on a shared virtual machine that starts a job for each task", "correct": false, "why": "Somebody has to maintain the machine and separate the jobs of the three analysts."},
+      {"text": "Claude Managed Agents with a sandbox in the cloud, started from a small script", "correct": true, "why": "The service runs the loop, the sandbox and the sessions. The conditions, beta and storage at Anthropic, are accepted."}
+    ]
+  },
+  {
+    "id": "D1.6.2-q3",
+    "item": "D1.6.2",
+    "kind": "single",
+    "stem": "A software vendor adds an assistant to its product. Requirements: the product rewrites the message history before every model call, its database is the only place where messages are stored, and it must run with the same code on several cloud surfaces. The assistant calls six functions of the product and needs neither files nor a shell. Which runtime fits?",
+    "options": [
+      {"text": "A Messages API loop inside the product", "correct": true, "why": "The product controls the history of each call and its storage. The Messages API is available on all the surfaces, and no built-in tools are needed."},
+      {"text": "The Agent SDK inside the product, with a session store", "correct": false, "why": "The SDK owns the loop and writes transcripts to the local disk first. Rewriting every call isn't how it works."},
+      {"text": "Claude Managed Agents, with the six functions as custom tools", "correct": false, "why": "The service would keep the session history, and it isn't available on every surface."},
+      {"text": "Headless Claude Code, started by the product for each message", "correct": false, "why": "It starts a process with its own loop and session files for each message, and it brings tools that nobody needs."}
+    ]
+  },
+  {
+    "id": "D1.6.2-q4",
+    "item": "D1.6.2",
+    "kind": "single",
+    "stem": "A notary chamber allows model calls to Anthropic, but transcripts of agent sessions may not be stored by an outside service. The draft uses Claude Managed Agents, operated by Anthropic, with a self-hosted sandbox on servers of the chamber. The author writes: \"The sandbox is ours, so we meet the rule.\" What is right?",
+    "options": [
+      {"text": "The rule is met, because files and shell commands never leave the chamber's servers.", "correct": false, "why": "That's true for the files. The rule is about the transcripts, which contain the tool results."},
+      {"text": "The rule is met if the worker on the servers opens only outgoing connections.", "correct": false, "why": "The direction of the connection protects the network. The content still goes to the service."},
+      {"text": "The rule is broken, because the service still stores the session history.", "correct": true, "why": "A self-hosted sandbox moves the execution of tools. The loop and the history remain with the operator of the service."},
+      {"text": "The rule is broken, because a self-hosted sandbox can't reach internal systems.", "correct": false, "why": "It can reach them; that's one reason to use it. The storage of the history is the problem."}
+    ]
+  },
+  {
+    "id": "D1.6.2-q5",
+    "item": "D1.6.2",
+    "kind": "multi",
+    "stem": "A team replaces its own tool loop with the Claude Agent SDK and will run it on its Kubernetes cluster. Which two tasks remain with the team? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Write the code that runs tool calls and returns their results to the model", "correct": false, "why": "The SDK contains the loop and runs its built-in tools itself."},
+      {"text": "Isolate the agent process, and limit the network that it can reach", "correct": true, "why": "The SDK runs a process with a shell in your container. Its isolation is your design."},
+      {"text": "Develop tools to read files, search in them and start commands", "correct": false, "why": "These tools are built into the SDK."},
+      {"text": "Store sessions durably, and plan the memory for parallel processes", "correct": true, "why": "Transcripts are on local disk by default, and each session is a process of its own."}
+    ]
+  },
+  {
+    "id": "D1.6.2-q6",
+    "item": "D1.6.2",
+    "kind": "single",
+    "stem": "A software team wants a check on every merge request: does the documentation still match the code?\n\n- The CI system starts a fresh container for each job, with the repository, a shell and limited network access.\n- The check reads files, runs two scripts and posts one comment. It takes about 4 minutes, and no session has to be kept.\n- Model calls must go through the company's account on Amazon Bedrock.\n- The team doesn't want to operate another service or write its own loop and file tools.\n\nWhich runtime fits?",
+    "options": [
+      {"text": "The Agent SDK in a service on the cluster, with a store for the sessions", "correct": false, "why": "It could do the check, but the team would operate another service and a store for sessions that nobody continues."},
+      {"text": "Claude Managed Agents, hosted by Anthropic, with a copy of the repository", "correct": false, "why": "Its model calls run at Anthropic and not through the company's account on Bedrock. It also keeps sessions that nobody needs."},
+      {"text": "A Messages API loop in the CI job, with functions for files and scripts", "correct": false, "why": "It would run in the right place, but the team would write the loop and the file tools that it wants to avoid."},
+      {"text": "Headless Claude Code as a step of the CI job, with only the tools it needs", "correct": true, "why": "The runner already gives isolation and the files. The command brings the loop and the tools, works with Bedrock and leaves no service to operate."}
+    ]
+  },
+  {
+    "id": "D1.6.3-q1",
+    "item": "D1.6.3",
+    "kind": "multi",
+    "stem": "A company decides to use Claude on Google Cloud with the offering that Google operates, and to run its agent with the Agent SDK on its own cluster. Which two consequences belong in the decision record? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The platform team operates the session storage, the isolation and the scaling.", "correct": true, "why": "The loop runs in the company's own processes, so its operation belongs to the company."},
+      {"text": "Anthropic stores the transcripts, so their deletion needs an agreed process.", "correct": false, "why": "That belongs to a service hosted by Anthropic. Here the transcripts are on the company's side."},
+      {"text": "Prompt caching isn't available, so long system prompts become more expensive.", "correct": false, "why": "Prompt caching is supported on this offering."},
+      {"text": "Some functions of the Claude API are missing and need a replacement.", "correct": true, "why": "Functions such as the Files API and code execution aren't offered there. The plan has to name a substitute or do without them."}
+    ]
+  },
+  {
+    "id": "D1.6.3-q2",
+    "item": "D1.6.3",
+    "kind": "single",
+    "stem": "An agent runs in a hosted service, and its sandbox is in the company network because the files may not be copied elsewhere. A typical run takes 60 s:\n\n```\nmodel                     35 s\nsandbox start              1 s\ntool calls                85\n  network, per call      240 ms\n  execution, per call     40 ms\n```\n\nMost calls read one small file. Which change saves the most time?",
+    "options": [
+      {"text": "Use faster disks, so that the files are read in half of the time", "correct": false, "why": "The execution takes 3.4 s in total. Half of that is 1.7 s."},
+      {"text": "Keep sandboxes ready, so that a run doesn't have to wait for one", "correct": false, "why": "It saves at most the 1 s of the start."},
+      {"text": "Offer a tool that reads many files in one call, so that fewer calls are needed", "correct": true, "why": "The network takes 85 × 240 ms, about 20 s. Fewer calls reduce this part directly, and the files stay in place."},
+      {"text": "Move the sandbox into the hosted service, so that calls have a shorter way", "correct": false, "why": "It would shorten the calls, but the files may not leave the company network."}
+    ]
+  },
+  {
+    "id": "D1.6.3-q3",
+    "item": "D1.6.3",
+    "kind": "single",
+    "stem": "A health insurer must keep inference inside the EU. The draft: \"Primary: Amazon Bedrock with an `eu` profile, called from Ireland. If it fails, a router sends the traffic to the Claude API with `inference_geo: global`. Both paths use the same prompts and pass the same evaluation.\" What is the most important objection?",
+    "options": [
+      {"text": "The second path breaks the EU rule, so an outage would also be a violation.", "correct": true, "why": "A fallback has to meet the same hard constraints as the primary path. `global` allows inference outside the EU."},
+      {"text": "The second path uses other model IDs, so the router can't pass on requests.", "correct": false, "why": "The IDs differ, but a router can translate them. It's a small technical task."},
+      {"text": "The second path has other rate limits, so it could reject part of the traffic.", "correct": false, "why": "It's a valid point to check, but some rejected requests weigh less than breaking a legal rule."},
+      {"text": "The second path is used rarely, so its answers can't be compared with the first.", "correct": false, "why": "The draft says that both paths pass the same evaluation."}
+    ]
+  },
+  {
+    "id": "D1.6.3-q4",
+    "item": "D1.6.3",
+    "kind": "single",
+    "stem": "A law firm chooses Claude Managed Agents, hosted by Anthropic with cloud sandboxes. The draft decision record lists no consequences. The firm's rules say that all the data of a case has to be deleted 30 days after the case is closed. The service keeps sessions until they are deleted. Which consequence is missing in the record?",
+    "options": [
+      {"text": "The firm has to update and secure the containers in which the agent runs its tools.", "correct": false, "why": "That applies to sandboxes that you host yourself. Here Anthropic operates them."},
+      {"text": "The firm has to build a store for the history, because a restart erases the session.", "correct": false, "why": "The service keeps the history. This belongs to the Agent SDK with its default settings."},
+      {"text": "The firm has to write a loop that runs the tool calls and handles their errors.", "correct": false, "why": "The service runs the loop. This belongs to a design with the Messages API."},
+      {"text": "The firm has to delete the sessions itself, because the transcripts are held outside.", "correct": true, "why": "The custody of the transcripts moves to the service. A process for deletion after 30 days needs an owner."}
+    ]
+  }
+]

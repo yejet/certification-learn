@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D2.3.1-q1",
+  "item": "D2.3.1",
+  "kind": "single",
+  "stem": "A wine importer extracts eight fields from supplier invoices. In 400 test invoices, the values are correct, but in 6% of the responses the JSON has a trailing comma, a text before the bracket or a missing field, and the import fails. What's the right change?",
+  "options": [
+   {
+    "text": "Raise the effort so that the model checks its JSON before it answers.",
+    "correct": false,
+    "why": "It pays for reasoning on each invoice although the reasoning isn't what fails."
+   },
+   {
+    "text": "Repair the JSON in code and ask again when a field is missing.",
+    "correct": false,
+    "why": "It treats the symptom, needs a second call in some cases, and stays fragile with each new variant."
+   },
+   {
+    "text": "Add five examples that show an invoice and its complete JSON.",
+    "correct": false,
+    "why": "It lowers the rate but doesn't exclude the error, and it adds input tokens to each call."
+   },
+   {
+    "text": "Define the output with a JSON schema through structured outputs.",
+    "correct": true,
+    "why": "The values are right and the shape fails. A schema constrains exactly that, for every response."
+   }
+  ]
+ },
+ {
+  "id": "D2.3.1-q2",
+  "item": "D2.3.1",
+  "kind": "single",
+  "stem": "A theme park sorts guest messages into \"complaint\", \"suggestion\" and \"praise\". Accuracy is 96%, except for messages such as \"Lovely day, but please add shade at the queue\", where complaint and suggestion are confused in 40% of cases. The definitions in the prompt are one line each. Volume: 80,000 messages a day. Which technique fits?",
+  "options": [
+   {
+    "text": "Ask the model to write down its analysis of the message before it gives the label.",
+    "correct": false,
+    "why": "It adds output tokens and time to 80,000 messages. Without a clear boundary, the analysis can argue for either label."
+   },
+   {
+    "text": "Add a few examples of this boundary with the correct label and the reason for it.",
+    "correct": true,
+    "why": "The failure is a fuzzy boundary, which examples show better than a definition. The extra input is small and can be cached."
+   },
+   {
+    "text": "Add thirty examples in equal parts from the three classes, chosen at random from the archive.",
+    "correct": false,
+    "why": "Most of them would show easy cases that already work. The confused boundary might not appear at all."
+   },
+   {
+    "text": "Restrict the label with a schema so that only one of the three values is possible.",
+    "correct": false,
+    "why": "The labels are already valid values. The wrong one would still pass the schema."
+   }
+  ]
+ },
+ {
+  "id": "D2.3.1-q3",
+  "item": "D2.3.1",
+  "kind": "single",
+  "stem": "A shipbroker's assistant calculates demurrage: it reads the loading times, subtracts exceptions for weather and holidays, and applies a daily rate. The instructions are complete, a new employee follows them without questions, and all the data is in the prompt. In 22% of the cases one exception is subtracted twice. The model runs at low effort. What should you try first?",
+  "options": [
+   {
+    "text": "Raise the effort and measure the error rate and the latency again.",
+    "correct": true,
+    "why": "Instructions and data are complete, and the error is in a chain of dependent steps. That's what more reasoning improves."
+   },
+   {
+    "text": "Rewrite the instructions with more emphasis on the exceptions.",
+    "correct": false,
+    "why": "The employee test shows that the instructions are clear. Emphasis doesn't do the calculation."
+   },
+   {
+    "text": "Add examples of finished calculations with their final amounts.",
+    "correct": false,
+    "why": "A final amount shows the result, not how to avoid a double subtraction in another case."
+   },
+   {
+    "text": "Force a numeric output field for the total amount through a schema.",
+    "correct": false,
+    "why": "The total would be a valid number and still wrong in 22% of the cases."
+   }
+  ]
+ },
+ {
+  "id": "D2.3.1-q4",
+  "item": "D2.3.1",
+  "kind": "single",
+  "stem": "A travel insurer has a prompt that grew over two years: a definition of each claim type, 22 examples, the request to \"think step by step\", and a JSON schema. The task is to assign one of six claim types to a short message. The cost per call must fall. In a test, accuracy is 97% with the full prompt and 97% without the step-by-step request. What's the best next step?",
+  "options": [
+   {
+    "text": "Keep the request, because the accuracy could fall when more difficult messages come in.",
+    "correct": false,
+    "why": "It pays for a possible case on every call. Add difficult messages to the test and decide with data."
+   },
+   {
+    "text": "Remove the request, then test in the same way how many of the examples are needed.",
+    "correct": true,
+    "why": "The test shows that the visible reasoning adds cost and no quality here. The examples are the next block to justify."
+   },
+   {
+    "text": "Remove the request and the examples together, because the definitions explain each type.",
+    "correct": false,
+    "why": "Only one of the two has been tested. If accuracy falls, you'd know neither the reason nor the amount."
+   },
+   {
+    "text": "Keep the prompt and move the task to a cheaper tier, which reduces the price of each token.",
+    "correct": false,
+    "why": "It changes the quality risk and still carries tokens that have no measured use."
+   }
+  ]
+ },
+ {
+  "id": "D2.3.2-q1",
+  "item": "D2.3.2",
+  "kind": "single",
+  "stem": "A pension fund uses this design to check withdrawal requests: a prompt asks for \"a detailed analysis, then the JSON\", and a parser looks for the first bracket. Analysts never read the analysis. The rules interact, so reasoning improves the result. The parser fails in 3% of the cases, when the analysis contains a bracket. The model supports adaptive thinking and structured outputs. Which design is best?",
+  "options": [
+   {
+    "text": "Ask for the analysis after the JSON, so that the parser finds the correct bracket first.",
+    "correct": false,
+    "why": "The decision would be written before the analysis, so the reasoning couldn't improve it."
+   },
+   {
+    "text": "Forbid brackets in the analysis and repeat the request when the parser finds two of them.",
+    "correct": false,
+    "why": "It depends on obedience to a rule about characters, and it pays for a second call."
+   },
+   {
+    "text": "Drop the analysis and return only the JSON, because no analyst reads the text before it.",
+    "correct": false,
+    "why": "The stem says that reasoning improves the result. Without any, the decisions would get worse."
+   },
+   {
+    "text": "Let the model reason in its thinking blocks and return only the schema-bound result.",
+    "correct": true,
+    "why": "The reasoning stays, in the place made for it. The text block holds only the JSON, so there's nothing to search for."
+   }
+  ]
+ },
+ {
+  "id": "D2.3.2-q2",
+  "item": "D2.3.2",
+  "kind": "single",
+  "stem": "A food producer extracts allergens from supplier sheets with a strict JSON schema. All responses have validated for six weeks. An audit finds that 2% of the products lack an allergen that's named in a footnote. The manager asks how that's possible with a schema. What do you answer and change?",
+  "options": [
+   {
+    "text": "The schema was ignored in 2% of cases; repeat the request when the response looks too short.",
+    "correct": false,
+    "why": "All the responses validated. The length of a list doesn't show that something is missing."
+   },
+   {
+    "text": "The schema is too loose; add a rule that the list must hold a minimum number of allergens.",
+    "correct": false,
+    "why": "Some products have none. The rule would force invented entries and still not find the footnote."
+   },
+   {
+    "text": "The schema controls the form, not the truth; add a check of the values against the source.",
+    "correct": true,
+    "why": "A list that lacks an entry is still a valid list. Only a comparison with the sheet finds the gap."
+   },
+   {
+    "text": "The schema hides the reasoning; replace it with free text that a person can read and correct.",
+    "correct": false,
+    "why": "It gives up the reliable form, and a person would have to compare every sheet anyway."
+   }
+  ]
+ },
+ {
+  "id": "D2.3.2-q3",
+  "item": "D2.3.2",
+  "kind": "single",
+  "stem": "A pharmacy chain needs a decision for each prescription question. A pharmacist must see and confirm which interactions were considered before the answer is released. The answer is stored in a database. Which output design meets both needs?",
+  "options": [
+   {
+    "text": "A schema with a list of the considered interactions, each with its source, before the decision.",
+    "correct": true,
+    "why": "The pharmacist gets statements that can be checked, and the database gets fixed fields."
+   },
+   {
+    "text": "Free text with the complete reasoning, from which a second call takes the decision for storage.",
+    "correct": false,
+    "why": "The pharmacist can read it, but the second call can take a wrong decision out of the text."
+   },
+   {
+    "text": "The decision with a confidence value, so that the pharmacist checks only the uncertain answers.",
+    "correct": false,
+    "why": "The requirement covers each answer, and a number doesn't say which interactions were considered."
+   },
+   {
+    "text": "Hidden thinking at a high level, with the decision as the only field that the system stores.",
+    "correct": false,
+    "why": "The pharmacist sees nothing to confirm. Thinking helps the model, not this requirement."
+   }
+  ]
+ },
+ {
+  "id": "D2.3.2-q4",
+  "item": "D2.3.2",
+  "kind": "multi",
+  "stem": "A team moves an old service to a current model with adaptive thinking. The code sets a fixed thinking budget of 10,000 tokens, sets a low `max_tokens`, and appends only the text of each assistant message to the history in a tool loop. Which two changes does the migration need? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Replace the fixed budget with an effort level and measure quality and cost again.",
+    "correct": true,
+    "why": "On current models Claude decides how much to think, and effort is the control. The old setting has no direct equivalent, so measure."
+   },
+   {
+    "text": "Set the budget to a value below `max_tokens`, so that the response has space for the answer.",
+    "correct": false,
+    "why": "That was the rule for the older form. The new model doesn't work with a fixed budget."
+   },
+   {
+    "text": "Add \"think step by step\" to the prompt, because adaptive thinking needs an explicit request.",
+    "correct": false,
+    "why": "Claude decides on its own when to think. The sentence adds a visible copy of the reasoning."
+   },
+   {
+    "text": "Return the complete assistant message, thinking blocks included, with the tool results.",
+    "correct": true,
+    "why": "In a tool loop, the thinking blocks have to go back unchanged. The code drops them."
+   }
+  ]
+ }
+]

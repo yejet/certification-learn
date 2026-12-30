@@ -1,0 +1,12 @@
+[
+  {"id": "D4.6.1-c1", "item": "D4.6.1", "front": "Total input tokens of a request with caching", "back": "`input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`. The first covers only the part after the last breakpoint."},
+  {"id": "D4.6.1-c2", "item": "D4.6.1", "front": "Formula for the cache hit rate", "back": "Cache reads ÷ (cache reads + cache writes + `input_tokens`), summed over many requests of one workload."},
+  {"id": "D4.6.1-c3", "item": "D4.6.1", "front": "Many writes, hardly any reads: which causes?", "back": "A changing value in the prefix, entries that expire between requests, or parallel requests that start before the first response."},
+  {"id": "D4.6.1-c4", "item": "D4.6.1", "front": "Writes and reads are both zero: what happened?", "back": "Nothing was cached: `cache_control` is missing, or the prefix is below the model's minimum. The API returns no error."},
+  {"id": "D4.6.1-c5", "item": "D4.6.1", "front": "What does caching speed up, and what not?", "back": "Time to first token. The generation of the output takes as long as before."},
+  {"id": "D4.6.2-c1", "item": "D4.6.2", "front": "Which levers cost no quality?", "back": "Caching, removing unneeded tokens, and batch for work that can wait. Effort, model tier and routing need a quality test."},
+  {"id": "D4.6.2-c2", "item": "D4.6.2", "front": "Total cost per case", "back": "Model cost + failure rate × cost of a failure. A cheaper model with more failures can cost more."},
+  {"id": "D4.6.2-c3", "item": "D4.6.2", "front": "What does cache pre-warming do?", "back": "A request with `max_tokens: 0` writes the shared prefix before users arrive. It lowers their time to first token; you pay the cache write."},
+  {"id": "D4.6.2-c4", "item": "D4.6.2", "front": "Why doesn't a lower `max_tokens` save money?", "back": "The model doesn't see the limit. Answers are cut off, paid for and repeated."},
+  {"id": "D4.6.2-c5", "item": "D4.6.2", "front": "When is \"cheap first, strong for failures\" safe?", "back": "When a reliable check recognizes failures and the second delay is acceptable."}
+]

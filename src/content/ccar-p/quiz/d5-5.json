@@ -1,0 +1,158 @@
+[
+  {
+    "id": "D5.5.1-q1",
+    "item": "D5.5.1",
+    "kind": "single",
+    "stem": "An insurer has a zero data retention arrangement for its organization and uses a model that it covers. A clause in its customer contracts says: \"The AI vendor doesn't store texts from claims.\" The architecture: chat through the Messages API, and a nightly summary of all claims through the Batch API. Which change is needed to meet the clause?",
+    "options": [
+      {"text": "Set the inference region of both workloads to the insurer's home country", "correct": false, "why": "A region determines where processing takes place, not whether anything is stored."},
+      {"text": "Encrypt the batch file with the insurer's own key before it is uploaded", "correct": false, "why": "Claude has to read the text, so it must be submitted readable. And it would still be stored."},
+      {"text": "Move the nightly summary from the Batch API to normal Messages API requests", "correct": true, "why": "Batch processing has to store requests and results, so it's outside the arrangement. Messages requests are covered."},
+      {"text": "Delete the results of the nightly batch as soon as they have been collected", "correct": false, "why": "The texts would have been stored until then. The clause rules out storage, not long storage."}
+    ]
+  },
+  {
+    "id": "D5.5.1-q2",
+    "item": "D5.5.1",
+    "kind": "single",
+    "stem": "A contract requires all inference for a workload to run in the US. The settings of the workspace and a log sample:\n\n`allowed_inference_geos: [\"us\", \"global\"]`\n`default_inference_geo: \"us\"`\n`usage.inference_geo: us 97%, global 3%`\n\nWhat's the most reliable correction?",
+    "options": [
+      {"text": "Remove `global` from the allowed values, so that the API rejects such requests", "correct": true, "why": "A default only fills a gap. The allowlist enforces the rule for every client that uses the workspace."},
+      {"text": "Create a new workspace in which the storage location is set to the United States", "correct": false, "why": "That's about data at rest. The violation concerns the location of inference."},
+      {"text": "Set `inference_geo` to `us` in the shared client library that most services use", "correct": false, "why": "Services that don't use the library, or that override it, would still send `global`."},
+      {"text": "Send an alert to the team whenever a response reports `global` as its location", "correct": false, "why": "It reports the violation after the text has already been processed elsewhere."}
+    ]
+  },
+  {
+    "id": "D5.5.1-q3",
+    "item": "D5.5.1",
+    "kind": "single",
+    "stem": "A clinic has zero data retention. Its developer writes: \"We send patient data through the web fetch tool. The calls return 200, and with zero retention nothing is stored. So we're covered for health data.\" What do you reply?",
+    "options": [
+      {"text": "The status code proves coverage, but zero retention must be replaced by a retention of thirty days", "correct": false, "why": "The status code proves nothing of the kind, and a longer retention doesn't create coverage."},
+      {"text": "Neither point shows coverage: the business associate agreement decides which features may process patient data", "correct": true, "why": "Retention and coverage for health data have different feature lists, and the API doesn't block every feature that isn't covered."},
+      {"text": "The argument holds if the tool only fetches pages from domains that the clinic has put on an allowlist", "correct": false, "why": "An allowlist limits where requests go. It doesn't make a feature part of the agreement."},
+      {"text": "Zero retention is enough, but the clinic should also log the 200 responses as evidence for the next audit", "correct": false, "why": "A successful call proves that the feature works, not that it's covered."}
+    ]
+  },
+  {
+    "id": "D5.5.1-q4",
+    "item": "D5.5.1",
+    "kind": "multi",
+    "stem": "An organization with zero data retention processes tenders through the Messages API, with a model that the arrangement covers. A clause forbids storage by the AI vendor. Which two elements of the design break it? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The long evaluation guidelines are marked for prompt caching in each request", "correct": false, "why": "Caching is covered: prompts and outputs aren't stored, and cache entries live in memory for a short time."},
+      {"text": "Tender documents are uploaded once with the Files API and then referenced", "correct": true, "why": "The Files API keeps files until they're deleted or expire. It isn't covered by the arrangement."},
+      {"text": "Short annexes are sent as PDF data directly inside the request to the model", "correct": false, "why": "Inline PDFs are part of the normal request and are covered."},
+      {"text": "Totals are calculated with Anthropic's code execution tool, on the uploaded tables", "correct": true, "why": "The tool runs in containers whose data is kept for a time. It isn't covered either."}
+    ]
+  },
+  {
+    "id": "D5.5.1-q5",
+    "item": "D5.5.1",
+    "kind": "single",
+    "stem": "A company has signed a zero-retention agreement with Anthropic for its Claude Console organization. To simplify billing, it moves the workload to Amazon Bedrock. The security concept says: \"Retention unchanged, see the agreement with Anthropic.\" What's wrong?",
+    "options": [
+      {"text": "The agreement moves along for the models that were already in use before the change", "correct": false, "why": "Agreements for the Console organization don't apply to calls through Bedrock, whatever the model."},
+      {"text": "On Bedrock, AWS processes the data, so its terms and settings decide on retention", "correct": true, "why": "The agreement covers the organization at Anthropic. The new surface has another data processor and needs its own evidence."},
+      {"text": "The concept is right, but the company has to choose an AWS region in its own country as well", "correct": false, "why": "The region concerns the location. The mistake is about which terms apply to retention."},
+      {"text": "Cloud platforms always store prompts, so zero retention can't be reached outside of Anthropic", "correct": false, "why": "Bedrock has its own retention settings. They have to be checked, not ruled out."}
+    ]
+  },
+  {
+    "id": "D5.5.2-q1",
+    "item": "D5.5.2",
+    "kind": "single",
+    "stem": "A support assistant writes personal replies. Customer names mustn't leave the company's network. Tickets often mention two or three people, and the reply has to address the right one. Which approach fits?",
+    "options": [
+      {"text": "Send the names, and remove them from the reply with a filter before the reply reaches the customer", "correct": false, "why": "It protects the wrong direction. The request has already transferred the names."},
+      {"text": "Replace the customers' names with the word [NAME] before the call, and send the reply as it comes back", "correct": false, "why": "The people can no longer be told apart, and the reply would contain a placeholder."},
+      {"text": "Send the names, and tell Claude in the system prompt not to repeat them in the text of its reply", "correct": false, "why": "The names have already left the network when Claude reads the instruction."},
+      {"text": "Replace each name with its own token before the call, and restore the names in the reply", "correct": true, "why": "Claude can tell the people apart, and the table that links tokens to names stays inside the network."}
+    ]
+  },
+  {
+    "id": "D5.5.2-q2",
+    "item": "D5.5.2",
+    "kind": "single",
+    "stem": "Data flow of an assistant: `ticket → log raw request → redact → Claude → log response`. Traces are exported to a monitoring vendor and kept for 13 months. The privacy team finds full names and card numbers there. Which correction removes the cause?",
+    "options": [
+      {"text": "Improve the detection in the redaction step, so that it also finds rare names and card formats", "correct": false, "why": "The redaction works on a later point of the flow. The log gets the text before it."},
+      {"text": "Ask Claude to leave personal data out of its responses, so that the exported traces are clean", "correct": false, "why": "The names are in the logged request. The response isn't the source."},
+      {"text": "Redact before the first log entry is written, and delete the raw entries that already exist", "correct": true, "why": "The copy is made before the redaction. The order has to change, and the old data has to go."},
+      {"text": "Reduce the retention at the monitoring vendor from 13 months to 30 days for the exported traces", "correct": false, "why": "The personal data would still reach the vendor, just for a shorter time."}
+    ]
+  },
+  {
+    "id": "D5.5.2-q3",
+    "item": "D5.5.2",
+    "kind": "single",
+    "stem": "A software company serves 9,000 small customers. All documents are in one vector index. The tenant rule is a sentence in the system prompt: \"Use only documents of customer {id}.\" In a test, an answer quoted another customer's price list. Which change isolates the tenants?",
+    "options": [
+      {"text": "The instruction is moved to the end of the prompt and is repeated after the search results", "correct": false, "why": "The foreign passages would still be in the context. The rule remains a request."},
+      {"text": "A second model compares each answer with a list of the names of the other customers", "correct": false, "why": "A price list can be quoted without a name. And the data has already been read."},
+      {"text": "Each customer gets a separate workspace in the company's Claude Console organization", "correct": false, "why": "Workspaces separate resources at Anthropic. The company's own index would still be shared."},
+      {"text": "The search code adds a filter with the tenant from the verified login to each query", "correct": true, "why": "Foreign passages never reach the context, and neither the user nor the model can change the filter."}
+    ]
+  },
+  {
+    "id": "D5.5.2-q4",
+    "item": "D5.5.2",
+    "kind": "single",
+    "stem": "A supervisory authority asks a clinic: \"Who looked at the record of patient 8812 through your assistant in March, and for what purpose?\" The assistant runs on the Claude API with one service key. Which source can answer the question?",
+    "options": [
+      {"text": "The latency traces of the agent, with the names and durations of its tool calls", "correct": false, "why": "They show that a tool ran, not for whom, why, or which record it was about."},
+      {"text": "The application's own log with user, purpose, patient reference and request ID", "correct": true, "why": "Only the application knows the person behind the request and the record that was read."},
+      {"text": "The Activity Feed of the Compliance API, exported for the clinic's organization", "correct": false, "why": "It shows administrative and resource events. It doesn't know the clinic's users or patients."},
+      {"text": "The usage and cost report of the workspace, split by day, by model and by key", "correct": false, "why": "All requests used the same key. The report has no users and no records."}
+    ]
+  },
+  {
+    "id": "D5.5.3-q1",
+    "item": "D5.5.3",
+    "kind": "single",
+    "stem": "An auditor asks for evidence that a workload's inference has run only in the US during the last six months. Which set of documents shows it best?",
+    "options": [
+      {"text": "The architecture diagram with the US region, the approved cloud policy, and the minutes of the design review", "correct": false, "why": "They show the intention. None of them is a record from the last six months."},
+      {"text": "The current SOC 2 report of the provider, its certificate for ISO 27001, and the signed main contract", "correct": false, "why": "They show that the provider's controls are audited. They don't mention your workload's location."},
+      {"text": "The zero-retention agreement, the list of covered features, and the result of the last feature review", "correct": false, "why": "That's good evidence about storage. The question was about the place of processing."},
+      {"text": "The workspace's location settings, the logged location of each response, and a rejected test request", "correct": true, "why": "Configuration, operation over time and a negative test: together they show that it was set, that it worked and that the wrong case is stopped."}
+    ]
+  },
+  {
+    "id": "D5.5.3-q2",
+    "item": "D5.5.3",
+    "kind": "multi",
+    "stem": "A SaaS provider has to show that customers can't see each other's documents in its Claude assistant. Which two items are evidence for this? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Automated tests that request documents of customer B as customer A, run for each release", "correct": true, "why": "A negative test on the real path. The results over time show that the separation still works."},
+      {"text": "The security certificate of the model provider, which covers its multi-tenant platform", "correct": false, "why": "It concerns the separation between the provider's customers, not between yours."},
+      {"text": "The search code, which takes the customer from the verified token, with its review record", "correct": true, "why": "It shows that the filter is set by code and can't be influenced by users."},
+      {"text": "The instruction in the system prompt that forbids answers about other customers", "correct": false, "why": "It's a request to the model. It proves neither enforcement nor effect."}
+    ]
+  },
+  {
+    "id": "D5.5.3-q3",
+    "item": "D5.5.3",
+    "kind": "single",
+    "stem": "A law firm asks its software vendor: \"Which of **your** employees have opened our files?\" The vendor's draft reply refers to the AI provider's audited controls and attaches the certificate. What should be sent instead?",
+    "options": [
+      {"text": "The vendor's access policy, which allows file access only with a manager's approval", "correct": false, "why": "It says what should happen. The firm asked what did happen."},
+      {"text": "An extract from the vendor's own access log, with person, file, time and reason", "correct": true, "why": "The question is about the vendor's staff. Only its own records can answer it."},
+      {"text": "A test report which shows that the files of the firm are encrypted during transfer", "correct": false, "why": "Encryption in transit doesn't show who opened a file in the application."},
+      {"text": "A confirmation by the AI provider that its employees don't read customer content", "correct": false, "why": "It's about another company's employees and leaves the question open."}
+    ]
+  },
+  {
+    "id": "D5.5.3-q4",
+    "item": "D5.5.3",
+    "kind": "single",
+    "stem": "An audit in December covers administrative changes in a company's Claude Console organization since February. The Compliance API was switched on in June. The team plans to export the Activity Feed for the entire period. What should the architect point out?",
+    "options": [
+      {"text": "The feed is unsuitable, since it contains the prompts and would have to be redacted by hand first", "correct": false, "why": "It records who did what and when. It doesn't contain prompt text."},
+      {"text": "The feed has been recording since February, and switching it on in June made the events readable", "correct": false, "why": "Earlier activity isn't filled in later. That's why it should be enabled at the start."},
+      {"text": "The feed starts in June, so the earlier months need other records or must be reported as a gap", "correct": true, "why": "Recording begins when it's switched on, and nothing is added for the time before."},
+      {"text": "The feed covers the period, but it has to be exported before the end of the year, or it's deleted", "correct": false, "why": "The events are kept for years. The missing months were never recorded."}
+    ]
+  }
+]

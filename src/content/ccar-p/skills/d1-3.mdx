@@ -1,0 +1,179 @@
+---
+id: D1.3
+domain: D1
+title: Architectural Pattern Selection
+summary: Whether you can choose the simplest pattern that meets the reuse, governance and risk constraints of a use case, and say exactly which decisions that pattern hands to the model.
+items:
+  - id: D1.3.1
+    title: Choose between workflow, agent, augmented LLM and Skills
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.3.2
+    title: Set the delegation boundary the pattern creates
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.3.1">
+
+<Rules>
+- **One call with the right context solves it → augmented LLM.** A single model call with retrieval, tools or memory.
+- **You can draw the steps before you start → workflow.** Code owns the path; the model does the work inside each step.
+- **The next step depends on what was just found → agent.** The model owns the path within limits.
+- **Several teams or agents need the same procedure → Skills.** They package know-how. They don't replace the other three.
+- **Add complexity only when an evaluation shows that the simpler pattern falls short.**
+- **A strict audit or a fixed order points to a workflow,** even when an agent could do the task.
+- **Combine them:** a workflow with one agentic step, or an agent that loads Skills, is often the best answer.
+</Rules>
+
+Foundations covers [prompt chaining against dynamic decomposition](../../../ccar-f/skills/d1-6/). Professional adds the constraints around the choice: reuse, governance and risk.
+
+### The four patterns
+
+Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) defines the first three. Its advice is to look for the simplest solution, because agentic systems often trade latency and cost for better results.
+
+| | Augmented LLM | Workflow | Agent | Skills |
+|---|---|---|---|---|
+| What it is | One call plus retrieval, tools, memory | Models and tools on a path written in code | A model that directs its own steps in a loop | Instructions, scripts and files that load when relevant |
+| Who picks the next step | Nobody; there's one | Code | The model | The runtime that hosts them; the model picks the Skill |
+| Cost and latency | Lowest | Mostly known in advance | Variable | Small until a Skill is used |
+| Testing | Input and output | Each step and each gate | End result and limits | Triggering, plus the result |
+| Fits | Classify, answer from documents, extract | Fixed process, clear categories, required checks | Open investigation, coding, research | Repeated expert procedures across teams |
+| Fails when | The task needs several dependent steps | Real cases don't follow the path | Errors compound, or every run must be equal | It's treated as a guarantee |
+
+### Workflow shapes
+
+| Shape | Use it when |
+|---|---|
+| **Prompt chaining** | The steps are fixed, and a check between them helps |
+| **Routing** | Inputs fall into categories that need different prompts, tools or models |
+| **Parallelization** | Parts are independent (sectioning), or several attempts raise confidence (voting) |
+| **Orchestrator-workers** | The subtasks depend on the input, so a model has to define them |
+| **Evaluator-optimizer** | Criteria are clear, and a second pass measurably improves the result |
+
+Orchestrator-workers sits near the border. Anthropic lists it with the workflows, although a model defines the subtasks. If a question asks about control, look at what code still fixes: the number of rounds, the available workers and the final step.
+
+### Read the constraints
+
+| Constraint in the scenario | Pushes toward | Why |
+|---|---|---|
+| "Every case must pass the same four checks, in order" | Workflow | Code can prove the order; a prompt can't |
+| "We can't list the steps in advance" | Agent | A fixed path would miss cases |
+| "Eleven teams copy the same prompt" | Skills | One source with an owner and versions |
+| "Answer in under two seconds" | Augmented LLM | Each further turn adds latency |
+| "A mistake can't be undone" | Workflow with a gate, or an agent without that tool | Limit who may cause the effect |
+| "The method changes every month, the system doesn't" | Skills | Change a file, not the application |
+| "Low volume, high value, unclear path" | Agent | The value pays for the extra tokens |
+
+### What Skills add and what they don't
+
+A Skill is a folder with a `SKILL.md` and optional scripts and references. Only the name and the description are in the context at the start. The body loads when the description matches the request, and further files load when they're needed. So a large library stays cheap.
+
+For **reuse**, that's the strongest option: one package can serve chat, a coding tool and an agent. For **governance**, it gives you something to review, version and own. Three limits matter in an architecture question:
+
+- **Triggering is normally the model's decision.** A Skill makes a procedure likely. If a step must always happen, put it in code.
+- **Skills can execute code.** Review one from a third party like software that you install in production.
+- **Skills need a runtime with files and code execution.** They extend a model call or an agent. They have no loop of their own.
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise">
+
+Anthropic's enterprise guide recommends a review before each deployment, evaluation in isolation **and** next to the other active Skills, separation between author and reviewer, and pinned versions. Too many active Skills reduce the chance that the right one is chosen. Skills that you upload through the API aren't scanned for malicious content, so your own review is the control.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">
+
+**Where Skills run depends on the surface.** The Skills API is available on the Claude API, Claude Platform on AWS, Google Cloud when Anthropic manages the offering, and Microsoft Foundry deployments hosted on Anthropic. The Messages API on Amazon Bedrock, on Google Cloud when Google manages the offering, and on Foundry deployments hosted on Azure doesn't offer it. File-based Skills in Claude Code and the Agent SDK work with every provider, because your process loads them.
+
+</Outside>
+
+### Decide in order
+
+1. Try one call with good context. Measure it.
+2. If it misses, look at the failures. Do they come from missing information, or from too many steps at once?
+3. Several known steps → workflow. Unknown steps → agent.
+4. The same know-how in more than one place → move it into a Skill.
+5. Check the result against the risk: which wrong action is now possible that wasn't possible before?
+
+<Trap>
+"Agent" as the modern choice for a process with a known order, a fixed set of checks and an auditor. The model adds variation that nobody asked for. A workflow with model calls in the hard steps is cheaper and easier to prove.
+</Trap>
+
+<Trap>
+"Put the mandatory compliance check in a Skill, so that all teams have it." All teams can have it and one run can still skip it. Distribute the knowledge in a Skill, and enforce the check in code or with a [hook](../../../ccar-f/skills/d1-5/).
+</Trap>
+
+</Item>
+
+<Item id="D1.3.2">
+
+<Rules>
+- **The delegation boundary is the list of decisions the model may take without asking.** Each pattern draws it in a different place.
+- **Augmented LLM:** the model decides the content. **Workflow:** the content of each step. **Agent:** also the path and the tools. **Skills:** also which procedure applies.
+- **Enforce the boundary outside the model:** available tools, permissions, limits, gates. The prompt explains it; it doesn't hold it.
+- **Widen it with evidence, one decision at a time.** Narrow it at once when an incident shows a gap.
+- **Every autonomy needs a limit you can state:** turns, spend, scope of data, size of an action.
+- **Justify it by risk:** the wider the boundary, the more reversible the actions inside it must be.
+</Rules>
+
+The guide uses the term without defining it. This is a working definition, and the rules are design reasoning, not Anthropic's position.
+
+### Where each pattern draws the line
+
+| Decision | Augmented LLM | Workflow | Agent |
+|---|---|---|---|
+| Wording and content of the output | Model | Model | Model |
+| Which tool to call | Model, from a short list, or none | Usually fixed per step in code | Model |
+| What happens next | Your application | Code | Model |
+| When the work is finished | After the call | After the last step | Model, within your limits |
+| Whether a side effect happens | Your application | Code | Model, unless you gate it |
+
+Skills add a line to any of these: the model decides **which procedure applies**. A Skill can also widen what the agent does, since its scripts run with the rights of the runtime.
+
+The last row usually matters most. In the first two patterns, a wrong output waits in your code, where a check can stop it. In an agent, a wrong decision can already be an action. That's the price of flexibility and the core of the justification.
+
+### Write the boundary down
+
+For a network operations agent, a usable boundary looks like this:
+
+| The agent may, on its own | It must ask first | It can't, because the tool isn't there |
+|---|---|---|
+| Read metrics, logs and topology | Restart one edge device | Change routing in the core |
+| Open and update its own ticket | Move the traffic of one customer | Read customer content |
+| Run a diagnostic from an approved list | Act outside the maintenance window | Create accounts or keys |
+| Work for up to 40 turns, then summarize | Continue after the limit | Change its own limits |
+
+The third column is the strongest control. What isn't available can't be misused, whatever a log file or a ticket says.
+
+### Match the control to the pattern
+
+- **Augmented LLM:** validate the output and check the rights in retrieval.
+- **Workflow:** put gates between steps. Test the branches, including "none of the above".
+- **Agent:** limit tools, turns and spend. Gate what can't be undone. Keep a trace of each decision.
+- **Skills:** review and pin versions, assign an owner, measure triggering.
+
+### Move the boundary over time
+
+A sound rollout starts narrow. In phase 1 the agent proposes and a person acts. In phase 2 it acts on the reversible part. In phase 3 the limits grow for the segments that proved reliable. Define in advance what evidence allows the next phase, and what sends you back. "The team feels comfortable" isn't a criterion.
+
+The boundary can also be too narrow. If an agent has to ask before each read, you pay for an agent and get a slow form. Then either widen the boundary for harmless actions or use a workflow.
+
+### Justify the choice in a review
+
+Answer three questions:
+
+1. **What does the model decide here** that code decided before?
+2. **Why is that needed?** Name the cases that a fixed path can't handle.
+3. **What stops a wrong decision,** and how much damage can happen before it's stopped?
+
+If the second answer is empty, choose the simpler pattern.
+
+<Trap>
+"The system prompt says that it must not change production." This describes a boundary without creating one. If the tool and the credential are present, the boundary is wherever the model happens to stop.
+</Trap>
+
+<Trap>
+Comparing patterns only by quality. Two designs can give equally good answers while one of them lets the model send money. With equal quality, the narrower boundary wins.
+</Trap>
+
+</Item>

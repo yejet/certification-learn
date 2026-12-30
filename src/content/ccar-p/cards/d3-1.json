@@ -1,0 +1,74 @@
+[
+ {
+  "id": "D3.1.1-c1",
+  "item": "D3.1.1",
+  "front": "Audit of a tool connection: which four questions do you ask?",
+  "back": "Which task in scope uses it? What is the worst single call? Whose identity does it carry? Is there a narrower route to the same result?"
+ },
+ {
+  "id": "D3.1.1-c2",
+  "item": "D3.1.1",
+  "front": "Subagent in Claude Code with no `tools` field: what can it use?",
+  "back": "It inherits the tools available to it, MCP servers included. A \"read-only\" sentence in its prompt changes nothing."
+ },
+ {
+  "id": "D3.1.1-c3",
+  "item": "D3.1.1",
+  "front": "`disallowedTools: Bash(npm publish *)` in a subagent: what is the effect?",
+  "back": "The whole `Bash` tool is removed; the specifier doesn't narrow it. To keep `Bash` and block one command, use a permission deny rule."
+ },
+ {
+  "id": "D3.1.1-c4",
+  "item": "D3.1.1",
+  "front": "MCP connector: how do you write an allowlist for one server?",
+  "back": "In the `mcp_toolset`: `default_config` with `enabled: false`, then `configs` with `enabled: true` for each tool you need."
+ },
+ {
+  "id": "D3.1.1-c5",
+  "item": "D3.1.1",
+  "front": "Why isn't splitting an agent in two enough for least privilege?",
+  "back": "If both share tools, files and token, only the contexts are separate. Each one needs a smaller tool list and a smaller identity."
+ },
+ {
+  "id": "D3.1.1-c6",
+  "item": "D3.1.1",
+  "front": "Zero calls in 60 days: remove the tool?",
+  "back": "It's a candidate, not a verdict. Check rare duties such as a quarterly closing. If it's needed, move it to the workflow that does that duty."
+ },
+ {
+  "id": "D3.1.2-c1",
+  "item": "D3.1.2",
+  "front": "Heavy definitions vs. heavy results: which pattern for each?",
+  "back": "Definitions: tool search with deferred loading. Results: code that calls the tools and returns only the final value, or a tool that filters."
+ },
+ {
+  "id": "D3.1.2-c2",
+  "item": "D3.1.2",
+  "front": "Does tool search reduce privilege or request size?",
+  "back": "Neither. All definitions still travel in the request and a deferred tool can be found and called. It saves context and improves selection."
+ },
+ {
+  "id": "D3.1.2-c3",
+  "item": "D3.1.2",
+  "front": "When is tool search a bad idea?",
+  "back": "Fewer than about 10 tools, tools that are all used in each request, or very small definitions. It adds a round trip."
+ },
+ {
+  "id": "D3.1.2-c4",
+  "item": "D3.1.2",
+  "front": "When does programmatic tool calling fit?",
+  "back": "Fan-out over many items, or large results that end as an aggregate. Not when Claude must reason over each result, and not for a few quick calls."
+ },
+ {
+  "id": "D3.1.2-c5",
+  "item": "D3.1.2",
+  "front": "Can MCP connector tools be called programmatically?",
+  "back": "No. Offer the operation as a client tool, or filter on the server."
+ },
+ {
+  "id": "D3.1.2-c6",
+  "item": "D3.1.2",
+  "front": "What does prompt caching do for a set of 100 loaded tools?",
+  "back": "It lowers cost and latency of the repeated prefix. The definitions still occupy the window and still compete in tool selection."
+ }
+]

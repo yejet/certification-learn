@@ -1,0 +1,310 @@
+[
+  {
+    "id": "D4.4.1-q1",
+    "item": "D4.4.1",
+    "kind": "single",
+    "stem": "A test report from an online pharmacy: \"The new configuration scores 89%, the old one 83%, on the same 500 cases with the same judge. New: newer model, rewritten prompt, `effort` set to high. Old: previous model, old prompt, default effort. Cost per case rose by 70%.\" Management asks whether the rewritten prompt is worth keeping. What can the architect answer from this report?",
+    "options": [
+      {
+        "text": "Yes, because the case set and the judge were the same, so the gain belongs to the new prompt",
+        "correct": false,
+        "why": "Cases and judge are controlled, but three factors changed in the configuration."
+      },
+      {
+        "text": "No, because the cost rose by 70%, and a prompt that raises the cost this much isn't worth keeping",
+        "correct": false,
+        "why": "The cost can come from the model or the effort. The report doesn't assign it to the prompt."
+      },
+      {
+        "text": "Nothing yet: add runs that change one factor at a time, starting from the old configuration",
+        "correct": true,
+        "why": "The bundle gained 6 points. The share of the prompt may be all of it, nothing, or negative."
+      },
+      {
+        "text": "Nothing yet: repeat both configurations with another judge, to be sure about the 6 points",
+        "correct": false,
+        "why": "A second judge may confirm the total gain, but it doesn't separate prompt, model and effort."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.1-q2",
+    "item": "D4.4.1",
+    "kind": "single",
+    "stem": "Two prompts answered the same 250 cases. X passes 200 and Y passes 215. In 21 cases only Y passes, and in 6 cases only X passes. An analyst compares two separate confidence intervals, sees that they overlap, and writes: \"No difference found.\" The paired difference is +6 points with a standard error of 2.05 points. Which conclusion is right?",
+    "options": [
+      {
+        "text": "The analyst is right: two overlapping intervals show that the difference is within the noise",
+        "correct": false,
+        "why": "Separate intervals contain the variation in case difficulty, which both prompts share. Overlap isn't a valid test here."
+      },
+      {
+        "text": "Y is better on these cases: the paired interval from about +2 to +10 points doesn't contain zero",
+        "correct": true,
+        "why": "6 ± 1.96 × 2.05 gives +2.0 to +10.0, which excludes zero. Pairing removes the shared difficulty."
+      },
+      {
+        "text": "The result is open: only 27 of 250 cases differ, and this is too few for any conclusion",
+        "correct": false,
+        "why": "The cases with different results carry the information, and 21 against 6 is a clear imbalance."
+      },
+      {
+        "text": "Y is better by 15 cases, and an interval isn't necessary because both used the same cases",
+        "correct": false,
+        "why": "Using the same cases doesn't remove run-to-run variation. The interval is needed; here it supports Y."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.1-q3",
+    "item": "D4.4.1",
+    "kind": "single",
+    "stem": "A game publisher generates 24 prompt variants and tests each one on the same 100 moderation cases. The baseline has 85%. The best variant reaches 92%, most of the others lie between 81% and 89%. The team wants to ship the best one today. What is the right next step?",
+    "options": [
+      {
+        "text": "Ship it, because 92% is the highest value among 24 candidates tested under equal conditions",
+        "correct": false,
+        "why": "The highest of 24 noisy values is probably inflated by luck. Equal conditions don't change that."
+      },
+      {
+        "text": "Combine the five best variants into one prompt, and ship the combination without a new test",
+        "correct": false,
+        "why": "A combination is a new, untested configuration. Its parts can work against each other."
+      },
+      {
+        "text": "Run the best variant again on the same 100 cases, and ship it if it stays above 90%",
+        "correct": false,
+        "why": "It was selected on these cases, so they still favor it. The question is how it does on others."
+      },
+      {
+        "text": "Compare the best variant with the baseline on fresh cases, with the pass line set beforehand",
+        "correct": true,
+        "why": "Selection among many favors lucky results. Fresh cases give an unbiased estimate."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.1-q4",
+    "item": "D4.4.1",
+    "kind": "single",
+    "stem": "A coding agent is evaluated with two models on the same 120 tasks. Log of the runs:\n\n```text\nmodel_a  sandbox=4GB   parallel=30  workday 14:00  failed: 11 out-of-memory, 6 tool timeout\nmodel_b  sandbox=16GB  parallel=5   Sunday 03:00   failed: 0 out-of-memory, 1 tool timeout\n```\n\nModel B leads by 9 points. Prompt, tools and graders are identical. What should the architect do with the result?",
+    "options": [
+      {
+        "text": "Repeat both with equal sandbox and parallelism, interleaved in time, and then compare",
+        "correct": true,
+        "why": "The environments differ, and the failures of A come from them. The lead can't be assigned to the model."
+      },
+      {
+        "text": "Remove the 17 failed runs of model A, and compare the pass rates on the remaining tasks",
+        "correct": false,
+        "why": "It changes the task set for one side only. Heavy tasks would drop out for A and stay in for B."
+      },
+      {
+        "text": "Accept the lead, because an agent also has to cope with a small sandbox in production",
+        "correct": false,
+        "why": "Then both must work in the small one. Here only A had to."
+      },
+      {
+        "text": "Raise the number of tasks to 400 in the same two setups, so that the lead gets more certain",
+        "correct": false,
+        "why": "More tasks make a biased comparison more precise. The cause of the bias stays."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.1-q5",
+    "item": "D4.4.1",
+    "kind": "multi",
+    "stem": "A travel insurer compares its current model with a newer one from the same family. Plan: same 400 cases, same prompt, `effort` not set on either side, stored retrieval results, a new judge rubric for the new model because \"its style is different\", results in pairs. According to the docs, the two models have different default effort levels. Which two points of the plan must change before the result can be assigned to the model? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Retrieval must run live for each model, so that both of them work under realistic conditions.",
+        "correct": false,
+        "why": "Stored passages keep the input equal. Live retrieval would add another source of variation."
+      },
+      {
+        "text": "The same effort level must be set explicitly on both sides, instead of using the defaults.",
+        "correct": true,
+        "why": "Otherwise the comparison mixes the model with the amount of work that it's allowed to do."
+      },
+      {
+        "text": "One rubric must grade both models, even if the style of the newer one is different.",
+        "correct": true,
+        "why": "Two rubrics are two measuring instruments. Differences in style belong into the criteria for both."
+      },
+      {
+        "text": "Each model must get its own 400 cases, so that the two samples are independent.",
+        "correct": false,
+        "why": "Different cases add the variation of difficulty. The paired design is the strong part of this plan."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.2-q1",
+    "item": "D4.4.2",
+    "kind": "single",
+    "stem": "An experiment plan for a customs broker has 200 labeled cases, and more can't be added this quarter. A pilot found a variance of 0.03 for the true difference between cases, and a run-to-run variance of 0.12 for each configuration. The team uses: detectable difference = 2.8 × √((0.03 + 2 × 0.12 / K) / 200), where K is the number of trials per case. It must detect 6 points at the lowest cost. Which K should it choose?",
+    "options": [
+      {
+        "text": "K = 1, because 200 cases are a large sample, and repeated trials only raise the cost",
+        "correct": false,
+        "why": "It detects about 10 points. A true gain of 6 would mostly go unnoticed."
+      },
+      {
+        "text": "K = 2, because this halves the run-to-run variance, which is the larger of the two parts",
+        "correct": false,
+        "why": "Halving isn't enough: √(0.15 / 200) × 2.8 gives about 7.7 points."
+      },
+      {
+        "text": "K = 4, because the detectable difference then falls just below the required 6 points",
+        "correct": true,
+        "why": "√(0.09 / 200) × 2.8 is about 5.9 points. It's the smallest of these values that meets the target."
+      },
+      {
+        "text": "K = 10, because only then the run-to-run variance is small compared with that between cases",
+        "correct": false,
+        "why": "It detects about 4.6 points, for 2.5 times the cost of K = 4. The target doesn't ask for it."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.2-q2",
+    "item": "D4.4.2",
+    "kind": "single",
+    "stem": "A report on a contract assistant says: \"Sample size n = 600 (40 contracts, 15 trials each). Pass rate 88%, 95% interval ±2.6 points. The result holds for all our contracts.\" What is wrong with the interval?",
+    "options": [
+      {
+        "text": "It treats trials as independent cases; the error must be computed over 40 contract averages",
+        "correct": true,
+        "why": "The claim is about contracts, and the sample has 40 of them. Repeated runs don't tell how other contracts behave."
+      },
+      {
+        "text": "It's too wide; 15 trials per contract remove the randomness, so the pass rate is almost exact",
+        "correct": false,
+        "why": "The trials make each contract's own rate more precise. The variation between contracts remains."
+      },
+      {
+        "text": "It uses the wrong level; with this many trials, an interval of 99% has to be reported instead",
+        "correct": false,
+        "why": "The level is a convention. The mistake lies in the number of independent observations."
+      },
+      {
+        "text": "It needs a second configuration; an interval for a single pass rate has no meaning by itself",
+        "correct": false,
+        "why": "A single rate can have an interval. It just has to be calculated correctly."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.2-q3",
+    "item": "D4.4.2",
+    "kind": "single",
+    "stem": "A ticketing company can pay for 800 runs per configuration. It has 50,000 logged requests, and a script grades each run automatically at no cost. In a pilot, both kinds of variation were large: between cases and between runs of one case. The goal is to detect the smallest possible average difference between two prompts. How should the runs be divided?",
+    "options": [
+      {
+        "text": "80 requests with 10 trials each, because the average of ten trials is reliable for each request",
+        "correct": false,
+        "why": "Each request is measured well, but 80 requests leave the variation between cases large."
+      },
+      {
+        "text": "160 requests with 5 trials each, as a compromise that reduces both kinds of variation equally",
+        "correct": false,
+        "why": "The compromise isn't needed: more requests reduce both kinds at the same time."
+      },
+      {
+        "text": "20 requests with 40 trials each, chosen by experts as typical for the company's traffic",
+        "correct": false,
+        "why": "The result would describe 20 requests very precisely and the traffic hardly at all."
+      },
+      {
+        "text": "800 different requests with 1 trial each, where both prompts receive the same 800 requests",
+        "correct": true,
+        "why": "For a fixed number of runs, new cases reduce both parts of the variance. Trials reduce only one."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.2-q4",
+    "item": "D4.4.2",
+    "kind": "single",
+    "stem": "A regulator prescribes exactly 90 test cases for a credit advice assistant. In a pilot with 10 runs per case, almost every case gives mixed results, between 4 and 9 passes out of 10, and the two candidate prompts rank the cases alike. With one run per case, prompt B leads by 3 points, and in a repetition prompt A leads by 4. What gives an interpretable comparison?",
+    "options": [
+      {
+        "text": "Write 300 additional cases of the same type, because more cases always beat more trials",
+        "correct": false,
+        "why": "It would usually be right, but the set is prescribed. The advice violates a stated constraint."
+      },
+      {
+        "text": "Run several trials per case for both prompts, and compare the averages of the 90 cases in pairs",
+        "correct": true,
+        "why": "The variation is mainly run to run, and this is the part that trials reduce. The set stays as prescribed."
+      },
+      {
+        "text": "Keep one run per case, and use a judge with a scale of 1 to 10 to obtain finer differences",
+        "correct": false,
+        "why": "The runs themselves differ. A finer scale measures one random run more precisely."
+      },
+      {
+        "text": "Remove the cases with mixed results, and compare the prompts on the cases that are stable",
+        "correct": false,
+        "why": "Almost no case would be left, and the prescribed set would be changed."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.2-q5",
+    "item": "D4.4.2",
+    "kind": "single",
+    "stem": "To cut costs, a publisher wants to switch to a smaller model if quality falls by no more than 2 points. Test on 180 paired cases: difference −1 point, 95% interval from −5 to +3 points. The project lead writes: \"No significant difference, so the switch is safe.\" What is the correct reading?",
+    "options": [
+      {
+        "text": "The switch is safe, because the interval contains zero and the measured loss is below 2 points",
+        "correct": false,
+        "why": "Containing zero only means that a difference wasn't shown. A loss of 5 points is also compatible with the data."
+      },
+      {
+        "text": "The switch is unsafe, because the measured difference is negative and the interval reaches −5",
+        "correct": false,
+        "why": "The data don't show a loss that's too large either. They're compatible with both."
+      },
+      {
+        "text": "The test is inconclusive: a loss of more than 2 points isn't excluded, so more data is needed",
+        "correct": true,
+        "why": "The whole interval must lie above −2. With more cases or trials it gets narrower and can decide."
+      },
+      {
+        "text": "The test is invalid, because paired cases can't be used for models of different size",
+        "correct": false,
+        "why": "Pairs need the same cases, not similar models. The design is right, only too small."
+      }
+    ]
+  },
+  {
+    "id": "D4.4.2-q6",
+    "item": "D4.4.2",
+    "kind": "multi",
+    "stem": "An evaluation of a lease assistant has 500 questions about 25 leases, 20 questions for each. Prompt B beats prompt A by 4 points, and a formula for 500 independent cases gives an interval of ±3 points. Wrong answers are concentrated: in some leases nearly all fail. Which two statements are correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "The real interval is wider, because questions about the same lease share their difficulty.",
+        "correct": true,
+        "why": "The questions aren't independent. The error has to be computed by lease, as clusters."
+      },
+      {
+        "text": "The interval is right as long as all the questions are different and each is asked once.",
+        "correct": false,
+        "why": "Different wording doesn't make them independent. The shared lease connects them."
+      },
+      {
+        "text": "Running each question five times would give the same certainty as adding more leases.",
+        "correct": false,
+        "why": "Trials reduce the run-to-run variation. The small number of leases remains the limit."
+      },
+      {
+        "text": "For the next round, new leases bring more information than more questions per lease.",
+        "correct": true,
+        "why": "The number of independent units is 25. More leases increase it."
+      }
+    ]
+  }
+]

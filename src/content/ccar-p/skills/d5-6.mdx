@@ -1,0 +1,185 @@
+---
+id: D5.6
+domain: D5
+title: Bias Source Identification and Mitigation
+summary: Whether you can read a table of disparate results, decide if the cause is the data, the prompt framing or the evaluation itself, and pick the mitigation that fits that cause.
+items:
+  - id: D5.6.1
+    title: Tell data, prompt-framing and evaluation-design bias apart
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.6.2
+    title: Choose the mitigation that fits the source
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.6.1">
+
+<Rules>
+- **A gap between groups is a finding, not a diagnosis.** First ask whether it's real, then where it comes from.
+- **Data bias:** the material is uneven. Results differ because the inputs, examples, documents or labels for one group are fewer, worse or historically skewed.
+- **Prompt-framing bias:** the same case gets another result when only the group signal or the wording changes.
+- **Evaluation-design bias:** the outputs are equally good, but the measurement scores them differently.
+- **The counterfactual test separates the first two:** keep the case, change only the group signal, run again.
+- **A second, independent measurement separates the third:** blind review by people, per group.
+- **Look at the rates per group, with counts.** A good average can hide a bad subgroup, and 3 of 20 isn't a trend.
+</Rules>
+
+You don't train Claude, so "data" here means what you add: few-shot examples, retrieved documents, the dataset being processed, and the labels.
+
+### Three patterns to recognize
+
+An insurer uses Claude to flag claims for investigation. Three teams report a gap between groups. Read each table before the explanation.
+
+**Table 1. Same claims, only the district changed**
+
+| Run on 1,000 identical claims | District label A | District label B |
+|---|---|---|
+| Flagged, current prompt | 8.2% | 14.6% |
+| Flagged, without the sentence "watch for areas with known fraud" | 8.1% | 8.4% |
+
+The claims are identical, so the material can't explain the gap. It appears with the group signal and disappears with one sentence. **Prompt framing.**
+
+**Table 2. Real claims, by language**
+
+| | Spanish | Portuguese |
+|---|---|---|
+| Wrong flags, checked by people | 6% | 19% |
+| Wrong flags on the same Spanish claims, with the language label set to each value | 6.1% | 6.4% |
+| Few-shot examples in the prompt | 24 | 0 |
+| Policy documents in the index | 310 | 12 |
+
+Changing the label alone does nothing, so the prompt doesn't react to the group. People checked the flags, so the ruler isn't the source either. What differs is the support: no examples, few documents. **Data.**
+
+**Table 3. Quality of the explanation letters**
+
+| | Native writers | Second-language writers |
+|---|---|---|
+| Rated acceptable by an LLM judge | 86% | 71% |
+| Rated acceptable by two blind reviewers | 88% | 87% |
+| Judge agrees with the reviewers | 93% | 78% |
+
+People see no difference. The judge does, and it disagrees with people mainly in one group. **Evaluation design.**
+
+### Order of diagnosis
+
+1. **Is the gap real?** Look at the counts and the uncertainty. With 3 of 20 against 1 of 20, the 95% intervals reach from about 3% to 38% and from near 0% to 25%. They overlap widely, so collect more cases.
+2. **Is the measurement fair?** Compare the grader with blind people in each group. Check who wrote the reference answers.
+3. **Is it the group signal?** Run counterfactual pairs: name, gender, age, language label, district. Also try proxies such as school or club membership.
+4. **Is it the wording?** Remove or reorder parts of the prompt one at a time: persona, warnings, example order.
+5. **Is it the material?** Count examples, documents and input quality per group.
+
+Check the measurement before you change the system. Otherwise you may "fix" a model that was fine.
+
+### Lookalikes
+
+| It looks like | It can also be | Test that decides |
+|---|---|---|
+| Prompt bias, because the outputs differ by group | Data: scans from one region are worse | Counterfactual pairs with equal scan quality |
+| Data bias, because one group is small in the test set | Evaluation: too few cases to say anything | More cases for that group, then compare intervals |
+| A fair system, because accuracy against past decisions is 94% | Biased labels: the past decisions were skewed | Blind relabeling of a sample |
+| Discrimination, because approval rates differ | Different case mix | Error rates among comparable cases |
+
+Historical labels appear in two places. Used as **examples**, they teach the skew: data bias. Used as the **reference** for scoring, they reward it: evaluation-design bias. Ask where the label enters.
+
+### Which rate?
+
+- **Selection rate:** share of each group that gets the favorable result.
+- **False-positive and false-negative rate:** share of wrong decisions against each group.
+
+They can disagree. Suppose 300 of 1,000 applicants in group A and 200 of 1,000 in group B are qualified. A perfect system selects 30% and 20%: the selection rates differ and the error rates don't. If the groups differ in this way, you can't in general equalize every measure at once. Which one matters is a decision for the business owner with legal and compliance, not for the prompt author.
+
+<Outside source="https://www.anthropic.com/research/evaluating-and-mitigating-discrimination-in-language-model-decisions">
+
+Anthropic used this counterfactual method in a 2023 study. It built prompts for 70 decision scenarios and varied only the demographic information. With Claude 2.0 it found both positive and negative discrimination in select settings when nothing was done about it. The numbers belong to an old model. The method is what carries over to yours.
+
+</Outside>
+
+<Trap>
+"The training data must be biased" fits any table and explains none. If identical inputs give different results after a label change, you can act on the prompt today. If the judge disagrees with people in one group, the outputs may be fine.
+</Trap>
+
+<Trap>
+A high overall accuracy proves nothing about groups. With 9,500 cases in one group and 500 in the other, 96% overall is compatible with 60% in the small one.
+</Trap>
+
+</Item>
+
+<Item id="D5.6.2">
+
+<Rules>
+- **Data source → repair the material:** add examples and documents for the thin group, fix input quality, relabel.
+- **Framing source → repair the prompt:** neutral criteria, no loaded hints, no irrelevant attributes, balanced examples.
+- **Evaluation source → repair the measurement first**, and leave the system alone until the new numbers are in.
+- **Removing the attribute isn't enough.** Proxies such as postcode, name or school carry it. And you still need the attribute **for testing**.
+- **Verify by group, on held-out cases, with the original metric plus one more.** A smaller gap because everyone got worse isn't a success.
+- **A human reviewer isn't a bias filter.** Reviewers see the model's suggestion and can share its skew.
+- **Keep the check.** New prompts, models and customer groups can bring the gap back.
+</Rules>
+
+### Mitigation by source
+
+| Source | Fits | Doesn't fit, and why |
+|---|---|---|
+| **Data:** thin or poor material for a group | Examples and documents for that group; better scans; translated policies; route to people until then | "Be fair to all groups" in the prompt: there's still no document to rely on |
+| **Data:** skewed past decisions as examples | Relabel blind with written criteria; choose new examples | More examples of the same kind: they strengthen the pattern |
+| **Framing:** group signal changes the result | Remove the loaded sentence; state the relevant criteria; strip attributes the decision doesn't need; test counterfactual pairs in CI | A larger dataset: the same input already gives two results |
+| **Evaluation:** the judge scores one group lower | Rubric about content, not style; calibrate the judge per group; blind people as reference | Rewriting the system prompt: it optimizes toward a wrong ruler |
+| **Evaluation:** test set too small or one-sided | Stratified sample with enough cases per group | A different overall average: it hides the subgroup again |
+
+### What a framing fix looks like
+
+Before:
+
+```text
+You are a strict fraud analyst. Watch for areas with known fraud.
+Claimant: Iwona Nowak, 61, Eastside district. Claim: ...
+```
+
+After:
+
+```text
+Decide whether this claim needs investigation. Use only these criteria:
+1. The invoice date is outside the policy period.
+2. The amount is more than twice the reference price for the repair.
+3. Two documents contradict each other.
+Name the criterion and quote the evidence. If none applies, answer "no investigation".
+Claim: ...
+```
+
+The persona, the hint and the personal attributes are gone. The decision is tied to criteria that can be checked. Your code still stores name and district **outside** the prompt, so that you can measure results per group.
+
+A general reminder not to discriminate can help too. The Anthropic study above reduced both kinds of discrimination significantly through prompt changes. Treat such a reminder as one step to test, not as proof.
+
+### Verify the fix
+
+| | Before: A / B | After: A / B | Reading |
+|---|---|---|---|
+| Flag rate on counterfactual pairs | 8.2% / 14.6% | 8.1% / 8.4% | The group signal has almost no effect now |
+| Fraud found (recall) on real cases | 71% / 73% | 70% / 71% | Little lost |
+| Wrong flags on real cases | 5% / 11% | 5% / 6% | The gap closes because B improved |
+
+Three questions before you accept a fix:
+
+1. Did the disadvantaged group get better, or did the other one get worse?
+2. Does it hold on cases that weren't used to write the prompt?
+3. Did the main purpose survive, here finding fraud?
+
+### Until it's fixed
+
+- Limit the use: send the affected group's cases to people, and tell them why.
+- Don't show the model's suggestion first, if you want an independent judgment.
+- Record the finding, the owner and the date of the next test. An accepted gap is a decision for the owner of the risk (D5.3.2).
+
+For decisions with serious effects on people, such as credit, hiring or housing, ask first whether the model should decide at all. The authors of the study state that they don't endorse automated decisions in those high-risk cases. Claude can still gather documents and point to criteria for the person who decides.
+
+<Trap>
+"Delete gender from the input" sounds decisive. The first name, the title and the career gap are still there, and now nobody can calculate the rates per group.
+</Trap>
+
+<Trap>
+Adjusting the threshold for one group until the numbers match hides the cause and can itself be unlawful. If an option proposes it as the first step, look for the option that repairs the source.
+</Trap>
+
+</Item>

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D4.2.1-q1",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "A mortgage bank wants to replace the model that drafts credit memos. Process: Claude drafts the memo from the file → an analyst edits it → a committee decides → the loan performs over years. The bank keeps the files and the approved memos of the last two years, written before the assistant existed. Which evaluation supports the decision about the model?",
+    "options": [
+      {"text": "Default rate of the loans whose memos came from each model, compared after the first year", "correct": false, "why": "It arrives far too late, and the committee, the economy and the borrower influence it more than the draft does."},
+      {"text": "Drafts from stored files, graded against the facts and risks in the memos approved earlier", "correct": true, "why": "The draft is Claude's own work, the input can be replayed, and the reference was written without Claude."},
+      {"text": "Committee approval rate for memos drafted by each model during a trial of four weeks", "correct": false, "why": "The analyst edits every draft, and the committee judges the borrower. The rate says little about the draft."},
+      {"text": "Time that analysts need for editing, because less editing means that the draft was better", "correct": false, "why": "Less editing can also mean that analysts trust the draft too much. As the only measure it rewards missed errors."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q2",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "A utility uses Claude to approve small compensation claims automatically. A manual review costs 8 USD, and a wrong approval costs 200 USD on average. Clerks today approve 2.5% of the claims wrongly, and the head of claims accepts no result worse than that. The draft criterion says: \"at least 90% correct approvals\". How should the threshold be set?",
+    "options": [
+      {"text": "At most 10% wrong approvals, since the draft criterion was agreed with the business", "correct": false, "why": "At 10%, wrong approvals cost 20 USD per claim, more than the 13 USD of the manual route (8 for the review, 5 for the clerks' own errors)."},
+      {"text": "At most 8% wrong approvals, because the manual review of a claim costs 8 USD", "correct": false, "why": "The 8 USD is an amount of money and not a rate. The rate comes from dividing the full manual cost by the cost of an error, and today's 2.5% is stricter still."},
+      {"text": "At most 2.5% wrong approvals, with 6.5% noted as the point where automation loses money", "correct": true, "why": "A manual decision costs 8 + 0.025 × 200 = 13 USD, because clerks err too, and 13 / 200 = 6.5% is the economic limit. The stricter limit, today's performance, binds."},
+      {"text": "No wrong approvals at all, because each error costs 25 times as much as a manual review", "correct": false, "why": "No system reaches zero reliably, and clerks don't either. The gate would block every release."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q3",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "A hospital evaluates a triage assistant. As the reference, the team uses the urgency level that nurses recorded during the pilot, while the assistant's suggestion was visible on their screen. Agreement is 96%, and the team wants to use this set as the release gate. What is the main problem?",
+    "options": [
+      {"text": "The agreement is too high for a medical task, so the pilot must have contained only simple cases", "correct": false, "why": "This may be true, but nothing in the description shows it. The way in which the labels were created is a visible defect."},
+      {"text": "Nurses aren't an acceptable reference for urgency, so physicians must label the whole set again", "correct": false, "why": "Trained nurses can be a valid reference. The problem is what they saw, not who they are."},
+      {"text": "The set measures agreement and not patient outcomes, so it can't support any decision on a release", "correct": false, "why": "A graded case-level decision is a proper basis for a gate. Outcomes come late and depend on much more."},
+      {"text": "The nurses saw the suggestion before they chose, so their labels aren't an independent reference", "correct": true, "why": "People tend to follow a visible suggestion. Labels have to come from a time without the assistant, or from blind labeling."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q4",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "A document pipeline has four Claude steps: classify → extract → check → summarize. The team changed one sentence in the extraction prompt and wants to know quickly whether extraction got better. Production logs contain the input of every step. The end-to-end pass rate varies by about 3 points between identical runs. Which evaluation comes first?",
+    "options": [
+      {"text": "Replay logged extraction inputs through both prompts, and compare the extracted fields", "correct": true, "why": "It isolates the changed step, keeps its input fixed and avoids the noise of the other three. A short end-to-end regression follows."},
+      {"text": "Run the whole pipeline with both prompts, and compare the pass rate of the final summaries", "correct": false, "why": "An effect of one sentence would probably disappear in the variation of 3 points from the other steps."},
+      {"text": "Send 10% of live documents through the new prompt, and count the corrections by users", "correct": false, "why": "It exposes users to an untested change, and corrections arrive slowly and depend on all four steps."},
+      {"text": "Ask a judge model to compare the two prompts, and to predict which one extracts better", "correct": false, "why": "Judging the text of a prompt isn't a measurement of what the prompt produces."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q5",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "A telecom's goal for its assistant is \"fewer calls to the hotline\". The team chooses as the success criterion: share of chats that end without a transfer to a person. After three prompt changes it rises from 55% to 78%, while the number of hotline calls stays the same. What should the team do with the criterion?",
+    "options": [
+      {"text": "Keep it and wait, because the number of calls follows the improvement with some delay", "correct": false, "why": "Three changes without any effect on calls suggest that the proxy has separated from the goal."},
+      {"text": "Replace it with the number of hotline calls, which then becomes the gate for each release", "correct": false, "why": "Calls can't be measured before a release and depend on outages, tariffs and the season."},
+      {"text": "Count a chat as solved only if the customer doesn't call about the same topic within days", "correct": true, "why": "It connects the case to the goal. Customers who give up and then call no longer count as a success."},
+      {"text": "Add a judge that rates how helpful each chat sounds, and use the mean of both values", "correct": false, "why": "A chat can sound helpful and still end in a call. The mean would hide the broken proxy."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q1",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "Report for a tax assistant. Test set of 500 cases: 80% \"deadlines\" with a 98% pass rate, 20% \"deductions\" with 70%. Production traffic: 45% deadlines, 55% deductions. The report states an overall pass rate of 92.4%. What should the architect expect in production, all else being equal?",
+    "options": [
+      {"text": "About 92%, because the pass rate of each topic doesn't depend on how often it's asked", "correct": false, "why": "The rates per topic stay the same. The overall rate changes with their weights."},
+      {"text": "About 84%, which is the plain mean of the pass rates for the two topics in the report", "correct": false, "why": "The plain mean gives both topics 50%. The traffic is 45% to 55%."},
+      {"text": "It can't be estimated, because the test set wasn't sampled from production traffic", "correct": false, "why": "With pass rates per topic and the traffic shares, an estimate is simple. The set just has to be reweighted."},
+      {"text": "About 83%, because the weaker topic makes up more than half of the real questions", "correct": true, "why": "0.45 × 98 + 0.55 × 70 = 82.6. The test set gave the easy topic too much weight."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q2",
+    "item": "D4.2.2",
+    "kind": "multi",
+    "stem": "A payments company prepares an agent that can block cards. Requirements: a block must happen in every justified case, legitimate cards must stay active, and explanations must be clear. The proposed test is an LLM judge that reads 500 transcripts of block requests, one trial each. Which two changes does the test need most? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Check the card's status in a sandbox after the run, over several trials for each case.", "correct": true, "why": "The result is a state, and \"every justified case\" asks for reliability over repeated trials."},
+      {"text": "Let a second judge read the same transcripts, and use the mean of both of the scores.", "correct": false, "why": "Two judges still read what the agent says and don't see the card."},
+      {"text": "Replace the 500 requests with synthetic ones, so that no real customer data is needed.", "correct": false, "why": "Privacy can be handled with redaction. Synthetic cases alone move the test away from real requests."},
+      {"text": "Add cases in which the card must not be blocked, and grade them with equal strictness.", "correct": true, "why": "All 500 cases are block requests. An agent that always blocks would pass."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q3",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "A furniture retailer wants to launch a multi-turn sales assistant in four weeks. There are no logs, since the assistant is new, but there are 3,000 archived chats between customers and staff. The team plans to generate 10,000 synthetic dialogs from 12 examples that product managers wrote. What improves the coverage of real demand most?",
+    "options": [
+      {"text": "Take topics and wording from the archived chats, and use synthetic dialogs only for gaps", "correct": true, "why": "The archive shows what customers ask and how they write. Synthetic cases are useful where it has nothing."},
+      {"text": "Generate 30,000 dialogs instead of 10,000, so that even rare situations are likely to appear", "correct": false, "why": "Three times as many variations of the same 12 ideas don't add topics that nobody wrote down."},
+      {"text": "Let the product managers write 100 examples instead of 12, and generate dialogs from these", "correct": false, "why": "It widens the seed, but it's still the managers' idea of the customers, although real chats exist."},
+      {"text": "Skip offline tests, and start with an A/B test, because real customers show the real demand", "correct": false, "why": "Real users would then meet an assistant that nobody has tested, and the test needs weeks of traffic."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q4",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "Two products use the same model, and each task passes in 80% of the trials. Product 1 creates five logo drafts, and a designer picks one. Product 2 updates a customer's address in five systems, one independent task per system, and one wrong system causes a return shipment. How should the trials be summarized?",
+    "options": [
+      {"text": "Use the 80% for both products, because the model and the pass rate per trial are the same", "correct": false, "why": "The single rate ignores how the business uses the results. One product needs one success, the other needs five."},
+      {"text": "Use \"all five pass\" for both, because a stricter measure is safer for a release decision", "correct": false, "why": "It would judge the logo tool by a requirement that it doesn't have: one good draft is enough."},
+      {"text": "Use \"at least one of five\" for both, because it shows what the model can do at its best", "correct": false, "why": "Four wrong addresses would count as a success."},
+      {"text": "Use \"at least one of five\" for the drafts, and \"all five pass\" for the address updates", "correct": true, "why": "The first is above 99.9%, the second is 0.8⁵, about 33%. The process decides which one counts."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q5",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "A news publisher tuned a summarization prompt for two months against the same 150 articles. The score rose from 74% to 93%. On articles from the current week, editors accept only 79% of the summaries. The model, the tools and the length of the articles are the same. What is the most likely explanation, and what follows?",
+    "options": [
+      {"text": "Editors became stricter over the two months, so their standard should be calibrated again", "correct": false, "why": "Possible, but nothing points to it. Two months of tuning on one fixed set is a sufficient explanation."},
+      {"text": "The prompt was fitted to these 150 articles, so the decision needs cases kept out of tuning", "correct": true, "why": "Many rounds against the same set adapt the prompt to its details. A held-out set shows the real level."},
+      {"text": "The pass rate has natural variation, so the two numbers can be regarded as the same result", "correct": false, "why": "A gap of 14 points is far beyond what 150 cases produce by chance at this level."},
+      {"text": "The articles of this week are unusual, so the test should be repeated in a quieter week", "correct": false, "why": "Real weeks are what the product has to handle. Waiting for easier articles hides the problem."}
+    ]
+  }
+]

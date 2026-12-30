@@ -1,0 +1,98 @@
+[
+ {
+  "id": "D3.8.1-c1",
+  "item": "D3.8.1",
+  "front": "429 or 529: what is the difference?",
+  "back": "429: your organization or workspace hit a limit. 529: the API is overloaded for all users. The first asks you to shape traffic, the second to wait or route elsewhere."
+ },
+ {
+  "id": "D3.8.1-c2",
+  "item": "D3.8.1",
+  "front": "Do tokens read from the prompt cache count toward the input limit?",
+  "back": "Not with the API's default limits. Uncached input and cache writes do. A broken cache can therefore cause 429s with the same traffic."
+ },
+ {
+  "id": "D3.8.1-c3",
+  "item": "D3.8.1",
+  "front": "What does a client timeout tell you about a write?",
+  "back": "That the result is unknown. The work may have been done, so check or use a key before repeating."
+ },
+ {
+  "id": "D3.8.1-c4",
+  "item": "D3.8.1",
+  "front": "Three layers retry: SDK (3 attempts), wrapper (3), queue (5). Worst case?",
+  "back": "45 calls for one request. Let only one layer retry."
+ },
+ {
+  "id": "D3.8.1-c5",
+  "item": "D3.8.1",
+  "front": "429s appear at the start of each hour with 15% average use. Pattern and fix?",
+  "back": "Burst. Spread the starts and limit concurrency. A higher limit isn't the first step."
+ },
+ {
+  "id": "D3.8.1-c6",
+  "item": "D3.8.1",
+  "front": "Which 429 doesn't get better with backoff?",
+  "back": "The one for a reached monthly spend cap. It has no `retry-after` and lasts until the cap is raised or the month ends."
+ },
+ {
+  "id": "D3.8.2-c1",
+  "item": "D3.8.2",
+  "front": "What are the parts of a good retry policy?",
+  "back": "`retry-after` first, otherwise exponential backoff with a cap and jitter; few attempts; a deadline; only transient errors; one layer."
+ },
+ {
+  "id": "D3.8.2-c2",
+  "item": "D3.8.2",
+  "front": "What does a circuit breaker add to backoff?",
+  "back": "After repeated failures it stops the calls for a time, uses the fallback at once, and tests later whether the primary is back."
+ },
+ {
+  "id": "D3.8.2-c3",
+  "item": "D3.8.2",
+  "front": "Why can a fallback to a version of the same model family be useless after a 429?",
+  "back": "Some versions share one rate limit. Check the grouping, and choose a model or platform with its own limit."
+ },
+ {
+  "id": "D3.8.2-c4",
+  "item": "D3.8.2",
+  "front": "Does the Claude API's `fallbacks` option handle 429 or 529?",
+  "back": "No. It acts on refusals. Availability routing is built by you or by your gateway."
+ },
+ {
+  "id": "D3.8.2-c5",
+  "item": "D3.8.2",
+  "front": "What do you check before you accept a fallback route?",
+  "back": "Quality floor for each kind of request, own capacity, cold cache, tools and window, how it returns, and a metric for its share."
+ },
+ {
+  "id": "D3.8.3-c1",
+  "item": "D3.8.3",
+  "front": "What does a good idempotency key identify?",
+  "back": "The business operation, not the attempt. It's created before the first try by the orchestrator, stored, and reused in each repetition."
+ },
+ {
+  "id": "D3.8.3-c2",
+  "item": "D3.8.3",
+  "front": "Does the Claude API have an idempotency header?",
+  "back": "None is documented. A repeated model request costs tokens. Protect the side effects in your own tools."
+ },
+ {
+  "id": "D3.8.3-c3",
+  "item": "D3.8.3",
+  "front": "The target API has no idempotency support. What are the options?",
+  "back": "Look up by your own reference before you repeat, or an outbox with a single worker. If neither is possible, no automatic retry."
+ },
+ {
+  "id": "D3.8.3-c4",
+  "item": "D3.8.3",
+  "front": "Why do keys fail when an agent run restarts from step 1?",
+  "back": "The model can decide differently, which gives different operations and different keys. Save the results of each step and resume."
+ },
+ {
+  "id": "D3.8.3-c5",
+  "item": "D3.8.3",
+  "front": "Which writes are idempotent by nature?",
+  "back": "Those that set an absolute state, such as `status = closed`. Create, send, add and charge aren't."
+ }
+]

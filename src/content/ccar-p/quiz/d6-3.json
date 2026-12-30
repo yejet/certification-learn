@@ -1,0 +1,98 @@
+[
+  {
+    "id": "D6.3.1-q1",
+    "item": "D6.3.1",
+    "kind": "single",
+    "stem": "Handoff package for a contract assistant: architecture diagram, repository with prompts, dashboard, access to the console, eval suite with thresholds, and a runbook for 429, 529 and tool errors. Four months later, on a Monday, every request fails with `404 not_found_error` for the model. Which information was missing?",
+    "options": [
+      {"text": "The addresses of the people who originally wrote the prompts for the assistant", "correct": false, "why": "The prompts are in the repository. The authors couldn't bring the model back."},
+      {"text": "The retirement date of the model, with an owner and a tested replacement", "correct": true, "why": "The model was retired. The date had been announced, but nobody in the team knew that it was their job to watch it."},
+      {"text": "A diagram that shows the order of the calls between the assistant and its tools", "correct": false, "why": "The diagram exists, and the tools aren't the cause of a 404 for the model."},
+      {"text": "A description of how the assistant deals with rate limits during peak times", "correct": false, "why": "The runbook covers 429. The error here is a different one."}
+    ]
+  },
+  {
+    "id": "D6.3.1-q2",
+    "item": "D6.3.1",
+    "kind": "single",
+    "stem": "A platform team takes over an agent that pauses before each contract termination. The package describes the technology completely: hooks, session store, resume command. In the first week, 40 terminations are waiting, and customers complain. The technology works. What does the package lack?",
+    "options": [
+      {"text": "How the session store is backed up, and how long a restore takes in an emergency", "correct": false, "why": "It's worth knowing, but the sessions are there. They're waiting for a decision."},
+      {"text": "Why the authors chose a hook for the gate and rejected a check in the backend", "correct": false, "why": "It's a good topic for an ADR. The answer wouldn't move a single termination."},
+      {"text": "Which model the agent uses, and how it performed in the evals before the handoff", "correct": false, "why": "Quality isn't the problem here. The pause works as intended."},
+      {"text": "Who approves, who covers for them, and what happens after which waiting time", "correct": true, "why": "The gate depends on people. Nobody took over the role, and no rule covers the wait."}
+    ]
+  },
+  {
+    "id": "D6.3.1-q3",
+    "item": "D6.3.1",
+    "kind": "single",
+    "stem": "After a handoff, users report: \"Sometimes the answer stays empty.\" The dashboard is green: error rate 0.2%, latency normal. The runbook says: \"Alert if the error rate is over 1% or the latency is over 8 s.\" In the raw log, the affected calls have status 200 and `stop_reason: \"refusal\"`. Which gap does this show?",
+    "options": [
+      {"text": "The alert threshold for errors is too high and should be set to 0.1% for this service", "correct": false, "why": "The refusals don't count as errors. A lower threshold would report other cases."},
+      {"text": "The dashboard has no page for the end users on which they could look up the status", "correct": false, "why": "The status page would be green as well, because the signal isn't collected."},
+      {"text": "Signals and steps for failures that arrive as a success, like refusals, are missing", "correct": true, "why": "The monitoring only knows errors and latency. Refusals need their own metric, a normal value and an action."},
+      {"text": "The runbook has no retry with backoff, which would fill the empty answers on its own", "correct": false, "why": "The same request to the same model is usually declined again."}
+    ]
+  },
+  {
+    "id": "D6.3.1-q4",
+    "item": "D6.3.1",
+    "kind": "multi",
+    "stem": "A travel company's assistant is handed over just before the holiday season. The package contains prompts, evals, runbooks and access to the logs. Traffic is expected to triple. The previous team mentions in passing: \"In spring, we once had to have the workspace limits raised. And the booking API filters duplicates, luckily.\" Which two points must be in the package before the season? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "A comparison of the assistant with two products by other vendors, as a basis for later", "correct": false, "why": "It may matter for a future decision. It's irrelevant for operation in the season."},
+      {"text": "The history of the changes to the prompts since spring, with the reasons for each of them", "correct": false, "why": "The history is in the repository. It doesn't block the start of the season."},
+      {"text": "The current limits, the expected peak, and who may have them raised, with the lead time", "correct": true, "why": "With three times the traffic, the limit will probably be reached. The new team has to be able to act beforehand."},
+      {"text": "The dependence on the duplicate filter of the booking API, with a test that monitors it", "correct": true, "why": "It's an unwritten assumption. If the filter is dropped, repeated calls create double bookings."}
+    ]
+  },
+  {
+    "id": "D6.3.2-q1",
+    "item": "D6.3.2",
+    "kind": "single",
+    "stem": "The support team has to react when the assistant's tool for invoices fails. Which runbook entry closes the gap best?",
+    "options": [
+      {"text": "\"If the invoice tool fails, please contact the project team. They know the system best and will usually help within a few hours during the week.\"", "correct": false, "why": "The team is dissolved after the handoff, and on weekends nobody would answer."},
+      {"text": "\"`get_invoice` errors over 5% in 10 min (normal: 0.4%): check the ERP status, set `invoice_tool=off`, test with order 1001, after 30 min call the ERP team.\"", "correct": true, "why": "Signal with a normal value, check, action, verification and escalation. A person without prior knowledge can follow it."},
+      {"text": "\"If there are problems with invoices, analyze the logs carefully, find the cause, and take suitable measures. Inform the people concerned in good time.\"", "correct": false, "why": "It fits any system and names no signal, no step and no contact."},
+      {"text": "\"The invoice tool is connected to the ERP through an MCP server. It was built in summer, uses OAuth and returns JSON. The architecture is described in chapter 4.\"", "correct": false, "why": "It explains the structure. It doesn't say when to act or what to do."}
+    ]
+  },
+  {
+    "id": "D6.3.2-q2",
+    "item": "D6.3.2",
+    "kind": "single",
+    "stem": "After a handoff, the receiving team doesn't dare to change the system prompt: \"We can't tell whether it makes anything worse.\" The prompt is versioned, and the team can deploy. Which document do you ask the authors for?",
+    "options": [
+      {"text": "A list of the versions of the prompt so far, with the date and the name of the person who changed it", "correct": false, "why": "The version control already provides it. It contains no criterion for quality."},
+      {"text": "A change procedure with the eval dataset, the command, the thresholds, the approver and the rollback", "correct": true, "why": "It gives the team the means to judge a change and a safe way back."},
+      {"text": "A guideline that prompt changes are only allowed once per quarter and after a meeting of the people involved", "correct": false, "why": "It makes changes rarer, not safer. The meeting would lack the same basis."},
+      {"text": "A commented version of the prompt in which the authors explain the purpose of the individual paragraphs", "correct": false, "why": "It helps with understanding. Whether a new version is worse still can't be determined."}
+    ]
+  },
+  {
+    "id": "D6.3.2-q3",
+    "item": "D6.3.2",
+    "kind": "single",
+    "stem": "Two weeks before a handoff, the package is complete according to its table of contents. How can the receiving team best find out if something is still missing?",
+    "options": [
+      {"text": "It rolls back a prompt, handles a simulated incident and stops the agent, while the authors only watch", "correct": true, "why": "Each step at which the team needs help shows a concrete gap, and there's still time to close it."},
+      {"text": "It compares the table of contents with the documentation template that the company uses for its systems", "correct": false, "why": "A general template doesn't ask about evals, model dates or refusals. The headings are already there."},
+      {"text": "It has the authors present the system for two hours, records the session and collects the open questions", "correct": false, "why": "The team hears what the authors consider important. What they take for granted isn't mentioned."},
+      {"text": "It reads the documents in full and confirms with a signature that the contents are complete and clear", "correct": false, "why": "Gaps are hard to see when reading. They show up when somebody has to act."}
+    ]
+  },
+  {
+    "id": "D6.3.2-q4",
+    "item": "D6.3.2",
+    "kind": "single",
+    "stem": "An agent creates duplicates in the CRM. The cause: the import at 2 a.m. now runs at 5 a.m., and the agent starts at 4 a.m. The authors say: \"It was clear that the import has to be finished first.\" Which documentation would have prevented this?",
+    "options": [
+      {"text": "An ADR that explains why the agent runs at night and not during the business hours of the sales team", "correct": false, "why": "It records the reason for the time. The dependence on the import would still not be visible."},
+      {"text": "A diagram of the CRM's data model that shows which fields identify a customer as already existing", "correct": false, "why": "It helps to recognize duplicates. It doesn't show that two jobs depend on each other."},
+      {"text": "A runbook entry that describes how duplicates in the CRM can be found and merged after a faulty run", "correct": false, "why": "It's useful for the repair. The faulty run would have happened anyway."},
+      {"text": "A register of assumptions that lists the order of the jobs, with a check at the start and an owner", "correct": true, "why": "It turns \"it was clear\" into a sentence that can be checked. The check at the start reports the broken condition."}
+    ]
+  }
+]

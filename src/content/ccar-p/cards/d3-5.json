@@ -1,0 +1,68 @@
+[
+ {
+  "id": "D3.5.1-c1",
+  "item": "D3.5.1",
+  "front": "What size of knowledge base does Anthropic's contextual retrieval post give for skipping retrieval?",
+  "back": "Under about 200,000 tokens (some 500 pages): put it in the prompt with caching. It's a guide to simplicity, not a technical limit."
+ },
+ {
+  "id": "D3.5.1-c2",
+  "item": "D3.5.1",
+  "front": "Which scenario facts point to a pre-built RAG pipeline?",
+  "back": "Large corpus, lookup questions answered by a few passages, high volume, tight latency, moderate rate of change."
+ },
+ {
+  "id": "D3.5.1-c3",
+  "item": "D3.5.1",
+  "front": "Which scenario facts point to agentic search?",
+  "back": "Multi-step questions that follow references, content that changes often, navigable sources, and users who accept waits of many seconds."
+ },
+ {
+  "id": "D3.5.1-c4",
+  "item": "D3.5.1",
+  "front": "Which facts break full-corpus context although the corpus fits?",
+  "back": "Rare questions that find a cold cache, fast growth, users with different rights, or poor recall in long inputs."
+ },
+ {
+  "id": "D3.5.1-c5",
+  "item": "D3.5.1",
+  "front": "Where does the access filter belong in each retrieval design?",
+  "back": "In code, before text reaches the model: filtered prompt, filter inside the index search, or tools that act with the user's rights."
+ },
+ {
+  "id": "D3.5.2-c1",
+  "item": "D3.5.2",
+  "front": "Contextual retrieval: what is added, and when?",
+  "back": "50–100 tokens of context specific to the chunk, written by Claude from the full document at index time. They go into both the embedding and the BM25 index."
+ },
+ {
+  "id": "D3.5.2-c2",
+  "item": "D3.5.2",
+  "front": "In which order did the layers help in Anthropic's test?",
+  "back": "Contextual embeddings (35% fewer failures), plus contextual BM25 (49%), plus reranking (67%)."
+ },
+ {
+  "id": "D3.5.2-c3",
+  "item": "D3.5.2",
+  "front": "Query with an exact code finds only similar codes. Which layer is missing?",
+  "back": "BM25 or another lexical index, merged with the embeddings."
+ },
+ {
+  "id": "D3.5.2-c4",
+  "item": "D3.5.2",
+  "front": "What does each layer cost at query time?",
+  "back": "Contextualized chunks: practically nothing. Hybrid: two parallel searches. Reranking: one extra step, adjustable by the number of candidates."
+ },
+ {
+  "id": "D3.5.2-c5",
+  "item": "D3.5.2",
+  "front": "Three retrieval failures that need different fallbacks?",
+  "back": "Weak results: rewrite, widen or go agentic. No results: say so. Component down: degraded path, recorded."
+ },
+ {
+  "id": "D3.5.2-c6",
+  "item": "D3.5.2",
+  "front": "Which pattern serves mostly simple questions with a few complex ones?",
+  "back": "Pipeline first, and agentic search as the fallback when the retrieval score is low."
+ }
+]

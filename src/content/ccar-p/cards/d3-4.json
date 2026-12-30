@@ -1,0 +1,68 @@
+[
+ {
+  "id": "D3.4.1-c1",
+  "item": "D3.4.1",
+  "front": "A failure went unnoticed. Which two gaps do you separate first?",
+  "back": "Instrumentation: the signal wasn't recorded. Alerting: it was recorded, but no threshold or person was attached to it."
+ },
+ {
+  "id": "D3.4.1-c2",
+  "item": "D3.4.1",
+  "front": "Name four failures that arrive with HTTP 200.",
+  "back": "Refusals, answers cut at the token limit, empty results that hide an error, and reports that omit a failed subagent."
+ },
+ {
+  "id": "D3.4.1-c3",
+  "item": "D3.4.1",
+  "front": "Which signal shows an expired credential that a wrapper turns into an empty list?",
+  "back": "The share of empty results per tool, compared with its baseline. The error rate stays flat."
+ },
+ {
+  "id": "D3.4.1-c4",
+  "item": "D3.4.1",
+  "front": "One service credential serves all tenants. What must telemetry carry?",
+  "back": "The tenant or end user as an attribute, plus agent, prompt version and configuration. Otherwise you can't say who was affected."
+ },
+ {
+  "id": "D3.4.1-c5",
+  "item": "D3.4.1",
+  "front": "Agent SDK jobs run, but the dashboard is empty. Two typical causes?",
+  "back": "Export errors that aren't shown by default, and a container killed before the buffered telemetry was flushed."
+ },
+ {
+  "id": "D3.4.2-c1",
+  "item": "D3.4.2",
+  "front": "Metric, event, trace, evaluation: what question does each one answer?",
+  "back": "Metric: how often, and is it changing? Event: what happened? Trace: where in the run? Evaluation: was the output right?"
+ },
+ {
+  "id": "D3.4.2-c2",
+  "item": "D3.4.2",
+  "front": "Every component reports success but the result never arrives. Which monitoring finds it?",
+  "back": "A reconciliation between what the agent reported and what exists in the system of record."
+ },
+ {
+  "id": "D3.4.2-c3",
+  "item": "D3.4.2",
+  "front": "Which three OpenTelemetry signals do Claude Code and the Agent SDK export?",
+  "back": "Metrics, log events and traces (traces are beta). Each one needs its own exporter setting."
+ },
+ {
+  "id": "D3.4.2-c4",
+  "item": "D3.4.2",
+  "front": "Are prompts and tool content in that telemetry by default?",
+  "back": "No. Structure is recorded and content is off. Separate switches enable prompts, tool details and tool content."
+ },
+ {
+  "id": "D3.4.2-c5",
+  "item": "D3.4.2",
+  "front": "Direct Claude API use: what does API-side tracing show that client tracing can't?",
+  "back": "What runs at Anthropic: server tools, MCP connector tools and Managed Agents turns. The client only sees a long request."
+ },
+ {
+  "id": "D3.4.2-c6",
+  "item": "D3.4.2",
+  "front": "How do you validate a new alert after an incident?",
+  "back": "Replay the incident's data. Check that it fires, how soon, and that it stays quiet in a normal week."
+ }
+]

@@ -1,0 +1,12 @@
+[
+  {"id": "D4.2.1-c1", "item": "D4.2.1", "front": "Four properties of a process portion that makes a valid evaluation", "back": "Attributable to Claude, repeatable offline, gradable now, representative of real work."},
+  {"id": "D4.2.1-c2", "item": "D4.2.1", "front": "Evaluation for a prompt change in one step", "back": "Replay the stored inputs of that step with both prompts, then a short end-to-end regression."},
+  {"id": "D4.2.1-c3", "item": "D4.2.1", "front": "Evaluation for a release gate", "back": "End-to-end runs in a production-like environment, with a pass line for each critical dimension."},
+  {"id": "D4.2.1-c4", "item": "D4.2.1", "front": "How do you derive the largest error rate that still pays?", "back": "Full cost of the manual route, including its own errors, ÷ cost of an error. (6 + 3% × 90) ÷ 90 USD = 9.7%. If today's rate must be kept, it binds instead."},
+  {"id": "D4.2.1-c5", "item": "D4.2.1", "front": "Why is a decision made with Claude's suggestion in view a bad reference?", "back": "People tend to follow the suggestion, so agreement is inflated. Use earlier cases or blind labels."},
+  {"id": "D4.2.2-c1", "item": "D4.2.2", "front": "How do you estimate the production score from a skewed test set?", "back": "Multiply each slice's pass rate by its share of traffic and add them up."},
+  {"id": "D4.2.2-c2", "item": "D4.2.2", "front": "pass@k or pass^k?", "back": "pass@k: at least one of k succeeds (drafts to pick from). pass^k: all k succeed (customers who need it every time)."},
+  {"id": "D4.2.2-c3", "item": "D4.2.2", "front": "What are synthetic cases good for?", "back": "Filling gaps. The distribution comes from production samples or archives."},
+  {"id": "D4.2.2-c4", "item": "D4.2.2", "front": "Shadow run, canary or A/B test?", "back": "Shadow: real input, no effect on users. Canary: small share, watches for harm. A/B: measures real outcomes, needs traffic and time."},
+  {"id": "D4.2.2-c5", "item": "D4.2.2", "front": "What does a held-out set protect against?", "back": "Against a prompt that was fitted to the cases used for tuning."}
+]

@@ -1,0 +1,226 @@
+[
+  {
+    "id": "D1.3.1-q1",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "A drug maker processes reports about side effects. Every report goes through the same five steps in the same order, and inspectors ask for proof that no step was skipped. The reports contain long free text that rules can't interpret. Which pattern fits?",
+    "options": [
+      {
+        "text": "An agent with one tool per step and a system prompt that defines the order of the five steps",
+        "correct": false,
+        "why": "The model could change the order or skip a step. A prompt makes the order likely and doesn't prove it."
+      },
+      {
+        "text": "A Skill with the five steps that a general agent loads whenever a new report comes in",
+        "correct": false,
+        "why": "It distributes the procedure well, but loading and following it remain decisions of the model."
+      },
+      {
+        "text": "A workflow in code that runs the five steps and calls Claude to interpret the free text",
+        "correct": true,
+        "why": "Code owns and records the order. The model does the part that rules can't do."
+      },
+      {
+        "text": "One call with the report and all of the rules that returns the result of the five steps",
+        "correct": false,
+        "why": "A single output can claim that all steps were done. There's no separate evidence for each one."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.1-q2",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "Nine teams of a construction group copy the same three-page method for reviewing tenders into their tools: a chat assistant, a coding tool and several agents. All of these runtimes can load Skills. The method changes every month and gives advice only. Each team keeps its own runtime and permissions, and no team may operate a shared service. Which option fits best?",
+    "options": [
+      {
+        "text": "One Skill with an owner and released versions, which each team loads into its runtime",
+        "correct": true,
+        "why": "One source replaces nine copies, versions control the monthly change, and each team keeps its runtime."
+      },
+      {
+        "text": "One review agent that is called by the tools of all the teams when a tender comes in",
+        "correct": false,
+        "why": "It would be a shared service that somebody has to operate, which isn't allowed here."
+      },
+      {
+        "text": "One prompt template in the wiki, with a monthly message that asks the teams to copy it",
+        "correct": false,
+        "why": "The nine copies remain, and nobody knows which team uses which version."
+      },
+      {
+        "text": "One workflow with fixed steps that replaces the review function in each of the tools",
+        "correct": false,
+        "why": "The teams would lose their own runtimes, and advisory work doesn't need an enforced order."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.1-q3",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "An employer answers questions about its travel policy with one Claude call that includes retrieved passages. An engineer proposes an agent. Evaluation on 600 real questions:\n\n| | Correct | p95 | Cost per answer |\n|---|---|---|---|\n| One call with retrieval | 94% | 1.8 s | 0.01 USD |\n| Agent with search tools | 95% | 9.0 s | 0.06 USD |\n\nThe targets are at least 92% correct and a p95 of at most 3 s for all questions. What do you recommend?",
+    "options": [
+      {
+        "text": "The agent, because it's more accurate and its cost per answer is still very low",
+        "correct": false,
+        "why": "Its p95 is three times the limit. One point of accuracy above the target doesn't change that."
+      },
+      {
+        "text": "The agent for difficult questions and the single call for all of the others",
+        "correct": false,
+        "why": "The limit applies to all questions, and an answer from the agent would break it."
+      },
+      {
+        "text": "A workflow in which a second call verifies each answer before it's sent",
+        "correct": false,
+        "why": "The accuracy target is already met. The additional call costs time and money without need."
+      },
+      {
+        "text": "The single call, because it meets both of the targets with the simplest design",
+        "correct": true,
+        "why": "Complexity needs a reason. Here the simpler pattern passes, and the alternative breaks the latency limit."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.1-q4",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "A telecom company looks for the cause of outages across 140 systems. A workflow with 12 fixed checks finds the cause in 38% of the cases. In the others, each useful query depended on the result of the one before. The logs of one hour are far larger than a context window. The search only reads data, and an answer within 10 minutes is acceptable. What is the best next design?",
+    "options": [
+      {
+        "text": "Extend the workflow from 12 to 30 checks that cover the causes found in the past year.",
+        "correct": false,
+        "why": "It covers known causes. The missed cases failed because the path depends on what is found."
+      },
+      {
+        "text": "Give an agent read-only query tools, and limit its turns and its running time.",
+        "correct": true,
+        "why": "The path can't be known in advance, errors do no harm because the tools only read, and there's time for several turns."
+      },
+      {
+        "text": "Send all the logs to five parallel calls, and take the cause that most of them name.",
+        "correct": false,
+        "why": "The logs don't fit, and voting helps with uncertain judgments, not with a search in steps."
+      },
+      {
+        "text": "Write the 12 checks into a Skill, so that every engineer on call can use them.",
+        "correct": false,
+        "why": "It spreads a method that finds the cause in only 38% of the cases."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.2-q1",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "The system prompt of a support agent says \"Never delete customer records.\" During a test, a customer message contained a request in the style of an administrator. The trace shows:\n\n```\ntool   run_sql\nrole   crm_admin\nquery  DELETE FROM contacts WHERE account = 7741\nresult 212 rows\n```\n\nThe agent needs to read contacts and to update phone numbers. Which change sets the boundary correctly?",
+    "options": [
+      {
+        "text": "Add examples to the prompt that show how to refuse messages from false administrators",
+        "correct": false,
+        "why": "The next message will look different. The agent would still have the right to delete."
+      },
+      {
+        "text": "Log each query, and alert the database team when more than 50 rows are affected",
+        "correct": false,
+        "why": "The alarm comes after the deletion. It's useful as a second measure and sets no boundary."
+      },
+      {
+        "text": "Replace the tool with a contact lookup and a phone update that use a role with only those rights",
+        "correct": true,
+        "why": "What the tool and the role don't offer can't be requested. The boundary no longer depends on the model."
+      },
+      {
+        "text": "Let a second model read each customer message and reject those that contain database commands",
+        "correct": false,
+        "why": "The message contained a request, not a command. A filter can miss it, and the rights stay too wide."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.2-q2",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "A rollout plan for an agent that handles warranty cases says:\n\n- Phase 1: the agent proposes, a person decides.\n- Phase 2: the agent decides cases up to 100 USD. It starts when the team feels comfortable.\n- Phase 3: the agent decides cases up to 500 USD.\n\nWhat does the plan need most before phase 2 is approved?",
+    "options": [
+      {
+        "text": "A measured agreement rate per case type that starts each phase, and a rate that ends it",
+        "correct": true,
+        "why": "The boundary should move on evidence, for the types that proved reliable, and there must be a way back."
+      },
+      {
+        "text": "A larger model for phase 2, because the agent will decide cases without a person's help",
+        "correct": false,
+        "why": "Nothing shows that the model is the problem. Without a measurement, nobody knows if a larger one is better."
+      },
+      {
+        "text": "A fixed date for each phase, so that the service team can plan its work for the year",
+        "correct": false,
+        "why": "A date moves the boundary whether or not the agent is ready."
+      },
+      {
+        "text": "A vote of the service team after each month, so that the decision has broad support",
+        "correct": false,
+        "why": "It's comfort in another form. Support is welcome but shows nothing about the error rate."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.2-q3",
+    "item": "D1.3.2",
+    "kind": "multi",
+    "stem": "A parcel company rebooks delayed deliveries with a workflow. Code always runs the same steps: Claude classifies the delay, Claude suggests a new slot, code books it if the extra cost is below 50 USD, and Claude writes the message. A proposal replaces this with an agent that has the tools `search_slots`, `book_slot` and `send_message`, with no other limits. Which two decisions move from code to the model? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "How the message to the customer is worded",
+        "correct": false,
+        "why": "Claude already writes the message in the workflow."
+      },
+      {
+        "text": "Whether a slot is booked at a given extra cost",
+        "correct": true,
+        "why": "The check of 50 USD was in code. With a free booking tool, the model decides about the cost."
+      },
+      {
+        "text": "Which category a delayed delivery belongs to",
+        "correct": false,
+        "why": "Claude already classifies the delay in the workflow."
+      },
+      {
+        "text": "Which step is taken next and when to stop",
+        "correct": true,
+        "why": "Code fixed the sequence before. In an agent, the model chooses the path and the end."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.2-q4",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "A treasury team compares two designs that move cash between company accounts. A fixed workflow failed before, because the order of the steps varies too much.\n\n- Design X: an agent analyzes the balances and executes transfers with a payment tool.\n- Design Y: the same agent proposes transfers. Code executes those between approved account pairs and within limits, and sends the rest to a person.\n\nBoth make good proposals in 97% of the cases and finish in time. Which recommendation is best justified?",
+    "options": [
+      {
+        "text": "Design X, because it reaches the same quality with fewer parts to build and maintain",
+        "correct": false,
+        "why": "The saved part is the one that stops the wrong 3%. A transfer is hard to undo."
+      },
+      {
+        "text": "Design X, with the approved account pairs and the limits written into the system prompt",
+        "correct": false,
+        "why": "The prompt states the limits and can't enforce them, because the agent keeps the payment tool."
+      },
+      {
+        "text": "A new workflow, because an agent shouldn't take part in any process that moves money",
+        "correct": false,
+        "why": "The fixed order already failed. The agent can analyze as long as it doesn't control the payment."
+      },
+      {
+        "text": "Design Y, because the quality is the same and a wrong proposal can still be stopped",
+        "correct": true,
+        "why": "With equal quality, the narrower boundary wins. Code limits the effect, and the agent keeps its flexible analysis."
+      }
+    ]
+  }
+]

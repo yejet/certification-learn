@@ -1,0 +1,74 @@
+[
+ {
+  "id": "D3.6.1-c1",
+  "item": "D3.6.1",
+  "front": "First question when you choose a connection mechanism?",
+  "back": "Does the other side only execute, or does it have to think? Execution: API, CLI or MCP. Judgment over many steps: a handoff."
+ },
+ {
+  "id": "D3.6.1-c2",
+  "item": "D3.6.1",
+  "front": "When does MCP pay off over a custom tool?",
+  "back": "When several clients or teams share the same system, or a maintained server exists. For one client with two operations it's mostly overhead."
+ },
+ {
+  "id": "D3.6.1-c3",
+  "item": "D3.6.1",
+  "front": "A step is the same in every request. Which mechanism?",
+  "back": "None that needs the model: call the API in code and put the result into the prompt."
+ },
+ {
+  "id": "D3.6.1-c4",
+  "item": "D3.6.1",
+  "front": "When is a CLI the best connection?",
+  "back": "The agent already has a sandboxed shell, the CLI is well known, and large output can be filtered before the model reads it."
+ },
+ {
+  "id": "D3.6.1-c5",
+  "item": "D3.6.1",
+  "front": "What belongs in an agent handoff?",
+  "back": "Goal and limits, known facts with IDs and sources, references to large material, the authority, and a result with a completion status."
+ },
+ {
+  "id": "D3.6.1-c6",
+  "item": "D3.6.1",
+  "front": "Which work shouldn't be handed to another agent?",
+  "back": "One lookup, steps that depend tightly on each other, or work where both agents need the same context all the time."
+ },
+ {
+  "id": "D3.6.2-c1",
+  "item": "D3.6.2",
+  "front": "MCP server or direct API: which has the bigger effect on latency?",
+  "back": "Neither. The extra model turns do. One hop costs milliseconds, one turn costs around a second or more."
+ },
+ {
+  "id": "D3.6.2-c2",
+  "item": "D3.6.2",
+  "front": "Does current MCP keep a session?",
+  "back": "No. Since the 2026-07-28 version each request stands alone. State goes behind an explicit handle that the tool returns. Older versions had sessions."
+ },
+ {
+  "id": "D3.6.2-c3",
+  "item": "D3.6.2",
+  "front": "stdio or Streamable HTTP?",
+  "back": "stdio: local child process, one client, credentials from the environment. HTTP: remote service, many clients, OAuth, scales by instances."
+ },
+ {
+  "id": "D3.6.2-c4",
+  "item": "D3.6.2",
+  "front": "How do you offer an operation that takes 20 minutes?",
+  "back": "Return a job ID at once and let the client ask for the status. In MCP: the tasks extension, or two tools of your own."
+ },
+ {
+  "id": "D3.6.2-c5",
+  "item": "D3.6.2",
+  "front": "Baskets vanish between calls behind a load balancer. Fix?",
+  "back": "Shared storage with a random, expiring ID that's checked against the user. Sticky sessions fail at the next restart."
+ },
+ {
+  "id": "D3.6.2-c6",
+  "item": "D3.6.2",
+  "front": "What is the security risk of a handoff?",
+  "back": "The second agent may have more rights than the user who started the task. It has to check the original user's rights."
+ }
+]

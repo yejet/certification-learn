@@ -1,0 +1,136 @@
+---
+id: D6.1
+domain: D6
+title: Unsupportable Commitments in Requirements and SLAs
+summary: Whether you notice a promise in discovery notes or a draft SLA that the architecture can't keep, and turn it into one that can be measured and met.
+items:
+  - id: D6.1.1
+    title: Spot a commitment the architecture cannot meet
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.1.2
+    title: Resolve it by clarifying the requirement or changing the design
+    priority: high
+    sources: [gaps/D6]
+---
+
+<Item id="D6.1.1">
+
+<Rules>
+- **Absolute words are the signal:** always, never, 100%, identical, guaranteed, real time, no data.
+- **Test each promise against the weakest dependency**, not against a good day.
+- **Model behavior can be measured, not guaranteed.** Accuracy, refusals and wording are rates.
+- **Same input doesn't mean same output.** Even temperature 0 isn't fully deterministic, and API version `2026-10-21` removes the parameter.
+- **You can't promise more availability than the parts you depend on**, unless the design has a path around them.
+- **A stated target needs four things:** metric, population, period, and what happens on a miss.
+- **A promise can contradict another line in the same document.** Read the notes, the SLA and the diagram together.
+</Rules>
+
+### Promises that don't hold
+
+| In the document | Why it fails | Source |
+|---|---|---|
+| "The same question always gets the same answer" | Outputs can vary for identical inputs, on every platform | [Glossary](https://platform.claude.com/docs/en/about-claude/glossary) |
+| "The assistant never states anything false" | Techniques reduce hallucinations but don't eliminate them | [Reduce hallucinations](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations) |
+| "Cannot be manipulated through documents" | No agent that reads outside content is immune (D5.2) | [Prompt injection research](https://www.anthropic.com/research/prompt-injection-defenses) |
+| "Answers every request" | Refusals, rate limits and overload exist | [Refusals](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback) |
+| "Batch results within one hour" | Most batches finish within an hour; the limit is 24 hours, and then requests expire | [Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing) |
+| "Model X for the whole five-year contract" | Models retire, with at least 60 days' notice for public ones | [Deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations) |
+| "No customer data is stored anywhere" | Exceptions exist even under zero retention, and your own logs store data | [Data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) |
+| "Capacity for 5 million tokens per minute" | Rate limits are a maximum, not a reserved minimum | [Rate limits](https://platform.claude.com/docs/en/api/rate-limits) |
+
+### What the public documents say about service levels
+
+- The standard tier has [best-effort availability](https://platform.claude.com/docs/en/api/service-tiers). The older Priority Tier **targets** 99.5% uptime, but new commitments are no longer sold. For guaranteed capacity, the docs refer to sales.
+- The [commercial terms](https://www.anthropic.com/legal/commercial-terms) provide services and outputs "as is" and "as available", unless the terms say otherwise. Customers have to evaluate whether outputs suit their use, including whether a person has to review them.
+- **We found no public uptime SLA for the Claude API** in the docs, the commercial terms or the service-specific terms. A status page with history isn't a commitment. If your customer needs a figure, it has to come from your signed contract.
+- Cloud providers publish their own agreements. Check that the text covers the service, the model and the region that you use.
+
+### The arithmetic of dependencies
+
+If every request needs all parts, multiply the availabilities. Example with contract figures that a team has been given: gateway 99.95%, model service 99.5%, document database 99.9%.
+
+0.9995 × 0.995 × 0.999 ≈ 0.9935, so about 99.35%.
+
+In a 30-day month, 99.35% allows about 4.7 hours of downtime, and 99.9% allows 43 minutes. A draft that promises 99.9% is broken by its own architecture. The calculation assumes independent failures; a shared region or network makes it worse.
+
+Latency works in a similar way. An agent with six sequential model calls has the sum of six latencies plus the tools. "Under two seconds" fits a single short call, not that design. Percentiles don't add up exactly, so measure the whole path.
+
+### Contradictions inside one document
+
+- "Zero retention" on page 2 and "nightly run through the Batch API" on page 7.
+- "Fully autonomous" in the vision and "every rejection is reviewed by a person" in the policy annex.
+- "Answers in one second" and "checks four sources and cites them".
+- "Data stays in Switzerland" and an architecture diagram with a global endpoint.
+
+The guide speaks of discovery notes **or** a draft SLA. The problem may sit in what a stakeholder said casually. "Our auditors need to be able to reproduce every decision" is a determinism requirement in friendly words.
+
+<Trap>
+Setting temperature to 0 isn't a way to keep the promise of identical answers. It only reduces variation. A request on [API version `2026-10-21`](https://platform.claude.com/docs/en/api/migration-2026-10-21#sampling-parameters) that sends `temperature` gets a 400 error, whatever the model. On the older version `2023-06-01`, models such as Claude Sonnet 4.6 still take other values, while Claude 4.7 and later accept only the default.
+</Trap>
+
+<Trap>
+A pilot with 100% correct answers in 50 cases doesn't support a 100% promise. With no errors in 50 cases, the true error rate can still be around 6% (rule of three: 3 divided by 50, at 95% confidence).
+</Trap>
+
+</Item>
+
+<Item id="D6.1.2">
+
+<Rules>
+- **Two ways out:** clarify what's really needed, or change the design so that the promise holds. Choose by the reason behind the sentence.
+- **Ask what the promise protects.** "Identical answers" may mean reproducible decisions, consistent policy or a stable format. Each has another solution.
+- **Move a hard guarantee into deterministic code**, and let the model do the part that tolerates variation.
+- **Turn an absolute into a target:** metric, population, threshold, period, measurement method, consequence.
+- **Promise what you control:** process, response time to incidents, review, fallback. Report the rest as measured values.
+- **Don't hide the correction.** Tell the stakeholder what changes, what it costs and what remains.
+- **A disclaimer isn't a solution** when the obligation is real.
+</Rules>
+
+### Clarify or redesign?
+
+| Promise | Ask | If clarifying is enough | If the need is real |
+|---|---|---|---|
+| Same answer every time | "What do you do with the second answer?" | Same facts and same policy, wording may vary | Store the first answer and return it; calculate the decision in code; log input, version and output for replay of the record |
+| Never false | "Which error costs you most?" | Error rate per category on an agreed test set | Answer only with citations from approved sources, otherwise hand over; a person approves critical output |
+| 99.9% available | "What must work during an outage?" | 99.9% for order intake, answers later | Second route, queue, reduced mode without the model |
+| Under 2 seconds | "Until what?" | First words within 2 seconds, with streaming | Smaller task, precomputed parts, fewer sequential calls |
+| Nothing stored | "By whom, which data?" | No prompt content at the model provider | ZDR with eligible features, logs without content |
+| Fixed model | "What are you afraid of?" | No change without an announced test | Pin the version, regression suite, migration window in the contract |
+
+### Write a commitment that can be kept
+
+Draft: *"The assistant answers all contract questions correctly and at any time."*
+
+Revision:
+
+> For questions about contracts in the approved archive, at least 95% of the answers are rated correct and supported by a cited passage. Two reviewers rate a random sample of 300 answers each quarter. If there is no supporting passage, the assistant says so and passes the question to the contracts team, which replies within one working day. If the model service is unavailable, questions are queued, and users see a notice. If a quarter falls below 95%, the parties review the cause within ten working days.
+
+What the revision adds: scope, a rate, how and by whom it's measured, behavior at the limit, behavior in an outage, and a consequence. The figures are examples; yours come from a baseline measurement.
+
+Mind the sample. With 300 answers and a measured 95%, the true value lies between roughly 92% and 97%. If the contract has a penalty at 95.0%, a system that's really at 95% misses it about half the time. Set the threshold below your measured baseline.
+
+### Change the design
+
+- **Split decision and explanation.** Rules decide eligibility; Claude explains the result. The decision is reproducible, the text may vary.
+- **Record instead of repeat.** Auditors usually need the evidence of what happened: input, sources, versions, output, approval. A stored record is reproducible even if the model isn't.
+- **Build a way around the dependency.** A second surface or model raises availability only if quotas, prompts and evals exist for it, and if the failover has been tested. Refusal handling needs its own path.
+- **Constrain the form.** Structured outputs fix the shape of the answer, not its truth. Check the stop reason, because a refusal or the token limit can end the response early.
+
+### How to tell the stakeholder
+
+Say it in four sentences: what the draft promises, why the design can't keep it, what you propose, and what remains open. For example: "The draft promises identical answers. The model can word an answer differently each time. We propose that the fee is calculated by the tariff engine and that each answer is stored. The wording of explanations can still differ."
+
+<Trap>
+"Add a disclaimer that AI can make mistakes" lowers expectations. It doesn't help a hospital that needs a correct dose. If the stem shows a real obligation, the answer changes the design or the scope.
+</Trap>
+
+<Trap>
+"Upgrade to the most capable model" can raise a rate. It never turns a rate into a guarantee.
+</Trap>
+
+<Trap>
+Refusing the project is seldom the best answer. Neither is signing and hoping. The guide asks for the clarification or the architectural change that **resolves** the gap.
+</Trap>
+
+</Item>

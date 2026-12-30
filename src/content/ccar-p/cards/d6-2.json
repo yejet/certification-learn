@@ -1,0 +1,13 @@
+[
+  {"id": "D6.2.1-c1", "item": "D6.2.1", "front": "Which five sections does Nygard's ADR format have?", "back": "Title, Context, Decision, Status and Consequences."},
+  {"id": "D6.2.1-c2", "item": "D6.2.1", "front": "Which consequences belong in an ADR?", "back": "All of them: positive, negative and neutral."},
+  {"id": "D6.2.1-c3", "item": "D6.2.1", "front": "An accepted decision changes. What happens to the ADR?", "back": "A new ADR records the change, and the old one is marked as superseded with a reference."},
+  {"id": "D6.2.1-c4", "item": "D6.2.1", "front": "How do you find a missing constraint in an ADR?", "back": "List who said what, and look for the place where the ADR answers it."},
+  {"id": "D6.2.1-c5", "item": "D6.2.1", "front": "Several constraints are missing. Which one comes first?", "back": "The one that can change the decision."},
+  {"id": "D6.2.1-c6", "item": "D6.2.1", "front": "A stakeholder hasn't agreed yet. Which status fits?", "back": "Proposed, with the open question, its owner and a date."},
+  {"id": "D6.2.2-c1", "item": "D6.2.2", "front": "What belongs to a residual risk in an ADR?", "back": "Likelihood, impact, owner, and a trigger for the next review."},
+  {"id": "D6.2.2-c2", "item": "D6.2.2", "front": "How do you write about a test result of a model?", "back": "As an observation: rate, number of cases, version and date."},
+  {"id": "D6.2.2-c3", "item": "D6.2.2", "front": "Which statements may an ADR make with certainty?", "back": "Those that code or a contract enforces, such as a fixed limit in a service."},
+  {"id": "D6.2.2-c4", "item": "D6.2.2", "front": "What's wrong with \"There may be some risks\"?", "back": "It names no size and no owner, so nobody can decide on it."},
+  {"id": "D6.2.2-c5", "item": "D6.2.2", "front": "What should the sentence about a trade-off contain?", "back": "What you choose, what you give up, and why the first weighs more here."}
+]

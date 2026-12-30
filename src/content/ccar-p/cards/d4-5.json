@@ -1,0 +1,12 @@
+[
+  {"id": "D4.5.1-c1", "item": "D4.5.1", "front": "First question of every diagnosis", "back": "Was the needed fact in the context? No: retrieval or tool. Yes: hallucination, prompt or model."},
+  {"id": "D4.5.1-c2", "item": "D4.5.1", "front": "Retrieval failure or hallucination?", "back": "Retrieval: the false claim stands in a retrieved source. Hallucination: no source in the context contains it."},
+  {"id": "D4.5.1-c3", "item": "D4.5.1", "front": "Signs of a hidden tool error in a trace", "back": "An empty or partial result with an unusual duration, no error flag, and a next step that treats it as complete."},
+  {"id": "D4.5.1-c4", "item": "D4.5.1", "front": "When may you diagnose a model mismatch?", "back": "Last: context, tools and instructions are right, and only more effort or a higher tier succeeds, over several runs."},
+  {"id": "D4.5.1-c5", "item": "D4.5.1", "front": "What is a counterfactual replay?", "back": "You replace one element of the trace with a correct one and run it again. If the error disappears, that element was the cause."},
+  {"id": "D4.5.2-c1", "item": "D4.5.2", "front": "Which step do you repair?", "back": "The first wrong one. Repairs further down only hide the symptom."},
+  {"id": "D4.5.2-c2", "item": "D4.5.2", "front": "Right passage at rank 12, five passed on: which fix?", "back": "Rerank a larger set of candidates, or improve the query. Neither the prompt nor the model can use a passage that's missing."},
+  {"id": "D4.5.2-c3", "item": "D4.5.2", "front": "Fixes for hallucination", "back": "Allow \"not found\", ask for quotes first, require citations, verify each claim afterwards."},
+  {"id": "D4.5.2-c4", "item": "D4.5.2", "front": "Fix for a subagent that misses a constraint", "back": "Put the constraint into its brief, and make it report status, failed searches and gaps."},
+  {"id": "D4.5.2-c5", "item": "D4.5.2", "front": "What closes the loop after a fix?", "back": "Replay the failing traces, run the regression suite, add the incident as a case, and compare production before and after."}
+]

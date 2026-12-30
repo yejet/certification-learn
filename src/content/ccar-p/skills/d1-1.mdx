@@ -1,0 +1,169 @@
+---
+id: D1.1
+domain: D1
+title: Task Delegation Between Claude and Humans
+summary: Whether you can take a business process apart, give each step to Claude, to a person or to both, and defend every assignment by what can be undone, what is at stake and who answers for the result.
+items:
+  - id: D1.1.1
+    title: Split a process between Claude, people and both
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.1.2
+    title: Justify each split by reversibility, stakes and accountability
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.1.1">
+
+<Rules>
+- **Assign steps, not processes.** "Can Claude handle claims?" has no answer. "Can Claude extract the invoice lines?" has one.
+- **Claude alone:** language-heavy work with a cheap check, where a mistake is found and undone at low cost.
+- **Claude with a person:** Claude prepares, a person decides. It fits when the draft saves time and the decision has weight.
+- **People alone:** the decision needs authority, a relationship or facts that no system holds.
+- **Plain code is the fourth option.** Totals, thresholds, routing by a known field and date arithmetic don't need a model.
+- **Collaboration needs a defined handoff:** what Claude delivers, what the person checks, and what happens on a rejection.
+- **One step can have two owners.** Split it by amount, customer type or novelty instead of giving all of it to one side.
+</Rules>
+
+Foundations covers [when an agent escalates](../../../ccar-f/skills/d5-2/) and [how reviewers get their queue](../../../ccar-f/skills/d5-5/). This skill comes earlier: you decide who owns each step before there is an agent. No official document gives a table for this, so what follows is engineering judgment.
+
+### Take the process apart first
+
+Write one line per step with five facts. The assignment usually follows from them.
+
+| Fact | Question | Points toward Claude | Points toward a person |
+|---|---|---|---|
+| Input | Is everything needed in systems that Claude can read? | Yes, in text, tables or images | Part of it is in someone's head or in a phone call |
+| Judgment | Is there a written standard? | Policy, examples or a rubric exist | The standard is negotiated case by case |
+| Check | How do you find out that the result is wrong? | A test, a total, a quick look at the source | Only months later, or from the person harmed |
+| Effect | What changes in the world? | A draft, a label, an internal note | Money, rights, access, a public statement |
+| Volume | How often, and how repetitive? | High volume, similar cases | A few cases per month, each different |
+
+### The four assignments
+
+| Assignment | Who produces | Who decides | Example in a supplier onboarding process |
+|---|---|---|---|
+| **Code** | A rule | The rule | Reject a form without a tax ID; compare the bank country with the address |
+| **Claude** | Claude | Claude, with sampling afterwards | Extract fields from certificates; write the internal summary |
+| **Claude with a person** | Claude | A named person, before the effect | Assess unusual contract clauses and propose a risk rating |
+| **Person** | A person | The same person | Accept a supplier that fails a policy but is the only source |
+
+Collaboration has more than one shape, and one question may offer several:
+
+- **Draft and approve:** Claude writes, a person releases. The person sees every case.
+- **Triage and route:** Claude sorts. Simple cases finish on their own and the rest go to a person.
+- **Second reader:** a person decides first and Claude looks for what was missed. A draft doesn't anchor the person's judgment.
+- **Sampling:** Claude acts on low-risk work and a person reviews a share of it afterwards. This finds patterns; it doesn't stop a single error.
+
+### A worked split
+
+An insurer wants to "automate motor claims". The process has seven steps:
+
+1. **Receive the claim and check mandatory fields.** Code.
+2. **Read the description, photos and repair estimate, and build a structured file.** Claude. The adjuster can compare it with the sources.
+3. **Check cover, excess and dates.** Code, against the policy system. Claude only finds the clause that applies.
+4. **Spot contradictions between the photos and the story.** Claude proposes and shows the evidence. It doesn't accuse anybody.
+5. **Decide the claim.** A qualified adjuster, with the file and the evidence in view.
+6. **Pay.** Code, triggered by the recorded decision.
+7. **Explain the decision to the customer.** Claude drafts from the recorded reasons, and the letter says that AI was used. The adjuster owns the content.
+
+The value sits in steps 2, 4 and 7. Step 5 keeps its owner and becomes much shorter. A proposal that automates step 5 because it's "the expensive one" confuses the cost of the reading with the cost of the decision.
+
+### Make the handoff concrete
+
+A collaborative step fails when it only says "a human reviews it". Specify:
+
+- **The package:** the proposal, the evidence with links to the source, and what Claude couldn't verify.
+- **The decision:** approve, change or reject, with a stored reason.
+- **The time:** how long the item may wait, and who gets it after that.
+- **The capacity:** cases per day against reviewer minutes. 1,200 cases a day at 4 minutes each are 80 hours of review, or at least ten full-time people.
+- **The return path:** corrections feed the evaluation set, so that the split can move when there's evidence.
+
+<Trap>
+"Let Claude do everything and escalate when it's unsure" sounds balanced. It leaves the split to the model's own confidence, which is least reliable on the unusual cases that need a person. Decide the owner by the properties of the step. Use confidence only to sort work inside a step that Claude may already do.
+</Trap>
+
+<Trap>
+Giving Claude the arithmetic, the eligibility threshold or the duplicate check because it's already in the flow. A rule in code is cheaper, exact and easy to audit. Claude reads the messy input; code applies the rule.
+</Trap>
+
+</Item>
+
+<Item id="D1.1.2">
+
+<Rules>
+- **Reversibility:** can you undo the effect completely, how fast, and who notices that it's needed? A payment isn't reversible just because a correction exists.
+- **Stakes:** how bad is the worst plausible error, for whom, and how many cases share it?
+- **Accountability:** which person or role must explain and answer for the result? It can't be a model.
+- **One strong factor is enough** to keep a person before the effect. A cheap step that takes away someone's rights isn't low risk.
+- **All three weak → let Claude act,** log it and sample it. A gate there costs time and trains people to click "approve".
+- **Change the step before you add a gate.** A draft folder, a delay before sending or a spending cap can make an irreversible step reversible or small.
+- **Approval counts only if the reviewer can say no:** time, evidence, competence and authority.
+</Rules>
+
+The guide names these three factors and gives no method. The tests and tables below are engineering judgment, apart from the Usage Policy section.
+
+### The three questions
+
+| | Low | High | What a high value asks for |
+|---|---|---|---|
+| **Difficulty of undoing** | An internal tag, a draft, a record with version history | A payment, a deletion, an email to a customer, a public filing | A check **before** the effect |
+| **Stakes** | A clumsy sentence | Lost income, health, legal position, or a small error in 50,000 cases | A stricter check, and limits on scale |
+| **Accountability** | A team owns the average quality | A licensed or appointed person signs | A **named** decision maker with a record |
+
+The three are independent, and a scenario can use that:
+
+- **Reversible but high stakes:** a wrong price on a website can be corrected in a minute, but 9,000 orders came in before. Limit the scale and watch for the signal.
+- **Irreversible but low stakes:** a routine "we received your request" email. It can't be recalled, and nobody is harmed. Fix the template and let it go.
+- **Reversible, low stakes, but accountable:** a statement that a named officer must sign by law. Claude can prepare it. The signature isn't a formality that you can automate.
+
+### Scale changes the stakes
+
+A person who misreads a rule makes one mistake at a time. An automated step makes the same mistake in every similar case until someone notices. Judge the stakes by **the damage per error × the number of cases before detection**. That's why a daily sample can be right for 300 cases and wrong for 30,000.
+
+### Write the justification
+
+A defensible assignment fits in one sentence with all three factors:
+
+> *Claude credits store vouchers up to 40 USD without approval: an unused voucher can be cancelled, the total is capped at 200 vouchers per day, and the head of support answers for the daily report.*
+
+Compare it with "vouchers are low risk". The first version can be checked, and it shows when it stops being true: another limit, another volume, another owner.
+
+### When a requirement decides for you
+
+<Outside source="https://www.anthropic.com/legal/aup">
+
+Anthropic's Usage Policy has **high-risk use case requirements**. They cover recommendations on, for example, credit, insurance claims, employment, housing, medical treatment, individual legal advice and public benefits. For these:
+
+- A **qualified person** must meaningfully review the recommendation, with authority to change it, **before** it's given as advice or used for a decision. That person stays responsible.
+- The person affected must be told that AI was used.
+- For equipment that can cause physical harm, someone must be able to stop it, and limits must be enforced outside the model.
+
+The policy also applies to customers who use Claude through a cloud provider. Local law comes on top. Treat both as fixed inputs, and optimize the rest of the process.
+
+</Outside>
+
+### Meaningful review or rubber stamp
+
+Look at the review data. If reviewers approve 99.8% in a median of six seconds, there's an approval button and probably no control. Usual causes and changes:
+
+| Cause | Change |
+|---|---|
+| Too many trivial items | Stop reviewing what is reversible and low stakes |
+| The evidence is three systems away | Put the source passage next to the proposal |
+| The reviewer can't judge the topic | Assign a qualified role |
+| Rejecting takes ten times longer than approving | Make both one action, and store the reason |
+| Nobody knows if the reviewers catch errors | Seed known errors and measure the catch rate |
+
+Where the gate sits inside an agent's run, and how it pauses without blocking the rest, belongs to D5.4.
+
+<Trap>
+"Accuracy is 98%, so the step can run without a person." Accuracy says how often it fails. It says nothing about whether the 2% can be undone, who is harmed or who signs. A 98% accurate denial of benefits still needs a qualified person before the decision.
+</Trap>
+
+<Trap>
+"A person approves every step, so the design is safe." Reviewing everything uses up the attention that the few serious steps need. One real check before the irreversible step beats seven checks that nobody has time for.
+</Trap>
+
+</Item>

@@ -1,0 +1,12 @@
+[
+  {"id": "D1.3.1-c1", "item": "D1.3.1", "front": "Workflow or agent: what is the deciding question?", "back": "Can you draw the steps before you start? Yes: a workflow, where code owns the path. No: an agent, where the model picks the next step within limits."},
+  {"id": "D1.3.1-c2", "item": "D1.3.1", "front": "What is an augmented LLM?", "back": "One model call with retrieval, tools or memory. It's the simplest pattern and the first one to measure."},
+  {"id": "D1.3.1-c3", "item": "D1.3.1", "front": "What do Skills add to an architecture, and what don't they do?", "back": "They package a procedure once, with an owner and versions, for several runtimes. They have no loop of their own and don't guarantee that a step runs."},
+  {"id": "D1.3.1-c4", "item": "D1.3.1", "front": "When does a more complex pattern earn its place?", "back": "When an evaluation shows that the simpler one misses the target, and the complex one stays within the cost and latency limits."},
+  {"id": "D1.3.1-c5", "item": "D1.3.1", "front": "Name the five workflow shapes.", "back": "Prompt chaining, routing, parallelization, orchestrator-workers and evaluator-optimizer."},
+  {"id": "D1.3.2-c1", "item": "D1.3.2", "front": "What is the delegation boundary?", "back": "The list of decisions that the model may take without asking. Every pattern draws it in a different place."},
+  {"id": "D1.3.2-c2", "item": "D1.3.2", "front": "Which decisions move to the model when an agent replaces a workflow?", "back": "Which tool to call, what comes next, when the work is finished and, without a gate, whether a side effect happens."},
+  {"id": "D1.3.2-c3", "item": "D1.3.2", "front": "What makes a delegation boundary real?", "back": "Available tools, permissions, limits and gates outside the model. A prompt describes the boundary and doesn't hold it."},
+  {"id": "D1.3.2-c4", "item": "D1.3.2", "front": "When may you widen an agent's boundary?", "back": "When a measure defined in advance is met for a type of case. Define the value that narrows it again, too."},
+  {"id": "D1.3.2-c5", "item": "D1.3.2", "front": "Two patterns reach the same quality. Which one do you recommend?", "back": "The one with the narrower boundary, because a wrong output can still be stopped before it has an effect."}
+]

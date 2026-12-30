@@ -1,0 +1,165 @@
+---
+id: D1.2
+domain: D1
+title: End-to-End Architecture Evaluation
+summary: Whether you can walk through a proposed design from input to feedback, compare it with the stated scalability, maintainability and access-control requirements, and name the component that gives way first.
+items:
+  - id: D1.2.1
+    title: Check input, processing, output and feedback against the requirements
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.2.2
+    title: Find the component that fails first under a load or trust condition
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.2.1">
+
+<Rules>
+- **Start from the requirements, not from the diagram.** For each requirement, find the component that meets it. No component means a gap, however good the rest looks.
+- **Walk four stages:** input, processing, output, feedback. Many diagrams stop at output.
+- **Scalability:** which resource grows with users, and what happens at its limit?
+- **Maintainability:** can a team change a prompt, a model, a tool or a source without releasing everything, and see whether it got worse?
+- **Access control:** whose identity reaches the data? Enforce the user's rights **before** content enters the context.
+- **A prompt isn't an access control.** Neither is a filter on the finished answer.
+- **"It works in the pilot" is evidence for quality only.** It says little about load, permissions or change.
+</Rules>
+
+### The four stages
+
+| Stage | What it must do | Typical gap |
+|---|---|---|
+| **Input** | Authenticate, validate, limit size and rate, mark untrusted content, carry the user's identity | The service forgets who the user is after login |
+| **Processing** | Retrieval, model calls, tools, state, limits per run | State in the memory of one instance; no cap on turns or spend |
+| **Output** | Validate structure, check before side effects, show sources, handle refusals and truncation | Free text goes straight into a system of record |
+| **Feedback** | Traces, outcome signals, evaluation set, a way to roll back | Ratings are stored, and nobody connects them to a version |
+
+### Test each requirement against evidence
+
+Take a requirement and ask what in the design would make it true.
+
+**Scalability.** "Handles ten times the pilot volume" needs numbers: requests per minute, tokens per request, seconds per request, and sessions open at the same time. Concurrency is arrivals × duration. 30 conversations that start per minute and last 8 minutes are 240 open sessions. If each one needs its own process, that number sizes the hosts.
+
+**Maintainability.** Look for these properties:
+
+- Prompts, tool definitions and model IDs have versions and can be released on their own.
+- One place owns each rule. A refund limit that lives in the prompt, in the tool and in the front end will drift apart.
+- An evaluation suite runs on every change (D4.1).
+- A second team can add a source or a tool through a stable interface.
+- Components are separated where they change at different speeds, and not because the diagram looks more modern.
+
+**Access control.** Follow one request for a document that the user may not see:
+
+| Design | Result |
+|---|---|
+| Search with a service account that reads everything; the prompt says "don't reveal restricted files" | The content is already in the context. One persuasive question can bring it out. |
+| Same search, with an output filter for restricted titles | Paraphrases and figures get through. |
+| Permissions stored in the index and refreshed weekly | Correct until someone loses access on a Tuesday. |
+| Query filtered by the user's current rights at retrieval time | The model never receives what the user can't read. |
+
+The third row is a common near miss. If the requirement says "revoked access takes effect within an hour", the weekly refresh is the finding.
+
+### Feedback is part of the architecture
+
+A design without a feedback stage can't show that it meets its goals after the launch. The minimum is:
+
+1. A **trace** that links request, prompt version, model, retrieved sources, tool calls and answer.
+2. An **outcome signal** from the business: a reopened ticket, a corrected field, a returned product.
+3. A **route** from production failures into the evaluation set.
+4. A **rollback** for each thing that can change: prompt, model, index, tool.
+
+User ratings alone are weak. Few people rate, and an angry customer may give one star to a correct refusal.
+
+### Write the finding
+
+A useful review names the requirement, the component and the change:
+
+> *Requirement 4 (tenant A never sees tenant B) isn't met. The vector index is shared, and the tenant filter is an argument that the model fills in. Set the filter in the retrieval service from the session's token.*
+
+<Trap>
+Picking the answer that improves the most visible component, such as a better model or a larger index, while a stated requirement has no component at all. Match requirements to components first. Then compare quality.
+</Trap>
+
+<Trap>
+Reading "microservices" as maintainable and "one service" as not. If four services must be released together for each prompt change, the split made maintenance worse.
+</Trap>
+
+</Item>
+
+<Item id="D1.2.2">
+
+<Rules>
+- **"Fails first" is a comparison.** Express each limit in the same unit, usually requests per minute, and take the smallest.
+- **Load condition → follow the quantity that grows:** requests, tokens, open sessions, corpus size, reviewer minutes.
+- **Trust condition → follow the untrusted content** to the first place where it can cause an effect or be believed.
+- **Fixing one bottleneck moves the problem to the next.** Calculate the second limit before you promise a number.
+- **People are components.** A review queue has a throughput, and it's often the lowest one.
+- **The error can appear far from the cause.** A timeout in the front end can come from a wave of retries behind it.
+- **Retries multiply load** at the worst moment.
+</Rules>
+
+### Under load: calculate, then compare
+
+Requirement: 200 requests per minute at the peak. The proposed design:
+
+| Component | Limit as stated | In requests per minute |
+|---|---|---|
+| API gateway | 100 requests per second | 6,000 |
+| Retrieval service | 25 queries per second, 2 per request | 750 |
+| Model, input tokens | 1,500,000 uncached tokens per minute, 12,000 per request | **125** |
+| Model, output tokens | 200,000 per minute, 600 per request | 333 |
+| Order API | 5 calls per second, 1 per request | 300 |
+
+The input token limit gives way first, at 125. A faster order API or more gateway instances change nothing. Now apply the obvious change: 9,000 of the 12,000 tokens are the same in every request, so they can come from the cache. Then 3,000 uncached tokens count, that limit moves to 500, and the **order API** at 300 is next. The design now meets 200, and you know where the next limit is.
+
+<Outside source="https://platform.claude.com/docs/en/api/rate-limits">
+
+On the Claude API, limits are set per model class in requests, input tokens and output tokens per minute. By default, tokens **read from the cache don't count** toward the input limit; tokens written to it do. Capacity refills continuously, so a burst inside a minute can be refused although the minute's total would fit. A sharp rise in traffic can also cause 429 errors. On Amazon Bedrock, and on Google Cloud when Google manages the offering, the cloud provider sets the quotas, so check the numbers there and not in Anthropic's table.
+
+</Outside>
+
+### Quantities that surprise
+
+| What grows | What breaks | Sign |
+|---|---|---|
+| Conversation length | Input tokens per turn, then latency and cost | Later turns are slower than early ones |
+| Parallel subagents | Token limits, all at the same moment | Errors in groups, with quiet periods between them |
+| Open agent sessions | Memory of the host, when each session is a process | Hosts fail when users stay longer, not when more arrive |
+| Corpus size | Often retrieval precision before search speed | Answers get worse while latency looks fine |
+| Cases with approval | The reviewers | The queue is longer every evening |
+
+### Under a trust condition: follow the content
+
+Ask three questions for each arrow in the diagram:
+
+1. **Who can write what flows here?** A customer, a website, a supplier's PDF, another tenant.
+2. **With whose rights does the next component act?** A shared service account gives everybody the rights of that account.
+3. **Can the effect leave the system?** An email, a payment, a link, a write to a shared store.
+
+The first failure is where a less trusted party meets more rights than it should have. An example: an assistant summarizes supplier emails, and it has a tool that updates bank details with a finance service account. The condition is "a supplier's mailbox is compromised". The email filter doesn't help, because the message comes from a known sender. The **tool** fails first: it accepts new bank details from content that a supplier wrote.
+
+Two trust failures that diagrams hide:
+
+- **The feedback loop.** If corrections from users go straight into memory or examples, one user can teach the system something for everyone.
+- **Tools that take the identity as an argument.** If the model passes `customer_id`, a manipulated conversation can ask for another customer. Take it from the authenticated session.
+
+D5.2 covers injection controls and D3.2 covers credentials. Here you only have to locate the break.
+
+### Order of analysis
+
+1. State the condition: "ten times the traffic", "a tenant is hostile", "the CRM is down".
+2. List the components that the condition reaches.
+3. Compare their limits or rights in the same terms.
+4. Name the first one and the evidence for it.
+5. Say what the user sees: an error, a delay, or a wrong answer without any error. The last one is the worst.
+
+<Trap>
+Choosing the model as the weak point because it's the least predictable part. Under load, a downstream API or a review team often has a far lower limit. Under a trust condition, the tool's rights usually matter more than the model's behavior.
+</Trap>
+
+<Trap>
+"Add retries with backoff" as the answer to a capacity problem. Backoff smooths a short burst. If demand is higher than the limit all day, the queue only grows.
+</Trap>
+
+</Item>

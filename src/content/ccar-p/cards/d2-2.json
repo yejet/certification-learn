@@ -1,0 +1,56 @@
+[
+ {
+  "id": "D2.2.1-c1",
+  "item": "D2.2.1",
+  "front": "The same input gives different formats or labels in repeated runs. What does that point to?",
+  "back": "A decision that the prompt leaves open. Name it, define it, and run the same cases again."
+ },
+ {
+  "id": "D2.2.1-c2",
+  "item": "D2.2.1",
+  "front": "What should you check before you add text to a system prompt?",
+  "back": "Whether the information is in the context, whether two instructions collide, whether an example contradicts the rule, and whether the task exceeds the configuration."
+ },
+ {
+  "id": "D2.2.1-c3",
+  "item": "D2.2.1",
+  "front": "What is the colleague test?",
+  "back": "Give the prompt to someone who doesn't know the project. Where they would ask a question, Claude has to guess."
+ },
+ {
+  "id": "D2.2.1-c4",
+  "item": "D2.2.1",
+  "front": "First step when users say \"quality has dropped\"?",
+  "back": "Collect the bad outputs, group them by type of failure, and name the open decision behind each group."
+ },
+ {
+  "id": "D2.2.2-c1",
+  "item": "D2.2.2",
+  "front": "What should a prompt constrain, and what should it leave open?",
+  "back": "Constrain what must be the same every time: scope, criteria, required facts, format for programs. Leave open what depends on the case, such as wording and order."
+ },
+ {
+  "id": "D2.2.2-c2",
+  "item": "D2.2.2",
+  "front": "How do you repair a rule that is too wide, such as \"never mention prices\"?",
+  "back": "Ask what it protects and forbid only that: \"Don't promise discounts. You may state prices from the order.\""
+ },
+ {
+  "id": "D2.2.2-c3",
+  "item": "D2.2.2",
+  "front": "Which two test sets does a revised prompt need?",
+  "back": "The cases that failed, and valid but unusual cases that must still pass."
+ },
+ {
+  "id": "D2.2.2-c4",
+  "item": "D2.2.2",
+  "front": "Why give the reason for a rule?",
+  "back": "The model can apply it to cases that the rule didn't foresee."
+ },
+ {
+  "id": "D2.2.2-c5",
+  "item": "D2.2.2",
+  "front": "How can examples overconstrain?",
+  "back": "If all of them share length, tone and structure, the output copies these too. Vary what may vary."
+ }
+]

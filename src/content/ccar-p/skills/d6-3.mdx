@@ -1,0 +1,170 @@
+---
+id: D6.3
+domain: D6
+title: Operational Handoff Completeness
+summary: Whether a handoff package lets another team run a Claude system without its builders, and which document closes the gap that would stop them.
+items:
+  - id: D6.3.1
+    title: Find the missing assumption, dependency or runbook step
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.3.2
+    title: Specify the documentation that closes the gap
+    priority: medium
+    sources: [gaps/D6]
+---
+
+<Item id="D6.3.1">
+
+<Rules>
+- **The test:** could the receiving team handle a normal day, a bad day and a planned change, without calling the authors?
+- **Three kinds of gap:** an **assumption** nobody wrote down, a **dependency** nobody listed, a **runbook step** nobody described.
+- **Look for the gap that blocks**, not the one that's untidy. Missing access or a missing stop procedure comes before a missing diagram.
+- **Claude systems have dependencies that classic checklists miss:** model version and its retirement date, prompts, eval set, organization limits, Skills and MCP servers, approval queues.
+- **An alert without an action is noise.** An action without permission can't be carried out.
+- **Ownership is part of the package:** who decides about prompts, who approves, who pays.
+- **Read the package with an event in mind:** "It's Saturday, 3 a.m., and…"
+</Rules>
+
+### What a Claude system adds
+
+| Area | Must be known | What happens if it's missing |
+|---|---|---|
+| **Model** | Exact model ID per call, thinking and effort settings, why this one, retirement date, tested replacement | Requests fail on the retirement date, and nobody knows what "good enough" was |
+| **Prompts and Skills** | Repository, version in production, pinned Skill versions, who may change them, rollback | A small edit changes behavior, and there's no way back |
+| **Evals** | Dataset, graders, thresholds, how to run them, last results | The team can't judge any change |
+| **Limits and cost** | Organization and workspace limits, spend limit, normal daily cost, who raises them | A spend limit stops production, and only a former colleague can change it |
+| **Access** | Organization, workspaces, keys or federation rules, rotation, admins | The team can see the alert but not the console |
+| **Tools and MCP servers** | Operator, credentials, contract, behavior during an outage | An external change looks like a "model problem" |
+| **State** | Where sessions, memory, files and indexes live, retention, backup | A restart deletes paused work |
+| **People in the loop** | Queues, reviewers, cover, timeouts | Paused sessions wait without end |
+| **Obligations** | Residency, retention, deletion jobs, evidence to collect | A "harmless" change breaks a contract |
+| **Known behavior** | Failure modes, normal refusal rate, weak topics | Each known quirk becomes a new incident |
+
+### Symptoms that don't look like errors
+
+Classic monitoring watches status codes and latency. A Claude system has failures that return 200:
+
+- a refusal (`stop_reason: "refusal"`), or an answer cut off at `max_tokens`;
+- a tool that returns an empty list after a silent failure;
+- quality that drops after a prompt or document change;
+- a paused session that waits for approval.
+
+If the runbook lists only 429, 500 and 529, these cases are missing. Ask for each: which number shows it, what's normal, who reacts?
+
+### Find the blocker: an example
+
+Handoff of an invoice assistant from a consulting firm to the internal platform team. The package contains an architecture diagram, the repository, a dashboard link, API documentation, 40 pages of test results, and a runbook with these entries: "429: wait for `retry-after`", "529: retry with backoff", "Tool error: check the ERP status page".
+
+Situation in week one: finance reports that invoices from a new supplier are assigned to the wrong cost center.
+
+| Question | In the package? |
+|---|---|
+| Which prompt version is live? | Yes, in the repository |
+| How do we change it safely? | **No.** The tests ran on the consultants' own eval set, which isn't included |
+| How do we go back? | No, but the repository has history and the deployment can be repeated |
+| Who decides about cost center rules? | **No.** An assumption: "Finance maintains the mapping table" was only said in a workshop |
+
+There are two real gaps. The missing eval set blocks each change to the prompt, now and later. The unwritten assumption explains this incident: nobody added the new supplier to the table. More test results or a better diagram wouldn't help with either.
+
+### Assumptions worth asking for
+
+- "The input is always in Spanish." "Documents have fewer than 80 pages." "At most 50 users at the same time."
+- "The nightly job runs before the import." "The ERP rejects duplicates."
+- "Reviewers answer on the same day." "Somebody deletes the old sessions."
+
+Each was true during the build. Each needs a sentence, and if possible a check that reports when it's no longer true.
+
+<Trap>
+A long package isn't a complete one. In a question, the listed documents show what you **don't** need to choose. Look for the event in the stem and ask which piece of information the team needs for its next step.
+</Trap>
+
+<Trap>
+"Train the team" and "keep the authors on call for three months" help, and they don't close the gap. They keep the knowledge in people. The skill asks for the document.
+</Trap>
+
+</Item>
+
+<Item id="D6.3.2">
+
+<Rules>
+- **Name the document, its content, its owner and its trigger.** "Improve the documentation" isn't a specification.
+- **A runbook entry has six parts:** signal, meaning, check, action, verification, escalation.
+- **Put a threshold into the signal**, with the normal value next to it.
+- **Include the stop procedure:** how to switch off the agent, what happens to work in progress, who may do it.
+- **Link facts to their source** instead of copying them. Limits, prices and retirement dates change.
+- **Prove it with a rehearsal:** the receiving team carries out the procedure while the authors only watch.
+- **Set the acceptance criteria before the handoff**, not after it.
+</Rules>
+
+### From gap to document
+
+| Gap | Document that closes it | Minimum content |
+|---|---|---|
+| An unwritten precondition | Assumption register | Assumption, who said it, how it's checked, what breaks if it's false |
+| An unknown external part | Dependency inventory | Owner, version, contract, contact, behavior on failure, end date |
+| A signal without a reaction | Runbook entry | The six parts above |
+| Prompt changes are risky | Change procedure with the eval suite | Dataset, command, thresholds, approver, rollback |
+| Model retirement | Migration plan | Current ID, date, candidate, evals to run, decision date |
+| Nobody owns a decision | Responsibility table | Decision, who decides, who carries it out, who's informed |
+| Reasons are lost | ADRs (D6.2) | Context, decision, status, consequences |
+| Obligations are unknown | Control and evidence list (D5.5.3) | Obligation, control, evidence, owner, frequency |
+
+### A runbook entry that works
+
+> **Refusal rate above normal**
+> **Signal:** share of responses with `stop_reason: "refusal"` over 2% in 30 minutes. Normal: 0.3%.
+> **Meaning:** safety classifiers are declining requests. Users see "We couldn't process this request".
+> **Check:** dashboard "Refusals by route and tenant". One tenant only → step 1. All tenants, after a deployment → step 2. Otherwise step 3.
+> **Action:** 1. Look at the `category` values and a redacted sample; if it's abuse, limit the tenant. 2. Roll back to the previous prompt version. 3. Switch on the fallback route with the flag `fallback_enabled`.
+> **Verify:** the rate falls under 0.5% within 30 minutes, and the smoke test passes.
+> **Escalate:** after 60 minutes to the owner of the AI platform. After abuse with personal data, to security at once.
+
+A person who doesn't know the system can follow it. It names the number, the places to look, the decision and the end. The thresholds are examples.
+
+### The stop procedure
+
+Write down the answers to four questions:
+
+1. **How do we stop new work?** Feature flag, queue, paused schedule.
+2. **What happens to running work?** Finish, interrupt or roll back; how partial results are found.
+3. **What do we revoke?** Keys, tool credentials, and in which order.
+4. **What do users see**, and which manual process takes over?
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/secure-deployment">
+
+In Managed Agents, several objects have to be stopped separately. An interrupt stops the current response, but doesn't undo what the agent already did. Pausing a deployment stops new scheduled runs, not running sessions. Archiving an agent doesn't stop its sessions. Changes to an agent reach new sessions only. A handoff that says "disable the agent in the console" is incomplete.
+
+</Outside>
+
+### Things with a date
+
+| Item | Why it needs an owner |
+|---|---|
+| Model retirement | The docs promise [at least 60 days' notice](https://platform.claude.com/docs/en/about-claude/model-deprecations) for public models; emails go to customers with active use on the Claude API, so cloud users have to check |
+| Keys and certificates | Rotation without an outage |
+| Contract, spend limit, higher limits | Renewal takes longer than an incident |
+| Paused approvals | They expire or wait forever, depending on the design |
+| Reviews of accepted risks | The trigger stands in the ADR |
+
+### Acceptance by rehearsal
+
+Before the authors leave, the receiving team does the following alone, in a test environment:
+
+1. deploys a prompt change through the evals and rolls it back;
+2. handles one simulated incident with the runbook;
+3. stops the agent and starts it again;
+4. rotates one credential;
+5. finds one past decision in the logs and explains it.
+
+Each step that needs a question to the authors shows a gap. Add the answer to the package, then repeat the step.
+
+<Trap>
+"Record the walkthrough on video" preserves an explanation. At night, nobody searches a 90-minute recording for a flag name. If an option offers a runbook entry with a signal and an action, that's the stronger one.
+</Trap>
+
+<Trap>
+A generic template from the company wiki may tick each heading and still not mention the model version, the evals or the refusal handling. Judge the content against the event in the stem.
+</Trap>
+
+</Item>

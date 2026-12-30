@@ -1,0 +1,134 @@
+[
+  {
+    "id": "D4.7.1-q1",
+    "item": "D4.7.1",
+    "kind": "single",
+    "stem": "A bank calls the same Claude model through the Claude API for its website and through Amazon Bedrock for its branches. Anthropic announces the retirement of the model on its deprecations page. The project plan says: \"One date for both systems, taken from Anthropic's page.\" What should the architect correct?",
+    "options": [
+      {"text": "Nothing, because the model is the same on both platforms and is retired everywhere together", "correct": false, "why": "The weights may be the same, but the operator of the platform decides how long it offers the model."},
+      {"text": "The website needs no date, because calls to the Claude API are moved to the successor automatically", "correct": false, "why": "After retirement, requests to the old ID fail. Nothing is moved."},
+      {"text": "The branches need their own date, because Amazon sets the schedule for models on Bedrock", "correct": true, "why": "Bedrock publishes its own lifecycle dates. The two systems may need different calendars."},
+      {"text": "Both systems need the later of the two dates, so that they can be migrated in one project", "correct": false, "why": "The platform with the earlier date would fail before the project is finished."}
+    ]
+  },
+  {
+    "id": "D4.7.1-q2",
+    "item": "D4.7.1",
+    "kind": "single",
+    "stem": "An architecture document from an energy company states: \"We use `claude-opus-4-8`. The ID has no date, so it always points to the newest version, and retirement isn't a risk for us.\" What is right?",
+    "options": [
+      {"text": "The first half: the ID follows new versions, but the company has to confirm every change", "correct": false, "why": "No confirmation exists, because the ID doesn't move. A new version gets a new ID."},
+      {"text": "Neither half: the ID stands for one fixed version, and this version has its own retirement", "correct": true, "why": "Since the 4.6 generation, IDs without a date are fixed versions too. Each has a schedule, and requests fail after retirement."},
+      {"text": "The second half: a fixed ID stays available for as long as a customer sends requests to it", "correct": false, "why": "Use doesn't prolong the life of a model. A fixed ID protects against change, not against retirement."},
+      {"text": "Both halves, provided that the company uses the ID on the Claude API and not on a cloud", "correct": false, "why": "The ID is a fixed version on the Claude API as well."}
+    ]
+  },
+  {
+    "id": "D4.7.1-q3",
+    "item": "D4.7.1",
+    "kind": "single",
+    "stem": "Regression results for a candidate model at a customs broker, confirmed with several runs:\n\n```text\nslice                 traffic   current   candidate\ntariff questions        70%       90%        95%\nstatus updates          25%       94%        97%\ndual-use goods check     5%       99%        90%\nweighted                         91.5%      95.3%\n```\n\nA missed dual-use item is a criminal offense. The current model has eight months left. What does this say about readiness?",
+    "options": [
+      {"text": "Ready, because the weighted score rises by almost four points and no other slice gets worse", "correct": false, "why": "The average hides the slice in which an error costs most."},
+      {"text": "Ready, because a check with only 5% of the traffic can be corrected later in production", "correct": false, "why": "Each missed item in the meantime would be an offense. Traffic share doesn't measure severity."},
+      {"text": "Not ready, because every slice has to improve before a candidate may replace a model", "correct": false, "why": "A small loss in a harmless slice could be acceptable. The reason lies in the severity of this one."},
+      {"text": "Not ready, because the critical slice lost nine points, and there's time to find out why", "correct": true, "why": "The failures have to be read and classified: format, prompt, settings or a real loss of ability."}
+    ]
+  },
+  {
+    "id": "D4.7.1-q4",
+    "item": "D4.7.1",
+    "kind": "single",
+    "stem": "Today is March 1, and the model in use retires on April 30. Internal rule: after the complete rollout, the old model must stay available for 14 days for a rollback. The plan, one step after the other: inventory 7 days, regression tests 14, prompt work 21, canary 14, then complete rollout. Which part of the plan fails?",
+    "options": [
+      {"text": "The rollback window: the rollout is on day 56, and the old model is gone after day 60", "correct": true, "why": "7 + 14 + 21 + 14 = 56. Only 4 of the 14 days remain, so phases have to overlap or start with less scope."},
+      {"text": "The canary: 14 days can't be enough to notice a regression in a production system", "correct": false, "why": "Whether 14 days are enough depends on the traffic, which isn't given. The dates contain a certain conflict."},
+      {"text": "The prompt work: 21 days are lost, because the new model should run with the old prompt", "correct": false, "why": "A first run with the old prompt is useful, but adapting it is a normal part of a migration."},
+      {"text": "Nothing fails: 56 days are fewer than 60, so the migration ends before the retirement", "correct": false, "why": "It ends before the retirement and still breaks the rule for the rollback."}
+    ]
+  },
+  {
+    "id": "D4.7.1-q5",
+    "item": "D4.7.1",
+    "kind": "multi",
+    "stem": "A city administration has moved its citizen assistant to a new model and wants to close the project one week before the old model retires. The usage export by API key still shows requests to the old model: 2,000 every Sunday night from the evaluation key, and a few per month from the key of the fallback route. Which two actions are necessary before closing? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Ask the provider to keep the old model available for these two small consumers.", "correct": false, "why": "The date applies to all customers. The two consumers are under the city's own control."},
+      {"text": "Move the weekly judge to another model, and calibrate it on human-labeled answers.", "correct": true, "why": "The evaluation key points to a grader. It would fail, and a replacement gives different scores."},
+      {"text": "Delete the two keys, so that the usage export no longer shows any requests to the old model.", "correct": false, "why": "The export would look clean, and both the evaluation and the fallback would be broken."},
+      {"text": "Point the fallback route to an active model, and test the assistant on that route.", "correct": true, "why": "Otherwise the fallback fails exactly when it's needed, and nobody has tested its replacement."}
+    ]
+  },
+  {
+    "id": "D4.7.2-q1",
+    "item": "D4.7.2",
+    "kind": "single",
+    "stem": "A publisher tests a candidate model. 11% of the cases fail. In the failed transcripts, the content is right, but the model adds an introduction before the table. The old prompt says \"Give me the data\", and a downstream parser expects only the table. The current model retires in 70 days. Which response fits?",
+    "options": [
+      {"text": "Pin the current model, because it returns the table as the parser expects it", "correct": false, "why": "It's already in use and ends in 70 days. This only delays the same work."},
+      {"text": "Re-baseline: accept answers with an introduction as correct in the evaluation set", "correct": false, "why": "The evaluation would be green, and the parser would still fail in production."},
+      {"text": "Defer the migration until a later model returns the table without an introduction", "correct": false, "why": "The next model isn't known, and the present one ends in 70 days. A clear instruction is enough."},
+      {"text": "Re-tune: state the exact output format in the prompt, and run the comparison again", "correct": true, "why": "The old model guessed what the prompt leaves open. The gap is in the prompt, and there's time to close it."}
+    ]
+  },
+  {
+    "id": "D4.7.2-q2",
+    "item": "D4.7.2",
+    "kind": "single",
+    "stem": "An art auction house evaluates catalog texts by similarity to 300 reference texts. The references were written by the current model and approved two years ago. The candidate reaches only 71% similarity, and the current model 94%. In a blind comparison, three experts prefer the candidate in 62% of the cases and find no factual errors. Which response fits?",
+    "options": [
+      {"text": "Re-baseline: have experts approve new references, and measure both models against them", "correct": true, "why": "The metric rewards imitation of the old model. The experts show that the behavior is good and the reference outdated."},
+      {"text": "Re-tune: change the prompt until the candidate reaches 94% similarity to the references", "correct": false, "why": "It would train the candidate to copy a style that the experts like less."},
+      {"text": "Defer: a gap of 23 points shows that the candidate isn't ready for this kind of text", "correct": false, "why": "The gap measures distance from the old model and not quality."},
+      {"text": "Lower the gate: accept 70% similarity from now on, because the experts like the result", "correct": false, "why": "The metric would stay wrong, only with a lower limit. A bad text could then pass as well."}
+    ]
+  },
+  {
+    "id": "D4.7.2-q3",
+    "item": "D4.7.2",
+    "kind": "single",
+    "stem": "The current model retires in 20 days. The candidate is better in all slices except \"objections to tax assessments\", 6% of the traffic, where it stays 7 points below the floor after two rounds of prompt work. No other surface offers the current model for longer. The office has clerks who can handle this slice. Which response manages the risk?",
+    "options": [
+      {"text": "Defer the whole migration until the slice reaches the floor, because the floor isn't negotiable", "correct": false, "why": "In 20 days, all requests to the current model fail. The floor would then be missed in every slice."},
+      {"text": "Migrate everything, and lower the floor for this slice by 7 points until the next model comes", "correct": false, "why": "The requirement would be adapted to the result. Citizens would bear the errors."},
+      {"text": "Migrate the other slices now, and send the objections to clerks until the slice passes", "correct": true, "why": "The date is kept, the gain is used, and the known weakness is contained by people."},
+      {"text": "Pin the current model for this slice only, and migrate the other 94% of the traffic now", "correct": false, "why": "A pinned model is retired for this slice too. After 20 days its requests fail."}
+    ]
+  },
+  {
+    "id": "D4.7.2-q4",
+    "item": "D4.7.2",
+    "kind": "single",
+    "stem": "A hotel group replaces its product model and its judge model in the same week, because both retire. The dashboard shows: before 88%, after 81%. The team wants to roll back the product model. What is needed before this decision?",
+    "options": [
+      {"text": "A longer observation period, because values often fall in the first week after a migration", "correct": false, "why": "Waiting doesn't separate the two changes. In a month the comparison would be just as unclear."},
+      {"text": "Scores from the new judge for stored answers of both product models, after its calibration", "correct": true, "why": "Then both products are measured with the same instrument, and it's known how well this instrument works."},
+      {"text": "A correction of 7 points for the new judge, so that the dashboard continues without a break", "correct": false, "why": "The correction assumes that the judge explains the entire difference. That's exactly the open question."},
+      {"text": "The old judge for the new product model, for as long as the old judge remains available", "correct": false, "why": "It would allow a comparison for a few days, but it retires. After that, the new judge has to be understood anyway."}
+    ]
+  },
+  {
+    "id": "D4.7.2-q5",
+    "item": "D4.7.2",
+    "kind": "single",
+    "stem": "An airline's rebooking agent runs on an active model that has no announced retirement. The newest model of the family scores the same on the airline's suite, costs the same per completed task, and needs changes in the tool loop. The team is in the busiest month of the year. A manager asks for an immediate change \"to stay current\". Which response is best?",
+    "options": [
+      {"text": "Migrate now, because an active model can be retired at any time without advance notice", "correct": false, "why": "Publicly released models get at least 60 days of notice."},
+      {"text": "Migrate now, and skip the regression tests, since the scores on the suite are the same", "correct": false, "why": "The changes in the tool loop haven't been tested in operation, and the benefit is zero at the moment."},
+      {"text": "Stay on the current model, and remove the newest one from the suite until a retirement is announced", "correct": false, "why": "Then the preparation would start only under time pressure. Regular tests are cheap."},
+      {"text": "Stay pinned for now, with a fixed date for the next comparison and a prepared change list", "correct": true, "why": "Nothing forces a change, and none of the measured values improves. The decision has an end date, so it isn't forgotten."}
+    ]
+  },
+  {
+    "id": "D4.7.2-q6",
+    "item": "D4.7.2",
+    "kind": "single",
+    "stem": "A drug information service tests a candidate model. In the slice \"interactions\", 8% of the traffic, it scores 88%, and the current model scores 96%. The floor is 95%. Pharmacists have confirmed the failed cases as real errors, several runs agree, and two rounds of prompt work brought no gain. The current model is active, and its page says \"not sooner than\" a date nine months away. The other slices are equal, and so is the cost. Which response fits?",
+    "options": [
+      {"text": "Re-tune: continue with a third and a fourth round of prompt work, and move when they are done", "correct": false, "why": "Two rounds without a gain suggest that the prompt isn't the cause. Moving regardless of the result would accept the loss."},
+      {"text": "Re-baseline: have new references written for the slice, because the old ones favor the old model", "correct": false, "why": "Pharmacists confirmed real errors. The measurement is right, so renewing it would only hide the loss."},
+      {"text": "Migrate now with containment: send the questions on interactions to pharmacists from today on", "correct": false, "why": "That is the answer when the date is close. Here it adds work for people and brings no gain in the other slices."},
+      {"text": "Defer: stay on the current model, and set a date for testing this slice again or a newer candidate", "correct": true, "why": "The regression is real, the slice is critical, and there are at least nine months. The fixed date keeps the delay from becoming neglect."}
+    ]
+  }
+]

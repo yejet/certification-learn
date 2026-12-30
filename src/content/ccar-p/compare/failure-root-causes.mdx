@@ -1,0 +1,65 @@
+---
+title: "Root causes: prompt, retrieval, hallucination, tool or subagent, model mismatch"
+items: [D4.5.1, D4.5.2, D4.1.1]
+---
+
+## Verdict
+
+- The needed fact never reached the context → **retrieval**, or a **tool or subagent** that failed
+- The fact was there and the claim has no source → **hallucination**
+- The instructions allow what happened → **prompt**
+- Facts and instructions are right, and only a stronger setting succeeds → **model mismatch**
+
+Look for the **first** wrong step. Later steps often work correctly on bad input.
+
+| | Prompt | Retrieval | Hallucination | Tool or subagent | Model mismatch |
+|---|---|---|---|---|---|
+| What the trace shows | Right context; the answer breaks a rule that nobody wrote, or picks one of two rules in conflict | Right passage missing, outdated or cut off by the ranking | Claim that no passage or tool result contains | Error, timeout, wrong argument, or an empty or partial result taken as complete | Right context and clear rules; the failure sits in the difficult reasoning step |
+| Grounded in the context? | Usually yes | Yes, in the wrong material | **No** | Yes, in a bad result | Partly; the steps between are wrong |
+| Pattern over many cases | The same type of input fails | Failures share a topic, index or date | Scattered; more when the sources are silent | Follows load, a release or one service | Follows difficulty |
+| How to confirm | Add the explicit rule and replay | Insert the right passage by hand and replay | Check each claim against the logged context | Replace the result with a correct one and replay | Same input, more effort or a higher tier, several runs |
+| Fix | State the rule, the precedence or an example | Query, index, filters, reranking, freshness | Allow "not found", quote first, cite, verify claims | Explicit errors, validated arguments, complete brief and status | More effort, then a higher tier, for that step only |
+| Metric that would catch it | Rule-compliance check by case type | Recall of the needed passage in the top results | Groundedness by claim | Success rate of the tool, and the final state | Pass rate on the difficult slice |
+
+## Order of the diagnosis
+
+1. Read `stop_reason`. A cut-off or refused answer isn't a reasoning error.
+2. List the facts that the right answer needs, and look for each one in the logged context.
+3. If one is missing, go back to the step that should have delivered it.
+4. If all are present, check each claim for support.
+5. If the claims are supported, compare the answer with the instructions.
+6. Only then test another effort level or model.
+
+## When to pick each cause
+
+<div className="picks">
+
+### Prompt
+- Two documents contradict each other, and no instruction says which one wins.
+
+### Retrieval
+- The answer quotes a real document correctly, and that document is the wrong or old one.
+
+### Hallucination
+- The search returned nothing relevant, and the answer still contains a precise number.
+
+### Tool or subagent
+- The tool returned an empty list after a timeout, and the answer says "you have no open invoices".
+
+### Model mismatch
+- All inputs are right, simple cases pass, and the same difficult cases fail in every run until effort or tier goes up.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **"It said something false, so it's a hallucination."** If a source said it, repair the source.
+- **A better model for a missing document.** It writes a better guess.
+- **A stricter prompt for a tool that hides its errors.** The model can't react to a failure that it doesn't see.
+- **Fixing the last step** because the user saw the error there.
+- **One successful replay as proof.** Repeat it: the same input may pass by chance.
+- **Two causes:** a timeout is the trigger, and a missing rule for empty results lets it reach the user. Repair the first wrong step, then the second.
+
+</div>

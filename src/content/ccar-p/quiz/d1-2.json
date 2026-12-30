@@ -1,0 +1,110 @@
+[
+  {
+    "id": "D1.2.1-q1",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "A consulting firm reviews the design of its document assistant. Requirement: when someone loses access to a client folder, the assistant must stop using it for that person within 15 minutes. Design: the index stores the allowed groups for each document, a job copies them from the document system every night, and the search filters by the user's groups. What should change?",
+    "options": [
+      {"text": "The search service asks the document system for the user's current rights with each query.", "correct": true, "why": "The filter is in the right place, but its data can be a day old. A check at query time meets the 15 minutes."},
+      {"text": "The job that copies the allowed groups into the index runs every hour instead of every night.", "correct": false, "why": "It's better than before and still allows up to an hour. The requirement is 15 minutes."},
+      {"text": "The system prompt lists the folders of the user and tells Claude to ignore all the others.", "correct": false, "why": "The restricted text would already be in the context, and an instruction isn't an access control."},
+      {"text": "A filter removes finished answers that name a folder outside the user's current groups.", "correct": false, "why": "Facts and figures can appear in an answer without the name of the folder."}
+    ]
+  },
+  {
+    "id": "D1.2.1-q2",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "A utility plans a system that answers customer letters.\n\nRequirements:\n- R1: 500 letters per hour at the peak\n- R2: the legal team can change reply rules without a software release\n- R3: a drop in quality is noticed within one day\n- R4: clerks see only letters from their district\n\nDesign: a queue with workers that scale with its length (tested with 900 letters per hour); reply rules in a versioned file that the legal team edits; a letter store that filters by the district in the clerk's session; sent replies archived as PDF. Which requirement isn't met?",
+    "options": [
+      {"text": "R1, because a queue delays letters whenever more of them arrive than the workers can process", "correct": false, "why": "The workers scale, and the test reached 900 letters per hour. The peak is 500."},
+      {"text": "R3, because no component measures the quality of the replies or raises an alarm when it falls", "correct": true, "why": "An archive keeps the replies and evaluates nothing. The feedback stage is missing."},
+      {"text": "R2, because rules in a file reach the model as text and might not be followed in each reply", "correct": false, "why": "The requirement is about changing the rules without a release, and the versioned file allows that."},
+      {"text": "R4, because the filter works in the letter store and not in the screen that the clerks use", "correct": false, "why": "The store is the better place. The filter uses the session and applies before any data leaves the store."}
+    ]
+  },
+  {
+    "id": "D1.2.1-q3",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "An online shop shortens its return window from 30 to 14 days. The value is written in the system prompt, in the code of the refund tool, in the help page and in the test data. The team forgets the tool, and for nine days it accepts returns that Claude has just refused. Which change improves maintainability most?",
+    "options": [
+      {"text": "Keep a checklist of the four places, and make it a mandatory part of each policy release.", "correct": false, "why": "It documents the duplication. The next change again depends on four correct edits."},
+      {"text": "Split the system into four services, so that each team can release its own rule on its own.", "correct": false, "why": "The rule still exists four times, and now four releases have to fit together."},
+      {"text": "Store the window once in a policy service that the tool enforces and the other parts read.", "correct": true, "why": "One owner and one value. The tool enforces it, and the prompt, page and tests can't drift apart."},
+      {"text": "Let Claude compare the prompt with each tool result and report contradictions to the team.", "correct": false, "why": "It finds some errors after they reached customers. The cause, four copies of one rule, remains."}
+    ]
+  },
+  {
+    "id": "D1.2.1-q4",
+    "item": "D1.2.1",
+    "kind": "multi",
+    "stem": "An assistant for heating technicians stores each answer with a thumbs up or down. Prompt, model and document index change almost every week. The share of repeat visits has grown from 8% to 13% in a month, and nobody can say which change caused it. Which two additions to the feedback stage would answer that question? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Record the versions of prompt, model and index with each answer.", "correct": true, "why": "Only then can you compare answers from before and after a specific change."},
+      {"text": "Require a rating from the technician before the job can be closed.", "correct": false, "why": "More ratings, often given in a hurry, still aren't connected to a change or to a repeat visit."},
+      {"text": "Keep the stored answers for five years instead of twelve months.", "correct": false, "why": "The problem is one month old. More history with the same missing fields doesn't help."},
+      {"text": "Link each answer to the job and to any repeat visit that follows.", "correct": true, "why": "The repeat visit is the outcome that matters. The link makes it possible to group it by version."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q1",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "A freight company must process 90 shipping cases per minute at the peak. Limits of the proposed components:\n\n| Component | Limit | Use per case |\n|---|---|---|\n| Text recognition | 3 pages per second | 4 pages |\n| Model input | 800,000 tokens per minute | 5,000 tokens |\n| Model output | 120,000 tokens per minute | 800 tokens |\n| Database | 10 writes per second | 2 writes |\n\nWhich component fails first?",
+    "options": [
+      {"text": "The database, which can save the results of no more than 10 cases per second", "correct": false, "why": "10 writes per second are 600 per minute. At 2 writes per case, that's 300 cases per minute."},
+      {"text": "The model input, which can accept no more than 80 cases in each minute", "correct": false, "why": "800,000 divided by 5,000 is 160 cases per minute, well above the peak of 90."},
+      {"text": "The model output, which allows no more than 66 cases in each minute", "correct": false, "why": "120,000 divided by 800 is 150 cases per minute, which is enough."},
+      {"text": "The text recognition, which handles no more than 45 cases per minute", "correct": true, "why": "3 pages per second are 180 per minute. At 4 pages per case, that's 45 cases, half of the peak."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q2",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "A tutoring service runs one agent process per open session. Each process needs 1.5 GB, and six hosts offer 48 GB each. Since the last release, hosts run out of memory every evening. Telemetry:\n\n```\n                      before     after\nnew sessions/min      20         20\nsession length        8 min      12 min\ninput token limit     38% used   41% used\nCPU                   30%        34%\n```\n\nWhat explains the failure?",
+    "options": [
+      {"text": "Longer sessions raise the number of open ones from 160 to 240, and the hosts have room for 192.", "correct": true, "why": "Open sessions are arrivals × duration. 288 GB divided by 1.5 GB gives 192 processes, which 240 sessions exceed."},
+      {"text": "More tokens per minute reach the model, and refused calls keep the processes waiting for an answer.", "correct": false, "why": "Only 41% of the token limit is used, so calls aren't refused for that reason."},
+      {"text": "The new release starts more sessions in the evening, and the six hosts can't start them fast enough.", "correct": false, "why": "The arrival rate is the same as before, 20 per minute."},
+      {"text": "Each process does more work per minute, and the higher CPU load makes the hosts stop responding.", "correct": false, "why": "CPU use is 34%. The hosts run out of memory and not out of computing time."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q3",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "A travel portal processes public reviews in four steps:\n\n1. A crawler with no login downloads the review pages.\n2. Claude, without tools, writes a summary in free text and a score from 1 to 5.\n3. Code checks that the score is a number and sorts the hotels.\n4. A publishing agent reads the summary and has a tool that can edit any page of the portal.\n\nAssume that an attacker writes one of the reviews. Which component is the first one where this can cause serious damage?",
+    "options": [
+      {"text": "The crawler, because it's the first component that touches the page the attacker wrote", "correct": false, "why": "It downloads text without rights to anything. Contact with hostile content isn't damage yet."},
+      {"text": "The summary step, because Claude reads the attacker's text directly and could follow it", "correct": false, "why": "It can be misled, but it has no tools. The result is a bad text that waits for the next step."},
+      {"text": "The publishing agent, because text from the attacker meets the right to edit any page", "correct": true, "why": "The free-text summary can carry instructions, and this is the first component whose rights turn them into an effect."},
+      {"text": "The sorting step, because one false score can change the order of all of the hotels", "correct": false, "why": "The score is checked and limited to 1 to 5. One review has little influence on the order."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q4",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "An accounting platform serves 300 companies. An excerpt from the design of its assistant:\n\n```\nauth        session token contains tenant and user\nrate limit  60 requests/min per tenant, from the token\nsearch      tenant partition set by the service, from the token\ntool        get_invoices(tenant_id, month)  # Claude fills in both\nlogs        tenant from the token\n```\n\nAssume that one tenant is hostile. Which component gives way first?",
+    "options": [
+      {"text": "The rate limit, because one tenant can use up its 60 requests and slow down the others", "correct": false, "why": "The limit applies per tenant, so the hostile one only blocks itself."},
+      {"text": "The search, because documents of all of the tenants are stored in one shared index", "correct": false, "why": "The service sets the partition from the token. The conversation can't change it."},
+      {"text": "The logs, because a hostile tenant could write misleading text into its own entries", "correct": false, "why": "Misleading text in its own entries exposes no data of other tenants."},
+      {"text": "The invoice tool, because the conversation can influence which tenant it's called for", "correct": true, "why": "The identity is an argument that the model fills in. It should come from the session token, like in the other components."}
+    ]
+  },
+  {
+    "id": "D1.2.2-q5",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "An insurer wants to raise the number of documents that Claude classifies from 3,000 to 5,000 per day. 12% are marked for review by a person, at 3 minutes each. Four reviewers have 6 hours per day for this task. The model capacity is 20,000 documents per day, and the archive accepts 15,000. What happens at 5,000 documents?",
+    "options": [
+      {"text": "Nothing fails, because the smallest technical limit is three times the planned volume.", "correct": false, "why": "The review is a component, too. It isn't in the list of technical limits, but it stops the flow."},
+      {"text": "The review falls behind by about 120 documents per day.", "correct": true, "why": "12% of 5,000 are 600 documents. Four people × 360 minutes ÷ 3 minutes gives 480."},
+      {"text": "The model becomes the limit as soon as the marked documents are classified a second time.", "correct": false, "why": "Nothing says that they are classified again, and even then 5,600 is far from 20,000."},
+      {"text": "The archive becomes the limit, because reviewed documents are written to it twice.", "correct": false, "why": "Even with 600 additional writes, the total of 5,600 stays below 15,000."}
+    ]
+  }
+]

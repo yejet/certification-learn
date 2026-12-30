@@ -1,0 +1,179 @@
+---
+id: D5.4
+domain: D5
+title: Human-in-the-Loop Checkpoints
+summary: Whether approval gates sit in front of the steps that can't be taken back, hold deterministically, and leave the rest of the work moving.
+items:
+  - id: D5.4.1
+    title: Gate irreversible and high-stakes actions
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.4.2
+    title: Pause execution without stalling acceptable-risk paths
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.4.1">
+
+<Rules>
+- **Two questions place a gate:** can the effect be undone, and what does a mistake cost?
+- **The gate sits directly before the effect**, on the exact arguments that will run. Approval of a plan isn't approval of the later call.
+- **The trigger is code, not the model's judgment:** tool name, amount, recipient, environment.
+- **Reversible means that someone can really undo it**, in time, at a reasonable cost. An undo endpoint isn't enough if nobody notices the mistake.
+- **Sending is irreversible.** Emails, payments, publications and deletions without a backup can't be recalled.
+- **The reviewer needs the facts to say no.** A gate without evidence is a delay with a signature.
+- **A classifier that approves calls isn't a person.** `auto` modes reduce prompts; they don't fulfil a duty of human review.
+</Rules>
+
+### Classify each step
+
+A hospital supplier's agent processes recall notices for medical devices.
+
+| Step | Undo? | Stakes | Treatment |
+|---|---|---|---|
+| Read the notice, find affected lots | Nothing to undo | Low | Run |
+| Put a hold on stock in the warehouse system | Yes, release the hold | Medium: a wrong hold delays orders | Run, log, notify |
+| Draft letters to hospitals | Yes, it's a draft | Low | Run |
+| **Send the letters** | **No** | High: hospitals act on them | **Approve the final text and list** |
+| Close the recall case | Yes, reopen | Low, but it hides open work | Run after code has checked that all letters were delivered |
+| **Order destruction of the lots** | **No** | High | **Approve, by a second role** |
+
+The stock hold shows why stakes alone don't decide. A hold matters, but waiting for approval would leave faulty devices available. The safer default is to act and let a person release it.
+
+### Make the gate deterministic
+
+[CCAR-F D1.4](../../../ccar-f/skills/d1-4/) covers prompt guidance against enforcement in code. For a gate, four places can hold it:
+
+| Where | How | Note |
+|---|---|---|
+| **Your backend** | The tool creates a request with status `pending`; execution needs an approval record | Holds for every client, also when the agent changes. A good place for money and legal effects |
+| **Agent SDK** | A `PreToolUse` hook, or the `can_use_tool` callback | The callback runs only if nothing earlier has decided the call |
+| **Managed Agents** | `permission_policy: always_ask` on the tool | The call waits for `user.tool_confirmation` |
+| **MCP server** | Elicitation: the server asks the user through the client | The owner of the tool controls the gate; the client has to support it |
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/permissions">
+
+Order of evaluation in the Agent SDK: hooks, deny rules, ask rules, permission mode, allow rules, then `can_use_tool`. An entry in `allowed_tools`, or a mode such as `acceptEdits` or `bypassPermissions`, can approve the call before your callback. The gate is then silently skipped. Put checks that must always run in a `PreToolUse` hook; a deny from a hook applies even in `bypassPermissions`.
+
+</Outside>
+
+```python
+IRREVERSIBLE = {"mcp__recall__send_letters", "mcp__recall__order_destruction"}
+
+async def gate(input_data, tool_use_id, context):
+    if input_data["tool_name"] in IRREVERSIBLE:
+        digest = fingerprint(input_data["tool_name"], input_data["tool_input"])
+        if not approvals.is_approved(digest):          # approval for exactly these arguments
+            return {"hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": "Needs approval. Create a request with request_approval."}}
+    return {}
+```
+
+`fingerprint`, `approvals` and `request_approval` are your own code. The fingerprint binds the approval to the arguments. Without it, a person approves "send to 12 hospitals" and the agent sends to 120. Make the approval valid once, with an expiry.
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/permission-policies">
+
+In Managed Agents (beta), `auto` lets the server allow, deny or pause a call. The docs state that `auto` isn't a human checkpoint, and the security guide wants a person to approve each call that moves money, with `always_ask`. Two details decide real designs:
+
+- Defaults in the API: the agent toolset and custom tools run with `always_allow`; MCP toolsets start with `always_ask`. Amazon Bedrock has other defaults.
+- Your application runs custom tools, so it has to check `evaluated_permission` and skip denied or waiting calls.
+
+</Outside>
+
+### What the reviewer sees
+
+- The action in plain words, and the exact arguments: recipient, amount, count.
+- Why the agent proposes it, with links to the sources it used.
+- What's unusual: a new recipient, a high amount, text from an unverified source.
+- What happens after yes, after no, and after no answer.
+
+The person who approves should be the one who answers for the effect. For severe steps, that's not the person who made the request.
+
+<Trap>
+"Ask for approval when the model isn't confident" puts the decision about the gate back into the model. A steered or mistaken model can be very confident. Confidence can *add* reviews; it must not remove a gate from an irreversible step.
+</Trap>
+
+<Trap>
+A review after the fact is right for reversible steps. For a payment, a message or a deletion, the log only shows when it happened.
+</Trap>
+
+</Item>
+
+<Item id="D5.4.2">
+
+<Rules>
+- **Gate the step, not the workflow.** Everything that doesn't depend on the decision goes on.
+- **Prepare everything first, then ask once.** The reviewer decides on a finished proposal.
+- **Replace a gate with a constraint where you can:** a cap, an allowlist, a fixed recipient, a delay with undo.
+- **Set thresholds in code**, so that small cases run and large ones wait.
+- **Save the state and release the process.** An approval can take days; a running process shouldn't.
+- **Define the timeout.** No answer means no execution, plus an escalation.
+- **Watch the queue:** waiting time, approval rate, share of changes. Approving 99.8% in four seconds isn't a review.
+</Rules>
+
+### Ways to make a gate cheaper
+
+| Technique | Example | What must be true |
+|---|---|---|
+| Threshold | Credits up to 40 EUR run, above that they wait | There's also a cap per customer and day, or many small credits add up |
+| Constraint instead of approval | The report goes only to addresses from the contract | The backend enforces the list |
+| Sample review | 5% of the classifications are checked | The effect can be corrected later |
+| Delay with undo | Publish in 30 minutes unless someone stops it | Someone really looks, and nothing takes effect before |
+| Batch decision | One screen with 40 similar changes and the exceptions on top | The items are comparable; outliers are shown separately |
+| Two stages | The agent holds, a person releases | The hold itself does little harm |
+
+Pick by the effect, not by the length of the queue.
+
+### Pausing with each tool
+
+| Situation | Mechanism |
+|---|---|
+| The user is present and answers in seconds | `can_use_tool` waits until the callback returns |
+| The decision takes hours, and the process should end | A `PreToolUse` hook returns `defer`; the turn ends with `tool_deferred`; resume the session later |
+| Hosted session in Managed Agents | `always_ask`: the session goes idle with `requires_action`; answer with `user.tool_confirmation` |
+| The tool's owner needs input from the user | MCP elicitation |
+| Many systems, long waits, audit duty | An approval record in your workflow system; the agent only creates and reads it |
+
+<Outside source="https://code.claude.com/docs/en/hooks">
+
+`defer` suits an app that runs Claude Code or the Agent SDK without a terminal. The pending call stays in the transcript. On resume, the same call goes through `PreToolUse` again, and the hook can now allow it. If Claude makes several calls in one response, at most one deferred call stays pending. Transcripts are on the local disk by default, so a container that shuts down needs a [session store](https://code.claude.com/docs/en/agent-sdk/hosting), or the paused run is lost with it.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/secure-deployment">
+
+A paused Managed Agents session waits **indefinitely**. Subscribe to the webhook for idle sessions, and also list idle sessions on a schedule, because a delivery can be missed. A client that confirms every call without showing it to a person has the same effect as `always_allow`.
+
+</Outside>
+
+<Outside source="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation">
+
+In MCP elicitation, a server asks for information with a form, or sends the user to a URL. The answer is `accept`, `decline` or `cancel`. A server must handle a decline, a cancel and a client that fails to process the request. Form mode must not ask for passwords, keys or payment credentials: use URL mode, where the data doesn't pass through the client. A form with no fields is allowed and works as a plain confirmation.
+
+</Outside>
+
+### Does the world still match?
+
+Between the request and the approval, data changes: the price, the stock, the customer's address. Check the preconditions again at execution, and ask again if a relevant one has changed. Make the execution idempotent, so that a resumed run doesn't repeat the step (D3.8).
+
+### Read the queue
+
+| Signal | Likely meaning | Change |
+|---|---|---|
+| Waits of hours, 99% approved without changes | The gate covers low-risk cases | Raise the threshold, or constrain the action |
+| Approval in seconds, errors found later | Approval by habit | Fewer gates, better evidence, seeded test cases |
+| Many rejections for the same reason | The agent works from a wrong rule | Fix the prompt, the tool or the data |
+| Requests expire over the weekend | No cover | Name a backup and an escalation time |
+
+<Trap>
+Removing gates because the queue is long solves the wrong problem. Sort by effect first: usually a few steps need a person, and most of the queue never did.
+</Trap>
+
+<Trap>
+One gate at the start ("approve the plan") feels efficient. The plan is made before the agent has read all the data. What runs later may be something else.
+</Trap>
+
+</Item>

@@ -1,0 +1,170 @@
+---
+id: D3.3
+domain: D3
+title: Relieving the Binding Performance Constraint
+summary: Whether you can tell from requirements and measurements if accuracy or latency is the limit that binds, and pick the configuration change that relieves it while the other one stays inside its target.
+items:
+  - id: D3.3.1
+    title: Identify whether accuracy or latency binds
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.3.2
+    title: Pick the change that costs the other side least
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.3.1">
+
+<Rules>
+- **The binding constraint is the target you miss, or the one with the least margin.** It isn't the one that people talk about most.
+- **Compare a measurement with a target.** "p95 is 6 s" says nothing until you know that the limit is 4 s.
+- **If both targets are met, neither binds.** Look at cost, or stop.
+- **Break the number down before you choose.** Latency: queue, time to first token, output, tool calls, number of turns. Accuracy: retrieval, reasoning, tool selection, missing data.
+- **Use the percentile and the segment in the requirement.** A good median hides a p95 breach, and a good average hides one failing document type.
+- **Spend the slack.** The side with margin pays for the side without it.
+- **A change to a part that isn't the bottleneck has almost no effect.**
+</Rules>
+
+### Read the requirement first
+
+| Phrase in the scenario | What binds, probably |
+|---|---|
+| "The caller is on the phone", "autocomplete", "checkout blocks until we answer" | Latency |
+| "A wrong dosage is a reportable incident", "the auditor signs the output" | Accuracy |
+| "Results are needed by 7 a.m., the job starts at 10 p.m." | Accuracy or cost. Nine hours is no latency limit |
+| "Users wait for the full report before they can act" | Total time |
+| "Users read while the text appears" | Time to first token |
+
+The wording gives a hypothesis. The measurements confirm it. In a table like this one, only one row binds:
+
+| Metric | Target | Measured | Margin |
+|---|---|---|---|
+| Correct answers in the eval | at least 92% | 96% | 4 points of slack |
+| p95 time to first token | at most 1.5 s | 1.1 s | OK |
+| p95 total time | at most 8 s | 13 s | **Binds** |
+| Cost per case | at most 0.10 | 0.06 | Slack |
+
+The answer isn't "make it faster" in general. Total time binds, while the first token is fine. So the work is in the output length, the tool calls or the number of turns, and there are four points of accuracy and some budget to spend.
+
+### Break latency down
+
+Total time of an agent run is roughly the sum over turns of *time to first token + output tokens ÷ output speed + tool time*, plus the queue.
+
+| Where the time is | Sign in the trace | Changes that act there |
+|---|---|---|
+| Time to first token | Long input, no cache reads | Cache the static prefix, load less context |
+| Output | Thousands of output or thinking tokens | Shorter format, lower effort, faster model tier |
+| Tool time | Long spans outside the model | Fix the backend, run independent calls in parallel |
+| Number of turns | 11 short model calls in sequence | Fewer, larger tools; parallel calls; a fixed workflow for the fixed part |
+| Queue and retries | Gaps before the request; 429 responses | Limits and backoff (D3.8) |
+
+If 9 of the 13 seconds are in one slow search API, a faster model wins you almost nothing. This is the most common way to reject a distractor: it's a real improvement for a part that isn't the problem.
+
+### Break accuracy down
+
+| Where the error starts | Test | Changes that act there |
+|---|---|---|
+| The right passage never arrived | Is the answer in the retrieved context? No | Retrieval: hybrid search, reranking, more candidates (D3.5) |
+| It arrived and was ignored or misread | Yes, and the answer is still wrong | Less noise, higher effort, stronger model, better instructions |
+| Wrong tool or wrong arguments | The trace shows the call | Tool set and descriptions (D3.1) |
+| The data doesn't exist | Nobody could answer | Allow "I don't know". No configuration fixes it |
+
+Hand the correct passage to the same model. If the answer becomes right, retrieval was the limit. That test costs an hour and saves a model migration. D4.5 goes deeper into root causes.
+
+### When both targets are missed
+
+Look for waste before you trade. Waste costs both sides at once: 40 chunks where 10 carry the answer, a tool that returns full records, a turn that restates the plan. If no waste is left, ask which breach blocks the release. An unsafe answer delivered in time is still unsafe, so a safety or compliance floor goes first, and the latency target is renegotiated or the task moves to an asynchronous flow.
+
+<Trap>
+
+Choosing by reputation: "medical means accuracy". A triage form may have 97% accuracy against a floor of 95%, and a p95 of 9 s against a limit of 5 s. Latency binds there. Read the margins.
+
+</Trap>
+
+<Trap>
+
+Averages. "Mean latency is 2.8 s, inside the 4 s limit" doesn't answer a clause written for p95. Ask for the percentile in the contract.
+
+</Trap>
+
+</Item>
+
+<Item id="D3.3.2">
+
+<Rules>
+- **Order of preference:** changes that help both sides, then those that are free for the other side, then real trades that stay inside its target.
+- **Latency binds:** cache the prefix, run independent calls in parallel, cut turns and output. Lower the effort or the model tier after that.
+- **Accuracy binds:** improve what the model receives (hybrid retrieval, reranking), and then raise effort or tier **on the step that fails**.
+- **Retrieval depth cuts both ways.** Few chunks miss the answer. Many chunks add latency, cost and noise.
+- **Caching doesn't change quality.** It's the first latency option when a long prefix repeats, and it's useless when each prompt is unique.
+- **Try effort before a different model.** It's one parameter on a model that you already tested.
+- **Change one thing and measure both sides.** A change that relieves one target and breaks the other has only moved the problem.
+</Rules>
+
+### What each change costs
+
+| Change | Accuracy | Latency | When it's the right one |
+|---|---|---|---|
+| Prompt caching | No effect | Faster first token on long repeated prefixes | The same system prompt, tools or documents in many requests |
+| Parallel tool calls | No effect if they're independent | Down from the sum to the slowest one | Three lookups that don't need each other's results |
+| Fewer turns (consolidated tools, code between tools) | Neutral or better | Down | Long chains of small, predictable calls |
+| Streaming | No effect | The user sees text earlier; total time is equal | People read the answer |
+| More chunks | Up, then flat or down | Up | Recall is low and the ranking is good |
+| Reranking | Up | A small extra step | The right chunk is among the candidates but not at the top |
+| Lower effort | Can fall on hard tasks | Down | There's accuracy slack |
+| Smaller model tier | Can fall | Down | Simple step, verified by an eval |
+| Larger tier or higher effort | Can rise | Up | The context is right and the reasoning fails |
+| Verification pass by a second call | Up | One more call | Errors are expensive and time has slack |
+| Fast mode, where offered | No change intended | Faster output, not a faster first token | Long outputs, with budget for it |
+| Batch processing | No effect | Results may take hours | Nobody waits. It relieves cost |
+
+Sources: [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [effort](https://platform.claude.com/docs/en/build-with-claude/effort), [choosing a model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model). The column "when" is engineering judgment. Measure it on your own cases.
+
+### Retrieval depth
+
+Depth has two numbers, and scenarios often mix them:
+
+- **Candidates:** how many chunks the search brings (for example 150). More candidates raise recall and cost little if a reranker follows.
+- **Chunks sent to the model:** how many arrive in the prompt (for example 20). More of them raise input tokens and noise.
+
+If accuracy binds because the right chunk sits at position 34, sending 40 chunks to the model works but slows every request. Searching 150 and **reranking to the best few** gains the accuracy at a lower cost for latency. If latency binds and recall is already high with 8 chunks, going from 30 to 8 can improve both.
+
+### Apply the change only where it's needed
+
+A global change makes every request pay for the difficult few.
+
+- **By step:** a strong model for the decision, a fast one for extraction. In a pipeline of four calls, only one may need the larger tier.
+- **By request:** route the easy 80% to the fast path and escalate the rest by a signal that you can check, such as a missing field or a low retrieval score.
+- **By moment:** answer first and run the slow check in the background, if a correction later is acceptable.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">
+
+Two caching details decide scenarios. An entry becomes available only after the first response has begun, so 50 parallel requests sent at once all miss: send one first. And the entry expires after its lifetime without use, five minutes by default with a longer option. For traffic every 20 minutes, the default lifetime gives you nothing.
+
+</Outside>
+
+### Worked example
+
+A claims agent has a p95 limit of 10 s and measures 17 s. Accuracy is 94% with a floor of 93%. The trace of a slow case shows a 38,000-token policy manual sent uncached (3 s to the first token), four independent lookups in sequence (8 s), and one decision call (4 s).
+
+1. Parallel lookups: about 8 s becomes about 3 s. No quality risk.
+2. Cache the manual: the first token arrives sooner. No quality risk.
+3. The result is near 10 s. Measure again.
+4. A smaller model for the decision comes last. There's one point of accuracy slack, so it would likely break the floor.
+
+The distractor would be step 4 as the first move: the largest intervention on the side with the least margin.
+
+<Trap>
+
+A larger model for a retrieval failure. If the passage isn't in the context, a stronger model gives a better written wrong answer, and it does so later.
+
+</Trap>
+
+<Trap>
+
+Streaming to meet a limit on **total** time. It improves the perceived wait. A system that waits for the complete JSON gains nothing.
+
+</Trap>
+
+</Item>

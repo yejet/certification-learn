@@ -1,0 +1,264 @@
+---
+id: D1.6
+domain: D1
+title: Deployment Surface and Agent Runtime Selection
+summary: Whether you can find the constraint that decides where Claude runs and who hosts the agent loop, and name what the choice costs in features, latency, hosting, state, sandboxing and data custody.
+items:
+  - id: D1.6.1
+    title: Choose the deployment surface under residency and feature constraints
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.6.2
+    title: Choose the agent runtime by who owns hosting and state
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.6.3
+    title: Name the trade-offs the choice imposes
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.6.1">
+
+<Rules>
+- **Ask three separate questions:** who operates the inference, where does it run, and who sends the bill. A marketplace invoice answers only the last one.
+- **AWS must be the only processor → Amazon Bedrock.** Google must be → Google Cloud with the Google-managed offering.
+- **Latest features through a cloud contract → the Anthropic-operated offering** on that cloud: Claude Platform on AWS, or Claude Models on Google Cloud (Anthropic managed).
+- **Azure → Microsoft Foundry.** Anthropic operates the service in both hosting options, so "on Azure" doesn't mean "processed by Microsoft".
+- **Residency outside the US → check the geography first.** Anthropic's own setting offers `us` and `global`. Bedrock and Google-managed offer more.
+- **A hard constraint eliminates; a preference ranks.** Attestations and contracts are hard. "We'd like" isn't.
+- **Verify model and feature on the exact offering** before you commit. The brand of the cloud isn't enough.
+</Rules>
+
+**On the exam:** the guide names four surfaces: Anthropic API, Amazon Bedrock, Google Vertex AI and Microsoft Foundry. The docs now call the first one the Claude API, and the Vertex AI offering **Claude Models on Google Cloud (Google managed)**, part of Google Cloud's Agent Platform. AWS and Google Cloud also have a second offering that Anthropic operates.
+
+### Who operates what
+
+| Surface | Operated by | Data processor | Sign-in | New features |
+|---|---|---|---|---|
+| **Claude API** | Anthropic | Anthropic | API key or federated identity | First |
+| **Claude Platform on AWS** | Anthropic | Anthropic | AWS IAM or a key from the AWS Console | Typically the same day |
+| **Amazon Bedrock** | AWS | AWS | AWS IAM or a Bedrock API key | On AWS's schedule |
+| **Google Cloud, Anthropic managed** | Anthropic | Anthropic | Google Cloud credentials | Most of the Claude API |
+| **Google Cloud, Google managed** | Google | Google | Google Cloud credentials | A smaller set than the Claude API |
+| **Microsoft Foundry** | Anthropic | Anthropic | Entra ID or a Foundry key | Depends on the hosting option |
+
+Sources: [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws), [the two Google Cloud offerings](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/overview), [Foundry](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry) and [data retention by platform](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention). The sheet on [deployment surfaces](../../compare/deployment-surfaces/) puts everything side by side.
+
+### Residency is about where, processor is about who
+
+| Surface | How you control the inference location |
+|---|---|
+| Claude API and both Anthropic-operated cloud offerings | [`inference_geo`](https://platform.claude.com/docs/en/manage-claude/data-residency): `global` (default) or `us` |
+| Amazon Bedrock | A single region, or an inference profile with a prefix such as `us`, `eu`, `jp`, `au`, `global` |
+| Google Cloud, Google managed | Endpoint: global, multi-region `us` or `eu`, or one region |
+| Microsoft Foundry | Global Standard, or US Data Zone Standard for some models hosted on Azure |
+
+Four details that can decide a scenario:
+
+- **The AWS region of a Claude Platform on AWS workspace doesn't pin inference.** It sets the gateway and the AWS-side resources. You pin inference with `inference_geo`.
+- **A "global" endpoint can send a request to any available region.** An EU obligation needs an `eu` profile or endpoint, set explicitly and enforced by policy.
+- **Enforcement differs.** On the Claude API, a workspace can allow `us` only. On Google Cloud (Anthropic managed), it can't: each request has to set `inference_geo`.
+- **A narrower geography offers less.** The newest models may lack a single-region endpoint or even the `eu` profile on Bedrock, and regional processing usually costs more. Documented premiums are around 10%.
+
+Data at rest is a separate question from inference. Files, sessions and batches that a platform stores have their own location. On the surfaces that use `inference_geo`, `us` is the only workspace geography for storage today. Retention is another one: how long data is kept says nothing about where it was processed. D5.5 covers the controls and the evidence.
+
+<Outside source="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html">
+
+**The prefix `eu` isn't proof.** The regions that a Bedrock profile can use depend on the region you call from. For current Claude models with an `eu` profile, a call from Frankfurt or Ireland stays in EU member states. A call from London can also run in London, and one from Zurich in Zurich. AWS says not to rely on the prefix alone and to check the destination regions for each calling region.
+
+</Outside>
+
+<Outside source="https://docs.cloud.google.com/gemini/platform/resources/data-residency">
+
+**On Google Cloud (Google managed),** the `eu` multi-region endpoint covers EU member states only, so the United Kingdom and Switzerland are out. Google gives no residency guarantee for the global endpoint. Its own documentation now uses the name Gemini platform.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison">
+
+**On Foundry,** Microsoft confirms that Anthropic is the data processor in both hosting options. With *Hosted on Azure*, prompts and outputs stay on Azure infrastructure, and data at rest stays in the selected Azure geography. Processing still follows the deployment type: global, or the US data zone. With *Hosted on Anthropic*, data can be processed outside Azure.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed">
+
+**The model can change the custody.** Some models, such as Claude Opus 5.6, require 30 days of retention. On Google managed, you have to turn on data sharing for Opus 5.6, which gives Anthropic access to its prompts and responses. Projects approved for zero data retention are exempt. On Bedrock, AWS retains and reviews such content itself and [doesn't share it with the model provider](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html). If only the cloud provider may see the content, check this for each model.
+
+</Outside>
+
+### Features that decide
+
+The Messages API on **Amazon Bedrock** and on **Google Cloud (Google managed)** lacks the Files API, code execution, web fetch, Agent Skills through the API, the MCP connector and programmatic tool calling. Anthropic's Message Batches, Models, Admin and Compliance endpoints are missing, too. Web search exists on Google managed, not on Bedrock. The core is on both: Messages, tool use with your own tools, prompt caching, thinking, citations and structured outputs.
+
+**Foundry** has two hosting options per deployment. *Hosted on Anthropic* has all the models that Foundry offers, plus Skills, code execution and the Files API. *Hosted on Azure* processes prompts and completions on Azure infrastructure, but it has fewer models and lacks those features. Message Batches and Managed Agents are missing in both.
+
+A missing server feature isn't always a blocker. You can run your own code sandbox, connect to MCP servers from your client, and load Skills from files with the Agent SDK. Then the question is who builds and operates it.
+
+### Decide in this order
+
+1. **Hard constraints:** processor, geography, certifications that must already exist.
+2. **Models:** is the model you need offered there, in that geography?
+3. **Features:** which one is essential, and which can you replace?
+4. **Operations:** identity, network, logging and quotas that the company already runs.
+5. **Preferences:** billing, committed spend, first access to features.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws">
+
+Anthropic's own page recommends Bedrock to organizations that need FedRAMP High or AWS as the only data processor. Google [places its managed offering](https://docs.cloud.google.com/gemini/platform/models/partner-models/claude) inside its own FedRAMP High boundary, too. Claude Platform on AWS has a separate capacity pool, so it can also serve as a second path next to the Claude API or Bedrock. If you plan such a failover, both paths have to meet the same residency and processor rules.
+
+</Outside>
+
+<Trap>
+"We buy it through AWS Marketplace, so the data stays with AWS." Claude Platform on AWS is billed and authorized through AWS, while Anthropic operates it and processes the data. If the obligation names AWS as the processor, it fails.
+</Trap>
+
+<Trap>
+Choosing the surface with the most features and planning to "solve residency with configuration". Look for the setting. If the required geography isn't among its values, no configuration helps.
+</Trap>
+
+</Item>
+
+<Item id="D1.6.2">
+
+<Rules>
+- **Messages API loop:** you write the loop and own state, tools and sandbox. Most control, on every surface.
+- **Agent SDK:** Claude Code's loop as a library, in **your** process. You host, scale, isolate and store sessions.
+- **Headless Claude Code (`claude -p`):** the same loop as a command. It fits CI, scripts and scheduled jobs.
+- **Claude Managed Agents:** the provider runs the loop and keeps the session. You define the agent and exchange events.
+- **Choose by ownership:** who is called at night, who stores the history, who secures the sandbox.
+- **Managed Agents has parts that you can place separately:** the sandbox and, with access on request, the whole service can run on your side.
+- **One request without tools needs no agent runtime.** Call the Messages API.
+</Rules>
+
+### Who owns each part
+
+| | Messages API loop | Agent SDK | Headless Claude Code | Managed Agents |
+|---|---|---|---|---|
+| Agent loop | Your code | Library in your process | CLI process | The service |
+| Session state | Whatever you store | Files on local disk; you add durable storage | Files on local disk | The service's event history |
+| Sandbox for tools | Yours | Yours: a container or VM | Your runner | The service's, or yours |
+| Scaling and recovery | You | You, one process per session | Your CI system | The service |
+| Built-in tools | None by default; you define them or add server tools | Files, shell, search, subagents, hooks | The same | Shell, files, web, MCP |
+| Surfaces | All | All | All | Not all (see below) |
+
+The [Agent SDK hosting guide](https://code.claude.com/docs/en/agent-sdk/hosting) has the details that matter for operations. Each session is a subprocess with its own shell and files. Transcripts are on local disk by default and **don't survive** a container restart or a move to another host. For sessions that users come back to, connect a `SessionStore`. It copies transcripts, not the files that the agent produced.
+
+### Match the runtime to the scenario
+
+| Scenario | Runtime | Deciding reason |
+|---|---|---|
+| Classification service, 400 requests per second | Messages API, without a loop | No agent, no state |
+| Agent inside an existing product, with its own approval screens and database | Agent SDK or your own loop | The product owns state and permissions |
+| Review of each merge request | Headless Claude Code in CI | Short job, and the runner already isolates it |
+| Research tasks of several hours, team of three, no platform group | Managed Agents | Nobody has to run sessions and sandboxes |
+| Loop with unusual control: custom compaction, several model vendors | Messages API loop | You need to change the loop itself |
+
+### Managed Agents and the cloud boundary
+
+**On the exam:** the guide puts surface and runtime into one skill, because the surface limits the runtimes you can use. Don't assume that a hosted loop exists everywhere, or that a cloud boundary always excludes one. The docs show four variants, so let the facts in the scenario decide:
+
+| Variant | Loop and session history | Tools run | Model |
+|---|---|---|---|
+| Managed Agents, cloud sandbox | Anthropic | Anthropic | Anthropic |
+| Managed Agents, **self-hosted sandbox** | Anthropic | Your infrastructure | Anthropic |
+| Managed Agents **on Amazon Bedrock** | AWS | Your AWS account or your machine | Amazon Bedrock |
+| **Self-hosted** Managed Agents | Your infrastructure | Your infrastructure | The provider you choose |
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/overview">
+
+**Availability (30 December 2026).** Managed Agents is in beta on the Claude API, Claude Platform on AWS, Google Cloud (Anthropic managed) and Amazon Bedrock. There's no hosted service on Google Cloud (Google managed) or Microsoft Foundry. It isn't covered by Anthropic's zero data retention or HIPAA arrangements, because sessions are stored until you delete them. The exception for zero data retention is the self-hosted service.
+
+</Outside>
+
+<Outside source="https://docs.aws.amazon.com/bedrock/latest/userguide/claude-managed-agents-bedrock.html">
+
+**On Amazon Bedrock,** AWS runs the loop and stores the session history in an account that AWS manages. Tools run in your account or on your machine. So on AWS, a hosted loop and an AWS-only boundary **can** go together. The price: it's a preview with fewer functions. There's no environments API, no Files API, no built-in web search, no vaults, no session budgets and no webhooks. AWS also excludes customer audit rights during the preview, which can rule it out for a regulated workload.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/self-hosted">
+
+**Self-hosted Managed Agents** (access on request) puts the API, the loop, the database and the sandboxes on your infrastructure. The model calls go to the Claude API, Amazon Bedrock, Google Cloud (Google managed), Foundry or your own gateway. You get the Managed Agents interface inside your boundary, and you operate a server, PostgreSQL, workers and upgrades. It solves custody, not the operating effort.
+
+</Outside>
+
+A self-hosted **sandbox** is easy to misread. Files and processes stay with you, but the conversation and every tool result still go to the service that runs the loop. If the obligation covers the model's inputs, moving the sandbox isn't enough.
+
+<Trap>
+"The Agent SDK is Anthropic's hosted agent platform." It's a library. Your process runs the loop, and your disk holds the session. The hosted service is Managed Agents.
+</Trap>
+
+<Trap>
+"The sandbox is in our network, so no customer data leaves." Whatever a tool returns goes into the conversation, and the conversation goes to the loop and the model.
+</Trap>
+
+</Item>
+
+<Item id="D1.6.3">
+
+<Rules>
+- **Every choice gives something up.** Distrust an option that claims to meet all wishes at no cost. Look for what it leaves out.
+- **State trade-offs on six axes:** latency, features, hosting, session state, sandboxing, data custody.
+- **Separate the constraint from the consequence:** "the processor must be X" decides; "so we run the loop" follows.
+- **Name an owner for each consequence.** "We accept feature lag" needs someone who checks what is missing.
+- **Self-hosting moves work to you:** patches, isolation, backups, capacity, on-call.
+- **Hosting by a provider moves custody away from you.** Check retention, deletion and audit before convenience.
+- **Portability is a design decision.** Avoid features that exist on one surface only, or accept the lock-in in writing.
+</Rules>
+
+### Six axes
+
+| Axis | A provider-hosted loop | Your own loop | What to ask |
+|---|---|---|---|
+| **Latency** | The service manages start-up; a sandbox on your side adds a trip over the network | Cold starts and warm pools are yours | Which part of the path does the user wait for? |
+| **Features** | Limited to what the service exposes on that surface | Anything you can build, minus what the surface lacks | Which missing feature would we have to replace? |
+| **Hosting** | No servers for the loop | Containers, scaling, upgrades | Who is on call? |
+| **Session state** | Kept by the service | Lost on restart until you store it | Who can delete it, and when? |
+| **Sandboxing** | Isolated per session, or your own workers | Your container design is the control | What can a hijacked shell reach? |
+| **Data custody** | The operator of the service holds the transcripts | You hold them | Does the obligation cover transcripts, too? |
+
+### Typical combinations
+
+| Decision | You gain | You accept |
+|---|---|---|
+| Claude API + Managed Agents | Newest features, no loop to run | Anthropic processes and stores; US or global inference |
+| Claude API + Agent SDK | Newest models, own state and tools | You run hosts, isolation and session storage |
+| Bedrock or Google managed + Agent SDK | The cloud provider as processor, more geographies | Fewer features, no API Skills or code execution tool, and you run the loop |
+| Bedrock + Managed Agents on Bedrock | AWS boundary and hosted loop | Preview conditions and a smaller feature set |
+| Foundry + Agent SDK | Azure identity, billing and network | Anthropic remains the processor; no hosted Managed Agents |
+| Self-hosted Managed Agents + cloud provider | Hosted-style interface, own custody | A server, a database and upgrades to operate |
+
+### Latency: look at the whole path
+
+The surface is rarely the largest part. Agent turns, tool calls and container starts usually weigh more. Still, three effects belong in the decision:
+
+- A **narrow geography** has fewer places to send a request than a global endpoint, so availability under load can be lower.
+- An **ephemeral container per task** adds a cold start to the first answer. Long-running containers avoid it and occupy memory.
+- A **self-hosted sandbox** puts a network trip between the loop and each tool call. That matters with 80 calls and not with three.
+
+Measure on the surface that you'll use. A test on the Claude API doesn't predict the p95 of a regional endpoint elsewhere.
+
+### Keep the way back open
+
+- Put model calls behind one internal interface. Model IDs, authentication and versions differ by surface.
+- Keep tools and Skills as files and MCP servers that you own.
+- Run the same evaluation suite on each surface you may use.
+- List the features you use that exist on one surface only. This list is the real cost of a move.
+- For failover to a second surface, check quotas, model availability and the residency rules of **both**.
+
+### Write it so that nobody is surprised
+
+> *Constraint: only our cloud provider may process model inputs, and only in the EU. Decision: Google Cloud (Google managed), `eu` endpoint, Agent SDK on our cluster. Consequences: no code execution tool and no Message Batches API; the platform team owns session storage, isolation and on-call. Review when a hosted runtime becomes available there or the obligation changes.*
+
+D6.2 shows how to turn this into a decision record.
+
+<Trap>
+Approving a design because it mentions no cost. Ask which feature is missing, who runs the loop and who stores the transcripts. If nobody can answer, the design is incomplete.
+</Trap>
+
+<Trap>
+Naming a trade-off that belongs to another choice, such as "we must run our own sandbox" for a runtime that includes one. Check each consequence against the variant in the scenario.
+</Trap>
+
+</Item>

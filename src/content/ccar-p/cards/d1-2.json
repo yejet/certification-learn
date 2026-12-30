@@ -1,0 +1,13 @@
+[
+  {"id": "D1.2.1-c1", "item": "D1.2.1", "front": "Which four stages do you check in a proposed architecture?", "back": "Input, processing, output and feedback. Feedback is the one that diagrams most often leave out."},
+  {"id": "D1.2.1-c2", "item": "D1.2.1", "front": "How do you validate a design against its requirements?", "back": "For each requirement, name the component that makes it true and the evidence. A requirement without a component is a gap."},
+  {"id": "D1.2.1-c3", "item": "D1.2.1", "front": "Where does access control belong in a system with retrieval?", "back": "In the retrieval step, with the user's current rights, before content enters the context. A prompt or an output filter is too late."},
+  {"id": "D1.2.1-c4", "item": "D1.2.1", "front": "What does a feedback stage need at least?", "back": "A trace with versions, an outcome signal from the business, a route from failures to the evaluation set, and a rollback for each part that can change."},
+  {"id": "D1.2.1-c5", "item": "D1.2.1", "front": "Which sign shows that a system will be hard to maintain?", "back": "The same rule lives in several places, or several services must be released together for one change. Give each rule one owner and one source."},
+  {"id": "D1.2.2-c1", "item": "D1.2.2", "front": "How do you find the component that fails first under load?", "back": "Convert each limit into the same unit, such as requests per minute, and take the smallest. Then calculate the next one."},
+  {"id": "D1.2.2-c2", "item": "D1.2.2", "front": "How many sessions are open if 30 start per minute and each lasts 8 minutes?", "back": "240. Concurrency = arrivals × duration. Longer sessions can exhaust memory although no more users arrive."},
+  {"id": "D1.2.2-c3", "item": "D1.2.2", "front": "How do you find the component that fails first under a trust condition?", "back": "Follow the untrusted content to the first place where it meets rights that turn it into an effect. That's often a tool, not the model."},
+  {"id": "D1.2.2-c4", "item": "D1.2.2", "front": "Why is a tool with the argument `tenant_id` a risk?", "back": "The model fills it in, so a manipulated conversation can name another tenant. Take the identity from the authenticated session."},
+  {"id": "D1.2.2-c5", "item": "D1.2.2", "front": "Which limit is easily forgotten in a capacity calculation?", "back": "The reviewers. Cases for review × minutes per case, against the minutes available, is a throughput like any other."},
+  {"id": "D1.2.2-c6", "item": "D1.2.2", "front": "When does retry with backoff not solve a capacity problem?", "back": "When demand is above the limit all day. Backoff smooths short bursts; otherwise the queue only grows."}
+]

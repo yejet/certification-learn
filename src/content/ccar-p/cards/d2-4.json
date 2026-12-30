@@ -1,0 +1,50 @@
+[
+ {
+  "id": "D2.4.1-c1",
+  "item": "D2.4.1",
+  "front": "Which parts of a request do you count in a token budget?",
+  "back": "Tool definitions, system prompt, documents, history, tool results, the new question, and output. Multiply each by volume and price."
+ },
+ {
+  "id": "D2.4.1-c2",
+  "item": "D2.4.1",
+  "front": "What does `input_tokens` show when caching is on?",
+  "back": "Only the tokens after the last breakpoint. Total input = `input_tokens` + cache writes + cache reads."
+ },
+ {
+  "id": "D2.4.1-c3",
+  "item": "D2.4.1",
+  "front": "Why does one long session cost more than several short ones with the same number of turns?",
+  "back": "Each turn sends the earlier history again. Without a cache, the sum grows roughly with the square of the turns."
+ },
+ {
+  "id": "D2.4.1-c4",
+  "item": "D2.4.1",
+  "front": "What does it mean if every call writes to the cache and none reads?",
+  "back": "Something changes before the breakpoint, such as a timestamp."
+ },
+ {
+  "id": "D2.4.2-c1",
+  "item": "D2.4.2",
+  "front": "Which two levers save money without touching the content?",
+  "back": "Prompt caching, and batch processing when nobody waits for the answer."
+ },
+ {
+  "id": "D2.4.2-c2",
+  "item": "D2.4.2",
+  "front": "How do you shrink a large tool result safely?",
+  "back": "Return the fields that the task needs, plus a pointer or a call that fetches the rest."
+ },
+ {
+  "id": "D2.4.2-c3",
+  "item": "D2.4.2",
+  "front": "How do you decide how many passages to retrieve?",
+  "back": "Measure how often the passage with the answer is included at each number. Cut where the curve is still flat."
+ },
+ {
+  "id": "D2.4.2-c4",
+  "item": "D2.4.2",
+  "front": "Where do exact amounts and dates belong in a long session?",
+  "back": "In a structured block or file outside the summary, maintained by code."
+ }
+]

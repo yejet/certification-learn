@@ -1,0 +1,68 @@
+[
+ {
+  "id": "D2.5.1-c1",
+  "item": "D2.5.1",
+  "front": "In what order does the cache see a request?",
+  "back": "Tools, system, messages. A change at one point invalidates everything after it."
+ },
+ {
+  "id": "D2.5.1-c2",
+  "item": "D2.5.1",
+  "front": "Where does a cache breakpoint go?",
+  "back": "At the end of the last block that stays the same between calls. Values that change go after it."
+ },
+ {
+  "id": "D2.5.1-c3",
+  "item": "D2.5.1",
+  "front": "Why use a second breakpoint after the shared rules?",
+  "back": "Entries are written only at breakpoints. With it, another customer can still read the shared part when the later part differs."
+ },
+ {
+  "id": "D2.5.1-c4",
+  "item": "D2.5.1",
+  "front": "When is the longer cache lifetime worth its higher write price?",
+  "back": "When the gaps between calls are longer than the default lifetime but shorter than an hour, and several reads follow."
+ },
+ {
+  "id": "D2.5.1-c5",
+  "item": "D2.5.1",
+  "front": "Does a change of `tool_choice` invalidate the whole cache?",
+  "back": "No, only the messages. A change in the tool definitions invalidates everything."
+ },
+ {
+  "id": "D2.5.1-c6",
+  "item": "D2.5.1",
+  "front": "Does caching free space in the context window?",
+  "back": "No. It changes price and latency. The tokens still occupy the window."
+ },
+ {
+  "id": "D2.5.2-c1",
+  "item": "D2.5.2",
+  "front": "System prompt, module or Skill?",
+  "back": "Always needed: system prompt. Known by your code before the call: module. Recognized by Claude from the request: Skill."
+ },
+ {
+  "id": "D2.5.2-c2",
+  "item": "D2.5.2",
+  "front": "What are the three levels of a Skill?",
+  "back": "Name and description (always loaded), the body of `SKILL.md` (when used), other files and scripts (when needed)."
+ },
+ {
+  "id": "D2.5.2-c3",
+  "item": "D2.5.2",
+  "front": "A good Skill isn't used. What do you check first?",
+  "back": "The description. Before loading, Claude sees only the name and the description."
+ },
+ {
+  "id": "D2.5.2-c4",
+  "item": "D2.5.2",
+  "front": "Which steps of a Skill belong in a script?",
+  "back": "Deterministic ones, such as calculations and lookups. Only the output enters the context."
+ },
+ {
+  "id": "D2.5.2-c5",
+  "item": "D2.5.2",
+  "front": "Which rule should not be in a Skill?",
+  "back": "One that must hold in every answer. If the Skill isn't loaded, the rule is missing."
+ }
+]

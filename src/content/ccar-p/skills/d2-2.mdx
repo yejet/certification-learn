@@ -1,0 +1,154 @@
+---
+id: D2.2
+domain: D2
+title: System Prompt Diagnosis and Revision
+summary: Which decision a system prompt leaves to chance when outputs are poor or inconsistent, and how to close it without blocking the variation that the task needs.
+items:
+  - id: D2.2.1
+    title: Find what the system prompt leaves open
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.2.2
+    title: Constrain scope, format and behavior without overconstraining
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.2.1">
+
+<Rules>
+- **Start from the outputs, not from the prompt.** Collect good and bad ones, group the bad ones, and name the decision that the model had to guess.
+- **Inconsistent output means an open decision.** If ten runs give three formats, the prompt allowed three formats.
+- **Consistently wrong output usually means something else:** a wrong instruction, a conflict, missing information or a task beyond the configuration.
+- **Look for adjectives.** "Concise", "relevant", "urgent" and "appropriate" have no shared meaning until you define them.
+- **Look for the missing case.** Most prompts describe the normal input and stay silent on the empty, ambiguous or out-of-scope one.
+- **Test the diagnosis.** Change one thing, run the same cases, and check that the group of failures disappears.
+</Rules>
+
+### What a prompt can leave open
+
+| Open point | How it looks in the output | What the prompt should say |
+|---|---|---|
+| **Scope** | Answers about topics that belong to another team | What's in, what's out, and what to do with the rest |
+| **Audience** | The level changes from one answer to the next | Who reads it and what they already know |
+| **Format** | A list one time, paragraphs the next | The structure, the length, or a schema |
+| **Criteria** | The same case gets two labels | A definition with the boundary, and a tie rule |
+| **Missing input** | Invented values | What to return when the value isn't there |
+| **Priority** | A different rule wins each time | Which rule goes first when two collide |
+| **Purpose** | It follows the letter and misses the point | Why the rule exists |
+
+The prompting guide suggests a simple check: show the prompt to a colleague who doesn't know the project and ask them to follow it ([best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)). Where they would ask a question, Claude has to guess.
+
+### A diagnosis, step by step
+
+This prompt runs the ticket triage of a logistics company:
+
+```text
+You are a helpful logistics assistant. Read the ticket, decide how urgent it is
+and write a short summary for the operations team. Be professional.
+```
+
+The team reports three problems. Each one has its own cause:
+
+| Report | Evidence | Open decision |
+|---|---|---|
+| "Urgency is random" | The same delayed container is "high" in 6 of 10 runs and "medium" in 4 | No definition of the levels |
+| "Summaries are too long for the board" | 40 to 190 words | "Short" has no number |
+| "It answered a question about an invoice" | 12 tickets a week aren't about operations | No scope, no path for other topics |
+
+"Be professional" isn't the cause of any of them. Rewriting it would be effort without effect.
+
+### Is it the prompt at all?
+
+Rule out the other causes before you write more text:
+
+- **The information isn't in the context.** No instruction produces a policy that the model hasn't seen. Fix retrieval or the input.
+- **Two instructions collide.** "Always answer in one sentence" and "always list the alternatives" can't both hold. Remove one, or state which goes first.
+- **The rule is there, but an example shows the opposite.** The model tends to follow what the examples show.
+- **The configuration is short of the task.** The instructions are clear, a person can follow them, and complex cases still fail. Then look at effort, at a split of the task, or at the tier.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">
+
+A prompt written for an older model can produce the opposite problem. Text such as "CRITICAL: you MUST use this tool" helped with models that ignored tools. Current models can react to it by using the tool too often. The docs recommend normal wording, such as "Use this tool when…".
+
+</Outside>
+
+<Trap>
+Adding "be consistent" or "be very careful" to an open prompt changes little. It names the symptom and leaves the decision where it was.
+</Trap>
+
+</Item>
+
+<Item id="D2.2.2">
+
+<Rules>
+- **Close the decisions that must be the same every time. Leave the others open on purpose.**
+- **Say what to do**, not only what to avoid. "Write flowing paragraphs" works better than "no markdown".
+- **Give the reason for a rule.** The model can then apply it to a case that you didn't foresee.
+- **Fix the format with a schema when a program reads the output.** Use words when a person reads it.
+- **Set a boundary and an exit.** Say what's out of scope and what to answer in that case.
+- **Test both sides:** the cases that failed, and valid unusual cases that must still pass.
+</Rules>
+
+### Three things to constrain
+
+**Scope.** Name the topics, the sources that count and the action for the rest: "Answer questions about shipments, customs documents and delivery slots. For invoices, reply with the billing contact and stop."
+
+**Format.** Decide who reads it. For a program, use structured outputs, which constrain the shape. For a person, give a length and a structure, and show an example.
+
+**Behavior.** State criteria, priorities and what to do when information is missing. "If the arrival date isn't in the ticket, write `unknown`. Don't estimate it."
+
+### The revision
+
+```text
+You triage tickets for the operations desk of a logistics company. The desk reads
+your summary on a wall screen, so it must be understood in a few seconds.
+
+<scope>
+Shipments, customs documents and delivery slots.
+Anything else: set the category to "other" and name the likely team. Don't answer it.
+</scope>
+
+<urgency>
+high: goods stop moving, spoil or miss a vessel within 24 hours.
+medium: a delay with a known new date.
+low: a question or a document request with no effect on a shipment.
+If a ticket fits two levels, choose the higher one: a missed vessel costs more than an extra look.
+</urgency>
+
+<summary>
+One or two sentences, 35 words at most: what is affected, where, and by when.
+Write "date unknown" if the ticket gives no date.
+</summary>
+```
+
+Three open decisions are closed. The wording of the summary, the order of the facts and the choice of the most useful detail stay free. That's the legitimate variation: tickets differ, and a rigid template would make many of them read badly.
+
+### Signs of too many constraints
+
+| Rule | What it breaks | Better |
+|---|---|---|
+| "Always write exactly three bullets" | Simple cases get filler, complex ones lose facts | "One bullet for each affected shipment, five at most" |
+| A list of 40 special cases | New cases fit none; the prompt grows with every incident | The principle, plus three to five varied examples |
+| "Never discuss prices" | It refuses to repeat the price on the customer's own order | "Don't quote or negotiate prices. You may repeat prices from the order." |
+| "Use only the words of the ticket" | No translation, no clear summary | "Don't add facts that aren't in the ticket" |
+| "Ask before you act" | A question on every trivial step | List the actions that need a confirmation |
+
+The pattern: a narrow rule, written after one incident, applied to all inputs. Ask what the rule protects, and write that.
+
+### Verify the revision
+
+1. Take the failed cases and check that the group is gone.
+2. Take a set of **valid but unusual** cases. Count wrong refusals, filler and lost facts.
+3. Run each case several times. Consistency is a property of repeated runs, not of one good answer.
+4. Compare with the previous version on the same set, and keep the prompt under version control.
+
+A revision that fixes 20 failures and creates 15 refusals isn't finished.
+
+A system prompt guides the model; it doesn't enforce. If a breach has a serious cost, such as a payment or a data leak, put a control in code as well.
+
+<Trap>
+Examples can overconstrain more than rules. If all of your examples have the same length, tone and structure, the output copies them, including the parts that were accidental. Vary what may vary.
+</Trap>
+
+</Item>

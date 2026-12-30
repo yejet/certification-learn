@@ -1,0 +1,254 @@
+[
+ {
+  "id": "D7.2.1-q1",
+  "item": "D7.2.1",
+  "kind": "single",
+  "stem": "A team builds an Agent SDK service that answers questions about its code. The configuration is `allowed_tools=[\"Read\", \"Grep\"]` with `permission_mode=\"bypassPermissions\"`. The team says: \"It can only read.\" In a test, the agent runs a shell command that deletes a build folder. What's the explanation?",
+  "options": [
+   {
+    "text": "The list is evaluated after the command has run, so it can only record what happened.",
+    "correct": false,
+    "why": "Allow rules are evaluated before the call. They just don't forbid other tools."
+   },
+   {
+    "text": "The list has no entry for the shell, so the agent has asked for a new permission itself.",
+    "correct": false,
+    "why": "Nobody was asked. In this mode a missing entry doesn't lead to a question."
+   },
+   {
+    "text": "The list covers the main agent, so a subagent with other tools has probably run the command.",
+    "correct": false,
+    "why": "The stem doesn't mention one, and the configuration explains the result without it."
+   },
+   {
+    "text": "The list only approves tools in advance, and this mode lets the remaining tools run too.",
+    "correct": true,
+    "why": "`allowed_tools` doesn't remove anything. The mode decides about calls that no rule covers, and this one runs them."
+   }
+  ]
+ },
+ {
+  "id": "D7.2.1-q2",
+  "item": "D7.2.1",
+  "kind": "single",
+  "stem": "Regulations require a hospital to check **every** database call of an agent for patient identifiers. The team implements the check in `canUseTool`. In the log, many calls have no check: they're covered by an allow rule. Where does the check belong?",
+  "options": [
+   {
+    "text": "In the same callback, after a longer list of allow rules has been configured.",
+    "correct": false,
+    "why": "The callback gets only what no rule or mode has decided. More rules mean fewer checks."
+   },
+   {
+    "text": "In a `PreToolUse` hook, which runs before the rules and the mode are evaluated.",
+    "correct": true,
+    "why": "It sees each call, whether a rule approves it or not, and it can block."
+   },
+   {
+    "text": "In the system prompt, with the instruction to call a checking tool before each query.",
+    "correct": false,
+    "why": "It depends on the model. \"Every\" needs a control that the model can't skip."
+   },
+   {
+    "text": "In a `PostToolUse` hook, which sees the call together with the complete result.",
+    "correct": false,
+    "why": "It runs after the call. The identifiers would have been processed already."
+   }
+  ]
+ },
+ {
+  "id": "D7.2.1-q3",
+  "item": "D7.2.1",
+  "kind": "single",
+  "stem": "Four groups ask for a permission mode. Which assignment is right?",
+  "options": [
+   {
+    "text": "A read-only analysis for an auditor who may not change anything: `plan`, without other limits.",
+    "correct": false,
+    "why": "File edits wait in this mode, but shell commands can still change files. \"May not\" needs missing tools or rights."
+   },
+   {
+    "text": "Refactoring by a developer who watches the diff: `acceptEdits`, with an ask rule for pushes.",
+    "correct": true,
+    "why": "File edits run and can be seen and undone. Commands still ask, and so does the push."
+   },
+   {
+    "text": "A migration of 60 modules on a laptop with production access: `bypassPermissions`, to save time.",
+    "correct": false,
+    "why": "This mode needs an isolated environment. Here an error or an injected instruction reaches production."
+   },
+   {
+    "text": "A first week with Claude Code in a sensitive repository: `auto`, because it asks fewer questions.",
+    "correct": false,
+    "why": "It's a possible later step. For a sensitive start, a person should see and approve the actions."
+   }
+  ]
+ },
+ {
+  "id": "D7.2.1-q4",
+  "item": "D7.2.1",
+  "kind": "multi",
+  "stem": "A `PreToolUse` hook should block commands that contain customer numbers. The script finds one, prints a warning and ends with exit code 1. The command runs anyway. On two laptops the script is missing, and there the commands run as well. Which two changes make the control reliable? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "End the script with exit code 2 when it finds a customer number.",
+    "correct": true,
+    "why": "Code 2 is the blocking result. Code 1 counts as an error of the hook, and the call continues."
+   },
+   {
+    "text": "Print the warning in capital letters, so that Claude reads it first.",
+    "correct": false,
+    "why": "Claude's attention isn't a control, and the text isn't what decides about the call."
+   },
+   {
+    "text": "Move the check to a `PostToolUse` hook, which also gets the result.",
+    "correct": false,
+    "why": "At that moment the command has already run."
+   },
+   {
+    "text": "Configure the hook so that its own failure blocks the action.",
+    "correct": true,
+    "why": "By default, a missing script or a crash doesn't stop the call. `onFailure` with `block` closes this gap."
+   }
+  ]
+ },
+ {
+  "id": "D7.2.1-q5",
+  "item": "D7.2.1",
+  "kind": "single",
+  "stem": "A project has this subagent definition:\n\n```yaml\nname: schema-reviewer\ndescription: Reviews database migrations.\npermissionMode: dontAsk\n```\n\nDevelopers work in `acceptEdits`. The reviewer should only report, but twice it has rewritten the migration that it was reviewing. Which change to the definition prevents this?",
+  "options": [
+   {
+    "text": "Set `permissionMode` to `plan`, so that its edits wait for the approval of a person.",
+    "correct": false,
+    "why": "The main session runs in `acceptEdits`, so the subagent runs in that mode too. Any other value in its file is ignored."
+   },
+   {
+    "text": "Add `tools: Read, Grep, Glob`, so that it has no tool that can change a file.",
+    "correct": true,
+    "why": "Without a `tools` field, it inherits the editing tools. It can't use a tool that it doesn't have, whatever the mode."
+   },
+   {
+    "text": "Extend the `description` with the sentence that it must never modify any files.",
+    "correct": false,
+    "why": "The description helps Claude to choose the subagent. A sentence is guidance and doesn't block an edit."
+   },
+   {
+    "text": "Move the file to a plugin, so that the mode in it is enforced in each project.",
+    "correct": false,
+    "why": "It's the opposite: Claude Code ignores `permissionMode` in an agent that comes from a plugin."
+   }
+  ]
+ },
+ {
+  "id": "D7.2.2-q1",
+  "item": "D7.2.2",
+  "kind": "single",
+  "stem": "A nightly job runs `claude -p` to update dependencies. It needs file edits, `npm install` and `npm test`, and nothing else. It runs on a permanent server that also stores deployment keys. Which configuration fits?",
+  "options": [
+   {
+    "text": "`dontAsk` with allow rules for edits and for the two commands.",
+    "correct": true,
+    "why": "All the needed calls are known. What isn't on the list is denied, and nobody has to answer."
+   },
+   {
+    "text": "`bypassPermissions`, because nobody is there to answer questions.",
+    "correct": false,
+    "why": "It runs everything, on a server with deployment keys. This mode needs an isolated environment."
+   },
+   {
+    "text": "`default`, because it's the strictest mode for an unknown server.",
+    "correct": false,
+    "why": "Without rules, the edits and the commands are denied. The job ends without a result."
+   },
+   {
+    "text": "`acceptEdits`, because the job consists of changes to the files.",
+    "correct": false,
+    "why": "Edits run, but `npm install` and `npm test` need an approval that nobody gives. They'd be denied."
+   }
+  ]
+ },
+ {
+  "id": "D7.2.2-q2",
+  "item": "D7.2.2",
+  "kind": "single",
+  "stem": "An open source project runs `claude -p` on each incoming pull request to write a summary. The job checks out the branch of the contributor and has a token that can write to the repository. A reviewer of the design is worried. What's the most serious point?",
+  "options": [
+   {
+    "text": "The run has no output format, so the summary could be difficult to post as a comment automatically.",
+    "correct": false,
+    "why": "It's a question of convenience. It doesn't put the repository at risk."
+   },
+   {
+    "text": "The run has no memory of earlier pull requests, so its summaries may repeat things that are known.",
+    "correct": false,
+    "why": "Repetition is a small loss of quality, not a danger."
+   },
+   {
+    "text": "The run loads hooks and MCP servers from the contributor's branch, next to a token with write access.",
+    "correct": true,
+    "why": "In headless mode there's no trust question. A stranger's configuration runs as code and can use the token."
+   },
+   {
+    "text": "The run uses the default model, so a long pull request could cost more than the project has planned.",
+    "correct": false,
+    "why": "A cost limit is sensible, but the damage from a stolen token is of another kind."
+   }
+  ]
+ },
+ {
+  "id": "D7.2.2-q3",
+  "item": "D7.2.2",
+  "kind": "single",
+  "stem": "A team's guardrail is a project hook that stops commands against the production database. To make its CI job faster and reproducible, a developer adds `--bare` to `claude -p`. The job still has the production credentials. What follows?",
+  "options": [
+   {
+    "text": "The hook runs, but its messages are missing in the log, so the team needs a new output format.",
+    "correct": false,
+    "why": "It isn't the message that's missing. The hook isn't executed."
+   },
+   {
+    "text": "The hook no longer runs, so the job needs another barrier or has to go without `--bare`.",
+    "correct": true,
+    "why": "Bare mode skips the project's hooks. The guardrail disappears without an error message."
+   },
+   {
+    "text": "The hook no longer runs, which is acceptable because `--bare` also removes the shell tool.",
+    "correct": false,
+    "why": "The shell remains available in this mode, so the job can reach the database."
+   },
+   {
+    "text": "The hook runs as before, because only skills and memory files are skipped in this mode.",
+    "correct": false,
+    "why": "Hooks are among the parts that are skipped."
+   }
+  ]
+ },
+ {
+  "id": "D7.2.2-q4",
+  "item": "D7.2.2",
+  "kind": "single",
+  "stem": "An agent in CI triages failed builds. In one night, it ran for five hours on a single build, repeated the same commands and cost 340 USD. The job was green, and nobody noticed until the invoice. Which change prevents this case and makes it visible?",
+  "options": [
+   {
+    "text": "A weekly report on the cost of each job, and a person who looks at the unusual ones.",
+    "correct": false,
+    "why": "It makes the case visible after days and doesn't stop it."
+   },
+   {
+    "text": "An instruction to stop after three attempts, and a message with the result at the end.",
+    "correct": false,
+    "why": "The model may ignore or misjudge the instruction in the loop. Then there's no message either."
+   },
+   {
+    "text": "Limits for turns and cost, and a step that fails the job if no valid result is there.",
+    "correct": true,
+    "why": "The limits stop the loop. The check turns \"stopped without a result\" into a red job."
+   },
+   {
+    "text": "A cheaper model and lower effort, so that a loop of five hours costs far less money.",
+    "correct": false,
+    "why": "The loop continues at a lower price, and the job stays green."
+   }
+  ]
+ }
+]

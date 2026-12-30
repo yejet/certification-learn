@@ -1,0 +1,67 @@
+---
+title: "Plugin, marketplace, managed settings or project settings: what each one can enforce"
+items: [D7.1.1, D7.1.2, D7.2.1]
+---
+
+## Verdict
+
+- Bundle and version a workflow → **plugin**
+- Offer a catalog of plugins → **marketplace**
+- Make it mandatory, or forbid something, for everyone → **managed settings**
+- Share the configuration of one repository → **project settings**
+- `CLAUDE.md` isn't on this list: it's guidance and enforces nothing
+
+| | Plugin | Marketplace | Managed settings | Project settings |
+|---|---|---|---|---|
+| What it is | A directory with skills, agents, hooks, commands, MCP configuration and more | A catalog, `marketplace.json`, usually in a repository | Policy from the server, device management or a system file | `.claude/settings.json` in the repository |
+| Who controls it | Its maintainer | Whoever can merge into the catalog | The administrator | Whoever can merge into the repository |
+| Reaches | People who install it, or everyone if it's forced | People who add it | All managed users or devices | Everyone who works in the repository |
+| Can a user avoid it? | Yes, unless managed settings force it | Yes, unless it's managed | **No**, at another settings level | Yes, with local settings or the command line, except for deny rules |
+| Can enforce permission rules? | No | No | **Yes** | It can add rules; it can't loosen managed ones |
+| Hooks | Brings them; they run while the plugin is on | – | Can deploy them and exclude all others | Brings them for this repository |
+| MCP servers | Brings its own | – | Can provide, filter or take full control | Suggests them in `.mcp.json` |
+| Versioning | `version`, or each commit | Reference, tag or commit for each entry | By your delivery process | With the repository |
+
+State on 30 December 2026. Sources: [plugins for organizations](https://code.claude.com/docs/en/plugins/org), [managed settings](https://code.claude.com/docs/en/managed-settings), [settings](https://code.claude.com/docs/en/settings).
+
+### Keys that work as a pair
+
+| Offer or register | Restrict |
+|---|---|
+| `extraKnownMarketplaces` registers a catalog | `strictKnownMarketplaces` limits which marketplaces users can add, install from and load; `disableSideloadFlags` closes `--plugin-dir` |
+| `enabledPlugins` with `true` installs and forces | `enabledPlugins` with `false` blocks that plugin |
+| `managedMcpServers` provides servers | `allowedMcpServers` plus `allowManagedMcpServersOnly`, or `managed-mcp.json` for full control |
+| `permissions.allow` approves in advance | `permissions.deny`, plus `allowManagedPermissionRulesOnly` |
+| `hooks` deploys them | `allowManagedHooksOnly` excludes the others |
+
+## When to pick each one
+
+<div className="picks">
+
+### Plugin
+- The same skills, agents and hooks are copied into a second repository. From then on, one source with a version.
+
+### Marketplace
+- There are several plugins, or teams should choose for themselves. Use two catalogs for a stable and an early channel.
+
+### Managed settings
+- The rule must hold if someone disagrees: secrets, bypass mode, sources of plugins and servers, the audit hook.
+
+### Project settings
+- Test commands, conventions and stricter rules that depend on this repository.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **Publishing isn't installing.** A marketplace offers; `enabledPlugins` in managed settings installs.
+- **`enabledPlugins` in the repository** doesn't install the plugin on each machine.
+- **A managed allow list isn't exclusive.** Lists merge until the "only managed" key is on.
+- **`allowManagedPermissionRulesOnly` also discards deny rules** of projects and developers. Move them first.
+- **A plugin agent with `permissionMode` or `hooks`:** those fields are ignored.
+- **Two managed sources don't add up** by default; the first one with a policy applies.
+- **The same `version` after a fix:** users keep their old copy.
+
+</div>

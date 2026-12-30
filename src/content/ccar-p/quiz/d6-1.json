@@ -1,0 +1,110 @@
+[
+  {
+    "id": "D6.1.1-q1",
+    "item": "D6.1.1",
+    "kind": "single",
+    "stem": "Draft SLA for an assistant that answers questions about company agreements. The architecture is a retrieval pipeline with Claude. Which clause can this architecture **not** meet?",
+    "options": [
+      {"text": "\"Each reply names its source passage or says that none was found.\"", "correct": false, "why": "The application can enforce this in code for every reply before it's shown."},
+      {"text": "\"In a monthly sample of 200 replies, at least 90% are rated as correct.\"", "correct": false, "why": "It's a measurable rate with a sample. It can be checked and planned for."},
+      {"text": "\"Incidents are acknowledged by the on-call engineer within 30 minutes.\"", "correct": false, "why": "It's a promise about the team's own process. With an on-call rota, it can be kept."},
+      {"text": "\"Two identical questions receive replies that match word for word.\"", "correct": true, "why": "Outputs of a model can vary for the same input. The clause needs another design or another wording."}
+    ]
+  },
+  {
+    "id": "D6.1.1-q2",
+    "item": "D6.1.1",
+    "kind": "single",
+    "stem": "A draft SLA promises 99.9% monthly availability. Each request passes through three services in sequence. The contracts state: gateway 99.9%, model service 99.5%, document store 99.9%. There's no alternative path. What does the draft overlook?",
+    "options": [
+      {"text": "Contract values are minimum values, so the real availability will be above 99.9%", "correct": false, "why": "It may be higher in a good month. A promise can't be based on that."},
+      {"text": "The average of the three values is 99.77%, so the draft is just slightly too high", "correct": false, "why": "Averages apply to alternatives, not to a chain in which every part is needed."},
+      {"text": "Every request needs all three services, so together they reach only about 99.3%", "correct": true, "why": "0.999 × 0.995 × 0.999 ≈ 0.993. A chain is less available than its weakest part."},
+      {"text": "Only the weakest service counts, so the draft has to be reduced to exactly 99.5%", "correct": false, "why": "The outages of the other two services are added to those of the model service."}
+    ]
+  },
+  {
+    "id": "D6.1.1-q3",
+    "item": "D6.1.1",
+    "kind": "single",
+    "stem": "Notes from a discovery workshop:\n\n- \"Legal: the AI vendor stores nothing, we need the zero-retention arrangement\"\n- \"Finance: the monthly reports run through the Batch API because of the discount\"\n- \"Service: replies within 10 seconds are fine\"\n- \"IT: login through our identity provider\"\n\nWhich conflict has to be resolved before the design continues?",
+    "options": [
+      {"text": "Legal and Finance: batch processing stores data and falls outside the arrangement", "correct": true, "why": "Both statements can't be true for the same data. Someone has to decide what gives way."},
+      {"text": "Legal and IT: an external login passes personal data on to the AI vendor", "correct": false, "why": "The login takes place between the application and the identity provider. The vendor isn't involved."},
+      {"text": "Finance and Service: a batch job can't deliver its results within 10 seconds", "correct": false, "why": "The 10 seconds are about replies in the service, not about monthly reports."},
+      {"text": "Service and IT: the identity check uses up a large part of the 10 seconds", "correct": false, "why": "A login happens once per session and usually takes a moment. It doesn't endanger the target."}
+    ]
+  },
+  {
+    "id": "D6.1.1-q4",
+    "item": "D6.1.1",
+    "kind": "single",
+    "stem": "A regulator's requirement, as the client passes it on: \"In two years' time, we must be able to run each credit recommendation again and get the same result.\" Claude writes the recommendations. Why can't the design promise this?",
+    "options": [
+      {"text": "The rate limits don't allow old recommendations to be calculated again later on", "correct": false, "why": "Limits affect the speed of a rerun. They don't make the result different."},
+      {"text": "The prompt cache expires, so the earlier inputs are no longer available for a rerun", "correct": false, "why": "The cache only saves processing. The application has to store the inputs itself in any case."},
+      {"text": "The output can differ on each run, and the model version may have been retired by then", "correct": true, "why": "Two independent reasons: variation for the same input, and the limited life of models."},
+      {"text": "The context window is too small to keep the old recommendations for two years", "correct": false, "why": "Old recommendations belong in a database. The context window has nothing to do with it."}
+    ]
+  },
+  {
+    "id": "D6.1.1-q5",
+    "item": "D6.1.1",
+    "kind": "multi",
+    "stem": "In a pilot, 60 of 60 answers were correct. Sales writes into the offer: \"error-free, proven in the pilot\". All pilot questions came from the project team. Which two objections are justified? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The team's own questions may be easier or more typical than those of real customers", "correct": true, "why": "The sample doesn't represent the later use. Its result can't simply be transferred."},
+      {"text": "Correctness can't be measured for language models, so the figure must be left out", "correct": false, "why": "It can be measured with samples and reviewers. It just can't be promised as an absolute."},
+      {"text": "The pilot should have used a temperature of 0, which would have proved the result", "correct": false, "why": "The setting reduces variation at most. It proves nothing about correctness, and requests on API version `2026-10-21` no longer accept it."},
+      {"text": "With 60 cases, an error rate of a few percent is still compatible with the result", "correct": true, "why": "By the rule of three, up to about 5% is possible even though no error was seen."}
+    ]
+  },
+  {
+    "id": "D6.1.2-q1",
+    "item": "D6.1.2",
+    "kind": "single",
+    "stem": "A telecom company requires: \"For the same contract, the assistant always states the same cancellation fee.\" In tests, Claude calculated the fee from the terms and was wrong in 2% of the cases. The fee follows a fixed formula. The wording around it may vary. Which design meets the requirement?",
+    "options": [
+      {"text": "A function calculates the fee from the contract data, and Claude explains the result", "correct": true, "why": "The guarantee moves to deterministic code. The model does the part that may vary."},
+      {"text": "Claude calculates the fee three times, and the application uses the most frequent value", "correct": false, "why": "It lowers the error rate, but a majority can still be wrong or change."},
+      {"text": "Claude receives ten worked examples and checks its own calculation before it replies", "correct": false, "why": "It'll probably improve the rate. The requirement says always."},
+      {"text": "The reply contains a note that the amount isn't binding and has to be checked by staff", "correct": false, "why": "The customer still gets different amounts. The requirement isn't met."}
+    ]
+  },
+  {
+    "id": "D6.1.2-q2",
+    "item": "D6.1.2",
+    "kind": "single",
+    "stem": "A client wants the clause: \"The assistant's answers are always correct.\" You're supposed to propose a version that can be checked and that the client can rely on. Which one is best?",
+    "options": [
+      {"text": "\"The answers are correct, except in cases in which the known limits of artificial intelligence don't allow a correct answer to be given.\"", "correct": false, "why": "The exception covers every error. The clause sounds strict and promises nothing."},
+      {"text": "\"At least 94% of 250 randomly chosen answers per quarter are rated correct by two reviewers; otherwise, the parties agree on corrective action.\"", "correct": true, "why": "Metric, sample, period, method and consequence are defined. Both sides can check it."},
+      {"text": "\"The provider uses the most capable model available and makes every reasonable effort to keep the number of wrong answers as low as possible.\"", "correct": false, "why": "Effort can't be measured. Nobody could say whether the clause has been met."},
+      {"text": "\"The answers reach the accuracy that the model achieves in public benchmarks, as published by its manufacturer on the date of signature.\"", "correct": false, "why": "A benchmark measures other tasks. It says nothing about answers from the client's documents."}
+    ]
+  },
+  {
+    "id": "D6.1.2-q3",
+    "item": "D6.1.2",
+    "kind": "single",
+    "stem": "An online pharmacy demands 99.99% for its order assistant. The model service in the contract has 99.5%. Asked what must work during an outage, the client says: \"Orders have to come in. Advice can wait.\" What do you propose?",
+    "options": [
+      {"text": "Orders also run through a form without the model; the assistant gets its own, lower target", "correct": true, "why": "The clarification shows the real need. A path around the dependency meets it."},
+      {"text": "The contract contains the 99.99%, and a reserve is set aside for the expected penalties", "correct": false, "why": "The client would still lose orders. The money doesn't solve the problem."},
+      {"text": "The wrapper repeats failed requests for up to an hour, so that outages don't show up as errors", "correct": false, "why": "Customers would wait for up to an hour. That's an outage under another name."},
+      {"text": "The client accepts 99.5% for everything, since no design can be better than its model service", "correct": false, "why": "That's true only if every function needs the model. Orders don't."}
+    ]
+  },
+  {
+    "id": "D6.1.2-q4",
+    "item": "D6.1.2",
+    "kind": "single",
+    "stem": "\"The research assistant answers in under two seconds.\" The design needs five model calls in sequence, and they take about 14 seconds in total. The product owner explains: \"People think that it has crashed if nothing happens.\" Which solution fits the actual need?",
+    "options": [
+      {"text": "Agree on a first visible progress within two seconds and a complete answer within 20 seconds, both measured at the 95th percentile", "correct": true, "why": "It answers the reason behind the number, and the design can meet both of the values."},
+      {"text": "Reserve more capacity with the provider, because higher limits shorten each of the calls to a fraction of its current duration", "correct": false, "why": "Limits determine how much can run in parallel. A single call doesn't get faster from them."},
+      {"text": "Keep the sentence, and define in an annex that the time is measured from the start of the last of the five calls to its end", "correct": false, "why": "The number would be right and the user would still be waiting in front of an empty screen."},
+      {"text": "Leave out four of the five calls, so that the answer is complete within two seconds and the original sentence can stay as it is", "correct": false, "why": "It gives up the research to fulfill a number that the product owner doesn't need in this form."}
+    ]
+  }
+]

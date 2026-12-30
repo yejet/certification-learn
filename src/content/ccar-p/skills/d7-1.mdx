@@ -1,0 +1,210 @@
+---
+id: D7.1
+domain: D7
+title: Packaging and Distributing Claude Code Workflows
+summary: How a Claude Code workflow that works for one team becomes a versioned plugin for the whole organization, and which controls must be enforced centrally so that it stays safe when nobody is watching.
+items:
+  - id: D7.1.1
+    title: Package a workflow as a plugin and distribute it
+    priority: high
+    sources: [gaps/D7]
+  - id: D7.1.2
+    title: Decide what is enforced centrally and what teams control
+    priority: high
+    sources: [gaps/D7]
+---
+
+<Item id="D7.1.1">
+
+<Rules>
+- **A plugin is one directory with all the parts of a workflow:** skills, subagents, hooks, commands and MCP configuration. You install, update and remove them together.
+- **A marketplace is the catalog.** It says which plugins exist and where they come from. It doesn't install anything alone.
+- **Managed settings are the delivery and the lock.** They register the marketplace and turn the plugin on for everyone.
+- **Generalize before you package.** Remove paths, names and secrets of the first team.
+- **Version it.** If the manifest has a `version`, users keep their copy until that value changes.
+- **A plugin doesn't carry everything.** Permission rules and organization policy belong in settings, not in the plugin.
+</Rules>
+
+### What goes where
+
+```text
+incident-review/
+├── .claude-plugin/
+│   └── plugin.json          # name, version, description
+├── skills/
+│   └── incident-review/SKILL.md
+├── agents/
+│   └── log-analyst.md
+├── hooks/
+│   └── hooks.json
+├── .mcp.json                # connection to the incident tracker
+└── scripts/
+    └── redact.sh
+```
+
+| Part of the workflow | Place in the plugin | Watch out for |
+|---|---|---|
+| Procedure and knowledge | `skills/` | The description decides when it loads |
+| A shortcut that a person types | `skills/`, or the older `commands/` | It gets a prefix: `/incident-review:start` |
+| A specialized helper | `agents/` | `permissionMode`, `hooks` and `mcpServers` in a plugin agent are **ignored** |
+| An action on each event | `hooks/hooks.json` | Use `${CLAUDE_PLUGIN_ROOT}` for paths |
+| Access to a system | `.mcp.json` | Each user's credentials, never a shared token in the file |
+| Team conventions | A skill | A `CLAUDE.md` in the plugin isn't loaded |
+
+A plugin can also bring language servers, executables in `bin/`, output styles, themes, background monitors, channels and mods. Several of these run code, so they belong in the review too.
+
+Source: [plugin components](https://code.claude.com/docs/en/plugins/components).
+
+**On the exam:** the guide lists "commands" as a type of plugin content. The current docs treat skills as the replacement, and command files continue to work.
+
+### From one team to all of them
+
+1. **Prove it.** One team uses it for some weeks, with a measure: review time, errors found, how often it runs.
+2. **Extract the local parts.** Absolute paths, a project key, the name of a Slack channel. Make them configuration or derive them from the repository.
+3. **Package and validate.** Run `claude plugin validate` in the CI of the plugin repository.
+4. **Publish** in a private marketplace: a repository with `.claude-plugin/marketplace.json`.
+5. **Pilot** with two teams that work in a different way. Fix what assumed the first team.
+6. **Roll out** with managed settings, and with an owner, a changelog and a way back.
+
+### Register, enable, update
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "acme-tools": {
+      "source": { "source": "github", "repo": "acme/claude-marketplace" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "incident-review@acme-tools": true
+  }
+}
+```
+
+In **managed settings**, this registers the catalog and installs the plugin at the start of the next session. A user can't turn it off at another level. The same keys in a **repository's** `.claude/settings.json` do less: the marketplace is registered only after the person trusts the folder, and `enabledPlugins` doesn't install the plugin. Each person still has to install it.
+
+| Decision | Effect |
+|---|---|
+| Set `version`, and raise it at each release | Controlled releases. If you forget to raise it, nobody receives the change |
+| Leave `version` out | Every commit is a new version |
+| Pin the catalog entry to a tag or a commit | The organization changes only when the entry changes |
+| Two catalogs, "stable" and "latest" | A pilot group gets changes first |
+
+Automatic updates are off by default for your own marketplace. An administrator turns them on in managed settings, or each user does it.
+
+### Plugins in CI
+
+A `claude -p` run installs plugins in the background, so the first turn can start before the plugin is there. For a job that depends on it, set `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1`, or prepare the image with a seed directory. The runner also needs read access to a private marketplace.
+
+<Outside source="https://code.claude.com/docs/en/plugins/security">
+
+A plugin's hooks and MCP servers are programs. They run with the rights of the user, outside the sandbox and outside the permission rules, which only cover Claude's own tool calls. Review a plugin as you would review any software before you publish it, and protect the marketplace repository: whoever can merge there can run code on every machine that updates.
+
+</Outside>
+
+<Trap>
+Copying `.claude/` into each repository, or a wiki page with instructions, also "distributes" a workflow. After three months there are as many versions as teams, and a security fix needs one change for each repository.
+</Trap>
+
+</Item>
+
+<Item id="D7.1.2">
+
+<Rules>
+- **Enforce centrally what must hold even if a person disagrees or forgets:** secrets, destructive actions, sources of code, data that leaves the company.
+- **Leave to the teams what depends on their work:** skills, conventions, test commands, extra rules that are stricter.
+- **Managed settings win.** Users and projects can't override them, and the command line can't either.
+- **Lists merge.** A managed `allow` list doesn't stop a developer from adding entries. You need the matching "only managed" key.
+- **A deny at any level wins.** A team can always be stricter than the organization.
+- **Assume that nobody answers.** A workflow is safe unattended only if its safety doesn't depend on a prompt.
+</Rules>
+
+### Who decides
+
+| Control | Center | Team | Reason |
+|---|---|---|---|
+| Deny reading secrets and production credentials | **Yes** | Can add | Same risk everywhere |
+| Block `bypassPermissions` | **Yes** | No | One person's choice affects the company |
+| Allowed marketplaces and MCP servers | **Yes** | Requests an addition | Third-party code and data flow |
+| Audit hook | **Yes** | No | A log that people can turn off isn't evidence |
+| Allowed build and test commands | A small base | **Yes** | Each stack is different |
+| Skills, conventions, review checklists | Offers shared ones | **Yes** | The team knows its domain |
+| Model and effort | Limits, if cost requires it | **Yes** | Depends on the task |
+
+The test for each control: *if one team turns it off, who pays?* If it's only that team, leave it to them. If it's the company or its customers, enforce it. This split is engineering judgment, not a product rule.
+
+### The order of settings
+
+From strongest to weakest ([settings](https://code.claude.com/docs/en/settings)):
+
+1. Managed settings
+2. Command line arguments
+3. Local project settings, `.claude/settings.local.json`
+4. Shared project settings, `.claude/settings.json`
+5. User settings, `~/.claude/settings.json`
+
+For one value, the strongest level wins. Lists, such as permission rules, are combined.
+
+### Close the open lists
+
+| You want | A list alone isn't enough | Add |
+|---|---|---|
+| Only the organization's permission rules | `permissions.allow` in managed settings | `allowManagedPermissionRulesOnly` |
+| Only approved hooks | Hooks in managed settings | `allowManagedHooksOnly` |
+| Only approved MCP servers | `allowedMcpServers` | `allowManagedMcpServersOnly` |
+| Only approved plugin sources | `extraKnownMarketplaces` | `strictKnownMarketplaces` |
+| No bypass mode | A rule in the handbook | `permissions.disableBypassPermissionsMode: "disable"` |
+
+```json
+{
+  "permissions": {
+    "deny": ["Read(./.env)", "Read(./.env.*)", "Bash(git push --force *)"],
+    "disableBypassPermissionsMode": "disable"
+  },
+  "strictKnownMarketplaces": [
+    { "source": "github", "repo": "acme/claude-marketplace" }
+  ],
+  "allowManagedHooksOnly": true
+}
+```
+
+Every lock has a side effect, so read its scope before you deploy:
+
+- `allowManagedPermissionRulesOnly` also discards the **deny** and **ask** rules of developers and projects. Move the ones that you need into the managed file.
+- `allowManagedHooksOnly` stops project hooks. Hooks of a plugin that managed settings force on continue to run.
+- `strictKnownMarketplaces` checks the source of the **marketplace** when a user adds it, at each install or update, and again at session start, so a plugin from another source stops loading. It doesn't register a marketplace (that's `extraKnownMarketplaces`), doesn't filter the plugins inside an allowed one, and doesn't block `--plugin-dir`. For that, add `disableSideloadFlags` ([control matrix](https://code.claude.com/docs/en/plugins/org)).
+- For MCP, a file `managed-mcp.json` takes full control: users get that set of servers and can't add others.
+
+### Which delivery
+
+| | Server-managed | Device management or a system file |
+|---|---|---|
+| Fits | Teams and laptops without device management | Managed devices, stronger control |
+| Reaches | People who sign in to the organization's account | The machine, whatever the account |
+| Weak point | Not applied with another provider or an API key from elsewhere | A local administrator can change it |
+
+By default, only the first source with a policy applies: server-managed first, then device policies, then the file. Policies in two places **aren't added up** unless you set `managedSourcesBehavior` to `"merge"`. Check a real machine with `/status`.
+
+### Safe when nobody is watching
+
+A workflow that asked for confirmation in the pilot loses that protection in a night job. Before you allow it to run unattended:
+
+- Turn each "a person would notice" into a deny rule, a hook or a missing permission.
+- Give it a narrow list of tools and a mode that denies the rest.
+- Limit time, turns and cost.
+- Send its result to a pull request or a queue that a person approves.
+
+D7.2 covers modes and headless runs in detail.
+
+<Outside source="https://code.claude.com/docs/en/server-managed-settings">
+
+The docs call server-managed settings a control on the client, not a security boundary. A person who runs a modified client can get around it. For the assets that matter most, keep a control outside Claude Code too: rights in the repository, narrow credentials, network rules.
+
+</Outside>
+
+<Trap>
+A rule in `CLAUDE.md` or in the text of a skill is guidance. It isn't enforcement, not even when the center distributes it. If the question says "must not be possible", look for a permission rule, a managed key, a hook or a missing right.
+</Trap>
+
+</Item>

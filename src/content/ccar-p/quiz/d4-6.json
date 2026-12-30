@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D4.6.1-q1",
+    "item": "D4.6.1",
+    "kind": "single",
+    "stem": "Daily telemetry of a policy assistant with 30,000 requests, one every few seconds (prices per million tokens: input 3 USD, cache write 3.75, cache read 0.30, output 15):\n\n```text\navg request   input_tokens=800  cache_creation=11000  cache_read=200  output=300\ncost per day  input 72  writes 1238  reads 2  output 135   (USD)\nsystem prompt starts with: \"Current time: 2026-05-04 09:31:07. You are ...\"\n```\n\nWhere is the spend concentrated, and why?",
+    "options": [
+      {"text": "In the output, because its price per token is the highest, and shorter answers would lower it", "correct": false, "why": "Output is 135 of about 1,450 USD. A high price per token doesn't make it the largest part."},
+      {"text": "In cache writes, because the time at the start changes the prefix, so nothing gets read again", "correct": true, "why": "Writes are 86% of the bill. Each request creates a new entry that no later request can match."},
+      {"text": "In cache writes, because entries expire in the pauses, so a longer lifetime would solve it", "correct": false, "why": "Requests arrive every few seconds, so entries don't expire. A longer lifetime would only make each write more expensive."},
+      {"text": "In the input after the breakpoint, because 800 new tokens per request can't be cached at all", "correct": false, "why": "This part costs 72 USD per day, about 5% of the bill."}
+    ]
+  },
+  {
+    "id": "D4.6.1-q2",
+    "item": "D4.6.1",
+    "kind": "single",
+    "stem": "A report generator has a cache hit rate of 92%. Its daily cost splits into 72 USD uncached input, 81 USD cache reads, 4 USD cache writes and 1,080 USD output. A colleague proposes a project to raise the hit rate to 98%. What does the telemetry say about this?",
+    "options": [
+      {"text": "The project is right, because a rate below 95% shows that something breaks the prefix", "correct": false, "why": "Writes cost 4 USD per day. Nothing suggests a broken prefix."},
+      {"text": "The project is right, because cache reads already cost more than the uncached input does", "correct": false, "why": "Reads cost little for a large volume. A higher hit rate would even raise the amount for reads."},
+      {"text": "The project is pointless, because a hit rate above 90% can't be improved in any workload", "correct": false, "why": "Higher rates are possible in some workloads. The reason against the project is the size of the saving."},
+      {"text": "The project can save less than 6%, because nearly nine tenths of the cost is output", "correct": true, "why": "Even if all uncached input disappeared, only 72 of 1,237 USD would go. The output deserves the attention."}
+    ]
+  },
+  {
+    "id": "D4.6.1-q3",
+    "item": "D4.6.1",
+    "kind": "single",
+    "stem": "A request log shows `input_tokens: 400`, `cache_read_input_tokens: 9000`, `cache_creation_input_tokens: 600`. A dashboard computes the hit rate as cache reads divided by `input_tokens`, and shows 2,250%. The author asks how to fix it. Which value is right for this request?",
+    "options": [
+      {"text": "90%, because the total input is the sum of all three fields, and 9,000 of 10,000 were read", "correct": true, "why": "`input_tokens` holds only the part after the last breakpoint. Read, written and fresh tokens together are the input."},
+      {"text": "96%, because written tokens are part of the cache and don't belong to the total input", "correct": false, "why": "Written tokens were processed at a surcharge in this request. Leaving them out hides expensive misses."},
+      {"text": "100%, because the request read an existing entry, and a hit rate counts requests with a hit", "correct": false, "why": "Counting requests hides how many tokens were read. This one still paid for 1,000 tokens at full price or more."},
+      {"text": "It can't be computed, because the fields of one response refer to different requests", "correct": false, "why": "All three fields describe the input of the same request."}
+    ]
+  },
+  {
+    "id": "D4.6.1-q4",
+    "item": "D4.6.1",
+    "kind": "single",
+    "stem": "An architect reviews the latency of a freight assistant. p50 is 4 s and p95 is 41 s. A typical trace from the slowest 5%:\n\n```text\n00.0  model request 1       TTFT 0.9 s   done 1.8 s\n01.8  tool carrier_rates    12.4 s\n14.2  tool customs_status   11.9 s\n26.1  tool port_schedule    11.2 s\n37.3  model request 2       TTFT 1.1 s   done 3.6 s\n```\n\nThe three calls don't depend on each other. Where is the time concentrated?",
+    "options": [
+      {"text": "In the generation of the answer, because the second model request takes longer than the first", "correct": false, "why": "Both model requests together need about 5 s of 41 s."},
+      {"text": "In the time to first token, because a large uncached prompt has to be processed two times", "correct": false, "why": "The two values are 0.9 s and 1.1 s. A better cache would hardly be felt."},
+      {"text": "In the tools, because three independent calls run one after the other for over 35 seconds", "correct": true, "why": "12.4 + 11.9 + 11.2 = 35.5 s. In parallel, the wait would fall to that of the slowest call."},
+      {"text": "In waiting and retries, because the gaps between the model requests show a rate limit", "correct": false, "why": "The gaps are filled by tool calls with recorded durations. No retry appears in the trace."}
+    ]
+  },
+  {
+    "id": "D4.6.1-q5",
+    "item": "D4.6.1",
+    "kind": "multi",
+    "stem": "A due diligence service starts 40 requests at the same moment for each new company. All share a prefix of 60,000 tokens that is byte-identical and carries `cache_control` at its end. In `usage`, all 40 show cache writes and no reads. In the evening, single follow-up questions arrive 20 to 40 minutes apart and also show writes only. The cache lifetime is the default. Which two explanations fit? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The 40 requests start before the first response has begun, so no entry exists for them to read.", "correct": true, "why": "An entry becomes available only when the first response starts. Sending one request first solves it."},
+      {"text": "The prefix is too short to be cached, so each of the requests has to process it again in full.", "correct": false, "why": "A prefix below the minimum shows neither writes nor reads. Here there are writes."},
+      {"text": "The prefix contains a value that changes with every request, such as a company or user ID.", "correct": false, "why": "It's byte-identical according to the description, so the content can't be the reason."},
+      {"text": "The follow-up questions come after the entry has expired, so each of them writes it anew.", "correct": true, "why": "The default lifetime is 5 minutes, and the gaps are 20 to 40. The 1-hour lifetime fits these gaps."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q1",
+    "item": "D4.6.2",
+    "kind": "single",
+    "stem": "An invoice service pays 5 cents per document with its current model and passes 96%. A smaller model costs 1.5 cents and passes 90% on the same cases, a difference that has been confirmed. Each failed document goes to a clerk and costs 80 cents. In a pilot, a second attempt with the same model failed on nearly all of these documents again. The contract requires a pass rate of at least 88%. Which choice minimizes the total cost?",
+    "options": [
+      {"text": "The smaller model, because it meets the contract and reduces the model bill by 70%", "correct": false, "why": "It meets the floor, but its failures cost 8 cents per document on average. In total it's more expensive."},
+      {"text": "The smaller model, but with a second attempt for each document before the clerk sees it", "correct": false, "why": "The pilot shows that the failures repeat. The second attempt adds model cost, and almost as many documents still reach the clerk."},
+      {"text": "The current model, because including the clerk it costs 8.2 cents instead of 9.5 cents", "correct": true, "why": "5 + 0.04 × 80 = 8.2, and 1.5 + 0.10 × 80 = 9.5. The correction decides."},
+      {"text": "The current model, because a pass rate of 90% is too close to the contractual floor", "correct": false, "why": "Being close to the floor isn't a cost. The calculation gives the reason, not the distance."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q2",
+    "item": "D4.6.2",
+    "kind": "single",
+    "stem": "A lender uses Claude for four workloads:\n\n```text\nW1  chat with applicants\nW2  nightly regression suite, 12,000 single-turn gradings, report due at 18:00 the next day\nW3  fraud check that must finish before a payment is released\nW4  agent that calls the lender's own tools 5 to 10 times per case\n```\n\nThe suite starts at 17:00. Which workload should move to batch processing to cut costs?",
+    "options": [
+      {"text": "W2, because nobody waits for the single gradings, and 25 hours remain until the report", "correct": true, "why": "It's high volume, one turn per request, and the limit of 24 hours fits the schedule."},
+      {"text": "W3, because most batches finish within an hour, and a payment can wait for that long", "correct": false, "why": "Typical isn't guaranteed. The check blocks a payment, and a batch may take up to 24 hours."},
+      {"text": "W4, because an agent uses the most tokens, so that half the price saves the largest amount", "correct": false, "why": "The agent needs results from the lender's tools between turns. A batch request can't wait for them."},
+      {"text": "W1, because the applicants' questions are similar and can be collected for a few minutes", "correct": false, "why": "Applicants wait for an answer. Collected questions could be answered hours later."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q3",
+    "item": "D4.6.2",
+    "kind": "single",
+    "stem": "A court's search assistant has a fixed prefix of 90,000 tokens with a working cache breakpoint. During the day, time to first token is 1.2 s. The first user each morning waits 9 s, and so does everyone who asks after a quiet period. The requirement is 2 s for all users during opening hours. Answer length and quality are fine. Which change targets this?",
+    "options": [
+      {"text": "Lower the maximum output length, so that the first answer of the day is finished sooner", "correct": false, "why": "The delay comes before the first token. The length of the output doesn't affect it."},
+      {"text": "Stream the answers, so that the first user of the day sees the text while it's produced", "correct": false, "why": "Streaming shows text from the first token on, and this is the one that takes 9 s."},
+      {"text": "Send the first requests of the day as a batch, so that the prefix gets processed at half price", "correct": false, "why": "It lowers the price and removes any promise about time. The user would wait longer."},
+      {"text": "Send a request that only writes the cache before opening, and renew it in quiet periods", "correct": true, "why": "The wait comes from processing the prefix without a cache entry. Pre-warming moves this work to a time when nobody waits."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q4",
+    "item": "D4.6.2",
+    "kind": "single",
+    "stem": "To save output tokens, a team lowered `max_tokens` for a report agent from 16,000 to 3,000. After one week:\n\n```text\n                       before    after\nstop_reason=max_tokens   0.2%      31%\nrequests per report      1.1      1.9\noutput tokens / report   2,900    4,300\n```\n\nThe floor is that each report is complete. What is the best correction?",
+    "options": [
+      {"text": "Set the limit to 5,000, which lies above the average of 4,300 tokens per report", "correct": false, "why": "Reports longer than the average would still be cut off. An average is no basis for a hard limit."},
+      {"text": "Restore the limit, and reduce the output by asking for a shorter report or by lower effort", "correct": true, "why": "The model doesn't see the limit, so it doesn't write less. Instructions and effort act on the length itself."},
+      {"text": "Keep the limit, and ask the model to continue whenever a report has been cut off", "correct": false, "why": "This keeps the additional requests that already raised the consumption."},
+      {"text": "Keep the limit, and send the reports as a batch, so that half of the token price is saved", "correct": false, "why": "It treats the price and leaves 31% of the reports cut off, below the floor."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q5",
+    "item": "D4.6.2",
+    "kind": "single",
+    "stem": "A data team lets Claude write SQL. Before a result is used, a script compares it with control totals, and this check recognizes wrong queries reliably. At high effort, a query costs 9 cents and 97% pass. At low effort it costs 2 cents and 85% pass. The floor is 95%, and a delay of some seconds for a few queries is acceptable. High effort solves nearly all the cases that low effort fails. Which policy fits best?",
+    "options": [
+      {"text": "High effort for all, because only this setting reaches the floor of 95% by itself", "correct": false, "why": "It meets the floor at 9 cents. There's a cheaper way to meet it, because failures can be recognized."},
+      {"text": "Low effort for all, because at 2 cents a user can simply ask again after an error", "correct": false, "why": "85% is below the floor, and the correction would be left to the user."},
+      {"text": "Low effort first, and high effort only for the queries that fail the check", "correct": true, "why": "It costs about 2 + 0.15 × 9 = 3.4 cents on average. The reliable check makes the escalation safe."},
+      {"text": "Medium effort for all, because it lies between the two in cost and in pass rate", "correct": false, "why": "Its values haven't been measured, and it would spend the same on easy and on difficult queries."}
+    ]
+  }
+]

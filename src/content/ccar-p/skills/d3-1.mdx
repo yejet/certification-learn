@@ -1,0 +1,206 @@
+---
+id: D3.1
+domain: D3
+title: Least-Privilege Tool Configuration
+summary: Whether you can audit an agent's or subagent's tool list, decide which connections to remove, which to scope down, and which to replace with an access pattern that costs less context.
+items:
+  - id: D3.1.1
+    title: Remove or scope down tool connections
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.1.2
+    title: Replace heavy tool sets with context-efficient access
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.1.1">
+
+<Rules>
+- **Judge each connection by task need and by worst case.** No task in the agent's scope needs it: remove it. A task needs part of it: scope it down. It's needed but heavy: change how it's accessed (D3.1.2).
+- **Unused isn't harmless.** A tool with zero calls in telemetry is still callable by a confused or manipulated agent.
+- **Check what inheritance adds.** In Claude Code, a subagent defined without a `tools` list gets every tool available to it, MCP servers included.
+- **Pre-approval isn't restriction.** `allowed_tools` decides what runs without asking. Availability comes from `tools`, `disallowedTools` and deny rules.
+- **Limit both the tool and the credential behind it.** A read-only tool list over an admin token is one bug away from a write.
+- **Look at combinations.** Private data plus a channel to the outside is a different risk from either tool alone.
+- **Prefer allowlists for connections you don't control.** With a denylist, a tool that the server adds tomorrow is on by default.
+</Rules>
+
+Foundations covers matching tools to roles ([CCAR-F D2.3](../../../ccar-f/skills/d2-3/)). Here you're given a configuration that already runs, and you say what to cut without breaking the job.
+
+### The audit
+
+Two principles apply together. **Least privilege** limits what the agent *may* do. **Minimal footprint** limits what it *leaves and holds* while working: data read, permissions kept after the task, side effects, processes. For each connection, answer four questions:
+
+1. **Which task in scope uses it?** Take it from the job description and the traces, not from "might be useful".
+2. **What is the worst single call?** Read, reversible write, irreversible write, or data sent outside.
+3. **Whose identity does it carry?** The end user's, or a shared service account that sees everything.
+4. **Is there a narrower route to the same result?** Fewer tools of that server, a narrower tool, a read replica, a shorter-lived grant.
+
+An invoice-matching agent, audited:
+
+| Connection | Evidence | Verdict |
+|---|---|---|
+| ERP server, 31 tools, service account with write access | Calls `get_invoice` and `get_purchase_order` only | **Scope down:** allowlist two tools and use a read-only account |
+| Email server, full mailbox | Sends one summary a day to a fixed address | **Replace** with `send_match_report(report_id)`, recipient fixed in code |
+| `Bash` | 0 calls in 60 days, added during a prototype | **Remove** |
+| Document search | Used in 95% of runs, read-only, filtered by tenant | **Keep** |
+
+Usage data finds candidates, but it doesn't decide alone. A quarterly closing tool may have zero calls in 60 days and still be needed. If it is, give it to the workflow that runs the closing, not to the daily agent.
+
+### Where to put the limit
+
+| Layer | What it does | What it doesn't do |
+|---|---|---|
+| Remove the server or tool | The agent can't see or call it | – |
+| Allowlist inside a connection | Only the named tools of that server exist for the agent | Change what the server's token can do |
+| Narrow tool | Moves limits on arguments into code: fixed recipient, one table, amount cap | – |
+| Permission rule or approval | Blocks or asks per call | Reduce context; the tool is still offered unless it's fully denied |
+| Credential scope | The backend refuses, whatever the agent tries | Improve tool selection |
+| Prompt instruction | Guides normal behavior | Enforce anything |
+
+Reasoning, not a quote from the docs: the strongest designs pair **one limit in the agent's configuration** with **one in the backend**, so that a mistake in either doesn't open the whole system.
+
+Allowlist for a remote server through the Messages API [MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector) (beta):
+
+```json
+{
+  "type": "mcp_toolset",
+  "mcp_server_name": "erp",
+  "default_config": { "enabled": false },
+  "configs": {
+    "get_invoice": { "enabled": true },
+    "get_purchase_order": { "enabled": true }
+  }
+}
+```
+
+The reverse shape (everything on, `delete_invoice` off) is a denylist. It's acceptable for a server that you own and version. Third-party servers can change their tools at any time.
+
+### Subagents
+
+[Claude Code subagents](https://code.claude.com/docs/en/sub-agents) have the mistakes that a configuration review should catch:
+
+```yaml
+---
+name: license-reviewer
+description: Checks dependency licenses against the policy file. Use before a release.
+tools: Read, Grep, Glob
+---
+```
+
+- **No `tools` line** means that it inherits. A "read-only reviewer" described only in its prompt can still write.
+- **`disallowedTools: Bash(npm publish *)` removes all of `Bash`** from the subagent. The specifier doesn't narrow the removal. To keep `Bash` and block one command, use a deny rule in the permission settings.
+- **A server for one subagent belongs in its `mcpServers` field.** Then the parent doesn't carry its tools.
+- **Deny rules win.** In the Agent SDK they hold even in `bypassPermissions` mode; the order is hooks, deny, ask, mode, allow, then `canUseTool`.
+
+Splitting work into subagents reduces privilege only if each one really has a smaller tool set **and** a smaller identity. If all share one process, one filesystem and one token, you've separated contexts, not privileges.
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">
+
+In Claude Managed Agents (beta), the agents of a multiagent session have separate threads and tool configurations, but they share the sandbox, the filesystem and the session's vault credentials. Agents that must not reach each other's credentials need separate sessions.
+
+</Outside>
+
+### An organization-wide catalog
+
+When many teams run Claude Code, the same audit happens once for everybody: [managed MCP configuration](https://code.claude.com/docs/en/managed-mcp) can deploy a fixed set of servers, or allow only servers from an approved list. Anthropic doesn't security-audit MCP servers, so approving one is your review.
+
+<Trap>
+
+Three tempting fixes leave the privilege in place: a system prompt line ("never use the delete tools"), a larger model that "chooses better", and hiding tools behind tool search. A deferred tool costs less context, and it can still be found and called.
+
+</Trap>
+
+<Trap>
+
+Cutting too much is also wrong. If the stem says that the agent posts the approved reconciliation, removing every write tool breaks the job. The answer is a narrow write, with a gate if the action is hard to undo.
+
+</Trap>
+
+</Item>
+
+<Item id="D3.1.2">
+
+<Rules>
+- **Find out which part is heavy.** Definitions loaded before any work, results that pass through the context, or old results that stay there. Each one has a different fix.
+- **Heavy definitions: tool search with deferred loading.** Keep the 3–5 most used tools loaded and let the rest be found on demand.
+- **Heavy or chained results: code between the tools.** Programmatic tool calling, or an agent that writes code against APIs, returns only the final value to the model.
+- **Heavy single tool: fix the tool.** Filter, paginate, choose fields, search instead of list.
+- **A CLI that the agent already knows can replace a large server** if you accept a shell and its sandbox.
+- **Small, always-used tool sets stay loaded.** Below about 10 tools, search only adds a step.
+- **Efficiency isn't authorization.** Remove first, then optimize what's left.
+</Rules>
+
+### Three kinds of weight
+
+| Symptom in the trace | What is heavy | Pattern |
+|---|---|---|
+| Tens of thousands of input tokens on turn 1, before any call; wrong tool among similar names | Definitions | [Tool search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool): `defer_loading: true` |
+| Input grows by a large step after each call; the model copies values from one result into the next call | Intermediate results | [Programmatic tool calling](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling), or code execution against the APIs |
+| One tool returns 400 rows when the task needs a total | Tool design | Filters, `limit`, a concise format, a purpose-built tool |
+| A long session slows down although each result is small | Old results | Context editing or compaction |
+
+Prompt caching isn't in the table on purpose. It makes a repeated prefix cheaper and faster, but the definitions still fill the window and still compete for the model's attention.
+
+### Tool search
+
+You send all definitions, mark most of them as deferred, and Claude sees a search tool plus the ones you kept. It searches names, descriptions and argument names, and receives a few matching definitions. What it changes:
+
+- **Context:** the docs report a cut of over 85% in definition tokens for a typical setup with several servers, and selection that degrades beyond 30–50 loaded tools.
+- **Not payload or permission:** every definition still travels in the request, and every deferred tool is callable once found.
+- **Caching survives:** deferred definitions stay out of the cached prefix.
+- **Latency:** a search is one more round trip when the tool isn't loaded yet.
+- **Descriptions matter more.** A tool whose description lacks the user's words isn't found. In a trace, look for a search that returned nothing.
+
+```python
+tools = [
+    {"type": "tool_search_tool_bm25_20251119", "name": "tool_search_tool_bm25"},
+    get_ticket,                                   # used in almost every run: stays loaded
+    *[{**t, "defer_loading": True} for t in warehouse_tools],
+]
+```
+
+In Claude Code and the Agent SDK, tool search is on by default for MCP tools. If a large setup still loads everything, check for a setting or a platform that turned it off.
+
+### Code between the tools
+
+With direct calls, every result returns to the model, which reads it and writes the next call. For "find the 12 stores that missed their target", that means hundreds of rows in context to produce 12 names. If Claude writes code that calls the tools, the rows stay in the execution environment.
+
+- **Programmatic tool calling** (Claude API): add the code execution tool and mark a tool with `allowed_callers: ["code_execution_20260120"]`. It fits fan-out over many items, large results that end as an aggregate, and repeated search with filtering. It fits badly when Claude must reason over each result before the next step, or for a few quick calls. In Anthropic's tests, workflows with one or two sequential calls per turn cost about 8% more with it.
+- **Code execution with MCP** ([engineering post](https://www.anthropic.com/engineering/code-execution-with-mcp)): servers appear as code files that the agent explores and imports. The post's example falls from 150,000 tokens to 2,000. Sensitive fields can move from one system to another without entering the model's context.
+- **Price:** you now run model-written code. You need a sandbox, resource limits and logging of what the code called. Tools called from code should be safe to repeat, because a script may retry them.
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling">
+
+Limits to check before you propose it: tools that come from the MCP connector can't be called programmatically, a tool with `strict: true` can't either, and `tool_choice` can't force a programmatic call. `allowed_callers` guides Claude but isn't a security boundary: your client can still receive a direct call. Container data is kept for up to 30 days, so the feature isn't covered by zero data retention.
+
+</Outside>
+
+### Fix the tool first
+
+The [guidance on writing tools](https://www.anthropic.com/engineering/writing-tools-for-agents) prefers `search_contacts` to `list_contacts`, one tool that finishes a frequent task to three that need chaining, and a `response_format` with a concise and a detailed option. This is often the smallest change, and it helps every client of that tool. If the server belongs to a third party, wrap it or filter in code.
+
+### Choosing
+
+| Situation | Choose |
+|---|---|
+| 7 tools, all used in each request | Leave them loaded, and cache the prefix |
+| 90 tools, 3 used per task, tasks vary | Tool search |
+| 5 tools, each run joins thousands of rows | Programmatic calls or a server-side aggregate |
+| 90 tools, but this agent's job needs 6 | Allowlist 6. Search isn't needed any more |
+| 40 repository operations through a server, agent already has a sandboxed shell | The provider's CLI, with command rules and a scoped token |
+
+<Trap>
+
+Tool search for a problem of **results**. If 60,000 tokens enter through two query results, deferring 30 definitions doesn't touch them. The opposite error is code execution to fix 50,000 tokens of definitions that nobody calls.
+
+</Trap>
+
+<Basics title="Why intermediate results cost more than once">
+
+Each request sends the whole conversation again. A 20,000-token result on turn 3 is input on turns 4, 5 and all that follow, until something clears it.
+
+</Basics>
+
+</Item>

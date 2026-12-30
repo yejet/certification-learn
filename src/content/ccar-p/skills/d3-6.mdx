@@ -1,0 +1,191 @@
+---
+id: D3.6
+domain: D3
+title: Connection Mechanism Selection
+summary: Whether you can connect an agent to a capability through MCP, a direct API or CLI, or a handoff to another agent, and defend the choice with the latency, security and state requirements of the scenario.
+items:
+  - id: D3.6.1
+    title: Choose MCP, a direct API or CLI, or an agent handoff
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.6.2
+    title: Weigh latency, security and statefulness
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.6.1">
+
+<Rules>
+- **First question: does the other side only execute, or does it have to think?** Execution is a tool call (MCP, API, CLI). Work that needs its own judgment, context and several steps is an agent handoff.
+- **MCP: one integration, several clients.** It pays when several agents or products share a system, or when a maintained server already exists.
+- **Direct API as your own tool: one application, a few operations, full control.** Less to run, with exactly the parameters that you want.
+- **CLI: the agent already has a sandboxed shell, and the tool is well known.** It needs few tokens for definitions, and output can be filtered with pipes.
+- **Handoff: a different domain, permissions or owner,** or work so long that it would fill the caller's context.
+- **If your code can decide the call, no model needs to.** A fixed step in a workflow calls the API directly, without a tool.
+- **A handoff loses what you don't pass.** The other agent doesn't see the caller's conversation.
+</Rules>
+
+### The mechanisms
+
+| | MCP server | Direct API (custom tool) | CLI | Agent handoff |
+|---|---|---|---|---|
+| What the model sees | Tools that it discovers from the server | The few tools that you define | A shell | An agent to give a task to |
+| Who maintains it | Owner of the server, once for all clients | Each application | Vendor of the CLI | Owner of the other agent |
+| Control of the shape | The server decides; you can filter | Complete | Arguments and pipes | A task text and a result format |
+| Context cost | Definitions, unless they're deferred | Small | Almost none until used | A summary returns, and the work stays outside |
+| Extra cost | A server to run, version and secure | Code in every client | A sandbox and command rules | Model calls and tokens of a second agent |
+| Fits | Shared systems, ready servers, desktop and hosted clients | Product backend, hot path, few operations | Developer and operations work | Research, review, a specialist with other rights |
+
+Foundations covers what MCP offers besides tools, and how to configure servers ([CCAR-F D2.4](../../../ccar-f/skills/d2-4/)).
+
+### Decide by reuse, control and judgment
+
+1. **Would a rule in code make the same call each time?** Call the API in your workflow. The result goes into the prompt as data.
+2. **Does the model choose when and with which arguments?** It's a tool. Then:
+   - used by one application, a handful of operations: **custom tool over the API**;
+   - used by several clients, teams or vendors: **MCP**;
+   - agent with a shell, mature CLI: **CLI**. The [Claude Code guide](https://code.claude.com/docs/en/best-practices) recommends the CLI of a system, such as `gh`, as usually the easiest way in, and MCP for systems without one.
+3. **Does the work need its own series of decisions?** A handoff, if the task can be described on its own and the result can be checked.
+
+An MCP server isn't better or worse than the API behind it. It's a layer that translates. For a single client, the layer has a cost and no return. For six clients, six private integrations are the more expensive option.
+
+### Agent-to-agent handoff
+
+With Claude, this normally means **delegation**: an orchestrator gives a subagent, or a separately deployed agent, a task. Anthropic's docs describe it with subagents, agent teams and multiagent sessions, and not with a separate wire protocol. Between organizations, the other agent often appears behind an API or an MCP tool. It's still a handoff for design purposes: the other side has judgment, variable duration and its own failures.
+
+A good handoff contains:
+
+- **the goal and the limits,** with the result format that you expect back;
+- **the facts,** with their IDs and sources, because the receiver starts from zero ([CCAR-F D1.3](../../../ccar-f/skills/d1-3/));
+- **references to large material,** not a copy: a path or an artifact ID;
+- **the authority:** what it may change, and for which user;
+- **a completion status:** finished, partial or failed.
+
+Don't hand off when both agents need the same context all the time, when each step depends on the previous one, or when the task is one lookup. In Anthropic's [report on its research system](https://www.anthropic.com/engineering/multi-agent-research-system), multi-agent runs used about 15 times the tokens of a chat. The value of the task has to pay for that.
+
+### Examples
+
+| Scenario | Choice | Reason |
+|---|---|---|
+| CRM used by the sales agent, the support agent and Claude Code | MCP | Three clients, one contract |
+| Checkout service needs one address validation before each call to Claude | API call in code | Always the same step. No model decision |
+| Release agent in a sandbox handles pull requests and pipelines | CLI | Known commands, output to filter |
+| Contract agent needs a tax opinion that takes 20 steps and sources that it may not see | Handoff | Another domain, rights and context |
+| One product, two operations of an internal service, p95 of 300 ms | Custom tool over the API | No reuse, tight limit |
+
+<Trap>
+
+MCP because it's the standard, for one service with one client and two operations. The standard brings value through reuse. Here it adds a server, a deployment and an authorization layer.
+
+</Trap>
+
+<Trap>
+
+A second agent for a deterministic calculation. A tax *rate lookup* is a function. An agent would add seconds, tokens and variance to a value that a table gives.
+
+</Trap>
+
+</Item>
+
+<Item id="D3.6.2">
+
+<Rules>
+- **Latency grows with model turns more than with protocol.** One extra network hop costs milliseconds; one extra model turn costs seconds. A handoff adds several turns.
+- **Security: ask where the credential lives and whose rights apply.** A shell gives the widest access, and a narrow custom tool the smallest.
+- **Statefulness: ask who keeps the state, and what happens if that process dies.**
+- **Current MCP is stateless.** Each request stands alone. State that must last across calls lives behind an explicit handle that the tool returns and the model sends back.
+- **stdio is local, Streamable HTTP is remote.** The first is a process of the client's machine; the second needs authentication, and an instance can be replaced.
+- **Long operations: return a handle and poll,** instead of a connection that stays open for 20 minutes.
+- **A handle isn't a permission.** Check the owner in each call.
+</Rules>
+
+### Latency
+
+| Mechanism | What is added to the operation itself |
+|---|---|
+| API call in code | Nothing |
+| Custom tool | One model turn to decide, one to use the result |
+| MCP tool | As a custom tool, plus a hop to the server |
+| CLI | As a custom tool, plus the start of the process |
+| Deferred tool, not yet loaded | One search step before the first use |
+| Handoff | All turns of the second agent. The caller waits if it's synchronous |
+
+With a limit of 500 ms, a design with a model decision between two calls fails in all variants. Move the call before the model, or cache the data. Arguing about MCP against REST there is the wrong discussion.
+
+### Security
+
+| Mechanism | Boundary | Typical weakness |
+|---|---|---|
+| Direct API | Your code validates arguments and holds the credential | One wide service account |
+| Remote MCP | OAuth between client and server, audience per server | Third-party server that changes its tools or returns hostile text |
+| Local stdio MCP | The rights of the local user and process | Unreviewed package with access to files and environment |
+| CLI | The sandbox, command rules and the CLI's own login | Any command that the shell allows, any file that it can read |
+| Handoff | Rights of the second agent | It can do more than the caller: escalation through delegation |
+
+Two consequences. For **untrusted input**, prefer narrow tools to a shell. For a **handoff**, the receiver checks the rights of the original user, not just that the request came from a colleague agent (D3.2).
+
+### Statefulness
+
+State is anything that a later call needs from an earlier one: a cursor, an open transaction, a shopping basket, a logged-in browser.
+
+| Kind of state | Put it |
+|---|---|
+| Position in a list | A cursor in the result, sent back in the next call |
+| Multi-step business object | A record in the backend with an ID |
+| Work that takes minutes | A job with an ID and a status |
+| Open browser or REPL | A process bound to one session. Plan its end and its loss |
+| Conversation | The caller sends it. A handoff gets only the task |
+
+<Outside source="https://modelcontextprotocol.io/specification/2026-07-28/changelog">
+
+The MCP specification of 2026-07-28 removed the `initialize` handshake, the `Mcp-Session-Id` header and protocol sessions. Each request carries its version and capabilities, so any instance behind a load balancer can answer it. State across calls uses handles that the server creates and receives back as normal tool arguments. A server that needs input from the user answers `input_required` and gets a new request. Servers and clients on earlier versions may still use sessions, so ask which version a scenario describes.
+
+</Outside>
+
+**On the exam:** the guide lists statefulness as a constraint for choosing the mechanism. Reason about where the state lives. "MCP keeps the state for you" was never a durability guarantee, and in the current version there's no protocol session at all.
+
+A tool with an explicit handle:
+
+```json
+{
+  "basket_id": "bk_7f3c9e...",
+  "expires_at": "2026-12-30T18:00:00Z",
+  "items": 3,
+  "next": "Call checkout with this basket_id to finish."
+}
+```
+
+The model sees the handle, so it survives in the conversation. A process can restart between two calls. The handle must be random, must expire, and must be checked against the user of the token.
+
+### Transports
+
+| | stdio | Streamable HTTP |
+|---|---|---|
+| Runs | As a child process of the client | As a service |
+| Serves | One client on that machine | Many clients |
+| Credentials | From the environment of the process | `Authorization` header, OAuth |
+| Scales by | One process per client | More instances |
+| Lost connection | The process ended: start it again | The request in flight is lost and can't be resumed. A closed stream counts as a cancellation, but the work may already have happened |
+
+The last cell matters for writes: after a broken response, the client doesn't know if the tool ran. That's a problem of idempotency (D3.8), and no transport removes it.
+
+<Outside source="https://modelcontextprotocol.io/extensions/tasks/overview">
+
+For long operations, MCP has a tasks extension: the server returns a durable task ID, and the client asks for the status until the result is ready. It's an extension, so check that both sides support it. Without it, build the same with two tools: `start_export` and `get_export_status`.
+
+</Outside>
+
+<Trap>
+
+Sticky sessions in the load balancer as the fix for lost baskets. They work until the instance restarts or scales down. If the state matters, it belongs in shared storage behind a handle.
+
+</Trap>
+
+<Trap>
+
+Choosing stdio "for security" for a server that 40 people must share. Each of them would run a copy with its own credentials on a laptop. A central service with OAuth can be audited and revoked.
+
+</Trap>
+
+</Item>

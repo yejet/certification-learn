@@ -1,0 +1,176 @@
+---
+id: D4.4
+domain: D4
+title: Experimental Design for Configuration Comparison
+summary: Whether you can design a comparison of two prompts or models that isolates one change, uses the same cases for both, and spends a fixed budget on enough cases and trials to tell a real effect from run-to-run variation.
+items:
+  - id: D4.4.1
+    title: Compare two configurations with one change at a time
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.4.2
+    title: Set the trials per case that separate effect from variance
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.4.1">
+
+<Rules>
+- **One change per comparison.** If prompt, model and effort changed together, the result belongs to the bundle and not to any part of it.
+- **Same cases for both sides, analyzed in pairs.** Pairing removes the difference in difficulty between cases, at no cost.
+- **Freeze everything else:** cases, grader, tools, retrieval results, effort, `max_tokens`, harness and infrastructure.
+- **Write down the metric, the threshold and the stopping rule before the run.** Choosing them afterwards finds an effect in noise.
+- **Run both sides interleaved,** not A in the morning and B at night.
+- **Confirm the winner on held-out cases.** A prompt tuned on 100 cases is partly fitted to those 100.
+- **Report the difference with its interval,** not two scores side by side.
+</Rules>
+
+### What to hold fixed
+
+| Factor | How it contaminates the comparison |
+|---|---|
+| Effort level | Defaults differ between models, so set it explicitly on both sides |
+| Judge or rubric | A new rubric moves both scores, and not equally |
+| Retrieved passages | An index rebuilt between runs changes the input. Replay stored passages when you test the generator |
+| `max_tokens` | One side is cut off more often and looks worse |
+| CPU, memory, timeouts | Agents fail because of the environment, not because of the model |
+| State left by earlier runs | Files or cache from trial 1 help or hurt trial 2 |
+| Time of day | Latency and timeouts follow the traffic |
+
+[Anthropic measured the infrastructure effect](https://www.anthropic.com/research/infrastructure-noise) on an agentic coding benchmark: the same model gained 6 percentage points from more generous resources alone. Differences of two or three points between setups with other hardware mean little.
+
+### One change, or a deliberate bundle?
+
+Sometimes a bundle is right. A new model often needs an adapted prompt, so "new model with the old prompt" would be unfair. Run it as **a sequence of single changes**:
+
+| Run | Model | Prompt | The step answers |
+|---|---|---|---|
+| 1 | Old | Old | Baseline |
+| 2 | New | Old | What does the model alone do? |
+| 3 | New | Adapted | What does the adaptation add? |
+
+Run 3 against run 1 is the business decision. Run 2 tells you where the difference comes from. If you suspect that prompt and model interact, add the fourth combination (old model, adapted prompt).
+
+With three independent ideas for the prompt, test each one alone against the baseline, then the combination of the winners. That is four variants beside the baseline. "All three at once" costs one, and tells you nothing when the score stays flat, because one gain can cancel one loss.
+
+### Pair the results
+
+Both configurations answer the same 200 cases. A passes 160 and B passes 168.
+
+| | B passes | B fails |
+|---|---|---|
+| **A passes** | 154 | 6 |
+| **A fails** | 14 | 26 |
+
+Only the 20 cases with a different result carry information. B wins 14 of them and A wins 6.
+
+- Difference: (14 − 6) / 200 = **+4 points**
+- Paired standard error: about 2.2 points
+- 95% interval: **−0.4 to +8.4 points**
+
+The interval includes zero, so this run doesn't show that B is better. Treated as two independent samples, the interval would be much wider, −3.5 to +11.5. Pairing helped, and it still isn't enough.
+
+Read the discordant cases before you spend more. If the 6 losses are all refunds above the limit, the average is the wrong question.
+
+### Fixed budget, fixed rule
+
+- **Don't stop when it looks good.** Checking after every 20 cases and stopping at the first clear lead produces false winners.
+- **Many variants, one winner by chance.** With 20 useless variants and a 5% error rate, one looks significant on average. Confirm the winner on fresh cases.
+- **Subgroups are hypotheses.** "It's better in Portuguese" found afterwards needs its own test.
+
+<Outside source="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">
+
+The cost guide gives two conditions for trusting an automated search over configurations: hold out a split that the search never reads, and **repeat the baseline before the first change**, so that you know how much identical runs differ. It also advises comparing effort levels in separate sessions, because a change of effort in the middle of a conversation invalidates the cache and distorts the cost.
+
+</Outside>
+
+<Trap>
+"Prompt B scored 84% and prompt A scored 80%, so ship B." On 200 cases, that gap is within the noise unless the pairs say otherwise. Ask for the paired difference and its interval.
+</Trap>
+
+</Item>
+
+<Item id="D4.4.2">
+
+<Rules>
+- **Two sources of variation:** cases differ in difficulty, and the same case gives different results when it runs again. More cases reduce both. More trials reduce only the second.
+- **Choose trials from a pilot.** Run the baseline several times on some cases and see how often a case changes its result.
+- **Stop adding trials when run-to-run variance divided by K is small** beside the variation between cases.
+- **With a fixed number of calls and plenty of cases, more cases beat more trials.** With a fixed set of cases, trials are the only lever left.
+- **Trials of one case aren't new cases.** 50 cases × 10 trials is a sample of 50. Average within the case first.
+- **Smaller effects need far more data.** Half the effect needs four times the cases.
+- **If the budget can't detect the effect that matters, change the design,** not the significance level afterwards.
+</Rules>
+
+### The formula behind the choice
+
+For a paired comparison with `n` cases and `K` trials per case and configuration:
+
+`variance of the difference = (V_between + 2 × V_run / K) / n`
+
+- `V_between`: how much the true advantage of B over A varies from case to case
+- `V_run`: how much one case varies between identical runs, averaged over cases. For pass or fail it's `p × (1 − p)` per case
+
+The smallest difference that you detect with 80% power at the usual 5% level is about **2.8 × the square root** of that variance. The formula is in [Anthropic's paper on error bars](https://arxiv.org/abs/2411.00640), with a [short version](https://www.anthropic.com/research/statistical-approach-to-model-evals) as an article.
+
+### Worked example: how many trials?
+
+A pilot gives `V_between = 0.04` and `V_run = 0.10`. The team has 150 cases and wants to detect 7 points.
+
+| Trials K | Detectable difference | Calls per configuration |
+|---|---|---|
+| 1 | 11.2 points | 150 |
+| 3 | 7.5 points | 450 |
+| 4 | 6.9 points | 600 |
+| 5 | 6.5 points | 750 |
+| 10 | 5.6 points | 1,500 |
+| 20 | 5.1 points | 3,000 |
+
+**Four trials** are enough for 7 points. From 10 to 20 trials the cost doubles for half a point, and no number of trials gets below 4.6 points with these 150 cases. A smaller effect needs more cases.
+
+### Same budget, different split
+
+Now the team can pay 600 calls per configuration and has thousands of logged cases:
+
+| Cases × trials | Detectable difference |
+|---|---|
+| 600 × 1 | 5.6 points |
+| 200 × 3 | 6.5 points |
+| 120 × 5 | 7.2 points |
+| 60 × 10 | 8.9 points |
+
+Cases win. Trials are worth their price when cases are scarce or expensive to label, when a single run must be reliable (pass^k, [D4.2](../d4-2/)), or when you want to know **which** cases are unstable.
+
+### Estimate the noise first
+
+Run the baseline against itself, an **A/A test**. If two identical runs differ by 3 points, a 3-point gain of B means nothing. An A/A difference far above what chance explains points to an uncontrolled factor, such as shared state or an unstable environment.
+
+### Related cases count less
+
+Ten questions about the same contract share its difficulty. They bring less information than ten questions about ten contracts. Compute the standard error by **cluster** (contract, customer, conversation). Anthropic's article reports clustered errors more than three times as large as the naive ones on some popular evaluations.
+
+### When the budget is too small
+
+| Option | Effect |
+|---|---|
+| Pair the cases, if you didn't | Free reduction of variance |
+| Use a graded score instead of pass or fail | More information per case, if the scale is calibrated |
+| Drop cases that every configuration passes from the **comparison** | Concentrates the calls on informative cases; the result no longer describes the average traffic |
+| Run the evaluation as a batch | Half the token price for work that nobody waits for ([D4.6](../d4-6/)) |
+| Accept a larger detectable effect | Honest, if a smaller one wouldn't change the decision |
+| Test for "not worse by more than x" | Fits a cheaper candidate that only has to keep the level |
+
+The last line matters for cost projects. "No significant difference" from a small test isn't proof of equality. Define the tolerated loss, for example 2 points, and require that the **whole interval** stays above it.
+
+<Outside source="https://platform.claude.com/docs/en/about-claude/model-deprecations">
+
+**Temperature isn't the way out.** Claude 4.7 and later models reject non-default sampling parameters, and API version `2026-10-21` removed them for every model. Even where `temperature` is accepted, the paper advises against lowering it to reduce variance: you would measure another behavior than the one in production, and the variation can move into the differences between cases.
+
+</Outside>
+
+<Trap>
+Reporting 60 cases × 10 trials as "n = 600". The interval can look about three times narrower than it is (√10, if the trials of a case hardly differ). Average the ten trials into one score per case, then compute the error over 60 cases.
+</Trap>
+
+</Item>

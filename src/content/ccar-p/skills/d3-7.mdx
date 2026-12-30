@@ -1,0 +1,163 @@
+---
+id: D3.7
+domain: D3
+title: Progressive Discovery vs. Monolithic Context Loading
+summary: Whether you can decide what an agent loads up front and what it discovers when needed, from the share of requests that use each part, the size of that part and the latency that the scenario allows.
+items:
+  - id: D3.7.1
+    title: Load context on demand or up front
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.7.2
+    title: Fit the loading strategy to latency tolerance and context demand
+    priority: medium
+    sources: [gaps/D3]
+---
+
+<Item id="D3.7.1">
+
+<Rules>
+- **Load up front what nearly every request uses, or what must never be missed.** Discover the rest.
+- **Progressive discovery has three levels:** a short catalog that's always visible, the full definition or instructions when they're chosen, and the detail when it's executed or read.
+- **The catalog decides everything.** What it doesn't describe isn't found. An agent can't look for something that it doesn't know exists.
+- **Discovery costs turns; monolithic loading costs tokens and attention.**
+- **Critical rules aren't discoverable content.** A safety rule that loads "if relevant" is missing in the case where the agent misjudges relevance.
+- **It applies to tools, instructions and knowledge alike:** tool search, Skills, files and pages by reference.
+- **Small and always used: keep it simple and load everything.**
+</Rules>
+
+### Two strategies
+
+| | Monolithic loading | Progressive discovery |
+|---|---|---|
+| Start of the request | Everything is in context | A catalog: names, one-line descriptions, references |
+| When a part is needed | It's there | Search or open, then use |
+| Turns | Fewer | One or more for each discovery |
+| Tokens | Constant and high, cheap if cached | Low at the start, grows with use |
+| Attention | Competes with irrelevant text | Mostly relevant text |
+| Typical failure | Wrong choice among similar parts, context full early | Part not found, or found too late |
+| Behavior | Predictable, easy to test | Depends on the agent's decisions |
+
+### The same idea in Claude's components
+
+| Content | Always visible | Loaded on demand |
+|---|---|---|
+| **Tools** | Search tool, the 3–5 most used tools | Definitions found by [tool search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) |
+| **[Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)** | Name and description, about 100 tokens for each Skill | `SKILL.md` when it's triggered; references and scripts when they're needed. A script runs without its code entering the context |
+| **Project instructions** | Root `CLAUDE.md`: commands, hard rules | Rules by path, files in subfolders |
+| **Knowledge** | Index with paths, titles, dates | The page or section |
+| **Large tool results** | Summary and a file reference | The part that the agent opens |
+
+Skill or tool search? A Skill brings **instructions** for a kind of task. Tool search brings **tool definitions**. A set of 80 tools with no procedure needs the second. A monthly closing procedure of 12 pages needs the first.
+
+### What must stay up front
+
+1. **Used in most requests.** If 85% of the requests load it anyway, discovery only adds a turn.
+2. **Needed to decide what to look for.** The catalog itself, the vocabulary of the domain, the map of the folders.
+3. **Not to be missed.** Prohibitions, legal texts, the format of the output. If a miss is unacceptable, it isn't enough to put it in the prompt either: enforce it in code as well.
+
+### Write a catalog that works
+
+A catalog line answers "when do I open this?", not "what is it called?".
+
+| Weak | Works |
+|---|---|
+| `returns.md`: returns | `returns.md`: open for refunds, exchanges, damaged goods, "I want my money back". EU and UK rules differ |
+| `proc_7`: process step 7 | `reconcile_ledger`: compares bank lines with the ledger and lists differences |
+
+If the traces show that the agent answers without opening the right part, repair its description first. Changing to monolithic loading is the more expensive repair.
+
+<Outside source="https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices">
+
+MCP's advice for clients describes the same steps for tools: show a catalog, let the model inspect a definition, then execute. It suggests a threshold relative to the window: when the definitions exceed a small percentage of it, such as 1–5%, stop loading them all.
+
+</Outside>
+
+<Trap>
+
+"The window has room for a million tokens, so load everything." Room isn't the criterion. You pay for the tokens in each request, the first token comes later without a cache, and similar content competes for attention.
+
+</Trap>
+
+<Trap>
+
+Discovery for everything, the prohibitions included. In the log it looks efficient. It fails in the one conversation in which the agent didn't recognize that the rule applied.
+
+</Trap>
+
+</Item>
+
+<Item id="D3.7.2">
+
+<Rules>
+- **Tight latency and stable content: monolithic with a warm cache.** No discovery turns.
+- **Wide variety and tolerance of some seconds: progressive.**
+- **Estimate both sides per request:** size loaded × price and time, against share of use × size, plus the extra turns.
+- **A cached prefix changes the calculation.** Reads are cheap and fast, but the tokens still occupy the window.
+- **Protect the cache when you discover.** Add what you find at the end. Changing the tool list in the prefix invalidates the cache.
+- **Long sessions favor discovery.** Each token loaded at the start stays in every later request.
+- **Between both: preload by route.** If code knows the case type, load that package at once: small context and no discovery turn.
+</Rules>
+
+### The calculation
+
+For a part of size *S* that a share *p* of the requests uses:
+
+- **Up front:** each request carries *S*.
+- **On demand:** each request carries a catalog line. The share *p* pays *S* and about one extra turn.
+
+An example with 60 procedures of 1,500 tokens (90,000 in total); a request uses one or two, and a catalog costs 3,000 tokens:
+
+| | Up front, no cache | Up front, warm cache | On demand |
+|---|---|---|---|
+| Tokens carried | 90,000 | 90,000 | 3,000 + 1,500 to 3,000 |
+| Input cost, relative | 100% | About 10%, or 5% and less on newer models | About 5–7% |
+| Time to first token | Long | Short | Short, plus a turn to open |
+| Attention | 60 similar procedures | 60 similar procedures | One or two |
+
+With a warm cache, cost no longer decides. What's left is **attention and room** on one side and **the extra turn** on the other. That's why the same corpus can have two right answers in two scenarios. The 10% is the standard [price of a cache read](https://platform.claude.com/docs/en/about-claude/pricing). Opus and Sonnet 5.5 and 5.6 pay 5%, and Fable 5.1 and 5.2 pay 2.5%, so there a warm cache costs the same as discovery or less.
+
+### Match to the scenario
+
+| Context demand | Latency tolerance | Strategy |
+|---|---|---|
+| Low variety, the same parts always | Any | Load all, cache it |
+| High variety, small parts | Low (voice, autocomplete) | Route in code and preload the package for that case |
+| High variety, large parts | Medium or high | Progressive discovery |
+| High variety, large parts | Low | Neither alone: preload by route, cache each package, use discovery only as a fallback |
+| Long autonomous run | High | Progressive, and clear what's finished |
+| Unknown | Unknown | Load the core, measure what's opened, promote or demote parts |
+
+### Hybrid is the usual production answer
+
+[Claude Code](https://code.claude.com/docs/en/features-overview) works like this: `CLAUDE.md` up front, Skill descriptions as a catalog, MCP tools behind search, and files opened when needed. To place each part, use the telemetry of what was opened:
+
+- opened in most runs → **promote** to the start;
+- loaded at the start and almost never used → **demote** to the catalog;
+- needed and not opened → repair the **description**.
+
+### Keep the cache in mind
+
+The cache works on an identical prefix. If the application adds and removes tools between turns, each change rewrites the prefix. Tool search avoids this, because found definitions arrive later in the conversation and the prefix stays the same. The same goes for documents: append them as results, and don't edit the system prompt.
+
+After compaction, found parts can disappear from the context, and the agent has to look for them again. In a long run, budget for that second discovery.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/tool-search">
+
+In the Agent SDK, tool search is on by default, and a setting can turn it off or activate it from a share of the window. The docs say that with fewer than about ten tools, loading all of them at the start is typically faster. Tools marked to load always stay out of the search.
+
+</Outside>
+
+<Trap>
+
+Choosing by token cost only when the stem has a latency limit. On demand is the cheapest column above at the standard cache price, and it's also the only one of the three that adds a turn.
+
+</Trap>
+
+<Trap>
+
+Splitting everything into tiny parts. If a task needs eight fragments of 200 tokens, eight discoveries replace one load of 1,600. Group what's used together.
+
+</Trap>
+
+</Item>

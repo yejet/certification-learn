@@ -1,0 +1,60 @@
+---
+title: "Model tiers: small, balanced, most capable, or a combination"
+items: [D2.1.1, D2.1.2, D2.6.1]
+---
+
+## Verdict
+
+- High volume, a simple decision, tight latency → **small tier**
+- Mixed production work where speed and quality both count → **balanced tier**
+- Long agentic work or errors that cost a lot → **capable tier**, often at a lower effort
+- Still short at high effort on the hardest problems → **top tier**
+- Mostly easy cases with a recognizable hard part → **a combination**
+
+| | Small | Balanced | Capable | Top |
+|---|---|---|---|---|
+| Current model (30 December 2026) | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 | Fable 5.2 |
+| Latency class | Fastest | Fast | Moderate | Moderate |
+| USD per million tokens, input / output | From 0.10 / 0.50 | 2 / 10 | 4 / 20 | 8 / 40 |
+| Context window | 1M | 1M | 1M | 1M |
+| Default effort | medium | medium | medium | high |
+| Thinking | Adaptive, can be turned off | Adaptive, always on | Adaptive, always on | Adaptive, always on |
+| Forced `tool_choice` | Accepted | 400 error | 400 error | 400 error |
+| Typical reason to choose it | Cost per call | The best balance | Quality over many steps | Problems that the others don't solve |
+| Typical reason to reject it | Quality on hard cases | Cost at very high volume | Cost, latency | Cost, no gain on ordinary tasks |
+
+Prices and versions change; read them in the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview). A Haiku 5.5 request with a prompt over 100,000 tokens costs five times as much. In the exam, use the numbers of the stem.
+
+## When to pick each option
+
+<div className="picks">
+
+### Small tier
+- One bounded decision per call, a measured quality above the threshold, and volume that multiplies each cent.
+
+### Balanced tier
+- A person waits for a useful answer, and the small tier fails the evaluation by more than prompt work can repair.
+
+### Capable or top tier
+- Many dependent steps, conflicting evidence, or an error that costs more than the difference in price.
+
+### Router or cascade
+- There's a reliable signal for the hard cases. Calculate both calls for the cases that go up.
+
+### Same model, other effort
+- The result is close to the threshold, or it's too slow. Test this before you change tier.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **The best score wins:** no. The first filter is the binding limits; points above the threshold have no value unless someone asks for them.
+- **Price per token as the only cost:** retries, long outputs and corrections count.
+- **An average latency** when the limit is a percentile.
+- **A stronger tier for missing data:** no model knows a document that isn't in its context.
+- **A comparison at different effort levels** says which configuration won, not which tier.
+- **Batch to save money** while a person waits: it can take up to 24 hours.
+
+</div>

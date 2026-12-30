@@ -1,0 +1,226 @@
+[
+  {
+    "id": "D1.5.1-q1",
+    "item": "D1.5.1",
+    "kind": "single",
+    "stem": "A pension fund wants to answer as many letters as possible without a clerk. Volume: 40,000 letters per month. The ceiling is 14,000 USD per month, and the p95 must be at most 20 s.\n\n| Option | Without a clerk | Cost per letter | p95 |\n|---|---|---|---|\n| P | 48% | 0.09 USD | 6 s |\n| Q | 61% | 0.31 USD | 17 s |\n| R | 66% | 0.34 USD | 26 s |\n| S | 63% | 0.38 USD | 14 s |\n\nWhich option should you recommend?",
+    "options": [
+      {
+        "text": "Option P, because it has the lowest cost for each letter that is answered",
+        "correct": false,
+        "why": "The goal is the number of letters without a clerk, within a ceiling. P leaves 5,200 letters per month unanswered that Q covers."
+      },
+      {
+        "text": "Option Q, because it answers the most letters among those within both limits",
+        "correct": true,
+        "why": "Q costs 12,400 USD and stays under 20 s. R is too slow, and S costs 15,200 USD. Q beats P by 13 points."
+      },
+      {
+        "text": "Option R, because it answers the most letters and stays within the budget",
+        "correct": false,
+        "why": "It costs 13,600 USD, but its p95 of 26 s breaks the second limit."
+      },
+      {
+        "text": "Option S, because it's faster than option Q and answers more of the letters",
+        "correct": false,
+        "why": "At 0.38 USD per letter, 40,000 letters cost 15,200 USD, more than the ceiling."
+      }
+    ]
+  },
+  {
+    "id": "D1.5.1-q2",
+    "item": "D1.5.1",
+    "kind": "single",
+    "stem": "A company extracts data from delivery notes. Each document with an error costs 2.50 USD in manual correction. All four designs meet the latency target.\n\n| Design | Model cost per document | Documents with an error |\n|---|---|---|\n| Small model | 0.02 USD | 14% |\n| Medium model | 0.05 USD | 9% |\n| Large model | 0.11 USD | 4% |\n| Large model, three votes | 0.24 USD | 2% |\n\nThe goal is the lowest total cost. Which design wins?",
+    "options": [
+      {
+        "text": "The small model, at 0.02 USD per document",
+        "correct": false,
+        "why": "The correction adds 0.35 USD per document, for a total of 0.37 USD. It's the most expensive design."
+      },
+      {
+        "text": "The medium model, at 0.14 USD per document",
+        "correct": false,
+        "why": "The total is 0.05 + 0.225 = 0.275 USD. The value 0.14 adds dollars and percent."
+      },
+      {
+        "text": "The large model, at 0.21 USD per document",
+        "correct": true,
+        "why": "0.11 + 4% of 2.50 USD = 0.21 USD, the lowest total of the four."
+      },
+      {
+        "text": "The large model with votes, at 0.26 USD per document",
+        "correct": false,
+        "why": "The total is 0.24 + 0.05 = 0.29 USD. The lower error rate doesn't pay for the two additional calls."
+      }
+    ]
+  },
+  {
+    "id": "D1.5.1-q3",
+    "item": "D1.5.1",
+    "kind": "single",
+    "stem": "The assistant of a news site has an SLA of p95 below 6 s. Measured: p50 2.3 s, p95 11 s. In the slow requests, four independent lookups run one after the other at 2.2 s each, the model needs 1.2 s, and the rest takes 1 s. Which change brings the assistant within the SLA?",
+    "options": [
+      {
+        "text": "Use a smaller model that answers in half the time.",
+        "correct": false,
+        "why": "It saves 0.6 s of 11 s. The model isn't where the time goes."
+      },
+      {
+        "text": "Run the four lookups at the same time.",
+        "correct": true,
+        "why": "8.8 s of lookups become about 2.2 s. The slow requests then take about 4.4 s."
+      },
+      {
+        "text": "Cache the system prompt to speed up each model call.",
+        "correct": false,
+        "why": "It can only shorten the 1.2 s of the model. The lookups still take 8.8 s."
+      },
+      {
+        "text": "Report the mean response time to the client instead of the p95.",
+        "correct": false,
+        "why": "It changes the measurement and not the system. The SLA names the p95."
+      }
+    ]
+  },
+  {
+    "id": "D1.5.1-q4",
+    "item": "D1.5.1",
+    "kind": "single",
+    "stem": "A document service processes 200,000 files per month for 36,000 USD. The ceiling is 60,000 USD. A proposal adds another verification step: correct files rise from 97.1% to 97.4%, the cost rises by 45%, and the latency stays within the SLA. An error costs the business 8 USD, and no contract asks for more than 97%. What do you recommend?",
+    "options": [
+      {
+        "text": "Accept it, because the new total of 52,200 USD is still below the ceiling",
+        "correct": false,
+        "why": "The ceiling shows what is allowed, not what is worthwhile. The step costs more than it brings."
+      },
+      {
+        "text": "Accept it, because better quality within the SLA is always a business gain",
+        "correct": false,
+        "why": "The gain has a value, 4,800 USD, and it's smaller than the price."
+      },
+      {
+        "text": "Reject it, because another step would put the latency SLA at risk now",
+        "correct": false,
+        "why": "The stem says that the latency stays within the SLA. That isn't the reason."
+      },
+      {
+        "text": "Reject it, because 16,200 USD per month would avoid errors worth 4,800 USD",
+        "correct": true,
+        "why": "0.3% of 200,000 files are 600 errors × 8 USD. The additional cost is more than three times that value."
+      }
+    ]
+  },
+  {
+    "id": "D1.5.2-q1",
+    "item": "D1.5.2",
+    "kind": "single",
+    "stem": "A fashion retailer states one goal for the year: each merchandiser should manage more product launches per month. All systems meet their SLAs and budgets. There's room for one of these projects:\n\n- A style adviser for shoppers, a new service without user data yet\n- Launch sheets drafted by Claude: 11 to 15 launches per person and month in a pilot\n- A smaller model for product texts: 35% lower running costs\n- Faster search: p95 from 4 s to 2 s, with an SLA of 5 s\n\nWhich one should come first?",
+    "options": [
+      {
+        "text": "The launch sheets, because they raise the output per person in a measured pilot",
+        "correct": true,
+        "why": "The goal is productivity, and this is the only project with evidence for that metric."
+      },
+      {
+        "text": "The style adviser, because a new service has the greatest long-term potential",
+        "correct": false,
+        "why": "That's transformation. It doesn't change the number of launches per merchandiser, and its effect is unknown."
+      },
+      {
+        "text": "The smaller model, because the saving is certain and can pay for other projects",
+        "correct": false,
+        "why": "It improves the solution cost. The budgets are already met, and the goal is another one."
+      },
+      {
+        "text": "The faster search, because it cuts the response time to half of today's value",
+        "correct": false,
+        "why": "The SLA is already met. More speed doesn't show up in the stated goal."
+      }
+    ]
+  },
+  {
+    "id": "D1.5.2-q2",
+    "item": "D1.5.2",
+    "kind": "single",
+    "stem": "A ticket shop promises its partners a checkout with a p95 of at most 2.5 s. It's 1.9 s today. The product team wants Claude to suggest matching events during checkout. A test shows more revenue per order and a p95 of 3.4 s for the checkout. How should you bring both together?",
+    "options": [
+      {
+        "text": "Add the suggestions to the checkout, and pay the penalty from the additional revenue.",
+        "correct": false,
+        "why": "It breaks a promise on purpose. The SLA is a limit, and the partners carry the slower checkout."
+      },
+      {
+        "text": "Add the suggestions for half of the orders, so that the average stays below 2.5 s.",
+        "correct": false,
+        "why": "The promise is a p95. If half of the orders are slow, the p95 is slow, too."
+      },
+      {
+        "text": "Show the suggestions on the confirmation page, outside of the checkout path.",
+        "correct": true,
+        "why": "The checkout keeps its 1.9 s, and the new function gets a place with its own expectation."
+      },
+      {
+        "text": "Drop the suggestions, because a new function mustn't touch a system with an SLA.",
+        "correct": false,
+        "why": "It gives up a measured benefit although there's a design that keeps the promise."
+      }
+    ]
+  },
+  {
+    "id": "D1.5.2-q3",
+    "item": "D1.5.2",
+    "kind": "multi",
+    "stem": "You review the business case for an assistant in a tax office. Which two statements don't support the claimed value? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "\"The handling time fell from 26 to 19 minutes in a pilot of six weeks with 30 clerks.\"",
+        "correct": false,
+        "why": "It has a metric, a baseline and a measurement. That's good evidence for efficiency."
+      },
+      {
+        "text": "\"We save 1,800 hours and gain 1,800 hours of capacity, a benefit of 3,600 hours.\"",
+        "correct": true,
+        "why": "It's the same time under two names. The benefit is counted twice."
+      },
+      {
+        "text": "\"The clerks send 4,200 prompts per week, which shows how much more they get done.\"",
+        "correct": true,
+        "why": "Prompts measure use and not results. The number of finished cases could be unchanged."
+      },
+      {
+        "text": "\"A resolved case costs 0.41 USD, including the time for review and corrections.\"",
+        "correct": false,
+        "why": "It's a complete cost per outcome, which is the right unit for the solution cost."
+      }
+    ]
+  },
+  {
+    "id": "D1.5.2-q4",
+    "item": "D1.5.2",
+    "kind": "single",
+    "stem": "There's budget for one project. The head of operations wants to reduce the cost per case, and the head of sales wants a new advisory service. Both projects respect all SLAs and the budget, and both have pilot numbers for their own goal. The company hasn't ranked the two goals. As the architect, what should you do first?",
+    "options": [
+      {
+        "text": "Give both goals the same weight in a table, and start the project with the higher score.",
+        "correct": false,
+        "why": "Equal weights are also a business decision, and a hidden one. The table would look objective without being so."
+      },
+      {
+        "text": "Start with the lower-risk project, because the architect is responsible for the delivery.",
+        "correct": false,
+        "why": "Risk is one input. It doesn't answer which goal the company wants to reach first."
+      },
+      {
+        "text": "Divide the budget between both, so that each sponsor sees a first result this year.",
+        "correct": false,
+        "why": "Two halves may deliver neither result, and the question of priority only comes back later."
+      },
+      {
+        "text": "Present the effects of both, and ask the sponsors to decide which goal has priority.",
+        "correct": true,
+        "why": "The missing input is a business priority. You supply comparable numbers and a recommendation; the sponsors rank the goals."
+      }
+    ]
+  }
+]

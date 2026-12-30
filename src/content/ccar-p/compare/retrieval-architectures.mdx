@@ -1,0 +1,70 @@
+---
+title: "Retrieval architectures: RAG pipeline, agentic search and full-corpus context"
+items: [D3.5.1, D3.5.2, D3.7.2, D3.3.2]
+---
+
+## Verdict
+
+- Small, stable and asked all day → **full-corpus context** with prompt caching
+- Large, lookup questions, tight latency → **RAG pipeline** built in advance
+- Multi-step questions, live sources, patient users → **agentic search**
+- Mostly simple questions with a difficult rest → **pipeline first**, agentic search as the fallback
+
+| | Full-corpus context | RAG pipeline | Agentic search |
+|---|---|---|---|
+| Corpus | Fits with margin. Anthropic's guide value: under about 200,000 tokens | Large to very large | Any size that tools can navigate |
+| Changes | Rare | Daily or weekly, with a refresh process | Hourly or live |
+| Questions | Any, also across distant parts | One answer in a few passages | Each step depends on the last finding |
+| Latency | Low with a warm cache | Low and stable | Several model turns |
+| Cost per question | The whole corpus, cheap when cached | A few thousand tokens | Turns and tool results |
+| Fixed cost | Almost none | Ingestion, index, access filters | Tools, turn limits, permissions |
+| Who decides what to read | Nobody: all of it is there | The search, once | The agent, repeatedly |
+| Typical failure | Cold cache, growth, attention in long input | The right chunk isn't among the results | Wrong path, stops early |
+| Access rights | One prompt for everyone who may see all of it | Filter inside the search | The tool acts with the user's rights |
+
+The 200,000 figure is from a post of 2024. Larger windows exist today, so treat it as a guide to simplicity and not as a limit.
+
+## When you index: layers of quality
+
+| Layer | Fixes | Paid at |
+|---|---|---|
+| Embeddings | Same meaning in other words | Index time, small at query time |
+| BM25 | Exact codes, names, article numbers | Index time, small at query time |
+| Context for each chunk | Chunks that don't say which document or period they belong to | Index time only |
+| Reranking | The right chunk is found but ranked low | Query time |
+| Fallback | Weak, empty or failed search | Only when it's used |
+
+## When to pick each one
+
+<div className="picks">
+
+### Full-corpus context
+- A handbook, a contract or a price list that's asked many times per hour.
+- Questions that compare distant sections.
+- You want nothing to operate.
+
+### RAG pipeline
+- Millions of tokens and a limit of about a second.
+- High volume, with answers in one or two paragraphs.
+- The data may be some hours old.
+
+### Agentic search
+- "Who approved it, and what happened then?"
+- Code, tickets or wikis with a structure to navigate.
+- Yesterday's copy would give a wrong answer.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **A vector database for 60 stable pages:** more parts, more errors, no benefit.
+- **Full context for two questions a day:** the cache is always cold.
+- **Agentic search under one second:** the turns don't fit.
+- **More chunks for a ranking problem:** rerank instead.
+- **A new embedding model for exact codes:** add BM25.
+- **"Answer from general knowledge" as the fallback:** it hides the miss.
+- **A prompt instruction as the access filter:** filter before the text reaches the model.
+
+</div>

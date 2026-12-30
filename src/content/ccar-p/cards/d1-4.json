@@ -1,0 +1,12 @@
+[
+  {"id": "D1.4.1-c1", "item": "D1.4.1", "front": "What are three good reasons for several agents?", "back": "Protect the main context from large inputs, run independent work in parallel, or separate conflicting tools and instructions."},
+  {"id": "D1.4.1-c2", "item": "D1.4.1", "front": "Where should you draw the boundary between subagents?", "back": "Where little context has to cross: a short brief in, a short result out. Not along job titles."},
+  {"id": "D1.4.1-c3", "item": "D1.4.1", "front": "Parallel branches return results that contradict each other. What do you check first?", "back": "A hidden dependency: one branch needed the other's decision. Run them in order or merge them."},
+  {"id": "D1.4.1-c4", "item": "D1.4.1", "front": "When does an LLM orchestrator earn its cost?", "back": "When the set of subtasks depends on the input. If the same subagents always run, let code start them."},
+  {"id": "D1.4.1-c5", "item": "D1.4.1", "front": "Which limits does the control flow of a multi-agent system need?", "back": "Maximum number of subagents, rounds, spend and time, plus a rule for a branch that doesn't come back."},
+  {"id": "D1.4.2-c1", "item": "D1.4.2", "front": "A topic is missing in the report. How do you find the stage that failed?", "back": "Not in any brief: decomposition. In a brief, but no result: subagent. In a result, but not in the report: synthesis."},
+  {"id": "D1.4.2-c2", "item": "D1.4.2", "front": "Which four states should a subagent's result distinguish?", "back": "Complete, partial, failed and \"nothing found\". The status should come from the tool layer and not only from the model's text."},
+  {"id": "D1.4.2-c3", "item": "D1.4.2", "front": "How does a long multi-agent run survive the loss of its host?", "back": "Plan, finished results and side effects already done are stored outside the process. The run continues from there."},
+  {"id": "D1.4.2-c4", "item": "D1.4.2", "front": "How do you prevent a report that silently omits a failed branch?", "back": "Code compares the results with the plan and passes the open topics to the synthesis, which must name them."},
+  {"id": "D1.4.2-c5", "item": "D1.4.2", "front": "Two sources give different numbers. What should the synthesis do?", "back": "Show both with source and date in a separate field for conflicts. An average is a number that no source contains."}
+]

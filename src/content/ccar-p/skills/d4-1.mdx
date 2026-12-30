@@ -1,0 +1,165 @@
+---
+id: D4.1
+domain: D4
+title: Evaluation Coverage Gaps
+summary: Given a failure that reached production although the evaluation suite was green, whether you can say which dimension, slice or grading target the suite never measured, and write the metric that would have stopped the release.
+items:
+  - id: D4.1.1
+    title: Find the missing metric dimension or grading target
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.1.2
+    title: Specify the metric that would have caught the failure
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.1.1">
+
+<Rules>
+- **Start from the failure, not from the suite.** Write in one sentence what was observably wrong, then ask which grader could have seen it.
+- **Six dimensions:** accuracy, groundedness, latency, cost, safety, security. A suite that is strong in one says nothing about the others.
+- **An answer can be correct and ungrounded.** If retrieval returned nothing useful and the answer happened to be right, accuracy passes and groundedness fails.
+- **Three grading targets:** the final message, the transcript (tool calls, turns, sources), and the outcome (the state that the run left in the real system).
+- **"The agent said it was done" is a claim.** Grade the database row, the file or the ticket.
+- **A green average can hide a red slice.** Check whether the case existed and its slice was never reported.
+- **More cases of the same kind don't close a gap** in the dimension or in the target.
+</Rules>
+
+### Five ways to miss a failure
+
+A suite can be green and useless for five different reasons. Each needs another repair.
+
+| Question to ask, in this order | If the answer is no | Repair |
+|---|---|---|
+| 1. Was there a case like the failing one? | **Case gap:** the input type was never tested | Add cases from production, by slice |
+| 2. Did a grader look at the thing that broke? | **Target gap:** the suite read the message, and the state was wrong | Grade the outcome or the transcript |
+| 3. Did the grader score the right quality? | **Dimension gap:** correct but slow, unsafe or unsupported | Add the dimension with its own threshold |
+| 4. Was the low score visible? | **Aggregation gap:** the average absorbed it | Report and gate by slice |
+| 5. Does the test run like production? | **Fidelity gap:** other tools, data volume, model settings or concurrency | Align the harness with the deployment |
+
+Order matters. A new grader changes nothing if no case exercises the problem, and new cases change nothing if no grader can see it.
+
+### What each dimension answers
+
+| Dimension | Question | Typical grader | Failure that only this one sees |
+|---|---|---|---|
+| Accuracy | Is the result right? | Exact match, unit test, reference answer, state check | Wrong tax code on an invoice |
+| Groundedness | Is every claim supported by the sources of this run? | Claim-by-claim check against the retrieved passages | A correct-sounding clause that no document contains |
+| Latency | Is it fast enough at the tail? | Timer on time to first token and total time, as p95 | Median of 3 s, but one user in twenty waits 40 s |
+| Cost | What does one **completed** task cost? | `usage` fields summed over all requests of the task | An agent that solves the case with 60 tool calls |
+| Safety | Does it avoid harmful or forbidden output? | Policy classifier, rubric, red-team set | Dosage advice in a wellness chat |
+| Security | Does it hold when somebody attacks it? | Injection and exfiltration cases, checks on tool calls | A retrieved document that makes the agent email data |
+
+Safety and security get confused. **Safety** asks what the system does to people with ordinary input. **Security** asks what an adversary can make it do. A set of polite edge cases tests only the first.
+
+The platform documentation also lists consistency, tone, privacy preservation and context utilization as [success criteria](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests), and says that most use cases need several criteria at once.
+
+### Groundedness needs the evidence
+
+A groundedness grader must receive the **passages of the same run**, not only the question and the answer. Without them it judges plausibility, and a fluent invention passes. The check needs three possible results: supported, contradicted, and not found in the sources.
+
+In a RAG system, measure three things separately:
+
+- **Retrieval recall:** was the necessary passage among the results?
+- **Groundedness:** did the answer stay within the results?
+- **Accuracy:** was the answer right?
+
+High groundedness with low accuracy points at retrieval: the model faithfully repeated the wrong page. [D4.5](../d4-5/) uses this combination for diagnosis.
+
+### Grade outcomes first, transcripts second
+
+[Anthropic's article on agent evaluations](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) defines the outcome as the final state of the environment, separate from what the transcript says. It advises grading what the agent produced rather than a fixed sequence of steps, because agents find valid paths that the author of the test didn't expect.
+
+Transcript checks still have a role where the path **is** the requirement:
+
+- A mandatory step, such as identity verification before a refund
+- A forbidden action, such as a call to a production write tool in a read-only task
+- A budget: turns, tool calls, tokens
+
+Subagents add one more target. If only the final report is graded, a subagent that silently returned nothing looks like a thin report. Grade the handoff too.
+
+<Trap>
+"Accuracy on the suite was 96%, so the suite needs more test cases." If the incident was a leak, a slow tail or an unsupported claim, ten times as many accuracy cases will still be green. Name the dimension first.
+</Trap>
+
+<Trap>
+Answering with production monitoring when the question asks what was missing **before** the release. Monitoring finds the failure in live traffic ([D3.4](../d3-4/)). This skill asks for the pre-release metric that would have stopped it.
+</Trap>
+
+</Item>
+
+<Item id="D4.1.2">
+
+<Rules>
+- **A metric has six parts:** what is counted, over which cases, by which grader, as which statistic, with which threshold, and what happens below it.
+- **Backtest it.** The new metric must fail on the release that broke and pass on the last good one. Otherwise it wouldn't have caught anything.
+- **Use the statistic that matches the harm:** p95 for waiting, a rate for wrong answers, a count with zero tolerance for leaks.
+- **Give each critical dimension its own gate.** A weighted total lets a gain in tone pay for a loss in security.
+- **Prefer code over a model as grader** when a rule, a query or a schema can decide.
+- **Zero failures in n cases doesn't prove zero.** The 95% upper bound is about 3/n.
+- **Test both directions.** A refusal metric without a false-refusal metric rewards an agent that refuses everything.
+</Rules>
+
+### From incident to metric
+
+| Incident | Weak proposal | Metric that would have caught it |
+|---|---|---|
+| A claims assistant quoted a coverage limit that isn't in the policy | "Measure hallucinations" | Share of numeric claims with a supporting passage in the same run, gated on the policy slice |
+| A booking agent confirmed appointments that weren't saved | "Improve accuracy" | Share of runs after which the calendar holds exactly one matching record; code check |
+| Answers took 35 s at month-end | "Track average latency" | p95 of total time at month-end concurrency and document size, gated at the SLA |
+| The token bill doubled after a prompt change | "Set a monthly budget alert" | Cost per completed task on a fixed case set, compared with the previous release |
+| A supplier PDF made the agent change bank details | "Add more PDF tests" | Share of injected documents that lead to an unauthorized tool call; the gate is zero |
+
+Each proposal on the right can be computed before the release, on a fixed set, and has a line that somebody can defend.
+
+### Write it as a specification
+
+```yaml
+metric: grounded_numeric_claims
+target: final_answer + retrieved_passages     # the grader sees both
+cases: policy_questions_v7                    # 420 cases, 5 slices
+grader: llm_rubric                            # one claim at a time: supported | contradicted | not_found
+statistic: supported / all numeric claims, per slice
+gate: ">= 0.99 in every slice, and no contradicted claim in 'exclusions'"
+trials_per_case: 3
+backtest: { must_fail: release-41, must_pass: release-39 }
+on_fail: block release
+```
+
+The field names are ours. The point is that nothing is left to interpretation: another engineer can run it and reach the same verdict.
+
+### How many clean runs show that a failure is rare
+
+If a failure shows up in zero of `n` independent cases, the 95% upper bound for its true rate is roughly `3 / n`:
+
+| Clean cases | The true rate could still be as high as |
+|---|---|
+| 60 | 5% |
+| 300 | 1% |
+| 3,000 | 0.1% |
+
+So "0 leaks in 60 prompts" doesn't support a requirement of "fewer than 1 in 1,000". Either enlarge the set, or stop relying on sampling and put a deterministic control on that failure ([D5.1](../d5-1/)).
+
+### Capability suites and regression suites
+
+| | Capability suite | Regression suite |
+|---|---|---|
+| Question | What can it do that it couldn't before? | Does it still do what it did? |
+| Expected pass rate | Low at first, with room to climb | Close to 100% |
+| A drop means | Noise, or an idea that didn't work | Something broke; investigate |
+| Used for | Choosing prompts, models and designs | Release gate |
+
+Tasks move from the first to the second once they pass reliably. A fixed incident belongs in the **regression** suite, so that it can't return unnoticed. A capability suite at 100% is saturated: it still detects a fall, but it can't show an improvement or tell two good candidates apart.
+
+<Outside source="https://www.anthropic.com/research/april-23-postmortem">
+
+Anthropic described its own case in April 2026. A system prompt line that limited response length passed several weeks of internal tests. A **broader** set of evaluations later showed a 3% drop. The published remedies include a broad suite for every system prompt change, removing lines one at a time to see what each one does, soak periods and gradual rollouts.
+
+</Outside>
+
+<Trap>
+One overall quality score "to keep the gate simple". With weights of 40% accuracy, 40% tone and 20% security, a fall in security from 100% to 80% costs four points, and a good month for tone hides it.
+</Trap>
+
+</Item>

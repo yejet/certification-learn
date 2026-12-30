@@ -1,0 +1,56 @@
+[
+ {
+  "id": "D7.3.1-c1",
+  "item": "D7.3.1",
+  "front": "Which three questions find an accountability gap?",
+  "back": "Who decided, who understood the change, and who answers for it tomorrow?"
+ },
+ {
+  "id": "D7.3.1-c2",
+  "item": "D7.3.1",
+  "front": "A bot opens the pull request and the requester approves it. What's the gap?",
+  "back": "One person asks and approves. No independent person has read the change."
+ },
+ {
+  "id": "D7.3.1-c3",
+  "item": "D7.3.1",
+  "front": "What do larger pull requests with much shorter reviews suggest?",
+  "back": "The approval has become a formality."
+ },
+ {
+  "id": "D7.3.1-c4",
+  "item": "D7.3.1",
+  "front": "Why don't green tests close the gap?",
+  "back": "They don't prove intent, least of all when the same agent wrote code and tests."
+ },
+ {
+  "id": "D7.3.2-c1",
+  "item": "D7.3.2",
+  "front": "Is a `CODEOWNERS` file enough to enforce the owner's approval?",
+  "back": "No. It requests the review. The branch rule that requires a review by code owners enforces it."
+ },
+ {
+  "id": "D7.3.2-c2",
+  "item": "D7.3.2",
+  "front": "Commits arrive after the approval. Which control?",
+  "back": "Dismiss old approvals on new commits, or require an approval of the last push by someone else."
+ },
+ {
+  "id": "D7.3.2-c3",
+  "item": "D7.3.2",
+  "front": "What is the right place for an AI review?",
+  "back": "Before the human review. It finds defects and comments; a person decides."
+ },
+ {
+  "id": "D7.3.2-c4",
+  "item": "D7.3.2",
+  "front": "Who owns AI-generated code?",
+  "back": "The person who submits it, with the approval of the area's owner. They have to be able to explain it."
+ },
+ {
+  "id": "D7.3.2-c5",
+  "item": "D7.3.2",
+  "front": "How do you keep reviews effective when the volume grows?",
+  "back": "Set the depth by risk and path, keep changes small, and run automated checks first."
+ }
+]

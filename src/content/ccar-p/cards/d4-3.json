@@ -1,0 +1,12 @@
+[
+  {"id": "D4.3.1-c1", "item": "D4.3.1", "front": "Position bias: test and correction", "back": "Swap the answers. If the win stays in the slot, judge both orders and count a win only when both agree; otherwise a tie."},
+  {"id": "D4.3.1-c2", "item": "D4.3.1", "front": "Verbosity bias: test and correction", "back": "Pad an answer without new content. If the score rises, grade named elements and give no credit for repetition."},
+  {"id": "D4.3.1-c3", "item": "D4.3.1", "front": "Self-preference: test and correction", "back": "Repeat with a judge from another family and with blind experts. Use an unrelated judge or a mixed panel."},
+  {"id": "D4.3.1-c4", "item": "D4.3.1", "front": "Judge drift: test and correction", "back": "Grade a frozen, labeled set again. Pin the judge's model and rubric, and recalibrate after each change."},
+  {"id": "D4.3.1-c5", "item": "D4.3.1", "front": "Bias or noise?", "back": "Noise scatters without a direction, and averaging helps. A bias has a direction and stays in the average."},
+  {"id": "D4.3.2-c1", "item": "D4.3.2", "front": "Why isn't overall agreement enough?", "back": "With 90% good answers, a judge that approves everything reaches 90%. Report detection of bad answers and false alarms."},
+  {"id": "D4.3.2-c2", "item": "D4.3.2", "front": "What is the ceiling for a judge's agreement?", "back": "The agreement between two experts. If it's low, clarify the criterion first."},
+  {"id": "D4.3.2-c3", "item": "D4.3.2", "front": "Four features of a rubric that can be calibrated", "back": "One dimension per call, concrete conditions, few levels, and \"unknown\" when the evidence is missing."},
+  {"id": "D4.3.2-c4", "item": "D4.3.2", "front": "On which labels do you confirm a judge?", "back": "On held-out labels that served neither for tuning nor as examples in the prompt."},
+  {"id": "D4.3.2-c5", "item": "D4.3.2", "front": "The judge model is replaced. What do you do with old scores?", "back": "Calibrate the new judge, then grade old and new product outputs with it. Scores of two judges can't be compared."}
+]

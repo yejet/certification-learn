@@ -1,0 +1,62 @@
+---
+title: "Compliance controls: residency, zero retention, redaction, audit log and tenant isolation"
+items: [D5.5.1, D5.5.2, D5.5.3]
+---
+
+## Verdict
+
+- "Only processed **in** …" → **residency**
+- "The AI vendor **doesn't store** it" → **zero data retention**, with covered features and models only
+- "The vendor **doesn't see** names" → **redaction** before the call
+- "We can show **who did what**" → your own **audit log**
+- "Customers **can't see each other's data**" → **tenant isolation** in code
+- A clause with several parts needs **one control for each part**
+
+| | Residency | Zero data retention | PII redaction | Audit logging | Tenant isolation |
+|---|---|---|---|---|---|
+| Obligation it answers | Where data is processed and stored | Whether the AI vendor keeps prompts and responses | Which personal data leaves your boundary | Who accessed what, when and why | Separation of customers |
+| Control | `allowed_inference_geos` on the workspace (not configurable on Google Cloud, Anthropic managed), or the regional endpoint or deployment type of the cloud platform | Agreement for the organization, only eligible features and models | Leave out fields; mask or tokenize before each copy | Append-only application log; Activity Feed for administration | Tenant from the verified token, filter in code, separate credentials |
+| Set by | You, within the options of the surface | The data processor, by contract | You | You, plus provider logs | You |
+| Evidence | Setting, logged `usage.inference_geo`, a rejected test request | Contract, inventory of features and models, check in CI | Recall by language and document type, samples of real requests | A reconstructed sample of accesses | Cross-tenant tests in each release, code review |
+| What it doesn't prove | How long data is kept, or where your own logs are | Location, or retention in your systems and at tool vendors | That the remaining text identifies nobody | That each access was justified | That untested paths are closed |
+| Typical mistake | Setting only a default, which a request can override | Moving a job to the Batch API later | Logging the raw request before the redaction | Taking a debug trace for an audit log | A tenant rule in the prompt |
+
+Sources: [data residency](https://platform.claude.com/docs/en/manage-claude/data-residency), [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention), [Compliance API](https://platform.claude.com/docs/en/manage-claude/compliance-faq), [workspaces](https://platform.claude.com/docs/en/manage-claude/workspaces). We found no built-in redaction for the Messages API in the public docs, so that column and the design of your own log are general practice.
+
+These are engineering controls. Whether they meet a law or a contract is decided by legal and compliance.
+
+## When to pick each control
+
+<div className="picks">
+
+### Residency
+- The clause names a place. Check inference and storage separately, and compare "region" with the exact wording. The Claude API offers US and global inference; other regions lead to a cloud provider.
+
+### Zero data retention
+- The clause forbids storage by the vendor. Find out who the data processor is and which variant the contract means (Legacy ZDR or Enterprise Frontier Safeguards), then check each feature and the model. For health data in the US, HIPAA readiness is the alternative path, with its own list.
+
+### PII redaction
+- The task works without the personal data, or with a token in its place. Use tokens if the answer has to refer to the right person.
+
+### Audit logging
+- Somebody will ask about single accesses. Record user, purpose, record reference, request ID and result. Leave the content out, if possible.
+
+### Tenant isolation
+- Several customers share one system. Filter before retrieval. A workspace per customer helps with resources at Anthropic, not with your own index.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **Zero retention for a residency clause**, or a US setting for a clause about storage: the wrong control, however strong it is.
+- **"The request succeeded, so it's covered":** the API usually doesn't block features outside of the arrangement.
+- **The agreement moves with the workload:** on Amazon Bedrock and on the Google-managed version, the cloud provider processes the data.
+- **The provider's certificate as proof for your application:** it covers the provider's part.
+- **Masked means anonymous:** a rare job title can still identify a person.
+- **Full prompts in the log, "for audit":** this can break the retention promise of the same design.
+- **Diagram and policy as evidence:** they show the intention. Records from operation and a negative test show the effect.
+- **Activity Feed enabled shortly before the audit:** it contains nothing about the time before.
+
+</div>

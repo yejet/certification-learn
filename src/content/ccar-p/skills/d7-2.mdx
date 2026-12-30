@@ -1,0 +1,215 @@
+---
+id: D7.2
+domain: D7
+title: Agent SDK and Claude Code Configuration
+summary: Which permission mode, hooks and subagent definitions give a team workflow the autonomy it needs, and which guardrails replace the person when it runs headless or in CI.
+items:
+  - id: D7.2.1
+    title: Choose permission modes and hooks for a team workflow
+    priority: high
+    sources: [gaps/D7]
+  - id: D7.2.2
+    title: Run headless or in CI within guardrails
+    priority: high
+    sources: [gaps/D7]
+---
+
+<Item id="D7.2.1">
+
+<Rules>
+- **The mode answers one question: what happens to a call that no rule covers?** Ask a person, ask a classifier, deny it, or run it.
+- **Rules answer another one:** what's always forbidden, always asked, always allowed. Deny rules hold in every mode.
+- **`acceptEdits` for supervised coding, `plan` for exploring first, `dontAsk` for locked automation, `auto` for long work with fewer interruptions.**
+- **`bypassPermissions` belongs in an isolated container or VM** without anything valuable inside.
+- **Use a `PreToolUse` hook when the decision depends on the content** of the call. It runs in every mode.
+- **A hook must fail closed.** Exit code 2 blocks. Exit code 1, a missing script or a timeout doesn't, unless you configure it.
+</Rules>
+
+### The six modes
+
+From [permission modes](https://code.claude.com/docs/en/permission-modes), 30 December 2026:
+
+| Mode | Runs without asking | The rest | Use it for |
+|---|---|---|---|
+| `default` (shown as Manual) | Reads in the working directories, read-only commands | Asks a person | Sensitive work, a new repository |
+| `acceptEdits` | The same, plus file edits and simple file commands in the working directories | Asks | Coding while a person watches the diff |
+| `plan` | Reads, plus shell commands that the `auto` classifier approves where it's available | File edits wait for the approval of the plan. Without the classifier, other commands ask | A large change that you want to see first |
+| `auto` | What a classifier model judges safe | The classifier blocks it, and after repeated blocks a person is asked | Long tasks in a trusted direction |
+| `dontAsk` | What needs no approval, plus what the allow rules cover | **Denied**, no question | CI and other closed environments |
+| `bypassPermissions` | Almost everything | Very few actions still stop | Disposable containers only |
+
+Three details that change answers:
+
+- **`plan` isn't a sandbox.** File-edit tools wait, but a shell command can change files.
+- **`auto` isn't a guarantee.** The docs say so. It reviews risk; it doesn't know your policy. It allows a push to the branches of the current repository by default.
+- **In `bypassPermissions`, allow rules have no effect**, because everything is allowed already. Deny rules still block.
+
+**On the exam:** the guide calls the first mode `default`. In the interface you see "Manual", and `manual` is accepted as an alias. Despite the name `default`, terminal sessions start in `auto` from v2.1.283 on if no setting says otherwise. `claude -p` and the Agent SDK start in `default`.
+
+### The order of evaluation
+
+In the Agent SDK, a tool call passes these steps ([permissions](https://code.claude.com/docs/en/agent-sdk/permissions)):
+
+1. **Hooks.** They can deny. An "allow" from a hook doesn't cancel a deny or ask rule.
+2. **Deny rules.**
+3. **Ask rules.**
+4. **Permission mode.** It approves or passes on.
+5. **Allow rules.**
+6. **`canUseTool`**, your own function, for what's left.
+
+Two consequences:
+
+- A list in `allowed_tools` **approves in advance**. It doesn't remove the other tools. To remove one, use `disallowed_tools`.
+- A call approved in step 4 or 5 never arrives at `canUseTool`. A check that must see **every** call belongs in a `PreToolUse` hook.
+
+### Rule or hook?
+
+| Requirement | Control |
+|---|---|
+| Never read `.env` files | Deny rule |
+| `npm test` without a question | Allow rule |
+| A person confirms each push | Ask rule |
+| Only `SELECT` against the analytics database | `PreToolUse` hook that reads the query, plus a read-only account |
+| Format each file after an edit | `PostToolUse` hook |
+| Record every call for audit | In managed settings: a `PreToolUse` hook, or `PostToolUse` plus `PostToolUseFailure`. `PostToolUse` alone is made for calls that succeed |
+| The tests pass before Claude finishes | `Stop` hook |
+
+A `PostToolUse` hook runs after the action. It can report a problem but can't prevent it.
+
+```json
+{
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": ["Bash(npm test)", "Bash(npm run lint)"],
+    "ask": ["Bash(git push *)"],
+    "deny": ["Read(./secrets/**)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-sql.sh",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`onFailure: "block"` closes the usual gap. Without it, a script with a wrong path or a crash is a non-blocking error, and the command runs.
+
+### Subagent definitions
+
+A subagent has its own prompt, tools and context. In a team workflow, use the definition to **narrow**:
+
+```yaml
+---
+name: migration-reviewer
+description: Reviews database migrations for locks and data loss. Use before a migration is merged.
+tools: Read, Grep, Glob
+permissionMode: dontAsk
+---
+```
+
+- A reviewer without `Edit` can't "fix" what it reviews.
+- If the main session runs in `plan`, `acceptEdits`, `auto` or `bypassPermissions`, the subagent runs in that mode and its own `permissionMode` is ignored. So limit it with `tools`, not with the mode.
+- A subagent from a **plugin** ignores `permissionMode`, `hooks` and `mcpServers`.
+
+<Outside source="https://code.claude.com/docs/en/permission-modes">
+
+A repository can't raise its own rights: `auto` or `bypassPermissions` as `defaultMode` in project settings has no effect. A managed `defaultMode` is only the starting point, and a user can switch. To forbid a mode, use `disableBypassPermissionsMode` or `disableAutoMode` in managed settings.
+
+</Outside>
+
+<Trap>
+"We use `allowed_tools`, so the agent can only use those tools." No. The others are still there, and the mode decides about them. In `bypassPermissions` they all run.
+</Trap>
+
+</Item>
+
+<Item id="D7.2.2">
+
+<Rules>
+- **In a headless run there's nobody to ask.** Decide in advance what's allowed and deny the rest.
+- **`dontAsk` plus a short allow list** is the standard form for CI. `bypassPermissions` needs isolation first.
+- **Give the job a small identity:** its own short-lived credential with minimal rights, not a developer's token.
+- **Limit turns, cost and time**, and define what the job does when it reaches a limit.
+- **Treat the input as untrusted.** An issue, a pull request or a comment can contain instructions.
+- **The job proposes, a protected process decides.** Its result is a comment, a report or a pull request.
+</Rules>
+
+### A closed run
+
+```bash
+claude -p "Review the diff against main for breaking API changes. Report as JSON." \
+  --permission-mode dontAsk \
+  --allowedTools "Read" "Grep" "Bash(git diff *)" "Bash(npm test)" \
+  --max-turns 15 \
+  --max-budget-usd 2 \
+  --output-format json
+```
+
+| Option | What it protects |
+|---|---|
+| `--permission-mode dontAsk` | A call outside the list is denied; the job doesn't wait for an answer |
+| `--allowedTools` | The normal path needs no approval |
+| `--max-turns`, `--max-budget-usd` | A loop ends. The cost limit is an estimate and can be passed by a little |
+| `--output-format json` | The next step reads fields, not prose |
+| A time limit in the CI system | The runner is released if all else fails |
+
+If you give no mode, `claude -p` starts in `default`. A call that needs approval is denied, unless an allow rule, a hook or a permission tool approves it. The job doesn't hang; it ends with work not done. So **a green job isn't a finished task**. Check the result, not only the exit code.
+
+### What the runner loads
+
+| | `claude -p` | `claude -p --bare` |
+|---|---|---|
+| Hooks, skills, commands and subagents of the environment | Loaded | Skipped |
+| MCP servers from `.mcp.json` | Connected | Skipped |
+| `CLAUDE.md` | Loaded | Skipped |
+| Fits | Jobs that need the project's configuration or hooks | Reproducible scripts with everything in the arguments |
+
+Two consequences for safety ([headless](https://code.claude.com/docs/en/headless)):
+
+- A plain `-p` run in a checkout runs the hooks of that repository and starts its MCP servers **without a trust question**. For a pull request from outside, that's code chosen by the author. Run it from the base branch, or without the project settings, in a runner without secrets.
+- If a hook is your guardrail, `--bare` removes it.
+
+### Guardrails around Claude
+
+Claude's own settings are the first layer. The runner is the second, and it holds when the first fails:
+
+| Layer | Control |
+|---|---|
+| Trigger | Only people with write access; bots only if they're on a list |
+| Credential | A token for this repository with the rights of this job; no deploy key |
+| Secrets | In the secret store; not in the prompt, the repository or the log |
+| Network | Only the hosts that the job needs |
+| Machine | A new container for each run |
+| Output | A branch or a comment; the protected branch requires a review |
+
+For Anthropic access in GitHub Actions, the docs prefer a service account key or workload identity federation to one person's token. When that person leaves, their token takes the job with it. In addition, runs under one person's name hide who did what.
+
+### Choose the mode for an unattended job
+
+1. Do you know all the calls that the job needs? → `dontAsk` with that list.
+2. Is the work open, in a trusted repository, and is an occasional block acceptable? → `auto`, with deny rules for the hard limits.
+3. Must it run anything, such as installing unknown packages? → `bypassPermissions` **inside** a disposable container, without secrets and with limited network access.
+4. Does an error reach production without a review? → Don't automate that last step.
+
+In `auto` without a person, a blocked action stays blocked and Claude looks for another way. The run can end incomplete, so check for it.
+
+<Outside source="https://code.claude.com/docs/en/cli-reference">
+
+`--tools` limits which built-in tools exist in the run, while `--allowedTools` only approves in advance. `--permission-prompts none` says that nobody can answer, so prompts become denials. `--strict-mcp-config` ignores the MCP servers of the environment and uses only the ones that you pass.
+
+</Outside>
+
+<Trap>
+"The pilot worked for a month in `acceptEdits`, so we'll schedule the same configuration at night." In the pilot, a person approved everything outside the edits. At night those calls are denied, or somebody opens a wider mode to make the job green. Design the list of permissions for the unattended run.
+</Trap>
+
+</Item>

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "D5.3.1-q1",
+    "item": "D5.3.1",
+    "kind": "single",
+    "stem": "Risk section of a proposal for a legal translation service: \"1. Prompt injection in documents. 2. Jailbreaks. 3. Theft of drafts. 4. Disclosure of the system prompt.\" The design: files of up to 900 pages, no size limit, retries in the SDK and in the queue, and the same API organization as the company's customer chat. What's the most important omission?",
+    "options": [
+      {"text": "Hidden text in a source document could change the meaning of the translated contract", "correct": false, "why": "That's an injection through a document and falls under point 1."},
+      {"text": "Users could try to get the assistant to write texts that have nothing to do with translation", "correct": false, "why": "That's a jailbreak or misuse, which the list already covers in point 2."},
+      {"text": "Employees of the provider could look at the drafts while they are stored in the system", "correct": false, "why": "It's a form of point 3. The design gives no sign that this is the biggest gap."},
+      {"text": "Large files and repeated attempts can use up the limits that the customer chat depends on", "correct": true, "why": "All four listed risks concern attacks. Quota exhaustion is missing, and the design has everything that causes it."}
+    ]
+  },
+  {
+    "id": "D5.3.1-q2",
+    "item": "D5.3.1",
+    "kind": "single",
+    "stem": "Four teams submit risk statements for the same booking agent. Which one can the review board use for a decision?",
+    "options": [
+      {"text": "The team will carry out a full risk analysis as soon as the integration of the airline API is stable", "correct": false, "why": "That's a plan. It contains no risk that could be judged today."},
+      {"text": "If the airline API times out after a booking, the agent books again, and the customer pays twice", "correct": true, "why": "It names cause, event and impact, and it points at a component that can be changed."},
+      {"text": "The security of the booking agent is rated as medium, because several external APIs are connected", "correct": false, "why": "A rating without an event doesn't say what could happen or what to do."},
+      {"text": "Large language models can hallucinate, which may lead to wrong results in some of the bookings", "correct": false, "why": "It's true of every system with a language model. No control follows from it."}
+    ]
+  },
+  {
+    "id": "D5.3.1-q3",
+    "item": "D5.3.1",
+    "kind": "multi",
+    "stem": "Excerpt from the configuration of a document agent:\n\n```yaml\nsystem_prompt: prompts/v14.md      # in the release\ncontainer: registry/agent@sha256:9f2c…\nskills:\n  - id: invoice-tables            # no version\nmcp_servers:\n  - https://tax-rates.example/mcp # external operator\n```\n\nWhich two entries can change the agent's behavior **without a release by your team**? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The Skill, because a request without a version uses the latest one", "correct": true, "why": "Someone uploads a new version, and production uses it at once. Pin the version."},
+      {"text": "The container, because the registry can deliver another image under this reference", "correct": false, "why": "The digest identifies the content exactly. A changed image has another digest."},
+      {"text": "The MCP server, because its operator can change tools and results at any time", "correct": true, "why": "Definitions and results come from a system that someone else controls."},
+      {"text": "The system prompt, because Claude reads the file again for each request", "correct": false, "why": "The file is part of the release. A change to it needs a release."}
+    ]
+  },
+  {
+    "id": "D5.3.1-q4",
+    "item": "D5.3.1",
+    "kind": "single",
+    "stem": "A museum's ticket agent searched for a sold-out exhibition 212 times in one session, until the daily spend limit stopped it and all other assistants. The visitor had asked one friendly question. How should this risk be recorded?",
+    "options": [
+      {"text": "As an attack on availability: a visitor can stop all assistants, so suspicious users must be blocked", "correct": false, "why": "The question was harmless. Blocking visitors leaves the loop in place."},
+      {"text": "As a supply-chain risk: the ticket system returned an empty list instead of the expected exhibition", "correct": false, "why": "An empty list is a correct answer. The agent has to be able to handle it."},
+      {"text": "As a capacity problem: the daily spend limit is too low for the demand and needs to be raised", "correct": false, "why": "A higher limit makes the next loop more expensive. The demand was one question."},
+      {"text": "As a failure mode that ends in quota exhaustion: no turn limit and no rule for \"nothing found\"", "correct": true, "why": "Nobody attacked. The design lets the agent go on without progress, and the shared limit spreads the damage."}
+    ]
+  },
+  {
+    "id": "D5.3.2-q1",
+    "item": "D5.3.2",
+    "kind": "single",
+    "stem": "A city's permit assistant reads building plans and prepares notices. It's read-only and has no outgoing tools, and a clerk releases each notice. Which risk has the highest exposure?",
+    "options": [
+      {"text": "Fees are wrong in 3% of 2,000 notices a month; clerks don't check fees, and the audit comes at year-end", "correct": true, "why": "It happens about 60 times a month, no control stops it, and it's found late."},
+      {"text": "The model will be retired in eight months; the replacement has been tested, and the change is scheduled", "correct": false, "why": "The date is known and the control is ready. Little exposure remains."},
+      {"text": "The assistant is unavailable for some hours, and citizens have to use the telephone line of the office", "correct": false, "why": "The effect is small and limited, and an alternative exists."},
+      {"text": "A plan contains hidden instructions that make the assistant recommend a permit without a legal basis", "correct": false, "why": "It's possible, but there's no way out for data, and a clerk decides on each notice."}
+    ]
+  },
+  {
+    "id": "D5.3.2-q2",
+    "item": "D5.3.2",
+    "kind": "single",
+    "stem": "In a risk register, a team changes \"runaway spending through agent loops\" from high to low. Reason: \"A session budget is planned for sprint 14.\" The agent goes live in sprint 12. How should you respond?",
+    "options": [
+      {"text": "Keep the rating at high until the budget is configured and has been tested", "correct": true, "why": "Exposure depends on the controls that exist. For two sprints, nothing would stop a loop."},
+      {"text": "Set the rating to medium, because the plan lowers the expected loss by half", "correct": false, "why": "An average between today and later describes neither of the two."},
+      {"text": "Accept the rating, because the team has named a suitable control and a date", "correct": false, "why": "The control is suitable, but it doesn't work before it exists."},
+      {"text": "Remove the entry, because the organization's spend limit covers the same case", "correct": false, "why": "That limit stops all workloads at once. It turns the loop into an outage."}
+    ]
+  },
+  {
+    "id": "D5.3.2-q3",
+    "item": "D5.3.2",
+    "kind": "single",
+    "stem": "A five-by-five matrix for an image archive gives two risks the same score of 10:\n\n| Risk | Likelihood | Impact |\n|---|---|---|\n| The cleanup agent deletes original X-rays; there's no backup | 2 | 5 |\n| The agent writes typos into image labels | 5 | 2 |\n\nThe team wants to treat both in the same way. What do you advise?",
+    "options": [
+      {"text": "Treat both alike, since the matrix was agreed on and the scores make risks comparable", "correct": false, "why": "The product of two rough numbers isn't a measurement. It loses the difference in reversibility."},
+      {"text": "Put the typos first, since they occur daily and the deletion hasn't been observed so far", "correct": false, "why": "Typos can be corrected. Lost originals can't, and one case is enough."},
+      {"text": "Put the deletion first and make it impossible or recoverable, since that loss is final", "correct": true, "why": "The same score hides different kinds of risk. A final loss needs a barrier, not an average."},
+      {"text": "Use a ten-by-ten matrix, since a finer scale will separate the two risks more clearly", "correct": false, "why": "A finer scale produces other numbers. The decision about the final loss is still missing."}
+    ]
+  },
+  {
+    "id": "D5.3.2-q4",
+    "item": "D5.3.2",
+    "kind": "single",
+    "stem": "An internal assistant answers questions about salary bands from a source that only HR can edit. \"Data theft through injection\" was ranked last. Now the team adds a web fetch tool, so that the assistant can compare market salaries. What follows for the ranking?",
+    "options": [
+      {"text": "The ranking stays, because the tool reads pages and has no function for sending data out", "correct": false, "why": "A requested URL can carry data in its path or query to the server that receives it."},
+      {"text": "Data theft moves up only if the fetched pages are stored in the assistant's index for later", "correct": false, "why": "Reading a page once is enough for an injection. Storage would make it permanent."},
+      {"text": "The ranking stays, because the salary data still comes from a source that only HR can edit", "correct": false, "why": "The source is unchanged, but web pages now enter the same context as well."},
+      {"text": "Data theft moves up, because outside text and a way to send data out have now been added", "correct": true, "why": "The low rank depended on two missing parts. The new tool brings both of them."}
+    ]
+  }
+]

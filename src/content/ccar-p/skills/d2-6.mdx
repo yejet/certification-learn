@@ -1,0 +1,155 @@
+---
+id: D2.6
+domain: D2
+title: Reasoning Effort and Context Lifecycle
+summary: How much reasoning effort a workload deserves, and how to keep a long session useful with context editing, the memory tool or compaction.
+items:
+  - id: D2.6.1
+    title: Set reasoning effort for the workload
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.6.2
+    title: Choose context editing, the memory tool or compaction
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.6.1">
+
+<Rules>
+- **Effort is a dial for how much work Claude puts in.** It affects text, tool calls and thinking, so it changes quality, cost and latency together.
+- **Set it by workload, not for the whole platform.** A label and a root-cause analysis don't deserve the same level.
+- **Find the lowest level that passes the threshold.** Test two or three levels on your own cases.
+- **More effort doesn't supply missing facts** and doesn't repair a vague instruction.
+- **Effort isn't a hard limit.** `max_tokens` cuts the response; effort only guides it.
+- **Reserve the highest levels** for hard problems where a wrong answer costs more than the wait.
+</Rules>
+
+### The levels
+
+The parameter is `output_config.effort` ([effort](https://platform.claude.com/docs/en/build-with-claude/effort)). State on 30 December 2026:
+
+| Level | Behavior | Typical use |
+|---|---|---|
+| `low` | Fewer tool calls, short answers, checks less | Classification, simple lookups, subagents with a small task |
+| `medium` | Balance; the default on Haiku 5.5, Sonnet 5.6 and Opus 5.6 | Most production work |
+| `high` | Deeper analysis; the default on Fable 5.2 | Complex reasoning, difficult code |
+| `xhigh`, `max` | Much more exploration, uneven gains | The hardest problems, long autonomous work |
+
+Older configurations used a token budget for thinking. Current models decide adaptively, and effort is the control. Claude can still think at `low` when a problem is hard.
+
+### Allocate it by step
+
+An energy company runs an agent for incident reports. One level for everything gives a bad compromise:
+
+| Step | Limits | Effort | Reason |
+|---|---|---|---|
+| Sort the incoming report | p95 under 1 s, 30,000 a day | `low` | One decision with clear classes |
+| Collect the measurements | 8 to 10 tool calls | `medium` | Needs planning, no deep analysis |
+| Find the probable cause | 40 a day, an engineer reads it later | `high` | Evidence that conflicts, an expensive error, no one waiting |
+| Write the notice | A fixed template | `low` | The thinking is already done |
+
+If the agent does all of this in one conversation, a change of the top-level effort can invalidate the cache. Give the steps their own requests, or keep one level for the session. A beta feature sets effort for each message and keeps the cache.
+
+### Find the level
+
+1. Run the evaluation at the default level.
+2. If quality passes, go one level **down** and measure again. Stop at the last level that passes.
+3. If it fails, read the errors first. Missing data or a vague rule → fix that. Skipped steps or shallow analysis → one level **up**.
+4. If a high level still fails, consider a stronger tier.
+
+| Level | Correct diagnoses | p95 | Cost per case |
+|---|---|---|---|
+| `low` | 81% | 4 s | 0.01 USD |
+| `medium` | 92% | 9 s | 0.03 USD |
+| `high` | 93% | 24 s | 0.08 USD |
+
+With a threshold of 90% and a limit of 15 seconds, `medium` is the answer. One point more isn't worth 15 seconds that the limit doesn't allow. The figures are invented for the exercise.
+
+When a check can tell good from bad, such as a test suite, another pattern works: run everything at a low level and repeat only the failures at a high one.
+
+### Effort and its neighbors
+
+| Control | What it does |
+|---|---|
+| `effort` | Guides how much work goes into the whole response |
+| `max_tokens` | Hard limit for one response, thinking included. Raise it with high effort, or the answer is cut |
+| Task budget | A target for a whole agent loop that Claude can see |
+| "Think carefully" in the prompt | A weak lever. Change effort first |
+
+<Trap>
+"Accuracy matters, so set the maximum for everything." On simple steps you pay with latency and cost for the same result. The gain depends on the difficulty of the step, not on the importance of the project.
+</Trap>
+
+</Item>
+
+<Item id="D2.6.2">
+
+<Rules>
+- **Context editing removes old blocks**, such as tool results and thinking. It doesn't summarize. Good when old results can be fetched again.
+- **The memory tool stores notes outside the window.** Good for facts that must survive a session, a restart or a summary.
+- **Compaction replaces the history with a summary.** Good for one long session where the thread of the conversation matters.
+- **Ask what fills the window, how long the session lasts, and what must never be lost.** These three answers choose the strategy.
+- **Exact values don't belong only in a summary.** Keep them in memory or in your own state.
+- **They combine.** Compaction for the length, memory for the facts, editing for large tool results.
+</Rules>
+
+### What each one keeps
+
+| | Context editing | Memory tool | Compaction |
+|---|---|---|---|
+| What it does | Deletes old tool results or thinking blocks and leaves a placeholder | Claude reads and writes files through your application | Writes a summary in place of earlier messages |
+| What stays | The dialog and the recent results | What Claude decided to write down | The summary, and recent turns if you keep them |
+| What you can lose | The content of old results | Facts that nobody saved | Detail, exact wording, small numbers |
+| Survives the end of the session | No | **Yes** | Only if you store the block |
+| Runs where | On the API side, for each request | In your storage | On the API side |
+| Extra work | One configuration | Storage, access rules, cleaning | One configuration, and a check of the summary |
+| Effect on the cache | Lost from the point of the cut | None on the prefix | The conversation part starts again |
+
+Current state: context editing and compaction are in beta, the memory tool isn't ([context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing), [memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool), [compaction](https://platform.claude.com/docs/en/build-with-claude/compaction)). The docs recommend compaction as the main strategy for most long conversations.
+
+Two official pages disagree on where context editing runs. The memory tool page says that it clears results "on the client". The context editing page says that the API does it on the server, and that your application keeps the full history. Go with the second: it's the page of the feature itself.
+
+### Choose from the profile
+
+| Session | What fills it | Choice |
+|---|---|---|
+| 40 minutes, an agent that reads 200 log files | Old tool results that can be read again | Context editing |
+| A tutoring conversation of three hours | Dialog; the thread matters | Compaction |
+| A migration over two weeks, a new session each day | Nothing: every session starts empty | Memory, with a progress file |
+| One long day, 12 limits that the client dictated | Dialog, and exact values that must hold | Compaction **plus** memory |
+| Five short turns | Nothing | None. Any strategy adds cost and risk |
+
+### Before you clear or summarize
+
+- **Can the content come back?** A file or a database row can be read again. A user's sentence or the result of an action can't. Exclude those tools from clearing, or save the fact first.
+- **What must the summary contain?** Compaction accepts your own instructions, which replace the default ones. Name the open tasks, decisions and exact values.
+- **Is the timing right?** Compact at a natural break, after a task ends. In the middle of a repair, the detail that disappears is the one in use.
+- **Is there still room?** The request that writes the summary needs space for its own output.
+
+Two forms of compaction exist. With a **threshold**, the API compacts when the input passes a limit. **On demand**, your application sends a request for a summary at the moment it chooses. It can keep recent turns word for word or run in the background, and the docs recommend it wherever it's available.
+
+### Memory needs rules
+
+The memory tool is a protocol: Claude asks to view, create or edit a file under `/memories`, and your code does it. So your code is responsible for security.
+
+- Check every path. A value such as `/memories/../../secrets` must fail.
+- Separate users and tenants. One shared folder leaks facts from one customer to another.
+- Save facts and decisions, not transcripts. Remove what's out of date.
+- Treat stored text as data. A sentence that came from a web page can carry an instruction into every later session.
+
+### Latency and accuracy
+
+Compaction adds a model call. In an interactive product, do it in the background or between tasks. Clearing results is fast but makes the next request write the cache again, so remove a large amount at once instead of a little on each turn. On accuracy, compare the answers after the cut with a run that kept everything: ask for the facts from the start of the session.
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">
+
+For work over several sessions, the docs describe a pattern with files: the first session writes a progress log and a checklist of features, and each later session reads them first, does one part, and updates them. It works because the state is in files, not in the conversation.
+
+</Outside>
+
+<Trap>
+Compaction looks like memory, but it only covers the current conversation. If the user comes back tomorrow in a new session, the summary is gone unless you stored it. And a larger window only delays the problem.
+</Trap>
+
+</Item>

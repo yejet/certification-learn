@@ -1,0 +1,14 @@
+[
+  {"id": "D5.1.1-c1", "item": "D5.1.1", "front": "Where on a misuse path does a control belong?", "back": "On an edge that every variant of the path crosses, preferably the last one before the harm."},
+  {"id": "D5.1.1-c2", "item": "D5.1.1", "front": "Which question separates a filter from a boundary?", "back": "Can the attacker change the thing that the control looks at? If yes, it's a filter. If no, it's a boundary."},
+  {"id": "D5.1.1-c3", "item": "D5.1.1", "front": "The model fills in a customer ID as a tool argument. How should the backend treat it?", "back": "As input an attacker can control. The backend takes the ID from the verified session."},
+  {"id": "D5.1.1-c4", "item": "D5.1.1", "front": "An input screen checks the chat. What does it never see?", "back": "Content that arrives later through tools, such as a PDF, an email or a web page."},
+  {"id": "D5.1.1-c5", "item": "D5.1.1", "front": "The screening model returns `stop_reason: \"refusal\"`. What's the verdict?", "back": "Harmful. No readable verdict must never count as a pass."},
+  {"id": "D5.1.1-c6", "item": "D5.1.1", "front": "Harm in text or harm in an action: where does the control go?", "back": "Text: check the output before it's delivered. Action: permission, argument check or limit in the tool's backend."},
+  {"id": "D5.1.2-c1", "item": "D5.1.2", "front": "Why does a question stem name a legitimate use?", "back": "A control that blocks this use is wrong, even if it closes the misuse path completely."},
+  {"id": "D5.1.2-c2", "item": "D5.1.2", "front": "Which two rates do you measure for a guardrail?", "back": "Misuse that gets through, and legitimate requests that are blocked."},
+  {"id": "D5.1.2-c3", "item": "D5.1.2", "front": "How do you narrow a control without removing the tool?", "back": "By argument, role, resource, amount or state."},
+  {"id": "D5.1.2-c4", "item": "D5.1.2", "front": "Which examples belong in the test set of a screen?", "back": "Attacks, and legitimate requests that look like attacks."},
+  {"id": "D5.1.2-c5", "item": "D5.1.2", "front": "Why does an error-rate alert miss Claude's refusals?", "back": "They arrive as HTTP 200 with `stop_reason: \"refusal\"`. Count them separately."},
+  {"id": "D5.1.2-c6", "item": "D5.1.2", "front": "A request was refused. Is it worth sending it again unchanged?", "back": "Usually not: the same model tends to decline again. Use a permitted fallback model, or rephrase."}
+]
