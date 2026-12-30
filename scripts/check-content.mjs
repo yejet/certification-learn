@@ -1,16 +1,20 @@
-// Validates authored study content against the exam outline.
-// Usage: node scripts/check-content.mjs [group-slug ...]
+// Validates authored study content against each certification's outline.
+// Usage: node scripts/check-content.mjs [cert | cert/group-slug ...]   e.g. ai-500 or ai-500/d1-1
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const outline = JSON.parse(fs.readFileSync(path.join(root, 'src/data/outline.json'), 'utf8'));
+const certDir = path.join(root, 'src/data/certs');
+const certs = fs.readdirSync(certDir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(certDir, f), 'utf8')));
 const only = process.argv.slice(2);
 const errors = [];
 const warnings = [];
 const err = (f, m) => errors.push(`${f}: ${m}`);
 
-const groups = outline.domains.flatMap((d) => d.groups.map((g) => ({ ...g, domain: d.id })));
+const groups = certs.flatMap((c) => c.domains.flatMap((d) => d.groups.map((g) => ({ ...g, domain: d.id, cert: c.slug }))));
+const wanted = (g) => !only.length || only.includes(g.cert) || only.includes(`${g.cert}/${g.slug}`);
+const unknown = only.filter((o) => !groups.some((g) => o === g.cert || o === `${g.cert}/${g.slug}`));
+if (unknown.length) { console.error(`error unknown target: ${unknown.join(', ')} (use ai-500 or ai-500/d1-1)`); process.exit(1); }
 const knownComponents = new Set(['Item', 'Rules', 'Trap', 'Basics', 'Outside']);
 
 function parseFrontmatter(src, file) {
@@ -21,11 +25,12 @@ function parseFrontmatter(src, file) {
 
 let groupsDone = 0;
 for (const g of groups) {
-  if (only.length && !only.includes(g.slug)) continue;
-  const mdxPath = path.join(root, 'src/content/skills', `${g.slug}.mdx`);
-  if (!fs.existsSync(mdxPath)) { (only.length ? errors : warnings).push(`${g.slug}.mdx: not written yet`); continue; }
+  if (!wanted(g)) continue;
+  const at = `${g.cert}/`;
+  const mdxPath = path.join(root, 'src/content', g.cert, 'skills', `${g.slug}.mdx`);
+  if (!fs.existsSync(mdxPath)) { (only.length ? errors : warnings).push(`${at}${g.slug}: not written yet`); continue; }
   groupsDone++;
-  const f = `skills/${g.slug}.mdx`;
+  const f = `${at}skills/${g.slug}.mdx`;
   const src = fs.readFileSync(mdxPath, 'utf8');
   const fm = parseFrontmatter(src, f);
   if (!fm) continue;
@@ -60,15 +65,15 @@ for (const g of groups) {
   if (lt.length) err(f, `bare "<" outside code may break MDX, e.g. ${lt[0].slice(0, 80)}`);
 
   // Quiz
-  const qPath = path.join(root, 'src/content/quiz', `${g.slug}.json`);
+  const qPath = path.join(root, 'src/content', g.cert, 'quiz', `${g.slug}.json`);
   const itemIds = new Set(g.items.map((i) => i.id));
-  if (!fs.existsSync(qPath)) err(`quiz/${g.slug}.json`, 'missing');
+  if (!fs.existsSync(qPath)) err(`${at}quiz/${g.slug}.json`, 'missing');
   else {
-    let qs; try { qs = JSON.parse(fs.readFileSync(qPath, 'utf8')); } catch (e) { err(`quiz/${g.slug}.json`, 'invalid JSON: ' + e.message); qs = []; }
+    let qs; try { qs = JSON.parse(fs.readFileSync(qPath, 'utf8')); } catch (e) { err(`${at}quiz/${g.slug}.json`, 'invalid JSON: ' + e.message); qs = []; }
     const ids = new Set();
     const per = {};
     for (const q of qs) {
-      const qf = `quiz/${g.slug}.json#${q.id}`;
+      const qf = `${at}quiz/${g.slug}.json#${q.id}`;
       if (!q.id || ids.has(q.id)) err(qf, 'missing or duplicate id'); ids.add(q.id);
       if (!itemIds.has(q.item)) err(qf, `item ${q.item} not in ${g.id}`);
       per[q.item] = (per[q.item] || 0) + 1;
@@ -80,16 +85,16 @@ for (const g of groups) {
       if ('legacy' in q && (typeof q.legacy !== 'string' || !q.legacy.trim())) err(qf, 'legacy must be a non-empty note');
       for (const o of q.options || []) if (!o.text || !o.why || typeof o.correct !== 'boolean') err(qf, 'option needs text, correct, why');
     }
-    for (const id of itemIds) if ((per[id] || 0) < 3) err(`quiz/${g.slug}.json`, `${id} has ${per[id] || 0} questions (min 3)`);
+    for (const id of itemIds) if ((per[id] || 0) < 3) err(`${at}quiz/${g.slug}.json`, `${id} has ${per[id] || 0} questions (min 3)`);
   }
   // Cards
-  const cPath = path.join(root, 'src/content/cards', `${g.slug}.json`);
-  if (!fs.existsSync(cPath)) err(`cards/${g.slug}.json`, 'missing');
+  const cPath = path.join(root, 'src/content', g.cert, 'cards', `${g.slug}.json`);
+  if (!fs.existsSync(cPath)) err(`${at}cards/${g.slug}.json`, 'missing');
   else {
-    let cs; try { cs = JSON.parse(fs.readFileSync(cPath, 'utf8')); } catch (e) { err(`cards/${g.slug}.json`, 'invalid JSON: ' + e.message); cs = []; }
+    let cs; try { cs = JSON.parse(fs.readFileSync(cPath, 'utf8')); } catch (e) { err(`${at}cards/${g.slug}.json`, 'invalid JSON: ' + e.message); cs = []; }
     const ids = new Set();
     for (const c of cs) {
-      const cf = `cards/${g.slug}.json#${c.id}`;
+      const cf = `${at}cards/${g.slug}.json#${c.id}`;
       if (!c.id || ids.has(c.id)) err(cf, 'missing or duplicate id'); ids.add(c.id);
       if (!itemIds.has(c.item)) err(cf, `item ${c.item} not in ${g.id}`);
       if (!c.front || !c.back) err(cf, 'front/back required');
@@ -98,16 +103,21 @@ for (const g of groups) {
 }
 
 // Compare sheets
-const cmpDir = path.join(root, 'src/content/compare');
-if (!only.length && fs.existsSync(cmpDir)) {
+for (const c of certs) {
+  if (only.length && !only.includes(c.slug)) continue;
+  const cmpDir = path.join(root, 'src/content', c.slug, 'compare');
+  if (!fs.existsSync(cmpDir)) continue;
+  const known = new Set(c.domains.flatMap((d) => d.groups.flatMap((g) => g.items.map((i) => i.id))));
   for (const file of fs.readdirSync(cmpDir).filter((x) => x.endsWith('.mdx'))) {
-    const src = fs.readFileSync(path.join(cmpDir, file), 'utf8');
-    const fm = parseFrontmatter(src, `compare/${file}`);
-    if (fm && !/^title:\s*\S/m.test(fm.raw)) err(`compare/${file}`, 'title missing');
+    const f = `${c.slug}/compare/${file}`;
+    const fm = parseFrontmatter(fs.readFileSync(path.join(cmpDir, file), 'utf8'), f);
+    if (!fm) continue;
+    if (!/^title:\s*\S/m.test(fm.raw)) err(f, 'title missing');
+    for (const id of fm.raw.match(/\bD\d\.\d\.\d\b/g) ?? []) if (!known.has(id)) err(f, `item ${id} is not in the ${c.exam} outline`);
   }
 }
 
 for (const w of warnings) console.warn('warn  ' + w);
 for (const e of errors) console.error('error ' + e);
-console.log(`${groupsDone}/${only.length || groups.length} groups checked, ${errors.length} errors`);
+console.log(`${groupsDone}/${groups.filter(wanted).length} groups checked, ${errors.length} errors`);
 process.exit(errors.length ? 1 : 0);

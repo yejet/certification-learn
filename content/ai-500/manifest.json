@@ -1,0 +1,183 @@
+[
+  {
+    "key": "architect-production-grade-multi-agent-ai-solutions",
+    "title": "Architect production-grade multi-agent AI solutions in Azure",
+    "url": "https://learn.microsoft.com/en-us/training/paths/aaai-1-architect-production-grade-multi-agent-ai-solutions/",
+    "modules": [
+      {
+        "n": 1,
+        "slug": "aaai-design-agentic-loops-azure-ai-agent-service",
+        "title": "Design stateful agentic loops with Microsoft Foundry agent service",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-design-agentic-loops-azure-ai-agent-service/",
+        "minutes": 59,
+        "updated": "2026-10-28",
+        "units": 9
+      },
+      {
+        "n": 2,
+        "slug": "aaai-implement-multi-agent-orchestration-azure-ai-foundry",
+        "title": "Implement advanced multi-agent orchestration patterns in Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-implement-multi-agent-orchestration-azure-ai-foundry/",
+        "minutes": 48,
+        "updated": "2026-12-29",
+        "units": 8
+      },
+      {
+        "n": 3,
+        "slug": "aaai-apply-task-decomposition-multi-agent-azure",
+        "title": "Apply task decomposition and agent collaboration strategies in Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-apply-task-decomposition-multi-agent-azure/",
+        "minutes": 46,
+        "updated": "2026-10-28",
+        "units": 8
+      },
+      {
+        "n": 4,
+        "slug": "aaai-design-enterprise-agent-communication-a2a",
+        "title": "Design enterprise-scale agent communication with A2A in Azure",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-design-enterprise-agent-communication-a2a/",
+        "minutes": 48,
+        "updated": "2026-12-30",
+        "units": 8
+      }
+    ]
+  },
+  {
+    "key": "build-production-grade-multi-agent-capabilities-microsoft-foundry",
+    "title": "Build production-grade multi-agent capabilities with Microsoft Foundry",
+    "url": "https://learn.microsoft.com/en-us/training/paths/aaai-2-build-production-grade-multi-agent-capabilities-microsoft-foundry/",
+    "modules": [
+      {
+        "n": 1,
+        "slug": "aaai-design-advanced-prompt-production-agents",
+        "title": "Design advanced prompting strategies for production AI agents",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-design-advanced-prompt-production-agents/",
+        "minutes": 93,
+        "updated": "2026-10-28",
+        "units": 10
+      },
+      {
+        "n": 2,
+        "slug": "aaai-build-enterprise-tool-ecosystems-mcp-azure",
+        "title": "Build enterprise-grade tool ecosystems with MCP and Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-build-enterprise-tool-ecosystems-mcp-azure/",
+        "minutes": 41,
+        "updated": "2026-10-28",
+        "units": 7
+      },
+      {
+        "n": 3,
+        "slug": "aaai-implement-advanced-rag-azure-ai-search",
+        "title": "Implement advanced RAG pipelines with Azure AI Search and Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-implement-advanced-rag-azure-ai-search/",
+        "minutes": 41,
+        "updated": "2026-10-28",
+        "units": 7
+      },
+      {
+        "n": 4,
+        "slug": "aaai-design-multi-agent-memory-azure-cosmos-db",
+        "title": "Design multi-agent memory architectures with Azure Cosmos DB",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-design-multi-agent-memory-azure-cosmos-db/",
+        "minutes": 53,
+        "updated": "2026-10-28",
+        "units": 9
+      }
+    ]
+  },
+  {
+    "key": "deploy-govern-agentic-ai-solutions-azure",
+    "title": "Deploy and govern enterprise agentic AI solutions on Azure",
+    "url": "https://learn.microsoft.com/en-us/training/paths/aaai-3-deploy-govern-agentic-ai-solutions-azure/",
+    "modules": [
+      {
+        "n": 1,
+        "slug": "aaai-implement-cicd-multi-agent-systems-github-actions",
+        "title": "Implement CI/CD pipelines for multi-agent systems with GitHub Actions",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-implement-cicd-multi-agent-systems-github-actions/",
+        "minutes": 41,
+        "updated": "2026-10-28",
+        "units": 7
+      },
+      {
+        "n": 2,
+        "slug": "aaai-secure-multi-agent-systems-azure-zero-trust",
+        "title": "Secure multi-agent systems with Azure zero-trust architecture",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-secure-multi-agent-systems-azure-zero-trust/",
+        "minutes": 71,
+        "updated": "2026-10-28",
+        "units": 10
+      },
+      {
+        "n": 3,
+        "slug": "aaai-scale-responsible-ai-governance-multi-agent",
+        "title": "Scale responsible AI governance with Azure AI Content Safety and Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-scale-responsible-ai-governance-multi-agent/",
+        "minutes": 41,
+        "updated": "2026-10-28",
+        "units": 7
+      },
+      {
+        "n": 4,
+        "slug": "aaai-govern-enterprise-agent-lifecycle-azure",
+        "title": "Govern the enterprise agent lifecycle in Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-govern-enterprise-agent-lifecycle-azure/",
+        "minutes": 41,
+        "updated": "2026-10-28",
+        "units": 7
+      }
+    ]
+  },
+  {
+    "key": "monitor-evaluate-operate-multi-agent-ai-solutions-azure",
+    "title": "Monitor, evaluate, and operate multi-agent AI solutions in Azure",
+    "url": "https://learn.microsoft.com/en-us/training/paths/aaai-4-monitor-evaluate-operate-multi-agent-ai-solutions-azure/",
+    "modules": [
+      {
+        "n": 1,
+        "slug": "aaai-implement-distributed-observability-multi-agent-opentelemetry",
+        "title": "Implement distributed observability for multi-agent solutions with OpenTelemetry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-implement-distributed-observability-multi-agent-opentelemetry/",
+        "minutes": 41,
+        "updated": "2026-10-28",
+        "units": 7
+      },
+      {
+        "n": 2,
+        "slug": "aaai-design-evaluation-frameworks-multi-agent-azure",
+        "title": "Design evaluation frameworks for multi-agent solutions with Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-design-evaluation-frameworks-multi-agent-azure/",
+        "minutes": 41,
+        "updated": "2026-10-28",
+        "units": 7
+      },
+      {
+        "n": 3,
+        "slug": "aaai-optimize-multi-agent-performance-cost-azure",
+        "title": "Optimize multi-agent performance and cost in Microsoft Foundry",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-optimize-multi-agent-performance-cost-azure/",
+        "minutes": 40,
+        "updated": "2026-12-29",
+        "units": 7
+      },
+      {
+        "n": 4,
+        "slug": "aaai-design-human-in-loop-approval-workflows",
+        "title": "Design human-in-the-loop approval workflows with Power Automate and Microsoft Teams",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-design-human-in-loop-approval-workflows/",
+        "minutes": 41,
+        "updated": "2026-10-28",
+        "units": 7
+      },
+      {
+        "n": 5,
+        "slug": "aaai-debug-production-multi-agent-incidents-azure",
+        "title": "Debug and respond to production multi-agent incidents in Azure",
+        "url": "https://learn.microsoft.com/en-us/training/modules/aaai-debug-production-multi-agent-incidents-azure/",
+        "minutes": 40,
+        "updated": "2026-10-28",
+        "units": 7
+      }
+    ]
+  }
+]

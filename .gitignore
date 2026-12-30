@@ -6,5 +6,5 @@ dist/
 .impeccable/config.local.json
 
 # Verbatim course extractions (source material, not redistributed)
-content/raw/
+content/*/raw/
 .impeccable/questions/

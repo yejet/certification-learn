@@ -1,12 +1,20 @@
 {
+  "slug": "ai-103",
   "exam": "AI-103",
   "title": "Developing AI Apps and Agents on Azure",
+  "certification": "Microsoft Certified: Azure AI Apps and Agents Developer Associate",
+  "level": "Associate",
+  "course": "AI-103T00",
   "asOf": "2026-04-16",
+  "reviewed": "2026-12-30",
+  "minutes": 100,
   "source": "https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-103",
+  "requires": null,
   "domains": [
     {
       "id": "D1",
       "title": "Plan and manage an Azure AI solution",
+      "short": "Plan & manage",
       "weight": [
         25,
         30
@@ -109,6 +117,7 @@
     {
       "id": "D2",
       "title": "Implement generative AI and agentic solutions",
+      "short": "Generative AI & agents",
       "weight": [
         30,
         35
@@ -204,6 +213,7 @@
     {
       "id": "D3",
       "title": "Implement computer vision solutions",
+      "short": "Computer vision",
       "weight": [
         10,
         15
@@ -299,6 +309,7 @@
     {
       "id": "D4",
       "title": "Implement text analysis solutions",
+      "short": "Text analysis",
       "weight": [
         10,
         15
@@ -355,6 +366,7 @@
     {
       "id": "D5",
       "title": "Implement information extraction solutions",
+      "short": "Information extraction",
       "weight": [
         10,
         15
