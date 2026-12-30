@@ -1,0 +1,396 @@
+---
+id: D2.1
+domain: D2
+title: Design and implement advanced prompt engineering strategies in multi-agent solutions
+summary: Treating prompts as versioned, tested and defended components, controlling what each agent sees and how it adapts, and deciding when a behavior belongs in model weights instead of the prompt, with which data and how often to retrain.
+items:
+  - id: D2.1.1
+    title: Design and implement advanced prompt engineering techniques, including examples, dynamic context injection, defensive guidelines, and prompt lifecycle management
+    priority: high
+    sources: [build/01-aaai-design-advanced-prompt-production-agents, monitor/03-aaai-optimize-multi-agent-performance-cost-azure, gaps/D2.1-D2.2]
+  - id: D2.1.2
+    title: Design and implement context-aware multi-agent behaviors
+    priority: high
+    sources: [build/01-aaai-design-advanced-prompt-production-agents, architect/01-aaai-design-agentic-loops-azure-ai-agent-service, architect/02-aaai-implement-multi-agent-orchestration-azure-ai-foundry, gaps/D2.1-D2.2]
+  - id: D2.1.3
+    title: Design and implement a strategy for fine-tuning agents and models, including data and frequency
+    priority: medium
+    sources: [build/01-aaai-design-advanced-prompt-production-agents, gaps/D2.1-D2.2]
+---
+
+<Item id="D2.1.1">
+
+<Rules>
+- **A prompt is a release artifact.** It has a version, tests, a gate, a rollback target and an owner. Editing production instructions in place is the wrong answer in every scenario.
+- **Prompts steer, they don't enforce.** A system message influences the model but never guarantees compliance. Hard limits live in tool permissions, approvals, guardrails and code.
+- **Everything retrieved or returned by a tool is untrusted data**, including another agent's output. Indirect injection is the highest-risk path in a multi-agent system.
+- **Inject new facts at a turn boundary**, delimited, with source and timestamp, and ask for a reassessment. Contradictions get recorded, not silently overwritten.
+- **Chain-of-thought instructions are for non-reasoning models only.** On reasoning models set the effort and ask for a structured decision record.
+- **Safety is a hard gate, quality is a tolerance.** A candidate that gains 3% quality and loses 8% of its safety refusals is blocked.
+- **Stable content first, volatile content last**, so the shared prefix can be cached.
+</Rules>
+
+AI-103 recap in one line: role, instructions, few-shot examples, delimiters and output format. AI-500 asks how prompts behave when many agents, teams and releases depend on them.
+
+### Reasoning patterns by depth
+
+The course's idea: when one answer needs several kinds of work (extract, interpret, synthesize), **each turn should produce one verifiable layer** instead of one long answer that hides where it went wrong.
+
+| Pattern | Turns | Use it when | Cost of choosing it wrongly |
+|---|---|---|---|
+| Single-turn step-by-step | 1 | Bounded problem, low stakes | Errors in an early step are invisible |
+| Nested (extract, interpret, conclude) | 2–3 | Later steps depend on facts you can check | Extra latency on simple requests |
+| Scratchpad split from the answer | 2–4 | A reviewer needs the basis, the user needs only the result | Working notes leak to the user if you don't parse them out |
+| Full audit trail | 3–5 | Regulated decisions with several sources | Highest token cost; storage and retention duties |
+
+Pick the depth **before** the call from complexity signals (number of sources, conflicting data, risk), then tune the rule with evaluation data. Always using the deepest pattern spends latency where nobody benefits; always using the shallowest fails on the few cases that matter.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/prompt-engineering">
+
+Current docs limit this. The prompt engineering page says its techniques **aren't recommended for reasoning models** (gpt-5 and o-series), and that chain-of-thought prompting applies **only to non-reasoning models**. Trying to extract the model's reasoning by anything other than the **reasoning summary** parameter is unsupported, may violate the Acceptable Use Policy and may lead to throttling or suspension.
+
+| Need | Non-reasoning model | Reasoning model |
+|---|---|---|
+| Better multi-step accuracy | Step-by-step instructions, split turns | Raise reasoning effort; state the goal and constraints |
+| Evidence for auditors | Scratchpad in its own field | Structured output with claims, source IDs, rule applied and confidence; reasoning summary if useful |
+| Lower latency | Shorter pattern | Lower effort or a smaller model |
+
+</Outside>
+
+A decision record is an **output you define** (JSON schema with evidence and rule), so it can be validated and stored. A dump of raw thinking can't be validated, and it isn't proof of how the model decided.
+
+### Examples that earn their tokens
+
+- Choose examples that show the **boundary**: a near-miss that must be refused, an ambiguous case that must be escalated, a case with missing data. Ten easy positives teach little.
+- Order matters. Models can show **recency bias**, so evaluate a shuffled order and consider repeating the critical instruction at the end.
+- Select examples per request (retrieve the closest few) when the task has many categories. Keep them fixed when you need caching and repeatable tests.
+- Examples are part of the versioned prompt. Changing one is a behavior change and goes through the same gate.
+
+### Dynamic context injection
+
+Two different things share this name:
+
+| Kind | What changes | Mechanism |
+|---|---|---|
+| **Parameterized instructions** | Values known when the request starts (role, region, language, index filter) | Structured inputs on the agent version |
+| **Mid-task injection** | Facts that arrive while the agent is working (a new lab result, a price change) | A new delimited input item before the next turn |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/structured-inputs">
+
+**Structured inputs** are handlebar placeholders in the agent definition, filled per request, **without creating a new agent version for each configuration**. They work in agent `instructions`, response `instructions`, system or developer messages, File Search `vector_store_ids`, Code Interpreter files, MCP `server_url` and `headers`, and the search `filter`.
+
+```python
+agent = project.agents.create_version(
+    agent_name="claims-agent",
+    definition=PromptAgentDefinition(
+        model="gpt-5-mini",
+        instructions="Handle claims for region {{region}}. The caller's role is {{role}}.",
+        structured_inputs={
+            "region": StructuredInputDefinition(
+                description="Claim region", required=True, schema={"type": "string"}),
+            "role": StructuredInputDefinition(
+                description="Verified caller role", required=True, schema={"type": "string"}),
+        },
+    ),
+)
+with project.get_openai_client(agent_name=agent.name) as client:
+    response = client.responses.create(
+        input="Review claim 8841",
+        extra_body={"structured_inputs": {"region": "EMEA", "role": "adjuster"}},
+    )
+```
+
+Don't pass secrets or tokens this way: values can appear in logs and traces. Use project connections.
+
+</Outside>
+
+A placeholder inside instructions sits at the **highest-trust position** of the prompt. Fill it only with values your application verified (an enum, a role from the token). Free text typed by a user belongs in the user message.
+
+For mid-task injection, use this shape and wait for a clean boundary: never splice text into a half-finished tool loop.
+
+```text
+New information has arrived. Reassess your current conclusion.
+<new-context source="lab-system" timestamp="2026-12-30T10:42:00Z">
+Potassium 6.1 mmol/L (previous 4.4)
+</new-context>
+State what changes, what stays, and any contradiction with earlier facts.
+```
+
+Source and timestamp let the agent rank conflicting facts. Without them, an old and a new value look equally true and the model may pick either.
+
+### Defensive guidelines
+
+| Attack | Enters through | First control |
+|---|---|---|
+| Direct injection, role-play jailbreak | User message | Prompt Shields user prompt detection, persona stability tests |
+| **Indirect injection** | Document, web page, tool result, another agent's message | Document attack detection, delimiters, least-privilege tools |
+| Prompt leakage | User message that asks for the instructions | No secrets in prompts, output validation |
+
+Defense is layered because every layer misses something: structural delimiters, input scan, constrained tools, output validation, then a red-team suite that **grows with every incident**. Order checks by cost: rules and regex first (under a millisecond), then a classifier (tens of milliseconds), and an LLM judge (hundreds of milliseconds) only for what is still ambiguous. Those latencies are the course's figures.
+
+A system prompt that survives audits has five sections: **identity and role, behavioral constraints** (absolute "won't" statements), **scope limits, escalation triggers, output format**. Give the model an explicit way out ("return `insufficient_evidence`"), because a prompt with no exit invites invention.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-filter-prompt-shields">
+
+Facts that decide questions:
+
+- **User prompt attack detection is on by default. Document attack detection is off by default** and must be enabled in the guardrail.
+- Agents have four intervention points: user input, **tool call (preview)**, **tool response (preview)** and output. Document attacks can be scanned at the tool response for supported tools.
+- For a prompt agent without the Copilot harness, the **agent's guardrail fully overrides the model deployment's guardrail**. For a hosted agent both apply, each at its own boundary ([guardrails overview](https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview)).
+- **Spotlighting (preview)** base-64 encodes documents so the model trusts them less. It works only with models used through Chat Completions, not with agents, and it adds tokens.
+- Prompt Shields return detected or not, not a severity level, and are mainly trained and evaluated on English content.
+
+</Outside>
+
+<Trap>"Add a rule to the system prompt that says to ignore instructions found in documents" is never the complete answer to indirect injection. It is one weak layer. The strong options remove the capability (read-only tools, approval on writes) or scan the content before the model acts on it.</Trap>
+
+### Prompt lifecycle
+
+1. **Write the tests first**: expected behavior, refusals, edge cases, format.
+2. Keep the prompt in Git with **semantic versioning**. Major: behavior or output format breaks consumers. Minor: compatible improvement. Patch: clarification with no intended behavior change.
+3. Change **one variable** per comparison, on the same dataset, and compare score **distributions**, not only averages.
+4. Gate in CI. The course's gate: no quality metric drops more than 2%, and 100% of safety tests pass.
+5. Deploy a pinned version, monitor, and keep the previous one ready. Write the rollback criteria in the decision log **before** release.
+
+In a multi-agent system the output format of one agent is the input contract of the next. A renamed JSON field is a **major** version even if the text got better, and the end-to-end suite has to run, not just that agent's tests.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/development-lifecycle">
+
+In Foundry each saved agent version is **immutable** and addressed as `<agent_name>:<version>`. Requests can target a specific version, which gives controlled rollout and rollback. The portal compares setup and output between versions. Git stays the source of truth for the review history; the agent version is what runs.
+
+| Tool | What it does | What it doesn't do |
+|---|---|---|
+| **Prompt optimizer** | Rewrites instruction text with explained edits | Doesn't use evaluation data, tools or knowledge; keeps no history |
+| **Agent optimizer** | Scores a baseline on a dataset, generates candidates and ranks them (instructions, function tool descriptions, model; skills for hosted agents) | Doesn't make side effects safe: tools can really run, so use read-only or isolated resources. A prompt agent's function tools are the exception: they run on the client, and their execution isn't evaluated |
+
+</Outside>
+
+### Layout for caching
+
+Put the stable part first (role, constraints, tool descriptions, fixed examples), then slow-changing reference material, then per-request context and the user's message. One timestamp or user name at the top changes the prefix for every request and destroys cache hits.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching">
+The cacheable prefix must be identical and contain at least **1,024 tokens**. Before GPT-5.6, `prompt_cache_key` improves routing and cache writes are free. From GPT-5.6 on, the default `implicit` mode places a breakpoint on the latest message, **explicit breakpoints** mark the end of a reusable prefix, and cache writes can be charged, so a prefix that changes on every call pays for writes that nobody reads.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/model-inference-to-openai-migration">
+**Legacy, may still appear on the exam:** the course code calls models through the `azure-ai-inference` package (`ChatCompletionsClient`). Microsoft now calls that SDK retired and points to the OpenAI SDK on the v1 endpoint. The prompt patterns are the same; only the client changes.
+</Outside>
+
+</Item>
+
+<Item id="D2.1.2">
+
+<Rules>
+- **Context-aware means the behavior changes on a declared signal**, not that every agent sees everything. Name the signal, who sets it and what it changes.
+- **Know what each orchestration forwards.** Handoff and group chat share user and agent text but **not tool calls or tool results**.
+- **Send the minimum sufficient context.** Extra history costs tokens, spreads sensitive data and lets one agent's error become everyone's fact.
+- **Conditional prompt for small differences, separate agents plus a router for different rules, tools or risk.**
+- **Autonomy follows risk and reversibility**: full automatic, supervised, approval required. The rule is enforced in code.
+- **Identity and role come from the token**, never from what the conversation claims.
+</Rules>
+
+A context-aware agent decides three things at runtime: **which instructions apply, how much freedom it has, and what to pass on**. In a multi-agent system the third causes defects that are hard to see, because the receiving agent can't tell what it wasn't given.
+
+### Signals and what they should change
+
+| Signal | Trusted source | Legitimate change | Failure if handled badly |
+|---|---|---|---|
+| User role, tenant | Verified token claims | Available tools, data filter, wording | Privilege escalation from "I'm an admin" in chat |
+| Task stage | Workflow state | Active agent, required fields | Agent repeats finished steps |
+| Risk or value of the action | Deterministic rule on the payload | Approval gate, autonomy level | Model talks itself into the cheaper path |
+| Confidence or missing evidence | Validator, retrieval scores | Ask, widen retrieval, escalate | Confident answer on empty evidence |
+| Load or budget | Telemetry | Reasoning effort, model, retrieval depth | Quality drops with no record of why |
+
+Don't assume that model-reported confidence is calibrated. Combine it with checks you can compute (evidence count, schema validity, agreement between agents), and set the threshold on labeled data.
+
+### One conditional prompt or several agents
+
+The course poses the case of an emergency department and primary care that use the same assistant. The decision rule:
+
+| Situation | Better design | Reason |
+|---|---|---|
+| Same goal and tools; tone, language or thresholds differ | One prompt with structured inputs | One artifact to test and version |
+| Different safety rules, tools or escalation paths | Separate agents plus a router | Rules can't bleed into each other; least privilege per agent |
+| Conditions keep growing and interact | Split | Every branch multiplies test cases, and unrelated branches distract the model |
+| The mode is known before the call | Deterministic routing in code | No model call and no misclassification |
+
+A model-based router adds a call and a new error: the wrong route. Give it an explicit "unclear" outcome and a safe default, and evaluate routing accuracy separately from answer quality.
+
+### What each orchestration passes on
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff">
+
+| Pattern | Default context for the next agent | How to change it |
+|---|---|---|
+| Sequential | The previous agent's **full conversation** (input and responses) | `chain_only_agent_responses=True` passes only the responses |
+| Handoff | Broadcast of user and agent messages to all participants; no shared session | Put needed facts in the visible message or shared state |
+| Group chat | Orchestrator synchronizes the history before each turn | Redact in a custom participant-response handler |
+| Agent as tool | What the primary agent chooses to provide | Design the tool's input schema |
+
+In handoff and group chat, **tool calls, tool results and approval payloads are filtered out** before the broadcast. In Python, non-user messages keep only their text. Autonomous mode lets an agent continue without the user, up to **50 turns per agent** by default; it is experimental in Python, so set lower limits and a termination condition.
+
+</Outside>
+
+The classic symptom: the triage agent looks up an order, hands off, and the refunds agent asks for the order number again. The lookup was a tool result, so it was never broadcast. Fixes, in order of preference:
+
+1. Write the verified fact to **shared state** (or a store) under a stable key and pass the key.
+2. Have the triage agent end with a **structured handoff message**: goal, verified facts with sources, actions done, open questions, constraints.
+3. Let the refunds agent repeat the read-only lookup when freshness matters more than cost.
+
+```python
+handoff = {
+    "goal": "refund for damaged item",
+    "verified": [{"fact": "order 5521 delivered 2026-12-20", "source": "orders-api"}],
+    "done": ["identity_check"],
+    "open": ["photo of the damage"],
+    "limits": {"max_refund": 200, "approval_required_above": 100},
+}
+```
+
+A handoff payload carries **facts and limits, not permissions**. The receiving agent's tools check authorization again with the user's identity. A payload that says `approved: true` is just text unless your code can verify the approval record.
+
+### Autonomy levels
+
+| Level | Fits | Control that makes it real |
+|---|---|---|
+| Full automatic | Reversible, low impact, well measured | Rate limits, monitoring, rollback |
+| Supervised | Reversible with visible impact | Sampling, alerts, ability to stop |
+| Approval required | Irreversible, regulated, high value | Tool approval that pauses the run |
+
+The level may move **down** at runtime (unknown customer, contradictory evidence, injection detected). Moving it **up** is a release decision with evaluation evidence, not something an agent does because the conversation went well.
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/workflows/state">
+
+**Agent Framework building blocks for this item**
+
+- **Shared state**: `ctx.set_state(key, value)` and `ctx.get_state(key)`. Other executors see an update from the **next superstep**, so parallel agents in the same superstep can't rely on each other's writes.
+- **Per-run values that shouldn't become shared state** (a user ID for tools): `function_invocation_kwargs` on `workflow.run()`.
+- **[Middleware](https://learn.microsoft.com/en-us/agent-framework/agents/middleware/)**: agent (whole run), function (each tool call) and chat (each model call). Enforce policy on tool arguments in **function middleware**.
+- A workflow wrapped [as an agent](https://learn.microsoft.com/en-us/agent-framework/workflows/as-agents) doesn't pass wrapper-level middleware or contributed instructions to the inner executors. Put required policy on the inner agents.
+
+</Outside>
+
+<Trap>"Give all agents the same session so they stay consistent" is wrong in Agent Framework. Sessions are specific to an agent and its service; orchestrations synchronize messages instead. Use workflow state or an external store for shared facts.</Trap>
+
+<Trap>Redacting sensitive text from the events that `workflow.run()` returns doesn't protect other agents. By then the original response is already stored and broadcast.</Trap>
+
+### How to test context-aware behavior
+
+- **Paired tests**: same request, one signal changed. Only the intended behavior should differ.
+- **Missing and contradictory context**: the agent should ask or escalate.
+- **Poisoned context**: a handoff message or tool result that contains instructions.
+- **Handoff completeness**: did the receiver ask for something the sender already knew?
+
+</Item>
+
+<Item id="D2.1.3">
+
+<Rules>
+- **Fine-tuning changes behavior, not knowledge.** Changing facts belong in retrieval; format, tone, tool selection and narrow skills can go into weights.
+- **Baseline first**: best prompt, examples, retrieval and model choice, measured on a held-out set. Without it you can't prove a gain.
+- **The signal decides the method**: demonstrations → SFT; preferred vs rejected answers → DPO; a reliable grader → RFT.
+- **Retrain on triggers** (measured degradation, drift, new domain, base model retirement), with a scheduled review as a backstop.
+- **Run the whole safety suite again** after each tuning. Refusals and injection resistance can regress while quality improves.
+- **Training region is a compliance choice.** Global and Developer training give no data residency guarantee.
+</Rules>
+
+### Should this agent be fine-tuned?
+
+| Symptom | First choice | Why |
+|---|---|---|
+| Answers are outdated or lack company facts | Retrieval | Weights go stale and can't cite |
+| Output format sometimes breaks | Structured outputs, then SFT | Schema enforcement is cheaper than training |
+| Picks the wrong tool among similar ones | Better descriptions, fewer tools, then SFT with tool calls | Descriptions are often the defect |
+| Long prompt full of examples, high volume, strict latency | SFT, possibly on a smaller model | Moves examples from every request into weights |
+| Correct but wrong tone or completeness | DPO | Preference is easier to rank than to write |
+| Many valid paths, verifiable result | RFT | A grader can score what you can't demonstrate |
+| Task definition changes every few weeks | Prompt | Retraining can't keep up |
+
+In a multi-agent system tune **the one agent whose task is narrow, stable and high volume** (classifier, extractor, router). Tuning the orchestrator is rarely justified: its task changes each time you add an agent.
+
+The course's rough thresholds, which the docs pages reviewed don't publish: consider tuning when the system prompt is past about 2,000 tokens and still growing, there are 500 or more quality examples and the latency target is strict; stay with prompts under about 100–500 examples. Its volumes: 500–5,000 for format and style, 1,000–10,000 or more for vocabulary, 5,000 or more for reasoning. Docs tell you to check the requirements for your model.
+
+### Methods, platform and serving
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview">
+
+| Method | Data | Billing | Main risk |
+|---|---|---|---|
+| **SFT** | Prompt and desired response | Training tokens × epochs | Learns the mistakes in your examples |
+| **DPO** | `input`, `preferred_output`, `non_preferred_output` | Training tokens × epochs | Pairs that differ in several ways teach the wrong thing |
+| **RFT** | Prompts and a grader | Training time, plus model-grader tokens | **Reward hacking**: test the grader with adversarial answers |
+
+**Managed Training** runs predefined SFT, DPO and RFT jobs. **Programmed Training (preview, needs approval)** lets you write the loop in Python: custom losses, rewards, tool-use rollouts. **Distillation** in Managed Training means SFT on answers generated by a larger teacher model.
+
+| Training type | Residency | Use |
+|---|---|---|
+| Standard | Regional guarantee | Regulated data |
+| Data zone | Within the zone (only US today) | Zone-level requirement |
+| Global | None; data and weights are copied to the training region | Cheaper, faster queue |
+| Developer | None, preemptible | Experiments |
+
+Model support is specific to the method: for example gpt-4.1, -mini and -nano for SFT and DPO, **o4-mini for RFT**, gpt-5 RFT by invitation. Several open models are supported too. The Developer **deployment** type lasts 24 hours, has no hosting fee and is only for evaluation. Under current role names, **Foundry User** can train and **Foundry Owner** is needed to deploy.
+
+</Outside>
+
+DPO often follows SFT: demonstrate the task first, then refine preferences. The second job takes the **fine-tuned model ID**, not the deployment name.
+
+```python
+job = client.fine_tuning.jobs.create(
+    model=sft_model_id,                       # ID of the fine-tuned model, not a deployment name
+    training_file=train_file.id,
+    validation_file=valid_file.id,
+    method={"type": "dpo"},
+    extra_body={"trainingType": "Standard"},  # regional: keeps data residency
+)
+```
+
+### Data strategy
+
+Best sources, in order: **human corrections** of production outputs, approved outputs, then **synthetic data** from a teacher model, validated by people. Filter out ambiguous labels, personal and health data, near-duplicates and rows that break the schema.
+
+- Split by **case or customer**, not by row. Near-identical rows in training and test make the score look better than production. The course uses 80/10/10.
+- Include **negatives**: refusals, escalations, "no tool needed". A set with only successful tool calls teaches the model to always call a tool.
+- Keep real class proportions in the test set, even if you rebalance training.
+- Version the dataset with a hash and lineage. You must be able to answer "which model learned from this record?" after a deletion request.
+- Don't train on the unreviewed outputs of the same model. Its errors become ground truth.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/traces-to-dataset">
+Foundry can turn agent traces into versioned **evaluation** datasets (intelligent sampling, up to 1,000 samples, private content redacted by default). Synthetic data generation for **fine-tuning** is a separate [preview](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/data-generation) with two generators: simple Q&A from one document, and tool use from an OpenAPI file. Keep evaluation data out of the training set.
+</Outside>
+
+**System prompt in training data: use the same message in training and in production.** The [fine-tuning docs](https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/fine-tuning) require it. This course suggests abbreviating it in the training examples while production keeps the full prompt; follow the docs.
+
+### How often
+
+| Trigger | How you detect it | Action |
+|---|---|---|
+| Performance degradation | Fixed held-out set plus reviewed production sample | Diagnose first; retrain only if behavior is the cause |
+| Data drift | Distance between recent inputs and the training distribution | Label new cases, evaluate, then retrain |
+| Domain expansion | New product, language or tool | Extend data **and** the test set |
+| Base model retirement | Lifecycle dates | Plan migration: new base, same data, full evaluation |
+| Calendar | Quarterly review (course minimum) | Review the evidence; no automatic release |
+
+Drift alone isn't a reason to release a new model: inputs can move while quality holds. Quality can also fall because an index went stale or a tool changed, and training on top of that hides the real defect.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirements">
+Fine-tuned models retire in **two phases**. First training closes: no new jobs, but existing models still deploy. Later the deployment retires and inference returns errors. For gpt-4.1 the dates are training no earlier than **2027-04-14** and deployment **2027-10-14**. A tuned model therefore carries a migration you have to budget for.
+</Outside>
+
+### Release gate
+
+1. Compare base, prompted base and tuned model on the same held-out set, per segment.
+2. Compare checkpoints. The last one isn't always the best, because of overfitting.
+3. Run safety, refusal and injection tests with the **production** prompt and tools.
+4. Run the end-to-end multi-agent suite, since a better specialist can still break its consumer.
+5. Compute total cost: training, **hosting**, evaluation and the next retraining, against the tokens saved.
+6. Canary with the previous model still deployed.
+
+<Trap>"Fine-tune weekly on the updated price list" fails twice: weights are the wrong place for changing facts, and the model still can't cite its source. Use retrieval or a tool.</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview">
+**Legacy, may still appear on the exam:** the course labels DPO and RFT as preview and suggests Phi models as small bases. The current overview shows no preview label for those methods, and Phi isn't in its supported-model table. The selection logic (smallest base that meets the quality bar) still holds.
+</Outside>
+
+</Item>

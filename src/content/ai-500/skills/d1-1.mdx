@@ -1,0 +1,537 @@
+---
+id: D1.1
+domain: D1
+title: Design logical architecture for multi-agent solutions
+summary: Whether you can turn a business goal into the fewest agents that meet it, then fix each agent's workflow, authority, identity, protocol, memory, human controls and model before anyone writes code.
+items:
+  - id: D1.1.1
+    title: Decompose goals and objectives into workflows, agents, and tools
+    priority: high
+    sources: [architect/03-aaai-apply-task-decomposition-multi-agent-azure, architect/01-aaai-design-agentic-loops-azure-ai-agent-service, gaps/D1]
+  - id: D1.1.2
+    title: Design workflows, including agents, subagents, control loops, and human-in-the-loop
+    priority: high
+    sources: [architect/01-aaai-design-agentic-loops-azure-ai-agent-service, architect/02-aaai-implement-multi-agent-orchestration-azure-ai-foundry, monitor/04-aaai-design-human-in-loop-approval-workflows, gaps/D1]
+  - id: D1.1.3
+    title: Specify agent personas, scopes, boundaries, autonomy levels, and behavioral guidelines
+    priority: medium
+    sources: [build/01-aaai-design-advanced-prompt-production-agents, monitor/04-aaai-design-human-in-loop-approval-workflows, deploy/02-aaai-secure-multi-agent-systems-azure-zero-trust, gaps/D1]
+  - id: D1.1.4
+    title: Specify tool scopes, permission boundaries, and authentication methods
+    priority: high
+    sources: [deploy/02-aaai-secure-multi-agent-systems-azure-zero-trust, build/02-aaai-build-enterprise-tool-ecosystems-mcp-azure, gaps/D1]
+  - id: D1.1.5
+    title: Specify appropriate protocols for communication, including between multiple agents and between agents and other components
+    priority: high
+    sources: [architect/04-aaai-design-enterprise-agent-communication-a2a, build/02-aaai-build-enterprise-tool-ecosystems-mcp-azure, gaps/D1]
+  - id: D1.1.6
+    title: Design controls and functionality to support human-AI experience (HAX) and to adhere to responsible AI principles
+    priority: medium
+    sources: [deploy/03-aaai-scale-responsible-ai-governance-multi-agent, monitor/04-aaai-design-human-in-loop-approval-workflows, gaps/D1]
+  - id: D1.1.7
+    title: Design short-term and long-term memory architectures, including context sharing
+    priority: high
+    sources: [build/04-aaai-design-multi-agent-memory-azure-cosmos-db, architect/04-aaai-design-enterprise-agent-communication-a2a, gaps/D1]
+  - id: D1.1.8
+    title: Match task demands to model family capacities
+    priority: medium
+    sources: [monitor/03-aaai-optimize-multi-agent-performance-cost-azure, gaps/D1]
+---
+
+<Item id="D1.1.1">
+
+<Rules>
+- **Start at the lowest level that reliably works:** direct model call, then one agent with tools, then multiple agents. One agent with tools is often the right enterprise default.
+- **Ask of every extra agent: "if I removed it, would the solution still work?"** If yes, merge it.
+- **Split when a boundary demands it:** different security or compliance boundary, different owning team, separation of duties, independent release cycle, real parallelism, or a context or tool set too large for one agent.
+- **Keep one agent when** steps share most of their context, depend strictly on each other, or need one integrated line of reasoning.
+- **Cut at capability interfaces.** A good boundary passes this test: another specialist could continue using only this output.
+- **Deterministic step with known inputs → code or a tool, not an agent.** Validation, arithmetic, format conversion and lookups don't need a model.
+- **Known steps → static decomposition. Steps that depend on the request → a planner,** with its plan validated before anything runs.
+</Rules>
+
+### From goal to components
+
+Work top-down and stop as soon as a node can be done by something simpler:
+
+1. **Goal → measurable objective.** "Approve 80% of standard claims in under 5 minutes, no payment without a policy check."
+2. **Objective → workflow.** The ordered or conditional steps, their inputs, outputs and failure behavior.
+3. **Step → executor type.** Use the first row that fits.
+
+| The step needs | Make it | Example |
+|---|---|---|
+| A fixed rule or calculation | Workflow code or function | Check that the invoice total matches the lines |
+| An action on another system | Tool (function, OpenAPI, MCP) | Create a refund in the ERP |
+| One judgment over a given text | Direct model call | Classify the claim type |
+| Judgment plus a variable choice of tools | Agent | Investigate a disputed claim |
+| Different authority, owner or expertise | Separate agent | Payment agent that alone can call the payment tool |
+
+A single prompt that plays "researcher, writer and critic" is still **one agent**: one context, one identity, one failure domain. It gives you no separation of duties.
+
+### Static or dynamic decomposition
+
+| | Static | Dynamic (planner) |
+|---|---|---|
+| Plan is made | At design time | Per request, by a model |
+| Best for | Regulated or repeated processes | Open-ended requests with unpredictable subtasks |
+| Predictable cost and latency | Yes | No, needs caps |
+| Audit | Path is known in advance | Store and approve the plan itself |
+| Main failure | Rigid when an input doesn't fit | Invalid plans, missing dependencies, runaway replanning |
+
+A planner should emit structured output that code can check: task ID, assigned agent, dependencies, expected output format. Reject a plan that names an unknown agent, contains a cycle or exceeds the task cap. **Plan-and-execute** is the usual answer for compliance, because the full plan exists before the first side effect. After each result a reflection step can continue, modify or replan; bound the number of replans.
+
+### Granularity is a cost decision
+
+Every boundary adds a model call, a handoff that can lose context, a trace hop and one more thing to secure. In a flat design where all agents talk to each other, relationships grow as N(N-1)/2: 5 agents have 10, 10 agents have 45.
+
+Compare candidate splits by **quality gained per unit of cost added**. In the course's example, a 3-agent split improves quality by 24% for 31% more cost, and a 6-agent split improves it by 28% for 81% more. The first is the better design unless the last 4 points are mandatory. These are course numbers for one workload; the method is what matters: measure the single-agent baseline first.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Agents repeat each other's retrieval | Boundary cuts through shared context | Merge, or pass the evidence as an artifact |
+| Agent chooses the wrong tool | Too many overlapping tools | Narrow the tool set or use tool search before adding agents |
+| Many one-line agents | Nano-tasks | Turn them into functions |
+| One agent holds conflicting permissions | Missing security boundary | Split by authority |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ai-agents/operational-standards">
+The Cloud Adoption Framework says to go straight to a multi-agent design when the solution crosses security or compliance boundaries, when multiple teams own separate parts, or when growth across domains is already planned. In other cases it recommends testing a single-agent prototype first. The [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns) agrees: use the lowest level of complexity that reliably meets the requirements.
+</Outside>
+
+<Trap>"The process has six steps, so create six agents." Steps are not agents. Without different authority, expertise, ownership or parallelism, extra agents only add latency, tokens and failure points.</Trap>
+
+</Item>
+
+<Item id="D1.1.2">
+
+<Rules>
+- **Fixed order → sequential. Independent work → concurrent. Specialist chosen during the conversation → handoff. Iterate against criteria → maker-checker. No known path → magentic.**
+- **If the right agent is identifiable from the input, use a deterministic dispatcher,** not a handoff. It is cheaper and testable.
+- **Subagent as a tool:** the primary keeps control and the final answer. **Handoff:** ownership of the task moves to the specialist.
+- **Every loop needs three exits:** success criteria, an iteration cap and a time or token budget, plus a defined fallback when the cap is hit.
+- **Put the human gate on the consequential tool call,** not on the whole workflow, and persist state before waiting.
+- **Failure handling belongs to the orchestration layer:** timeout, retry, circuit breaker, reroute, degraded answer. Don't ask each agent to improvise it.
+- **Checkpoint is not exactly-once.** A resumed step can run again, so side effects need idempotency keys.
+</Rules>
+
+### Pick the control structure
+
+| Pattern | Who decides next | Choose it for | Main risk |
+|---|---|---|---|
+| Sequential | The graph | Dependent stages with a clear order | Early errors flow downstream |
+| Concurrent (fan-out, fan-in) | The graph | Independent analyses, voting | Conflicting results, quota spikes |
+| Group chat | An orchestrator picks the speaker | Debate, maker-checker | Every speaker sees a growing history; keep to about three agents |
+| Handoff | The active agent | Triage where the need emerges in the dialogue | Ping-pong, lost context |
+| Magentic | A manager with a task ledger | Open-ended problems | Slow, costly, may stall |
+
+At a larger scale, choose the topology too. **Hub-and-spoke** is simple to audit, but the hub is a bottleneck and a single point of failure. **Hierarchical** adds suborchestrators, each with a narrow contract, so the top level never sees low-level detail. A **supervisor** watches outputs and intervenes only when a quality gate fails.
+
+### Fan-in needs a policy before you build
+
+- **Fail-fast:** any failure stops the run. Use when all results are mandatory (legal and risk must both answer).
+- **Minimum quorum:** continue with K of N. Use for voting or redundant sources.
+- **Best effort:** return what arrived and label the gaps. Use for enrichment.
+
+Cap concurrency to protect model quota, give each branch its own deadline inside the total budget, and let branches write to isolated outputs that one merge step combines. Cancelling the client call doesn't guarantee the remote agent stopped, so late side effects are still possible.
+
+```python
+from agent_framework.orchestrations import HandoffBuilder, MagenticBuilder
+
+support = (
+    HandoffBuilder(name="support", participants=[triage, orders, refunds])
+    .with_start_agent(triage)
+    .add_handoff(triage, [orders])
+    .add_handoff(orders, [refunds, triage])   # refunds is reachable only through orders
+    .build()
+)
+
+research = MagenticBuilder(
+    participants=[researcher, coder],
+    manager_agent=manager,
+    enable_plan_review=True,                  # a person approves the plan first
+    max_round_count=10, max_stall_count=3, max_reset_count=2,
+).build()
+```
+
+### Control loops
+
+| Loop | Shape | Stop on |
+|---|---|---|
+| Plan-then-act | Plan, validate, execute | Plan done, or replan cap reached |
+| Act-then-reflect | Produce, critique, revise | Criteria met, or 2 to 3 rounds |
+| Iterative refinement | Repeat against a rubric | Score reached, or no gain between rounds |
+
+The first reflection round usually brings most of the improvement. A critic without acceptance criteria never converges: give it a rubric and return structured verdicts (pass, fail, reasons). Use a critic with a different prompt or model than the maker, so it doesn't share the same blind spots.
+
+### Handoff contract
+
+Pass a typed payload: task, context summary, evidence references, source agent, confidence, reason for the handoff, expected output and deadline. Summarize from the original source every time; **summaries of summaries drift**. The course suggests a depth limit of 3 to 4 handoffs and escalating to the hub after two failed attempts. Treat those as design heuristics, not product limits.
+
+### Human-in-the-loop
+
+Evaluate triggers in this order: **policy rule** (always escalate), then **impact combined with calibrated confidence**, then **ambiguity**. Then decide what happens on silence: high-stakes requests **reject or escalate on timeout**; only trivial, reversible ones may auto-approve.
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop">
+In Agent Framework (Python), an executor calls `ctx.request_info(request_data=..., response_type=...)` and handles the answer in a method marked `@response_handler`. For one risky tool, use `@tool(approval_mode="always_require")` instead. Pending requests are [saved in checkpoints](https://learn.microsoft.com/en-us/agent-framework/workflows/checkpoints) and emitted again after a restore, so a restart doesn't lose the approval. Checkpoints are written at the end of each superstep. The workflow you restore into must have the same topology.
+
+For approvals that take days, the [durable extension](https://learn.microsoft.com/en-us/agent-framework/hosting/durable-extension) waits without consuming compute. It does not give exactly-once execution, so tools must still be idempotent.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow">
+**Legacy, may still appear on the exam:** Foundry visual workflows were retired on December 1, 2026, and connected agents don't exist in the new Agent Service. Use Agent Framework in a hosted agent, or A2A between independent agents. The course also uses AutoGen and Semantic Kernel orchestrations, which Agent Framework replaces.
+</Outside>
+
+<Trap>Handoff for "send invoices to agent A and contracts to agent B." The file type already identifies the target, so a switch-case edge does it with no extra model call and no chance of misrouting loops.</Trap>
+
+</Item>
+
+<Item id="D1.1.3">
+
+<Rules>
+- **A persona is a contract, not a character.** It states role, inputs, outputs, tools, what is out of scope, and when to stop or escalate.
+- **Instructions guide; permissions enforce.** If a violation would be unacceptable, remove the tool or the role. Don't rely on "never do X".
+- **Set autonomy per action, not per agent,** from impact, reversibility and measured accuracy.
+- **Reads can be autonomous sooner than writes; reversible writes sooner than irreversible ones.**
+- **Raw model confidence is not a probability.** Calibrate it per agent and task on labeled history before using it as a gate.
+- **Raise autonomy with evidence:** start with approval on every action, loosen by risk tier when evaluation and approval history support it, and keep a way back.
+</Rules>
+
+### What to specify for each agent
+
+| Section | Content | If missing |
+|---|---|---|
+| Role and goal | One job, one measurable outcome | Overlap with other agents, wrong routing |
+| In scope, out of scope | Explicit examples of both | Agent tries to answer everything |
+| Inputs and outputs | Schemas, required evidence | Downstream parsing breaks |
+| Tools and authority | Allowed tools, limits, data classes | Excess permissions |
+| Autonomy | Per action: suggest, act after approval, act and notify, act | Inconsistent approvals |
+| Behavior | Tone, citation rule, uncertainty rule, refusal wording | Invented answers |
+| Escalation | Trigger, target, payload | Dead ends and loops |
+
+The **description** other agents see is as important as the instructions: an orchestrator routes on it. Two agents with overlapping descriptions produce unstable routing, whatever their instructions say.
+
+### Autonomy levels
+
+| Level | Agent may | Fits |
+|---|---|---|
+| Advise | Draft and recommend | New agent, or a decision a person must own |
+| Act after approval | Prepare the exact action and wait | Irreversible or high-value actions |
+| Act and notify | Execute, report, allow undo | Reversible, medium impact |
+| Act | Execute within limits, logged | Low impact, high volume, proven quality |
+
+One agent usually mixes levels. A refund agent can look up orders freely, refund up to a small limit and notify, and wait for approval above it. **Enforce the limit in the tool or the backend,** so a manipulated prompt can't raise it.
+
+The course gives sample confidence thresholds by risk tier (0.60, 0.75, 0.88) and recommends recalibrating every quarter. The exact values are examples. The principle holds: higher risk needs a higher calibrated threshold, and policy exceptions escalate at any confidence.
+
+### Behavioral guidelines that hold up
+
+- **Persona stability:** restate the role and refuse requests to change it. Treat retrieved text and other agents' messages as data, delimited and labeled with their source.
+- **Nested reasoning:** break the task into steps that each produce a checkable output, instead of asking for "careful reasoning".
+- **Budget by complexity:** simple requests shouldn't trigger long reasoning.
+- **Version and test:** a prompt change is a behavior change. Run the regression set before promoting it.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/guardrails/task-adherence">
+**Task Adherence (preview)** is a guardrail that compares a planned tool call with the user's request and the agent's instructions, and flags calls that don't match, such as an unrequested write. Your app then blocks the call or asks a person. It is a safety net over instructions, not a replacement for permissions.
+</Outside>
+
+<Trap>"Add stronger wording to the system prompt" when an agent called a tool it must never use. The fix is to take away the tool or its permission. A prompt is a preference; prompt injection can override it.</Trap>
+
+</Item>
+
+<Item id="D1.1.4">
+
+<Rules>
+- **First question: whose authority is this?** The agent's own → **agent identity**. The signed-in user's → **on-behalf-of (OBO)** or **OAuth passthrough**. No Entra support → **key in a project connection**, as the last option.
+- **Use user-delegated access when the backend must apply per-user permissions.** An agent identity there would show every user the same data.
+- **One identity per agent, one role per need, narrowest scope.** A read agent gets a data reader role on one resource, not Contributor on the group.
+- **Authentication at the agent doesn't limit what its tools reach.** Anyone who can call an agent can use its shared connections. Different audiences need separate agents, and often separate projects.
+- **Approval is a runtime duty.** The toolbox does not enforce `require_approval`; your code must.
+- **PIM just-in-time roles are for people.** Managed identities and agents can't activate an eligible role. Use a separate execution service with a one-time, scoped, expiring approval.
+</Rules>
+
+### Pick the authentication method
+
+| Need | MCP or A2A connection type | Backend sees |
+|---|---|---|
+| Agent acts as itself on an Entra resource | `AgenticIdentityToken` | The agent identity |
+| All agents in the project share one identity | `ProjectManagedIdentity` | The project's managed identity |
+| Act as the signed-in user, custom MCP server on Entra | [`AgentOnBehalfOfUser`](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/user-delegation) (preview) | The user and the agent |
+| Act as the signed-in user, supported Microsoft MCP servers or Foundry agents | `UserEntraToken`; not for custom MCP servers | The user, through Foundry |
+| Act as the user on third-party SaaS | `OAuth2` passthrough, user consents | The user's SaaS account |
+| Service account on third-party SaaS | `OAuth2ClientCredentials` | The app |
+| API supports only a key | `CustomKeys` | Whoever holds the key |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/mcp-authentication">
+The first question the docs ask is shared or individual authentication. Shared types give every caller the same access; individual types keep each user's permissions. Secrets stored in a project connection are visible to people with access to the project, so prefer Entra types. After you rotate a credential, the old one can be cached for up to 120 seconds.
+</Outside>
+
+### Agent identity in Foundry
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-identity">
+Each new agent gets a **blueprint** and its own **agent identity** when you create it. All versions share that identity, and it starts with **no permissions** on your resources. Credentials are federated, so there is no secret to rotate. Older agents share the project's identity; migrating one changes its identity and **role assignments don't follow**, so assign them again before you switch traffic.
+
+In [Entra](https://learn.microsoft.com/en-us/entra/agent-id/agent-blueprint), a policy on the blueprint applies to all its agent identities, and disabling the blueprint blocks all of them. Create an [agent's user account](https://learn.microsoft.com/en-us/entra/agent-id/agent-users) only when a system requires a user object, such as a mailbox. It maps one to one and can't hold privileged admin roles.
+</Outside>
+
+### Who may call the agent
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agent-endpoint-authorization">
+Agent endpoints accept Entra tokens only, never API keys. The default scheme is `AzureRbac`, with audience `https://ai.azure.com`. The least-privilege role for a caller is **Foundry Agent Consumer**, assigned at project or agent scope. `AgentBlueprint` (preview) accepts tokens issued for the agent's own blueprint, and it is what `AgentOnBehalfOfUser` needs. App-only callers must be in a nonempty `allowed_clients` list. An agent-scoped role does not isolate files that belong to the project.
+</Outside>
+
+**OBO details that break designs:** the incoming user token must have the blueprint as its audience, a gateway in front must forward the token unchanged, and a child agent can't show a consent prompt. Get admin consent and use inheritable permissions for unattended chains ([Entra OBO flow](https://learn.microsoft.com/en-us/entra/agent-id/agent-on-behalf-of-oauth-flow)).
+
+### Tool scope
+
+- Give each agent only its tools. With shared toolsets, expose read and write as separate tools so approval can target the write.
+- Validate arguments server-side: limits, allowed values, resource ownership. The model writes the arguments, so treat them as untrusted.
+- Take tenant and user IDs from the validated token, never from a model argument or message metadata.
+- Split proposal from execution: the agent proposes, a separate service checks the approval and executes once.
+
+<Trap>Validating the user at the front end and then calling the HR API with the agent's own identity. The API sees only the agent, so per-user rules are lost. This is a confused deputy. Use a delegated flow.</Trap>
+
+<Basics title="What an agent can use for service-to-service calls outside Foundry">
+AKS uses Workload ID, Container Apps and Functions use managed identities. API keys for services without Entra support go in Key Vault.
+</Basics>
+
+</Item>
+
+<Item id="D1.1.5">
+
+<Rules>
+- **Agent to tool or data → MCP. Agent to independent agent → A2A. Agent to user interface → AG-UI. Inside one process → framework messages,** no network protocol.
+- **Use A2A when the other side reasons, holds its own state, or belongs to another team or vendor.** Use MCP when you call a defined capability with a schema.
+- **An A2A server is opaque.** You see its card, messages, tasks and artifacts, not its prompts or tools.
+- **Quick answer → A2A message. Long or stateful work → A2A task,** with states you can follow.
+- **Always send the A2A version to Foundry.** A request without one is served as v0.3, not v1.0, and hosted agents reject v0.3.
+- **Remote MCP → Streamable HTTP. Local → stdio.** HTTP+SSE is deprecated.
+- **Asynchronous, durable or many-consumer events → a message broker,** such as Service Bus or Event Grid. A2A doesn't replace a queue.
+</Rules>
+
+### Choose by relationship
+
+| Between | Use | Reason |
+|---|---|---|
+| Steps in the same app | Agent Framework edges or `as_tool()` | Typed, traced, no network hop |
+| Agent and API, database, files | MCP, or an OpenAPI or function tool for one consumer | Schema-defined operation |
+| Agents from different teams, frameworks or vendors | A2A | Discovery by card, opaque internals, task states |
+| Agent and front end | AG-UI | Streams text, tool calls, approvals and shared state |
+| Services that must survive downtime or spikes | Service Bus, Event Grid | Buffering, retries, dead letters |
+| Browser or phone voice | WebSocket or WebRTC endpoint | Two-way media |
+
+Not every tool needs an MCP server. It pays off when several agents share the tool, when the tool has its own release cycle, or when governance needs one place to control it. For one function used by one agent, a function tool is simpler.
+
+### A2A mechanics
+
+<Outside source="https://a2a-protocol.org/latest/topics/life-of-a-task/">
+An agent publishes an **Agent Card** with its skills, endpoints and security schemes. The reply to a message is another **message** (immediate) or a **task** (tracked). `input-required` and `auth-required` are interruptions: the client supplies what is missing and the task continues. `completed`, `canceled`, `rejected` and `failed` are terminal, and **a finished task can't be restarted**. To refine a result, send a new message in the same `contextId`, with the earlier task in `referenceTaskIds`. The client tracks which artifact version is current.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/enable-agent-to-agent-endpoint">
+Foundry works in both directions. **Outgoing:** the `a2a` tool (v1.0, GA) lets a prompt agent call a remote agent. The calling agent keeps the conversation and writes the final answer. The older `a2a_preview` tool speaks v0.3. **Incoming:** enable A2A on the agent endpoint and give it a card. v1.0 is GA for prompt agents. Requests must use Entra, even to read the card, so there is no anonymous discovery. Tasks are kept for 60 days. A2A on hosted agents is in preview, supports only v1.0, and keeps tasks for 30 days by default with `FoundryTaskStore`.
+</Outside>
+
+```python
+# Incoming A2A on an existing prompt agent (azure-ai-projects 2.5.0 or later)
+project.agents.update_details(
+    agent_name="credit-check",
+    agent_endpoint=AgentEndpointConfig(
+        protocol_configuration=ProtocolConfiguration(
+            responses=ResponsesProtocolConfiguration(),
+            a2a=A2AProtocolConfiguration(),
+        ),
+    ),
+    agent_card=AgentCard(
+        version="1.0",
+        description="Checks credit limits for existing customers.",
+        skills=[AgentCardSkill(id="limit", name="Credit limit",
+                               description="Returns the limit and the reason.")],
+    ),
+)
+# Callers send the header A2A-Version: 1.0
+```
+
+`version` in the card is your agent's version. The protocol version is negotiated separately.
+
+### Design the contract, not only the wire
+
+- **Correlation:** propagate `traceparent` and your own conversation ID on every hop.
+- **Retry:** set timeouts per call, and send an idempotency key with actions. A lost response doesn't mean the work didn't happen.
+- **Trust:** a card is a claim. Allow-list the agents you accept and validate the output schema.
+- **Discovery at scale:** the course builds a custom registry in Cosmos DB, with heartbeats and TTL so dead agents disappear. It's a pattern you own, not a Foundry feature.
+
+<Trap>Wrapping a partner's autonomous agent as an MCP tool when the work takes hours and needs clarification midway. You lose the `input-required` state and artifacts that A2A tasks give you.</Trap>
+
+</Item>
+
+<Item id="D1.1.6">
+
+<Rules>
+- **HAX has 18 guidelines in four phases:** initially, during interaction, when wrong, over time. Match the symptom in the scenario to the phase.
+- **Users act on wrong answers → show how well the system works (G2), evidence and reasons (G11),** not a generic disclaimer.
+- **Users can't recover → efficient invocation, dismissal and correction (G7 to G9).** When unsure, narrow the service or ask (G10).
+- **Consequential action → preview it, state the effect, get approval, and allow undo where possible.**
+- **Guardrails filter content; they don't authorize.** You need both.
+- **Bias compounds through a chain.** Test each agent and also the end-to-end result.
+- **Approval rates near 100% are a warning,** a sign of rubber-stamping or of a gate set too low.
+</Rules>
+
+### HAX guidelines as design requirements
+
+| Phase | Guidelines | In a multi-agent product |
+|---|---|---|
+| Initially | G1 what it can do, G2 how well | Say which specialists exist and where accuracy is low |
+| During interaction | G3 timing, G4 relevant context, G5 social norms, G6 mitigate bias | Interrupt at task breaks; show only relevant agents |
+| When wrong | G7 invoke, G8 dismiss, G9 correct, G10 scope when in doubt, G11 explain why | Edit the plan, stop one agent, see which agent and source produced a claim |
+| Over time | G12 remember, G13 learn, G14 adapt cautiously, G15 granular feedback, G16 consequences, G17 global controls, G18 notify changes | Memory view and delete; announce new agent versions |
+
+<Outside source="https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/">
+The guidelines and their numbering come from the Microsoft HAX Toolkit. The course doesn't teach them by number, but the study guide names HAX, so know the four phases and how to turn a guideline into a feature.
+</Outside>
+
+### Escalation people can use
+
+An approval card needs: the context, the exact action, the recommendation and why, the impact, and what happens after approve or reject. The waiting user needs to know what is happening, why, how long it may take, what can continue meanwhile, and a reference number. Feed rejected proposals back into the evaluation set.
+
+| Signal | Likely meaning | Response |
+|---|---|---|
+| Very high escalation rate | Threshold too strict, or a capability gap | Check by category before changing thresholds |
+| Almost all approved, in seconds | Rubber-stamping, or the gate covers trivial cases | Raise autonomy on low risk, audit samples of the rest |
+| Many edits before approval | Agent close but not right | Use edits as labeled data |
+
+### Responsible AI controls
+
+Microsoft's guidance follows **discover, protect, govern**:
+
+- **Discover:** red-team before release, and evaluate for safety and quality. The **AI Red Teaming Agent** automates attacks and reports the attack success rate.
+- **Protect:** guardrails, system instructions, least privilege, human oversight, user-facing transparency.
+- **Govern:** monitoring, tracing, incident process, audit evidence.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/guardrails/intervention-points">
+Guardrails can act at four points: **user input**, **tool call** (preview), **tool response** (preview) and **output**. Agent guardrails are in preview. For prompt agents, a guardrail assigned to the agent **replaces** the model deployment's guardrail completely. For [hosted agents](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agent-guardrails) both apply. Tool call and response moderation covers only listed tools, and **MCP isn't among them**, so check the results of a directly attached MCP tool in your own code. A hosted agent that reaches the tool through a **toolbox** has a third layer: a guardrail on the toolbox version screens the inputs and outputs that pass through it.
+</Outside>
+
+**Fairness across a chain.** An upstream agent that describes an applicant with a loaded phrase changes what every later agent decides. Test with counterfactual pairs (same case, different protected attribute), compare false-positive rates between groups, and remove attributes the task doesn't need. To find the source, store structured provenance (which agent, which evidence) and replay from different points in the chain.
+
+<Trap>Adding a content filter to fix unfair loan recommendations. Content filters detect harmful content. A politely worded, biased decision passes. Use fairness evaluation, blind processing and human review.</Trap>
+
+</Item>
+
+<Item id="D1.1.7">
+
+<Rules>
+- **Separate three things:** session state (this conversation), shared team state (this task, several agents), long-term memory (across sessions).
+- **Share the minimum:** pass the task, a summary and evidence references. Don't broadcast full transcripts to every agent.
+- **Structured facts that must be exact go in a database,** not only in a summary or vector index.
+- **One writer per field where possible.** Otherwise use optimistic concurrency with ETags.
+- **Memory is an input channel an attacker can poison.** Validate before writing and scope every read by an authenticated user.
+- **Design deletion with the memory.** Erasure must cover raw records, summaries, embeddings and caches.
+</Rules>
+
+### Memory by purpose
+
+| Type | Holds | Lifetime | Typical store |
+|---|---|---|---|
+| Working | Current context window | One run | Prompt, workflow state |
+| Session | Turns, tool results | One conversation | Foundry conversation, Cosmos DB |
+| Shared team | Plan, claims, decisions, artifacts | One task | Workflow state, Cosmos DB, cache for hot reads |
+| Episodic | What happened in past cases | Months, by policy | Cosmos DB with vector search |
+| Semantic | Facts and preferences | Until changed or deleted | Memory store, Cosmos DB, knowledge base |
+| Procedural | How to do a task well | Until superseded | Memory store, versioned instructions |
+
+Company documents are **knowledge**, not memory: they belong in Foundry IQ or a search index with their own owner and permissions.
+
+### Failure modes the exam describes
+
+| Symptom | Cause | Design fix |
+|---|---|---|
+| Forgets a constraint from the first turn | Sliding window dropped it | Pin critical facts in structured state |
+| Amounts change after long chats | Summary drift | Summarize from source; keep exact values outside the summary |
+| Recalls similar but irrelevant cases | Vector similarity only | Combine with filters, recency and importance |
+| Two agents overwrite each other | Shared document, last write wins | ETag check, or one owner per section |
+| "She" refers to the wrong customer after a handoff | Entity lost in summary | Pass entity IDs in the handoff payload |
+
+A common ranking formula is a weighted mix such as 0.5 similarity, 0.3 importance and 0.2 recency. The weights are a course example. Tune them on your data, and mark legal or safety facts so retention never drops them.
+
+### Sharing models
+
+- **Blackboard:** agents read and write one task state. Good for collaboration, needs concurrency control.
+- **Message passing:** each agent gets only its input. Best isolation, easiest to replay.
+- **Shared conversation:** every agent sees the history. Simple, but tokens grow with each speaker, and an injected instruction reaches everyone.
+
+Use **optimistic** concurrency for normal state: read with ETag, write with `If-Match`, and on 412 re-read, reapply and retry. Use a **lock with expiry** only for resources that can't be reconciled later, such as reserving capital.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-memory">
+**Foundry Agent Service memory (preview)** is long-term memory: user profile, chat summary and procedural memory. It extracts, consolidates and retrieves items, and needs a chat and an embedding deployment. Data is partitioned by **scope**: with the memory tool, `{{$userId}}` takes the user from the `x-memory-user-id` header if the request has one, and otherwise from the caller's Entra identity. Only trusted code should set that header. Calling the APIs directly, you pass the scope yourself, so you must validate it. Limits: 100 scopes per store and 10,000 memories per scope. It doesn't support virtual networks. The docs warn about prompt injection and memory corruption.
+
+The 100-scope limit rules out one store with one scope per user for a large consumer app. Design a different partition or your own store.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components">
+**Short-term state in Foundry** is the conversation. In basic setup, conversations are deleted after 60 days. In standard setup they live in your Cosmos DB with a changeable TTL. **Legacy, may still appear on the exam:** the course says threads and runs; the current terms are conversations and responses. Agents (classic) [retires on March 31, 2027](https://learn.microsoft.com/en-us/azure/foundry-classic/agents/concepts/threads-runs-messages).
+</Outside>
+
+<Trap>"Increase the context window" to fix memory across sessions. A bigger window helps within one run. It persists nothing, costs more per call and doesn't isolate users.</Trap>
+
+</Item>
+
+<Item id="D1.1.8">
+
+<Rules>
+- **Start from the task, then filter:** required capability, then cost, context window, security, region and deployment type, latency.
+- **Choose a model per agent, not one for the system.** Routing and extraction rarely need the model that plans.
+- **Planning, long tool chains, ambiguous trade-offs → reasoning model. High-volume classification and extraction → small, fast model.**
+- **Mixed, unpredictable requests → model router. Critical or audited path → pin one model and version.**
+- **Routing must save more than it costs.** Count the classifier call, wrong routes and retries.
+- **Fine-tune for consistent behavior or format, not for changing facts.** Those need retrieval.
+- **Avoid designs tied to a model name.** Models retire on a published schedule, so keep deployments and evaluations replaceable.
+</Rules>
+
+### Match demand to capability
+
+| Role in the solution | Demand | Family to try first |
+|---|---|---|
+| Router, triage | Low latency, short structured output | Small model |
+| Planner, manager | Multi-step reasoning, tool selection | Reasoning model, medium or higher effort |
+| Extractor | Schema fidelity, volume | Small model with structured outputs |
+| Document or image analyst | Vision, long input | Multimodal model with enough context |
+| Critic, judge | Consistent judgment, independence | Capable model, different from the maker |
+| Offline or data-restricted | Self-hosting, weights you control | Open-weight model on your own compute |
+| Search | Embeddings | Embedding model, same one for index and query |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/choose-ai-model">
+The Azure Architecture Center starts model choice with **task fit**, followed by cost, context window, security, region, deployment strategy, domain, performance and tunability. It suggests automatic routing for variable workloads and manual selection for critical or predictable paths. Evaluate each candidate separately on your own data: a leaderboard score isn't your task.
+</Outside>
+
+### Reasoning effort is a design knob
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning">
+Reasoning models take an effort level; available values vary by model, from `none` or `low` up to `max`. **Reasoning tokens are billed as output tokens** and count toward the output limit, so a tight limit can end with no visible answer. The docs suggest reserving at least 25,000 tokens when you start. Use the Responses API for tools, and return reasoning items together with function outputs so the model keeps its chain between calls.
+</Outside>
+
+Raise effort before moving to a larger model, and lower it for simple turns. Measure both on the same evaluation set.
+
+### Model router
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router">
+**Model router** is one deployment that selects a model per request. Modes are **Balanced**, **Quality** and **Cost**, and you can limit the pool to a subset. Design limits: the safe context window is the **smallest in the pool**, routing decisions look at **text only**, and parameters the chosen model doesn't support are dropped. If the scenario needs a fixed model for audit, or very long inputs, pin a deployment or restrict the pool.
+</Outside>
+
+If you build your own router, add a **quality floor**: when a cheap answer fails validation, retry on the stronger model and count it as a wrong route. Over-routing wastes money; under-routing damages quality. Review both monthly.
+
+### Fine-tuning choice
+
+| Method | Data | Use when |
+|---|---|---|
+| Supervised (SFT) | Prompts with ideal answers | You can show the behavior |
+| Preference (DPO) | Preferred and rejected pairs | Quality is taste: tone, completeness |
+| Reinforcement (RFT) | Prompts and a grader | Many valid answers, reliable scoring |
+
+**Distillation** trains a small model on a larger model's outputs. It suits a narrow, stable, high-volume agent.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule">
+**Legacy, may still appear on the exam:** the course routes between gpt-4o and gpt-4o-mini. The schedule retires gpt-4o versions on January 14 and April 14, 2027, and the gpt-4.1 family on April 14, 2027. Read such questions as "large general model versus small fast model" and choose by role.
+</Outside>
+
+<Trap>The most capable model for every agent "to be safe". It multiplies cost and latency at every hop, and it doesn't fix bad boundaries, weak tools or missing context.</Trap>
+
+</Item>

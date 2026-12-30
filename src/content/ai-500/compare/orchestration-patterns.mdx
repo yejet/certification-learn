@@ -1,0 +1,88 @@
+---
+title: "Orchestration patterns: hub-and-spoke vs sequential vs parallel vs handoff vs group chat vs orchestrator-subagent vs Magentic"
+items: [D2.4.1, D2.4.4, D2.4.6]
+---
+
+## Verdict
+
+- One agent with tools does the job → **no orchestration**
+- The order is fixed and each step needs the last one → **sequential**
+- Independent parts and latency matters → **parallel (concurrent)**
+- One place must route, see and audit everything → **hub-and-spoke**
+- Subtasks are decided at run time, then merged → **orchestrator-subagent**
+- The specialist must take over the conversation with the user → **handoff (peer-to-peer)**
+- A few agents must debate or check each other → **group chat (maker-checker)**
+- The path is unknown and needs replanning → **Magentic**
+
+| | Sequential | Parallel | Hub-and-spoke | Orchestrator-subagent | Handoff | Group chat | Magentic |
+|---|---|---|---|---|---|---|---|
+| Who decides the next step | Code | Code | Hub | Orchestrator | Active agent | Manager (code or model) | Manager with a ledger |
+| Topology | Chain | Fan-out, fan-in | Star | Star, often parallel | Mesh | Star with shared thread | Star with planning |
+| Talks to the user | Last agent | Aggregator | Hub | Orchestrator | **The active specialist** | Manager's result | Manager |
+| Latency | Sum of steps | Slowest branch | Plus one hub call per hop | Planning + slowest branch + merge | Low per turn | Rounds × turn | Highest |
+| Cost predictability | High | High | Medium | Medium to low | Low | Low | Lowest |
+| Audit | Easy | Easy | Easy, one log | Good | Hard, spread out | Good | Good, but long |
+| Typical failure | Early error spreads | Conflicts, 429 bursts | Single point of failure | Bad split, thin briefs | Ping-pong, lost tool data | Endless debate | Stalls |
+| Bound it with | Validation between steps | Semaphore, deadline, quorum | Hub timeout and fallback | Spawn budget, depth limit | Declared edges, termination condition | `max_rounds` | Round, stall and reset limits |
+
+## In each framework
+
+| Pattern | Agent Framework | LangChain and LangGraph |
+|---|---|---|
+| Sequential | `SequentialBuilder`, or `add_edge` | Edges in `StateGraph` |
+| Parallel | `ConcurrentBuilder`, or fan-out and fan-in edges | Several edges, or `Send` with a reducer |
+| Hub-and-spoke | Agent with `as_tool()` spokes, or switch-case edges | Subagents as tools, or router |
+| Orchestrator-subagent | Agent with `as_tool()`, or a workflow that plans | Subagents, or `Send` from a planner node |
+| Handoff | `HandoffBuilder` | Handoffs with `Command(goto=...)` |
+| Group chat | `GroupChatBuilder` | Custom graph |
+| Magentic | `MagenticBuilder` | Custom graph |
+
+Builder details: [Agent Framework orchestrations](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/). When to use and avoid each one: [AI agent design patterns](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns).
+
+## When to pick each
+
+<div className="picks">
+
+### Sequential
+- "Always in this order", "each step needs the previous output", "same path for auditors".
+- Validate between steps. A stage can't return work to an earlier one.
+
+### Parallel
+- "Independent analyses", "reduce response time", "several opinions".
+- Decide the policy for partial failure: fail fast, best effort or quorum.
+
+### Hub-and-spoke
+- "Central control", "one audit point", "agents must not contact each other".
+- Accept the extra call per hop, and plan what happens when the hub fails.
+
+### Orchestrator-subagent
+- "Break the request into subtasks that depend on the request".
+- Give each subagent a complete brief: goal, limits, output format. It doesn't see the caller's context.
+
+### Handoff
+- "The specialist continues the conversation", "the next owner depends on what the user says".
+- Declare the allowed transfers, and write facts from tools in the message.
+
+### Group chat
+- "Writer and reviewer iterate", "agents must reach agreement".
+- Three agents or fewer, with acceptance criteria and a round limit.
+
+### Magentic
+- "Open-ended problem", "no known procedure", "time isn't critical".
+- Use plan review when a wrong plan is expensive.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- Parallel reduces **latency**, not token cost.
+- "Agent as a tool" isn't a handoff: the caller keeps control and the user never talks to the subagent.
+- A known order plus "use an orchestrator agent" is a distractor. Code routing is cheaper and repeatable.
+- Peer-to-peer has N(N−1)/2 links. Many agents plus "easy to audit" excludes it.
+- Handoff and group chat share **messages, not tool results**.
+- Magentic isn't the "advanced, therefore better" answer. It loses when the path is known or time is short.
+- Foundry **workflows** (portal) retired on **December 1, 2026**. Answers that build or run one there are wrong today, but its exported YAML can run in Agent Framework ([docs](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow)).
+
+</div>

@@ -1,0 +1,76 @@
+---
+title: "Evaluation methods: human review vs LLM judge vs code graders vs rubric vs red teaming"
+items: [D3.1.1, D3.1.2, D3.2.3, D3.3.1]
+---
+
+## Verdict
+
+- The rule is exact (schema, amount, ID, required order) → **code grader** or **Task Navigation Efficiency**
+- The question is about meaning and you need volume → **LLM judge**, calibrated against people
+- Quality has several weighted domain criteria → **rubric evaluator**
+- Nobody has defined "good" yet, or judges disagree → **human review**
+- An attacker, not a user, is the concern → **AI Red Teaming Agent**
+- Before release → **offline** on a fixed dataset. After release → **continuous** on live responses plus **scheduled** on the same fixed dataset
+
+| | Human review | LLM judge | Code or deterministic grader | Rubric evaluator | Red teaming |
+|---|---|---|---|---|---|
+| Answers | What is good, and is the judge right | Does the meaning satisfy a criterion | Is an exact condition true | How well are several criteria met | Can an attack succeed |
+| Needs | Experts and shared instructions | Judge deployment, one criterion, calibration | A rule, qrels or `expected_actions` | Up to 20 dimensions, judge deployment | Risk categories, attack strategies, isolated target |
+| Output | Rating, tags, comment, expected output | Score or label with a reason | 0–1, pass or fail, F1, NDCG | Weighted score normalized to 0–1, or all-must-pass | Attack success rate (ASR) |
+| Repeatable | Low | Medium | **High** | Medium | Medium |
+| Cost per item | Highest | Judge tokens | Lowest | Judge tokens | Target and attack runs |
+| Main weakness | Doesn't scale, reviewers differ | Position, length and family bias | Blind to meaning | Vague dimensions give vague scores | Says nothing about normal quality |
+| In Foundry | Human Evaluation templates, trace annotations | `builtin.*` evaluators, prompt-based custom | Code-based (preview), `string_check`, Document Retrieval | Generated or manual, versioned | Local or cloud; agent-only risks cloud only |
+
+### Offline, scheduled and continuous
+
+| | Offline (before release) | Scheduled rule | Continuous rule |
+|---|---|---|---|
+| Data | Fixed dataset version | Fixed dataset or recent traces | Each completed response, with an hourly limit |
+| Trigger | Pipeline or manual run | `TIMER_TRIGGER` | `RESPONSE_COMPLETED` |
+| Finds | Regression between versions | System drift, when the dataset is fixed | Quality problems in today's traffic |
+| Can't find | What the dataset doesn't contain | Problems between two runs | Why the score moved: input or system |
+| External agents | Yes, with your own data | Yes, over traces | **No** |
+
+## When to pick each
+
+<div className="picks">
+
+### Human review
+- The rubric is new, contested or regulated, and a person must define acceptable answers.
+- You need 50–100 labels to calibrate a judge (course: Cohen's kappa above 0.7).
+- Reviewers rate live answers → **Human Evaluation template**. Experts correct recorded runs → **trace annotations** and an annotated dataset.
+
+### LLM judge
+- Groundedness, tone or task completion for thousands of items.
+- Use one judge per criterion. For high volume, let a cheap or decision model score everything and a stronger judge explain the failures.
+
+### Code or deterministic grader
+- A release gate must be cheap and repeatable: valid JSON, correct total, policy check before payment.
+- Labeled relevance exists and you want to compare search settings: **Document Retrieval**.
+- The check needs your network or private data: **endpoint-based**, not code-based.
+
+### Rubric evaluator
+- Business quality has several weighted parts, and you want the score to show which part failed.
+- Each test case has its own criteria: **task-level rubric** (preview) from annotated rows.
+
+### Red teaming
+- You need evidence against jailbreaks, indirect injection, prohibited actions or data leakage before release, and on a schedule afterwards.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **91% agreement with humans isn't calibration** when 90% of the labels are "pass". Use kappa.
+- **Groundedness isn't correctness or completeness.** A grounded answer can leave out the exception that matters.
+- **Continuous evaluation can't separate input drift from system drift.** A scheduled run on a fixed dataset can.
+- **Red teaming doesn't replace quality evaluation**, and a high quality score says nothing about attack resistance.
+- **A code-based evaluator has no network.** An error or timeout scores 0.0, which looks like a quality collapse.
+- **`{{sample.output_text}}` hides tool calls.** Tool evaluators need `{{sample.output_items}}`.
+- **The `golden` tag validates nothing.** It records a decision that people made.
+- **Human evaluation isn't human approval.** Only an approval step can stop an action.
+- **Quality Grader is deprecated** and can't be run, although the built-in evaluator list still shows it.
+
+</div>

@@ -1,0 +1,302 @@
+[
+  {
+    "id": "D3.3.1-q1",
+    "item": "D3.3.1",
+    "kind": "single",
+    "stem": "Over ten weeks the groundedness score of a policy agent falls from 4.5 to 3.8. The only alert is a dynamic threshold rule on the daily average, and it never fired. Traffic has a strong weekly pattern. You must detect this kind of decay next time without paging people for normal weekly changes. What should you add?",
+    "options": [
+      {"text": "A weekly comparison with a fixed reference score, measured on a frozen dataset.", "correct": true, "why": "A fixed reference doesn't move with the metric, so slow decay adds up until it's visible. The frozen dataset removes the weekly traffic pattern."},
+      {"text": "High sensitivity on the existing dynamic threshold rule for the daily average score.", "correct": false, "why": "The threshold still learns the decline as normal behavior. Higher sensitivity mainly adds noise."},
+      {"text": "A second dynamic threshold rule on the P95 latency of the same policy agent.", "correct": false, "why": "Latency doesn't measure whether answers are grounded, and the agent can become less accurate at a constant speed."},
+      {"text": "A longer lookback period, so that the dynamic threshold rule sees more weekly cycles.", "correct": false, "why": "The bounds still follow the data. The docs say that slow changes probably won't trigger a dynamic threshold."}
+    ]
+  },
+  {
+    "id": "D3.3.1-q2",
+    "item": "D3.3.1",
+    "kind": "single",
+    "stem": "A claims workflow passes through five agents. All agents report over 99% run success and normal latency, yet 9% of claims are never completed. There are no exceptions, and customers eventually call support. Which signal should you add first?",
+    "options": [
+      {"text": "CPU and memory metrics for the hosted compute that runs each of the five agents.", "correct": false, "why": "Resource pressure would appear as latency or errors in the agents, and both are normal."},
+      {"text": "Hand-off outcomes and iterations per workflow run, correlated by trace ID.", "correct": true, "why": "Each agent is healthy, so the loss is between them. Workflow-level signals show dropped hand-offs and loops that agent metrics can't see."},
+      {"text": "Service Health alerts for the region that hosts the Foundry resource.", "correct": false, "why": "A platform incident would raise errors. The workflow loses claims while every component works."},
+      {"text": "A stricter run success alert at 99.9% for each of the five agents.", "correct": false, "why": "The agents already count these runs as successful. A stricter limit on the wrong signal finds nothing."}
+    ]
+  },
+  {
+    "id": "D3.3.1-q3",
+    "item": "D3.3.1",
+    "kind": "multi",
+    "stem": "You design automatic remediation for a pricing agent whose tool backend sometimes hangs. The known fix is to restart the connector, which is safe to repeat. Last month a script restarted it 40 times in one night and hid a failed certificate. Which two controls prevent this from happening again? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Send the restart notifications to a shared mailbox that is read every week.", "correct": false, "why": "A weekly review is too slow for a failure that repeats 40 times in one night."},
+      {"text": "Trigger the restart from a lower error threshold so that it starts sooner.", "correct": false, "why": "An earlier restart runs the same ineffective fix more often and hides the cause for longer."},
+      {"text": "Limit restarts per hour and page a person when the limit is reached.", "correct": true, "why": "The limit stops an endless loop, and the page makes sure that a problem the restart can't fix is seen."},
+      {"text": "Check the health of the tool after each restart and record the result.", "correct": true, "why": "Verification separates a fix that worked from one that only ran. The log makes 40 failed attempts obvious."}
+    ]
+  },
+  {
+    "id": "D3.3.1-q4",
+    "item": "D3.3.1",
+    "kind": "single",
+    "stem": "One Azure region has a short network fault. In three minutes 14 alerts fire for agents, tools and the orchestrator. The on-call engineer first works on a synthesis agent that only reported the consequences. Which design change helps most?",
+    "options": [
+      {"text": "Raise all 14 thresholds so that a short network fault doesn't fire any alert.", "correct": false, "why": "This also hides real, longer incidents in the same components."},
+      {"text": "Group alerts by shared dependency and trace, and suppress downstream symptoms.", "correct": true, "why": "One incident with the common upstream dependency points to the cause and removes the symptom alerts that misled the engineer."},
+      {"text": "Create an alert processing rule that removes the action groups every night.", "correct": false, "why": "A scheduled suppression hides alerts by time, not by cause, and real incidents at night would reach nobody."},
+      {"text": "Give each agent team its own on-call engineer for the alerts of that agent.", "correct": false, "why": "More people would then work on symptoms in parallel, without a shared view of the cause."}
+    ]
+  },
+  {
+    "id": "D3.3.1-q5",
+    "item": "D3.3.1",
+    "kind": "single",
+    "stem": "A flight tool returns intermittent errors after a change by the vendor. The booking agent retries each call five times, and the vendor's service now slows down for all customers. You must protect the vendor, keep serving users with reduced features and recover automatically. What should you implement?",
+    "options": [
+      {"text": "A runbook that disables the flight tool until an engineer enables it again.", "correct": false, "why": "This protects the vendor, but recovery needs a person, and there is no reduced service for users."},
+      {"text": "An instruction that tells the agent to stop using the tool after two errors.", "correct": false, "why": "The model may ignore it, each conversation counts from zero, and nothing detects the recovery."},
+      {"text": "A circuit breaker around the tool, with a cached or reduced answer while it's open.", "correct": true, "why": "Open state stops calls that will probably fail, the fallback keeps the agent useful, and half-open probes restore the tool automatically."},
+      {"text": "Exponential backoff with random jitter on the five retries of every flight tool call.", "correct": false, "why": "Backoff spreads the load but still sends five attempts per request to a service that is failing for a longer time."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q1",
+    "item": "D3.3.2",
+    "kind": "single",
+    "stem": "A contract promises customers 99.5% monthly availability for a support agent. Its model deployment often returns 429 at peak, and users then see errors. The dashboard shows `ModelAvailabilityRate` at 99.98%, and the operations team reports that the SLA is safe. What is wrong with this conclusion?",
+    "options": [
+      {"text": "The metric counts only server errors, so throttled requests don't lower it.", "correct": true, "why": "`ModelAvailabilityRate` subtracts responses of 500 and above. Users still fail on 429, so you need an SLI for successful user requests."},
+      {"text": "The metric covers only provisioned deployments, not Standard deployments.", "correct": false, "why": "The metrics reference limits the two latency metrics to provisioned deployments, not the availability rate."},
+      {"text": "The metric is an average, and the contract requires a P99 of availability.", "correct": false, "why": "Availability is a ratio of requests or time. A percentile doesn't fix the missing 429 responses."},
+      {"text": "The metric is delayed by up to 24 hours, so the peak isn't in the value yet.", "correct": false, "why": "The delay of 8 to 24 hours applies to cost data. Platform metrics support near real-time alerting."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q2",
+    "item": "D3.3.2",
+    "kind": "single",
+    "stem": "You need three alerts for a Foundry solution: (1) Microsoft announces planned maintenance in your region, (2) your Foundry resource becomes unavailable, (3) the first-token latency of your PTU deployment rises although Azure has no incident. Which combination should you configure?",
+    "options": [
+      {"text": "Service Health for 1 and 2, an availability test for alert number 3.", "correct": false, "why": "Service Health doesn't track one specific resource, and an availability test doesn't measure first-token latency."},
+      {"text": "A metric alert for 1 and 2, a log search alert for alert number 3.", "correct": false, "why": "Metrics don't announce planned maintenance, and the latency already exists as a platform metric."},
+      {"text": "Service Health for 1, Resource Health for 2, a metric alert for 3.", "correct": true, "why": "Service Health covers Azure events, Resource Health covers one resource, and metric alerts cover your own traffic."},
+      {"text": "Resource Health for 1, Service Health for 2, a metric alert for 3.", "correct": false, "why": "The first two are reversed. Planned maintenance is a Service Health event, and the state of one resource is Resource Health."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q3",
+    "item": "D3.3.2",
+    "kind": "single",
+    "stem": "An architect multiplies the published SLAs of six Azure services, gets 99.6%, and wants to promise 99.6% to customers. Two of the features on the critical path are in preview. What should you advise?",
+    "options": [
+      {"text": "Promise 99.6%, because Microsoft pays service credits that cover the same amount.", "correct": false, "why": "Credits follow Microsoft's definitions and exclusions. They don't cover your contract with customers."},
+      {"text": "Leave the two preview features out of the calculation and promise the higher result.", "correct": false, "why": "The preview features are on the critical path, so their failures reach users whether you count them or not."},
+      {"text": "Set an SLO from user needs and measured results, and promise a lower SLA than that.", "correct": true, "why": "Multiplied SLAs ignore correlated failures and different definitions, and preview features have no SLA. Measured service levels are a sound basis."},
+      {"text": "Promise the lowest single SLA of the six services, because it's the weakest link.", "correct": false, "why": "Combined availability can be below that of the weakest service, and previews still have no SLA."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q4",
+    "item": "D3.3.2",
+    "kind": "single",
+    "stem": "A Foundry solution uses one Global Standard model deployment and a Standard agent setup in Sweden Central. The business requires that a regional outage interrupts service for less than an hour. The architect says that Global Standard already provides this. What is missing?",
+    "options": [
+      {"text": "A second regional environment, gateway failover and a recovery plan for state stores.", "correct": true, "why": "Global Standard distributes inference, but the resource endpoint is regional, and you own the durability of Cosmos DB, Search and Storage."},
+      {"text": "Traffic spillover from the Global Standard deployment to a Standard deployment in Sweden.", "correct": false, "why": "Spillover moves overage from a provisioned deployment to a Standard one. It isn't regional failover."},
+      {"text": "Zone-redundant settings for Cosmos DB, Azure AI Search and Storage accounts.", "correct": false, "why": "Zone redundancy protects from a zone failure inside the region, not from the loss of the whole region."},
+      {"text": "A support request that enables automatic failover for the Foundry project.", "correct": false, "why": "The documentation states that Foundry provides no automatic failover or disaster recovery."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q5",
+    "item": "D3.3.2",
+    "kind": "single",
+    "stem": "An assistant has a 99.9% SLO over 30 days. On day 4 a release makes 3% of requests fail. The team pages on each failed request and has muted the noisy channel. You want fast paging for severe problems and no page for rare single errors. Which alert design fits best?",
+    "options": [
+      {"text": "Page on every tenth failed request, which cuts the volume of alerts by 90%.", "correct": false, "why": "The count depends on traffic, not on severity, so busy healthy days page and quiet bad days don't."},
+      {"text": "Page on a high burn rate of the error budget over a short and a long window.", "correct": true, "why": "3% failures burn a 0.1% budget 30 times too fast, so the alert fires quickly. Single errors barely change the burn rate."},
+      {"text": "Page when the average latency of the assistant is above its daily average value.", "correct": false, "why": "The problem is failed requests. Failures can even lower the average latency."},
+      {"text": "Page when the 30-day availability is below the 99.9% service-level objective.", "correct": false, "why": "This fires only after the budget is gone, which is too late to protect the objective."}
+    ]
+  },
+  {
+    "id": "D3.3.3-q1",
+    "item": "D3.3.3",
+    "kind": "single",
+    "stem": "Agent A asks agent B for a risk score. B needs a missing field and asks A, which asks B again. Each agent has `max_iterations` set to 5 and never reaches it, because every request starts a new run. One claim consumed 900,000 tokens. What should you add?",
+    "options": [
+      {"text": "A lower output token limit in both agents, so that each message costs less.", "correct": false, "why": "The loop gets a little cheaper for each step but still has no end."},
+      {"text": "A lower value of 2 for `max_iterations` in both agents, so that each run ends sooner.", "correct": false, "why": "Each new request starts again at zero, so the loop between the agents continues."},
+      {"text": "A hop count and token budget in the shared workflow state, enforced by the orchestrator.", "correct": true, "why": "The loop is between the agents, so only a limit that travels with the whole workflow can see and stop it."},
+      {"text": "An instruction in both agents that they must not ask each other the same question twice.", "correct": false, "why": "Instructions aren't enforcement. Each new run may not even know about the earlier question."}
+    ]
+  },
+  {
+    "id": "D3.3.3-q2",
+    "item": "D3.3.3",
+    "kind": "single",
+    "stem": "An Agent Framework agent must stop its tool loop after at most 5 model round trips, 20 tool calls or 30 seconds. You configure only `max_iterations=5`. In a test one run executed 60 tool calls and took 4 minutes. What explains the result?",
+    "options": [
+      {"text": "Call count and duration have no default limit, and one round trip can hold many calls.", "correct": true, "why": "`max_function_calls` and `max_duration_seconds` default to `None`. Five rounds with twelve parallel calls each stay within `max_iterations`."},
+      {"text": "Tool calls run one after another by default, so five complete rounds always take minutes.", "correct": false, "why": "Function calls in one message run concurrently by default. The order isn't the reason for 60 calls."},
+      {"text": "The limit applies only to hosted tools, and the test used local function tools.", "correct": false, "why": "The setting controls automatic invocation of function tools by the client."},
+      {"text": "`max_iterations` counts tool calls, and its value was ignored after the first batch.", "correct": false, "why": "It counts model round trips, not tool calls, and it was respected in this run."}
+    ]
+  },
+  {
+    "id": "D3.3.3-q3",
+    "item": "D3.3.3",
+    "kind": "multi",
+    "stem": "A research agent runs on a GPT-5.6 Standard deployment. Its 6,000-token instructions start with the current date and time. Usage shows `cached_tokens` at 0 and a high `cache_write_tokens` on every call. Input cost is above that of the previous model. Which two changes reduce it? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Set `prompt_cache_retention` to `24h` so that the prefix lives longer.", "correct": false, "why": "This field doesn't apply to GPT-5.6 and later models, and a longer lifetime doesn't help a prefix that never matches."},
+      {"text": "Shorten the instructions to below 1,024 tokens in order to improve the hit rate.", "correct": false, "why": "Prompts below 1,024 tokens aren't cached at all, so there would be no hits."},
+      {"text": "Set an explicit cache breakpoint directly after the stable instructions.", "correct": true, "why": "The breakpoint marks the instructions as a reusable prefix, so later calls read them from the cache although the content after them changes. To stop writes for the latest message too, use the `explicit` mode."},
+      {"text": "Move the date and time to the end of the prompt, after the stable text.", "correct": true, "why": "The first 1,024 tokens must be identical for a hit. A timestamp at the start makes every request a miss."}
+    ]
+  },
+  {
+    "id": "D3.3.3-q4",
+    "item": "D3.3.3",
+    "kind": "single",
+    "stem": "Traces of an order agent show that `get_orders` returns about 18,000 tokens of JSON per call. The model uses the status and the date of one order. The agent makes three such calls per run, and answers are correct. You must lower input tokens with the least risk to quality. What should you do first?",
+    "options": [
+      {"text": "Send the order requests to a smaller model with a lower token price.", "correct": false, "why": "The price per token falls, but 54,000 unnecessary tokens remain and answer quality becomes a new risk."},
+      {"text": "Summarize each tool result with a smaller model before the agent reads it.", "correct": false, "why": "This adds a model call and may change exact values, while a simple field filter is deterministic."},
+      {"text": "Change the tool to filter by order and return only the required fields.", "correct": true, "why": "This removes the waste at the source. The model receives the same facts it uses today, so the quality risk is minimal."},
+      {"text": "Apply a sliding window that keeps only the last two message groups.", "correct": false, "why": "The large result is still in the window when it's needed, and other useful context is lost."}
+    ]
+  },
+  {
+    "id": "D3.3.3-q5",
+    "item": "D3.3.3",
+    "kind": "single",
+    "stem": "A team reduced `max_output_tokens` from 2,000 to 400 to save money. Cost per call fell by 22%, but the monthly cost rose by 15%. Truncated answers rose to 30%, and the orchestrator retries them. Which metric should have guided the change?",
+    "options": [
+      {"text": "Average output tokens per call, split by agent and by model deployment.", "correct": false, "why": "This metric improved while the bill rose. It's the reason why the team saw a success."},
+      {"text": "Peak tokens per minute compared with the assigned quota of the model deployment.", "correct": false, "why": "This is about throttling and capacity. A run can stay below quota and still waste money."},
+      {"text": "Cached input tokens as a share of all input tokens in each agent run.", "correct": false, "why": "The cache ratio concerns repeated input. It doesn't show truncated output or retries."},
+      {"text": "Total tokens per successfully completed task, including all of the retries.", "correct": true, "why": "It combines cost and outcome, so truncated answers and their retries appear as higher cost per result."}
+    ]
+  },
+  {
+    "id": "D3.3.4-q1",
+    "item": "D3.3.4",
+    "kind": "single",
+    "stem": "A SaaS provider serves 40 tenants through one shared agent and one GPT deployment behind API Management. Each tenant must be stopped at its own monthly token allowance, even when other tenants have quota left. Which solution meets the requirement?",
+    "options": [
+      {"text": "An `llm-token-limit` policy with the tenant ID as key and a monthly `token-quota`.", "correct": true, "why": "The policy counts tokens per key and rejects requests over the quota with 403, for each tenant separately."},
+      {"text": "An Azure Cost Management budget with a filter for the tag of each tenant.", "correct": false, "why": "Budgets only alert, the data arrives 8 to 24 hours later, and calls to one deployment carry no tenant tag."},
+      {"text": "A separate TPM allocation on the shared GPT deployment for each one of the 40 tenants.", "correct": false, "why": "TPM is a rate for the whole deployment. It can't be divided by tenant and isn't a monthly allowance."},
+      {"text": "A Foundry cost control with one budget for each agent and a block at 100%.", "correct": false, "why": "All tenants share one agent, so they'd share one budget. Cost controls have no filter for tenant or user."}
+    ]
+  },
+  {
+    "id": "D3.3.4-q2",
+    "item": "D3.3.4",
+    "kind": "single",
+    "stem": "An experimental agent project must never spend more than about 500 USD per week on GPT model calls. The team wants a warning at 80% and accepts a small overshoot and a preview feature. No API gateway is in use. What should you configure?",
+    "options": [
+      {"text": "A lower TPM quota on the deployment, calculated from 500 USD in one week.", "correct": false, "why": "TPM limits the rate. Steady traffic below that rate can still go over the weekly amount if the token mix changes, and it gives no warning."},
+      {"text": "A Foundry cost control with an 80% alert threshold and a 100% block threshold.", "correct": true, "why": "Cost controls count usage as requests run, support weekly reset periods, and can both alert and block."},
+      {"text": "An Azure Policy assignment that allows only low-cost GPT models in the agent project.", "correct": false, "why": "The policy controls what can be deployed. It doesn't limit how much an approved model is used."},
+      {"text": "An Azure Cost Management budget of 500 USD with alerts at 80% and at 100%.", "correct": false, "why": "A budget can't block requests, and its cost data arrives 8 to 24 hours after usage."}
+    ]
+  },
+  {
+    "id": "D3.3.4-q3",
+    "item": "D3.3.4",
+    "kind": "single",
+    "stem": "You set a monthly **Spending** cost control on a Foundry resource. At month end the control shows 6,100 USD, but the bill for the same resource is 19,400 USD. The resource hosts hosted agents, a PTU deployment, web search tools and a Claude deployment. Nothing is misconfigured. What explains the gap?",
+    "options": [
+      {"text": "The control uses public retail prices, which are lower than the negotiated prices.", "correct": false, "why": "It uses a snapshot of negotiated prices. Price differences are small and usually make the control's total slightly higher."},
+      {"text": "The control counts supported model tokens only, not PTU, tools, compute or Claude.", "correct": true, "why": "These four items are outside the preview's scope, so the control can't see most of this bill."},
+      {"text": "Billing data arrives after 8 to 24 hours, so the control is still catching up.", "correct": false, "why": "The delay affects billed cost, not the control, which counts as requests run."},
+      {"text": "The control stopped counting when its first alert threshold was reached.", "correct": false, "why": "An alert threshold sends an event. Requests continue and are still counted."}
+    ]
+  },
+  {
+    "id": "D3.3.4-q4",
+    "item": "D3.3.4",
+    "kind": "multi",
+    "stem": "Six business units share one Foundry resource. Each has its own project and uses Azure OpenAI models. Finance wants monthly chargeback from billed cost, with the least development work. A shared Azure AI Search service has no usage split. Which two actions should you recommend? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Split the search service with a published rule, for example in a cost allocation rule.", "correct": true, "why": "A shared service without usage data needs an agreed key. Cost Management can apply the split in its reports."},
+      {"text": "Build a custom metric for each user in the application, and price it with public list prices.", "correct": false, "why": "This is unnecessary work, and list prices don't match the billed cost."},
+      {"text": "Filter cost analysis by the `project` tag to get model cost per business unit.", "correct": true, "why": "Foundry adds the `project` tag to supported model usage, so this uses billed cost and needs no code."},
+      {"text": "Assign Foundry User to finance so that they can read the cost of each project.", "correct": false, "why": "Foundry roles include no cost data. Finance needs a role such as Cost Management Reader."}
+    ]
+  },
+  {
+    "id": "D3.3.4-q5",
+    "item": "D3.3.4",
+    "kind": "single",
+    "stem": "A project lead has Foundry Project Manager on the project and Cost Management Reader on the resource group. The **Cost** tab shows the project's billed cost, but the cost of each agent asks for access. What is the least-privilege fix?",
+    "options": [
+      {"text": "Assign Cost Management Contributor on the resource group.", "correct": false, "why": "The role is fine for budgets, but the scope is still the resource group, so agent costs stay hidden."},
+      {"text": "Assign Foundry Owner on the Foundry resource of the project.", "correct": false, "why": "No Foundry role includes cost data, so a higher Foundry role changes nothing."},
+      {"text": "Assign Cost Management Reader at the subscription scope.", "correct": true, "why": "Project cost needs the resource group scope, but agent and model costs are read at the subscription scope."},
+      {"text": "Assign Monitoring Reader on the resource group of the project.", "correct": false, "why": "This grants usage metrics such as tokens and runs. The lead can already see those."}
+    ]
+  },
+  {
+    "id": "D3.3.5-q1",
+    "item": "D3.3.5",
+    "kind": "single",
+    "stem": "An orchestrator calls a specialist agent over plain HTTP. Both export to the same Application Insights resource. In Foundry you see two unrelated traces for each request, and the orchestrator's trace ends at the HTTP call. Which line belongs in the specialist?\n\n```python\ncontext = ___\nwith tracer.start_as_current_span(\"specialist\", context=context):\n    ...\n```",
+    "options": [
+      {"text": "`tracer.start_span(\"root\")`", "correct": false, "why": "This creates another root span, which is the problem that you already have."},
+      {"text": "`extract(request.headers)`", "correct": true, "why": "`extract` reads `traceparent` from the incoming request, so the new span becomes a child in the caller's trace."},
+      {"text": "`trace.get_current_span()`", "correct": false, "why": "This returns a span, not a context, and nothing is active yet when the request arrives."},
+      {"text": "`inject(request.headers)`", "correct": false, "why": "`inject` writes the current context to outgoing headers. That belongs in the caller, not in the receiver."}
+    ]
+  },
+  {
+    "id": "D3.3.5-q2",
+    "item": "D3.3.5",
+    "kind": "single",
+    "stem": "A payment agent handles 2 million runs a day. Only 0.2% fail. With 5% head sampling, support often can't find the trace of a failed run. You must keep all failed and slow runs and still cut trace volume by more than 85%. What should you do?",
+    "options": [
+      {"text": "Write a custom sampler that keeps a span when its status is set to error.", "correct": false, "why": "A sampler runs when the span starts. The status isn't known at that moment."},
+      {"text": "Send all spans to an OpenTelemetry Collector with a tail-based sampling policy.", "correct": true, "why": "The Collector decides after the trace ends, so it can keep every error and slow run and only a small share of the rest."},
+      {"text": "Raise head sampling to 15% and add an attribute for the status of the run.", "correct": false, "why": "The decision is made before the result is known, so about 85% of the failed runs are still lost."},
+      {"text": "Turn on ingestion sampling at 15% in Application Insights for all telemetry.", "correct": false, "why": "It drops data without regard to errors and can break traces. The docs don't recommend it."}
+    ]
+  },
+  {
+    "id": "D3.3.5-q3",
+    "item": "D3.3.5",
+    "kind": "single",
+    "stem": "A security review finds patient names in agent traces. The team sets `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` to `false` in the app, but prompts from the Foundry prompt agent still appear. Support must keep access to timing and errors, and two auditors need the prompts. What should you do?",
+    "options": [
+      {"text": "Remove Log Analytics Reader from the support team and send them a weekly error export.", "correct": false, "why": "Support would lose the access to timing and errors that it must keep."},
+      {"text": "Route content only to `AppGenAIContent`, protect it, and give auditors privileged read.", "correct": true, "why": "The variable affects only spans from your code. Protecting the content table hides prompts from support, while the auditors use Privileged Monitoring Data Reader."},
+      {"text": "Disconnect Application Insights from the project when patients use the agent.", "correct": false, "why": "This stops all server-side traces, including those that support and the auditors need."},
+      {"text": "Set the same variable to `false` on the Foundry account and on the project.", "correct": false, "why": "The variable is read by client code. It doesn't control the spans that Foundry emits."}
+    ]
+  },
+  {
+    "id": "D3.3.5-q4",
+    "item": "D3.3.5",
+    "kind": "single",
+    "stem": "You must page the on-call engineer within minutes when model errors rise in one deployment. Traces use rate-limited sampling at 5 traces per second, and traffic is far higher. Which alert is the most reliable?",
+    "options": [
+      {"text": "An alert processing rule that filters on the name of the model deployment.", "correct": false, "why": "Processing rules change alerts that have already fired. They don't detect a condition."},
+      {"text": "A metric alert on `ModelRequests`, split by deployment and status code.", "correct": true, "why": "Platform metrics aren't sampled and support near real-time alerts. The split isolates the deployment and the errors."},
+      {"text": "A scheduled evaluation that scores recent traces of the agent every hour.", "correct": false, "why": "It measures answer quality once an hour. It isn't an error alert within minutes."},
+      {"text": "A log search alert that counts failed `dependencies` rows every 5 minutes.", "correct": false, "why": "The rows come from sampled traces, so the count understates errors when traffic is high."}
+    ]
+  },
+  {
+    "id": "D3.3.5-q5",
+    "item": "D3.3.5",
+    "kind": "single",
+    "stem": "A Python app uses the Azure AI Projects SDK. You add tracing, but client spans and server spans for the same call appear as separate traces. The environment variable is set, and this code runs:\n\n```python\nopenai_client = project.get_openai_client()\nAIProjectInstrumentor().instrument()\nopenai_client.responses.create(...)\n```\n\nWhat should you change?",
+    "options": [
+      {"text": "Add the `@trace_function` decorator to the code that calls the client.", "correct": false, "why": "This adds a span for your function. The old client still sends no trace headers."},
+      {"text": "Call `instrument()` first, and only then get the OpenAI client.", "correct": true, "why": "Trace context headers are added only by clients that you obtain after instrumentation. The existing client isn't affected."},
+      {"text": "Turn on content recording, so that both spans hold the same prompt.", "correct": false, "why": "Traces are joined by trace context, not by message content."},
+      {"text": "Turn on `baggage` propagation, so that the server gets the trace ID.", "correct": false, "why": "The trace ID travels in `traceparent`, which is on by default with tracing. Baggage can expose user data."}
+    ]
+  }
+]

@@ -1,0 +1,77 @@
+---
+title: "Caching strategies: prompt caching vs semantic caching vs response caching"
+items: [D2.4.3, D2.4.4]
+---
+
+## Verdict
+
+- Long identical start of the prompt, answers must be new → **prompt caching**
+- Many users ask the same thing in different words, and the answer isn't personal → **semantic caching**
+- Identical request to a deterministic tool or API → **response caching**
+- Personal, real-time or action-taking requests → **prompt caching only**
+
+| | Prompt caching | Semantic caching | Response caching |
+|---|---|---|---|
+| What is stored | Processed prefix of the prompt | Answer plus embedding of the question | Exact result of a request |
+| Match | Identical tokens from the start | Similar meaning, within a threshold | Same key |
+| Does the model run? | **Yes** | No on a hit | No on a hit |
+| Saves | Input cost, time to first token | Whole model call | Whole call to a model, tool or API |
+| Extra cost | Possible write charges on GPT-5.6 and later | Embedding on **every** request, Redis, lookup time | Storage |
+| Can the answer be wrong? | No new risk | **Yes: similar isn't the same** | Yes, if stale |
+| Where it lives on Azure | Azure OpenAI models, automatic | API Management with Azure Managed Redis, or your app with RedisVL | API Management `cache-lookup` (GET only), or your app with Redis |
+| Isolation | Not shared between subscriptions | **You** add `vary-by` | **You** design the key |
+| Main setting | Prompt order, breakpoints, `ttl` | Threshold, partition, duration | Key, expiry, invalidation |
+| Watch | `cached_tokens`, `cache_write_tokens` | Hit rate **and** wrong-hit rate | Hit rate, age of data |
+
+## Settings that decide questions
+
+| Setting | Value | Source |
+|---|---|---|
+| Minimum prompt size | 1,024 tokens, first 1,024 identical | [Prompt caching](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching) |
+| `prompt_cache_options` before GPT-5.6 | Returns 400 | Same page |
+| `prompt_cache_options` on provisioned throughput | Only GPT-6 and later | Same page |
+| `mode: explicit` with no breakpoint | Caching off | Same page |
+| `ttl` on GPT-5.6 and later | `30m` by default, `12h` where supported; a minimum, not a maximum | Same page |
+| `score-threshold` in API Management | 0 to 1, **lower is stricter**; start at 0.05 | [Lookup policy](https://learn.microsoft.com/en-us/azure/api-management/llm-semantic-cache-lookup-policy) |
+| `distance_threshold` in RedisVL | Cosine distance, 0 to 2, lower is stricter. Not the same scale | [Semantic cache tutorial](https://learn.microsoft.com/en-us/azure/redis/tutorial-semantic-cache) |
+| Order of policies | Lookup inbound, then rate limit; store outbound | Same page |
+| Redis module | RediSearch, enabled only when the instance is created | [Enable semantic caching](https://learn.microsoft.com/en-us/azure/api-management/azure-openai-enable-semantic-caching) |
+| `cache-lookup` methods | GET only | [cache-lookup policy](https://learn.microsoft.com/en-us/azure/api-management/cache-lookup-policy) |
+
+## When to pick each
+
+<div className="picks">
+
+### Prompt caching
+- Agents with long instructions, many tool schemas or a shared document.
+- Several agents on the same model: same prefix and tools in the same order, role-specific text after it.
+- The only safe choice when each answer depends on the user.
+
+### Semantic caching
+- High-volume FAQ, public product questions, internal policy questions within one audience.
+- Partition by tenant, role, language, and model or prompt version.
+- Measure wrong hits on a labeled set before you relax the threshold.
+
+### Response caching
+- Repeated reads of catalogs, exchange rates or reference data by several agents.
+- Clear by event or tag when the source publishes; use expiry as a safety net.
+- Put versions in the key, so a deployment invalidates old entries.
+
+### All three together
+- Tool results in a response cache, public FAQ traffic in a semantic cache, prompt caching on everything that reaches the model.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- Wrong tenant in a cached answer → **partition**. Wrong product in a cached answer → **stricter threshold**.
+- The course's 0.92 is **similarity** (higher is stricter). In API Management (0 to 1) and RedisVL (distance, 0 to 2), **lower** is stricter. Don't copy values between them.
+- A timestamp or user name at the start of the prompt gives zero cached tokens.
+- Dynamic tool lists change the prefix, so tool search and prompt caching pull in opposite directions. Keep pinned tools stable and first.
+- A rate limit goes **after** the lookup, so hits don't consume it and the model is protected if the cache fails.
+- Low hit rate: a semantic cache can make the solution slower and more expensive.
+- Azure Cache for Redis (Basic, Standard, Premium) retires on **September 30, 2028**. New designs use **Azure Managed Redis** ([docs](https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/retirement-faq)).
+
+</div>

@@ -1,0 +1,86 @@
+---
+title: "Agent compute: hosted agents, Container Apps, AKS, Functions, and the parts around them"
+items: [D1.2.4, D1.2.2, D1.2.3]
+---
+
+## Verdict
+
+- Custom agent code with the least operations → **Foundry hosted agents**
+- No custom code → **Foundry prompt agents**
+- Canary traffic, warm replicas, mounted storage, or services that aren't agents → **Container Apps**
+- Kubernetes API, service mesh, special nodes, self-hosted models → **AKS**
+- Short, event-driven tools and MCP servers → **Functions, Flex Consumption**
+- Batch work that ends → **Container Apps jobs**
+- Generated or untrusted code → **Container Apps dynamic sessions**
+- Multi-day process → **Durable Task Scheduler**, with any of the hosts above
+
+## Main options
+
+| | Hosted agents | Container Apps | AKS | Functions Flex |
+|---|---|---|---|---|
+| Isolation | VM sandbox per session | Per replica | Pod, plus what you configure | Per instance |
+| Scaling | By session, automatic | KEDA rules, including zero | Pod and node autoscaling | Per function, up to 1,000 instances |
+| Always warm | No warm pool | Minimum replicas | Yes | Always-ready instances |
+| Release control | All traffic to one version | Weighted traffic by revision | Mesh or ingress | No deployment slots |
+| Identity | Agent identity, built in | Managed identity | Workload ID | Managed identity |
+| Private network | Your VNet; subnet size limits sessions | VNet, fixed at environment creation | Full control, network policies | VNet integration |
+| Persistence | `$HOME`, `/files`, state store | Volumes, external stores | Volumes, external stores | External stores, Azure Files |
+| You pay for | Allocated CPU and memory of active sessions | Active usage or dedicated plan | Nodes | Executions and memory, plus always-ready |
+| Effort | Lowest | Low | Highest | Low |
+
+Sources: [hosted agents](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents), [Container Apps comparison](https://learn.microsoft.com/en-us/azure/container-apps/compare-options), [Flex Consumption](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan).
+
+## Hosted agent numbers
+
+| Setting | Value |
+|---|---|
+| Size per session | 0.25 vCPU and 0.5 GiB, up to 16 vCPU and 32 GiB |
+| Idle timeout | 2 to 240 minutes, 15 by default |
+| Session deletion | After 30 days of inactivity |
+| Concurrent sessions | 1,000 to 5,000 per subscription, by region, default limit |
+| State store item | Up to 1 MB |
+
+## Parts around the main host
+
+| Need | Component |
+|---|---|
+| Run model-generated code | [Dynamic sessions](https://learn.microsoft.com/en-us/azure/container-apps/sessions), Hyper-V isolation |
+| Scheduled evaluation or reindexing | [Container Apps jobs](https://learn.microsoft.com/en-us/azure/container-apps/jobs) |
+| Bursty inference on GPUs | [Serverless GPUs](https://learn.microsoft.com/en-us/azure/container-apps/gpu-serverless-overview) in Container Apps |
+| Open models under your control | [KAITO](https://learn.microsoft.com/en-us/azure/aks/ai-toolchain-operator) on AKS |
+| Recovery, timers, fan-out | [Durable Task Scheduler](https://learn.microsoft.com/en-us/azure/durable-task/scheduler/durable-task-scheduler) |
+
+## When to pick each
+
+<div className="picks">
+
+### Hosted agents
+- A small team ships LangGraph or Agent Framework code and wants identity, isolation, tracing and scale to zero included.
+
+### Container Apps
+- You need 5% of traffic on a new revision, two warm replicas, or MCP servers next to agents.
+
+### AKS
+- A platform team already runs it, and the design needs Istio, custom nodes, strict network policy or GPU pools.
+
+### Functions
+- An event starts a short task, or several agents need a small remote MCP server.
+
+### A mix
+- Agents in hosted agents, tools in Functions, generated code in dynamic sessions, long process in Durable Task. Common, and valid if each part has a reason.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- Session size is **per session**. Doubling it doubles the cost of every concurrent conversation.
+- Background work after the response doesn't reset the idle timer of a hosted agent, unless it runs as a resilient task.
+- "Resilient" recovery starts your handler again. It isn't a resume from the exact line.
+- `session_quota_exceeded` isn't fixed with more tokens per minute. It's a session limit.
+- Conditional Access doesn't cover managed identities, so on Container Apps and AKS you depend on roles and network rules.
+- AKS allows all pod-to-pod traffic until you add network policies.
+- **Legacy:** the Functions Consumption plan is a legacy plan. Pick Flex Consumption for serverless with a virtual network.
+
+</div>

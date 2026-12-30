@@ -1,0 +1,87 @@
+---
+title: "Agent protocols: A2A vs MCP, with AG-UI and message brokers"
+items: [D1.1.5, D1.2.1, D2.4.5, D2.3.2]
+---
+
+## Verdict
+
+- Agent uses a defined capability → **MCP**
+- Agent delegates to another independent agent → **A2A**
+- Agent talks to a front end → **AG-UI**
+- Events must wait, retry or reach many consumers → **Service Bus or Event Grid**
+- Steps in one app → **Agent Framework edges**, no protocol
+- They combine: an A2A agent usually uses MCP for its own tools
+
+## A2A vs MCP
+
+| | A2A | MCP |
+|---|---|---|
+| Relationship | Peer to peer, agent to agent | Agent to tools, resources and prompts |
+| Other side | Opaque: reasons, plans, holds state | Transparent: schema for each operation |
+| Discovery | Agent Card with skills | List of tools from the server |
+| Unit of work | Message or task, with artifacts | Tool call and result |
+| Long work | Task states, `input-required`, `auth-required` | Best for bounded operations; an optional Tasks extension adds a durable handle to poll |
+| Continuity | `contextId`, `referenceTaskIds` | Stateless protocol since 2026-07-28; the client manages it |
+| Messages | JSON-RPC (Foundry's v1.0 support) | JSON-RPC over stdio or Streamable HTTP |
+| Foundry as client | `a2a` tool | MCP tool or toolbox |
+| Foundry as server | A2A on the agent endpoint | Toolbox endpoint |
+| Gateway | API Management, JSON-RPC agents | API Management or AI Gateway |
+| Main risk | Trusting claims in a card, lost context | Too many tools, poisoned tool results |
+
+Sources: [A2A and MCP](https://a2a-protocol.org/latest/topics/a2a-and-mcp/), [A2A task life cycle](https://a2a-protocol.org/latest/topics/life-of-a-task/), [MCP architecture](https://modelcontextprotocol.io/docs/learn/architecture), [MCP 2026-07-28 changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [A2A endpoint in Foundry](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/enable-agent-to-agent-endpoint).
+
+## Foundry status
+
+| Feature | Status |
+|---|---|
+| `a2a` tool, protocol v1.0 | GA |
+| `a2a_preview` tool, protocol v0.3 | Preview |
+| Incoming A2A v1.0, prompt agents | GA |
+| Incoming A2A, hosted agents | Preview |
+| Request without a version | Served as v0.3; hosted agents reject it |
+| Anonymous agent card | Not supported, Entra is required |
+
+## Authentication, both protocols
+
+| Requirement | Connection type |
+|---|---|
+| The agent's own access | `AgenticIdentityToken` |
+| Per-user access, custom MCP server on Entra | `AgentOnBehalfOfUser` (preview) |
+| Per-user access, supported Microsoft MCP servers or Foundry agents | `UserEntraToken` |
+| Per-user access, third-party SaaS | `OAuth2` passthrough |
+| Key-only service | `CustomKeys` |
+
+## When to pick each
+
+<div className="picks">
+
+### MCP
+- "Look up an order", "create a ticket": a clear input, a clear output, many agents that reuse it.
+
+### A2A
+- A partner's or another team's agent decides how to do the work, may take hours and may ask questions.
+
+### AG-UI
+- The page streams text and tool activity, shares state and shows approval controls.
+
+### Message broker
+- The receiver can be offline, bursts must be smoothed, or several systems need the same event.
+
+### Function or OpenAPI tool
+- One agent uses the capability, and a separate server would only add operations.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- "Use MCP because both agents are ours" is wrong if the other side reasons over long tasks. Ownership isn't the only criterion; the kind of work is.
+- "Use A2A for the inventory database" is wrong. A query doesn't need an agent.
+- `version` in the agent card is the agent's version. The protocol version travels in `A2A-Version`.
+- A completed A2A task can't be reopened. Create a new task in the same context.
+- Neither protocol guarantees a trusted peer. Allow-list servers and validate outputs.
+- Hosted MCP calls are made by the service, so your Agent Framework trace context isn't added.
+- **Legacy:** HTTP+SSE is a deprecated MCP transport. Use Streamable HTTP.
+
+</div>

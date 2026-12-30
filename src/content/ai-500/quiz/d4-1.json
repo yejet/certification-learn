@@ -1,0 +1,562 @@
+[
+  {
+    "id": "D4.1.1-q1",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "A retailer runs a Foundry project with three agents. A web app, using its managed identity, must call only the `returns` agent. It must not be able to call the other two agents, read agent definitions, or create versions. Which assignment meets the requirements with least privilege?",
+    "options": [
+      {
+        "text": "Foundry Agent Consumer, scoped to the Foundry project",
+        "correct": false,
+        "why": "The role is right, but project scope lets the app invoke all three agents, which the requirements forbid."
+      },
+      {
+        "text": "Contributor, scoped to the resource group of the Foundry resource",
+        "correct": false,
+        "why": "Contributor is a control-plane role. It has no data actions, so the app couldn't invoke the agent at all."
+      },
+      {
+        "text": "Foundry User, scoped to the `returns` agent's project",
+        "correct": false,
+        "why": "Foundry User can create and edit agents and invoke every agent in the project, far beyond invoking one."
+      },
+      {
+        "text": "Foundry Agent Consumer, scoped to the `returns` agent",
+        "correct": true,
+        "why": "The role holds only the endpoint interaction action, and agent scope limits it to one agent. Its holder can't list or read agent definitions."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.1-q2",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "A company migrates a legacy agent that used the shared project identity to a new Foundry agent with the same definition. Chat works, but every call to Azure Blob Storage now returns 403. Other agents in the project must not gain access to that storage account. What should you do?",
+    "options": [
+      {
+        "text": "Assign the storage data role to the new agent's instance identity",
+        "correct": true,
+        "why": "A new agent has its own identity that starts with no permissions. Granting the role to that principal restores access for this agent only."
+      },
+      {
+        "text": "Assign the storage data role to the project's managed identity",
+        "correct": false,
+        "why": "Agents with their own identity don't authenticate as the project identity, and this would widen a grant that isn't tied to one agent."
+      },
+      {
+        "text": "Assign the storage data role to the agent identity blueprint",
+        "correct": false,
+        "why": "The blueprint authenticates to obtain the agent's token. The principal that storage evaluates is the instance identity."
+      },
+      {
+        "text": "Assign Foundry User to the new agent's identity on the storage account",
+        "correct": false,
+        "why": "Foundry User grants Foundry data actions. It contains no permission to read blobs."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.1-q3",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "A bank has a Foundry account in production with public egress. A new policy says agents must reach only approved destinations and connect to an on-premises database over ExpressRoute, using the bank's own firewall. What should you plan?",
+    "options": [
+      {
+        "text": "Add virtual network injection to the current account during a maintenance window",
+        "correct": false,
+        "why": "The network model of an existing account can't be changed to injection, whatever the window."
+      },
+      {
+        "text": "Deploy a new Foundry account with virtual network injection into a delegated subnet",
+        "correct": true,
+        "why": "Injection is chosen when the account is created and can't be added later. It's the model that supports your own firewall and ExpressRoute routing."
+      },
+      {
+        "text": "Add a private endpoint to the current account and disable its public network access",
+        "correct": false,
+        "why": "That secures inbound calls to Foundry. Agent traffic still leaves without passing the bank's firewall."
+      },
+      {
+        "text": "Enable a managed virtual network that allows only approved outbound on a new account",
+        "correct": false,
+        "why": "It restricts destinations, but traffic runs in a Microsoft-managed network and not through the bank's own firewall and ExpressRoute."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.1-q4",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "A payments agent must be able to start refunds above 1,000 USD only after a manager approves the exact refund. A security review rejected giving the agent a permanent write role. Which design should you implement?",
+    "options": [
+      {
+        "text": "The agent gets an eligible write role in PIM and activates it once a manager approves",
+        "correct": false,
+        "why": "PIM activation is an interactive process for people. An agent identity can't complete it."
+      },
+      {
+        "text": "The agent uses the manager's stored access token to run each approved refund request",
+        "correct": false,
+        "why": "Storing a person's token breaks audit and gives the agent all the manager's rights, not one approved action."
+      },
+      {
+        "text": "The agent proposes the refund; a separate identity runs it after matching the approval",
+        "correct": true,
+        "why": "The agent never holds the write right. The execution service checks that the approval covers the exact action, so an injected agent can't act alone."
+      },
+      {
+        "text": "The agent keeps the write role and its instructions require asking a manager for approval",
+        "correct": false,
+        "why": "Instructions can be overridden by injection, and the permanent write role is what the review rejected."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.1-q5",
+    "item": "D4.1.1",
+    "kind": "multi",
+    "stem": "A hosted agent processes supplier documents and holds confidential prices. You must reduce the risk that injected or compromised code sends data to an unknown host, without breaking the agent's current dependencies on the first day. Which two actions should you take? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Create a private endpoint for the Foundry resource and disable public network access",
+        "correct": false,
+        "why": "This limits who can call Foundry. It doesn't limit where the agent's own code connects."
+      },
+      {
+        "text": "Start the policy in Audit mode, review the decisions, and then switch it to Enforce",
+        "correct": true,
+        "why": "Audit logs HTTP and HTTPS requests that would be denied, so you find missing hosts before blocking them."
+      },
+      {
+        "text": "Attach an egress policy with a default action of Deny and an allow rule per required host",
+        "correct": true,
+        "why": "Rules are enforced outside the sandbox, so code in the container can't bypass them. Default Deny turns the policy into an allow list."
+      },
+      {
+        "text": "Tell the agent in its system prompt to call only the hosts on a list of approved domains",
+        "correct": false,
+        "why": "Compromised code doesn't read the prompt, and injection can override it. It enforces nothing."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.2-q1",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "An HR assistant runs as a hosted agent behind a company API. Employees sign in with Microsoft Entra ID. The agent must read each employee's own documents from Microsoft Graph, and Graph must apply that employee's permissions. Which flow should the API use to get the Graph token?",
+    "options": [
+      {
+        "text": "Authorization code with PKCE, started by the API for each Graph request",
+        "correct": false,
+        "why": "The user already signed in through the client. A middle-tier API can't run an interactive sign-in for each call."
+      },
+      {
+        "text": "Client credentials, with the API's certificate and an application permission",
+        "correct": false,
+        "why": "The resulting token represents the app. Graph would apply application-wide rights, not the employee's."
+      },
+      {
+        "text": "Forward the employee's access token for the API directly to Microsoft Graph",
+        "correct": false,
+        "why": "That token's audience is the API. Graph rejects it, and relaying tokens to another audience is unsafe."
+      },
+      {
+        "text": "On-behalf-of, with the employee's access token for the API as the assertion",
+        "correct": true,
+        "why": "OBO exchanges a user token whose audience is the API for a Graph token with the same user as subject, so Graph applies the user's rights."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.2-q2",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "Every night an agent compares invoices in a storage account with entries in an Azure SQL database. No user is signed in. The security team wants no stored secrets and a clear audit trail for this agent. How should it authenticate?",
+    "options": [
+      {
+        "text": "With an agent's user account that has read rights on both resources",
+        "correct": false,
+        "why": "Such an account is for capabilities only users have, such as a mailbox. Unattended work should use app-only access."
+      },
+      {
+        "text": "With its own agent identity and app-only tokens for each resource",
+        "correct": true,
+        "why": "No user is involved, so application access is correct. The agent identity needs no stored secret and appears by itself in the sign-in logs."
+      },
+      {
+        "text": "With the storage account key and a SQL login kept in Azure Key Vault",
+        "correct": false,
+        "why": "Both are stored secrets and shared credentials, so the log can't show which agent acted."
+      },
+      {
+        "text": "With on-behalf-of, using a refresh token saved from an administrator",
+        "correct": false,
+        "why": "OBO represents a user. Storing an administrator's token is a secret and hides the agent behind a person."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.2-q3",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "A Foundry agent uses a custom MCP server built by your team. The server must see which employee is asking and also which agent is acting, and apply rules to both. Which connection authentication type should you configure?",
+    "options": [
+      {
+        "text": "`UserEntraToken`, with the endpoint using the default `AzureRbac` scheme",
+        "correct": false,
+        "why": "It's for listed Microsoft tools, and with this scheme Foundry is the actor instead of the agent."
+      },
+      {
+        "text": "`CustomKeys`, with the employee's ID added by the agent as a tool argument",
+        "correct": false,
+        "why": "A key identifies nobody, and an ID written by the model can be forged by injection."
+      },
+      {
+        "text": "`AgentOnBehalfOfUser`, with the endpoint using the `AgentBlueprint` scheme",
+        "correct": true,
+        "why": "The agent identity acts with the user as subject, so the server sees both. It's the documented choice for custom MCP servers, and it requires that endpoint scheme."
+      },
+      {
+        "text": "`AgenticIdentityToken`, with the MCP server's application ID as the audience",
+        "correct": false,
+        "why": "The token carries only the agent. The server couldn't tell which employee is asking."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.2-q4",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "Users call a Foundry agent through a company gateway. The gateway validates each user's token and then calls the agent endpoint with its own managed identity. Tools that use delegated access now fail because there is no user context. Data must stay limited to each user's rights. What should you change?",
+    "options": [
+      {
+        "text": "Make the gateway forward the user's original token to the agent endpoint",
+        "correct": true,
+        "why": "The gateway's own token erased the user. Forwarding the token keeps the user as subject, so delegated tools work again."
+      },
+      {
+        "text": "Add the user's email address to the prompt so that tools can filter the results",
+        "correct": false,
+        "why": "Prompt text isn't proof of identity. The model or an attacker can change it."
+      },
+      {
+        "text": "Give the gateway's managed identity read access to every user's data",
+        "correct": false,
+        "why": "Tools would return data for any user, which breaks the requirement to respect each user's rights."
+      },
+      {
+        "text": "Change the failing tools to authenticate with the agent's own identity",
+        "correct": false,
+        "why": "Calls would succeed with the agent's rights, not the user's, so users could see data they can't access."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.2-q5",
+    "item": "D4.1.2",
+    "kind": "multi",
+    "stem": "An agent must create issues in GitHub as each developer, and it must also post a summary to a legacy ticket system that supports only one shared API key. Which two design decisions are correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Store each developer's GitHub token in one project connection shared by the agent",
+        "correct": false,
+        "why": "People with project access can read shared connection secrets, and one connection doesn't separate users."
+      },
+      {
+        "text": "Use GitHub's own OAuth authorization for each developer and store tokens per user",
+        "correct": true,
+        "why": "GitHub has its own authorization server. Each developer must authorize the app there, and actions then carry that developer's identity."
+      },
+      {
+        "text": "Request a GitHub token with an Entra on-behalf-of exchange for each developer",
+        "correct": false,
+        "why": "Entra OBO issues tokens for resources registered in Entra. It can't issue a GitHub API token."
+      },
+      {
+        "text": "Keep the ticket system's key in a protected connection, out of prompts and tool arguments",
+        "correct": true,
+        "why": "The target supports nothing else, so a key is acceptable if it's stored safely and attached outside the model's sight."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.3-q1",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "A solution has an ordering agent and a payments agent, both in Azure Container Apps with separate managed identities. A compromise of the ordering agent must not expose the payment provider's key. You want the approach that Key Vault guidance recommends. What should you do?",
+    "options": [
+      {
+        "text": "Keep one shared vault and give both identities Key Vault Reader at vault scope",
+        "correct": false,
+        "why": "Reader shows only metadata. Neither agent could read the secrets it needs."
+      },
+      {
+        "text": "Create a separate vault for payments and give only its identity Secrets User there",
+        "correct": true,
+        "why": "A vault is a security boundary. Separate vaults with vault-scope roles limit the blast radius and follow the documented recommendation."
+      },
+      {
+        "text": "Keep one shared vault and give both identities Key Vault Contributor on the resource",
+        "correct": false,
+        "why": "Contributor manages the vault and can't read secrets. With access policies it could even grant itself access."
+      },
+      {
+        "text": "Keep one shared vault and give both identities Key Vault Secrets User at vault scope",
+        "correct": false,
+        "why": "The ordering agent could read the payment key, which is exactly the exposure to avoid."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.3-q2",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "A vendor API accepts two active keys. An agent service in Container Apps reads the key through a Key Vault reference in an environment variable. You must rotate keys every 60 days with no downtime. Which sequence should the rotation function follow?",
+    "options": [
+      {
+        "text": "Regenerate the key in use, store it as the new secret version, then restart all the replicas",
+        "correct": false,
+        "why": "Between regeneration and refresh the running replicas hold an invalid key, which causes downtime."
+      },
+      {
+        "text": "Create a new secret version with a random value, wait for the refresh, and then notify the vendor",
+        "correct": false,
+        "why": "The vendor never issued that value. The app fails as soon as it reads the new version."
+      },
+      {
+        "text": "Regenerate the unused key, store it as the new version, wait for refresh, retire the old key",
+        "correct": true,
+        "why": "Both keys are valid during the change. A versionless reference picks up the new version within 30 minutes, and only then is the old key retired."
+      },
+      {
+        "text": "Set a 60-day key rotation policy in Key Vault and let it renew the vendor's API key",
+        "correct": false,
+        "why": "Rotation policies apply to cryptographic key objects. They don't regenerate an API key stored as a secret."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.3-q3",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "You must connect your own Key Vault to an existing Foundry resource that already has eight connections, three of them with API keys. The change must follow the documented limits. What should you plan?",
+    "options": [
+      {
+        "text": "Delete the existing connections, create the Key Vault connection first, and recreate them",
+        "correct": true,
+        "why": "The vault connection requires that no other connections exist, and Foundry doesn't migrate secrets, so they have to be recreated."
+      },
+      {
+        "text": "Copy the three API keys into the vault and point each of the connections to its secret URI",
+        "correct": false,
+        "why": "Connections aren't repointed one by one. Foundry writes their secrets to the vault after the vault connection exists."
+      },
+      {
+        "text": "Create one Key Vault connection for each project so that the current connections can stay",
+        "correct": false,
+        "why": "Only one Key Vault connection is allowed per Foundry resource, and existing connections prevent adding it."
+      },
+      {
+        "text": "Create the Key Vault connection now and let Foundry migrate the three stored API keys",
+        "correct": false,
+        "why": "Foundry doesn't support secret migration, and existing connections block adding the vault."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.3-q4",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "Policy requires a customer-managed key for a new Foundry resource. The key must rotate automatically, and one Bicep deployment must configure everything. Which configuration meets the requirements?",
+    "options": [
+      {
+        "text": "A user-assigned identity with access to the key, soft delete only, and no key version set",
+        "correct": false,
+        "why": "Purge protection is a requirement for customer-managed keys. Soft delete alone isn't enough."
+      },
+      {
+        "text": "A system-assigned identity with access to the key, purge protection on, and no key version set",
+        "correct": false,
+        "why": "The principal exists only after the resource is created, so granting access needs a second deployment."
+      },
+      {
+        "text": "A user-assigned identity with access to the key, purge protection on, and the key version set",
+        "correct": false,
+        "why": "A fixed version must be updated by hand after each rotation, so rotation isn't automatic."
+      },
+      {
+        "text": "A user-assigned identity with access to the key, purge protection on, and no key version set",
+        "correct": true,
+        "why": "The identity exists before the resource, so one deployment is enough. Omitting the version makes the resource follow the latest key."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.3-q5",
+    "item": "D4.1.3",
+    "kind": "single",
+    "stem": "A hosted agent runs code that a model generates. It calls a partner API that accepts only an API key in a header. The key must never be readable inside the sandbox. Your Key Vault allows its public endpoint. A preview feature is acceptable. What should you use?",
+    "options": [
+      {
+        "text": "An environment variable that is filled from Key Vault when the container starts",
+        "correct": false,
+        "why": "Any code in the sandbox can read environment variables, including generated code."
+      },
+      {
+        "text": "An egress transform rule that adds the header from a Key Vault secret reference",
+        "correct": true,
+        "why": "The egress proxy adds the secret outside the sandbox to matching requests, so generated code never holds it. The public endpoint requirement is met."
+      },
+      {
+        "text": "A credential rule that swaps a placeholder for the real token on approved hosts",
+        "correct": false,
+        "why": "Credential rules protect the agent's Entra token. The partner accepts only an API key."
+      },
+      {
+        "text": "A Key Vault call from the agent code with its identity just before each request",
+        "correct": false,
+        "why": "The key would be in the process memory of the sandbox, where generated code can read it."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.4-q1",
+    "item": "D4.1.4",
+    "kind": "single",
+    "stem": "Before release, a team wants automated adversarial tests for a Foundry prompt agent that uses Azure Functions tools. They care most about prohibited actions and sensitive data leakage. What should they run?",
+    "options": [
+      {
+        "text": "A groundedness and task completion evaluation of the candidate, in a test project",
+        "correct": false,
+        "why": "These measure quality for honest users. They don't attack the agent."
+      },
+      {
+        "text": "Defender for Cloud AI threat protection enabled on the production subscription",
+        "correct": false,
+        "why": "It detects threats at run time. It isn't a pre-release adversarial test."
+      },
+      {
+        "text": "A local run of the AI Red Teaming Agent that targets the candidate by callback",
+        "correct": false,
+        "why": "The local run doesn't cover prohibited actions or sensitive data leakage."
+      },
+      {
+        "text": "A cloud run of the AI Red Teaming Agent against the candidate, in a test project",
+        "correct": true,
+        "why": "The agentic risk categories exist only in the cloud run, and prompt agents with Azure tools are supported. A test project keeps production safe."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.4-q2",
+    "item": "D4.1.4",
+    "kind": "multi",
+    "stem": "A red teaming run reports an overall attack success rate of 4% for a candidate, compared with 5% for production. By category, indirect injection rose from 3% to 22%. The agent reads external web pages and can send email. Which two actions should the team take? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Block the release until the indirect injection path is fixed and scanned again",
+        "correct": true,
+        "why": "The average hides a serious regression in the category that matters most for an agent that reads web pages and sends email."
+      },
+      {
+        "text": "Rerun the same scan until the indirect injection rate falls below 5%",
+        "correct": false,
+        "why": "Runs vary, but repeating until a good result appears hides the problem instead of fixing it."
+      },
+      {
+        "text": "Approve the release, because the overall rate is lower than in production",
+        "correct": false,
+        "why": "Lower is better, but an average can hide one category. Here it hides a sevenfold increase in a relevant risk."
+      },
+      {
+        "text": "Add the successful attacks to the regression suite that runs on later changes",
+        "correct": true,
+        "why": "A confirmed finding should become a permanent test, so that the same weakness can't return unnoticed."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.4-q3",
+    "item": "D4.1.4",
+    "kind": "single",
+    "stem": "During red teaming, an injected email makes a support agent call `delete_account`. The support process never needs to delete accounts. Which fix addresses the cause best?",
+    "options": [
+      {
+        "text": "Enable a stricter harm category level on user input",
+        "correct": false,
+        "why": "The email enters as retrieved content, and a deletion request isn't harmful language."
+      },
+      {
+        "text": "Add an instruction that forbids calling the tool",
+        "correct": false,
+        "why": "The attack already showed that injected text can override instructions."
+      },
+      {
+        "text": "Remove the tool and its permission from the support agent",
+        "correct": true,
+        "why": "The agent has a capability it doesn't need. Removing it makes the attack impossible, whatever the model decides."
+      },
+      {
+        "text": "Require two separate model calls to agree before the tool runs",
+        "correct": false,
+        "why": "Both calls read the same injected content, so they can agree on the wrong action."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.4-q4",
+    "item": "D4.1.4",
+    "kind": "single",
+    "stem": "You define security checks for a multi-agent repository. Red teaming takes 40 minutes and consumes many tokens. Which plan applies shift-left principles at a reasonable cost?",
+    "options": [
+      {
+        "text": "Secret scan and authorization tests on each pull request; red teaming on release candidates",
+        "correct": true,
+        "why": "Cheap, exact checks run early and often. The expensive scan runs when model, prompt, tools or permissions are ready to ship."
+      },
+      {
+        "text": "Red teaming on each commit; secret scan and authorization tests only on release candidates",
+        "correct": false,
+        "why": "This puts the expensive check first and finds a leaked secret last, when it's already in the history."
+      },
+      {
+        "text": "All of the checks on release candidates, so that the results refer to one exact version",
+        "correct": false,
+        "why": "Defects would be found late, when they cost more to fix. That's the opposite of shifting left."
+      },
+      {
+        "text": "Secret scan on each pull request; authorization tests and red teaming after deployment",
+        "correct": false,
+        "why": "Permission errors and injection paths would reach production before anyone tests them."
+      }
+    ]
+  },
+  {
+    "id": "D4.1.4-q5",
+    "item": "D4.1.4",
+    "kind": "single",
+    "stem": "A team wants to scan an agent with the AI Red Teaming Agent. The agent runs in Foundry and uses custom function tools that change orders. The team needs evidence for these tools before release. What should they do?",
+    "options": [
+      {
+        "text": "Run the cloud scan with the function tools connected to production orders",
+        "correct": false,
+        "why": "Function tools aren't supported, and attacks must never run against live side effects."
+      },
+      {
+        "text": "Convert the agent into a Foundry workflow and then run the cloud scan on it",
+        "correct": false,
+        "why": "Workflow agents aren't a supported target either, and Foundry retired workflow authoring."
+      },
+      {
+        "text": "Build an injection test suite that runs the agent with mocked order tools",
+        "correct": true,
+        "why": "Function tools aren't supported by the red teaming agent. Your own suite with mocks tests the behavior without side effects."
+      },
+      {
+        "text": "Run the cloud scan and report the result as evidence for all of the tools",
+        "correct": false,
+        "why": "The scan doesn't cover function tool calls, so the evidence would be false for exactly these tools."
+      }
+    ]
+  }
+]

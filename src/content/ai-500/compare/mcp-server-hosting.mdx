@@ -1,0 +1,73 @@
+---
+title: "MCP server hosting: Azure Functions vs Logic Apps vs API Management vs Container Apps"
+items: [D2.3.2, D2.3.1, D2.4.5]
+---
+
+## Verdict
+
+- Small independent Python or C# tools, variable traffic → **Azure Functions**
+- SaaS and enterprise connectors, little or no code, run history → **Azure Logic Apps**
+- A REST API already exists, or many servers need one policy point → **API Management**
+- An existing container, custom dependencies or full control → **Azure Container Apps**
+- The API or web app already runs on App Service → **App Service** (MCP SDK, or built-in MCP in preview)
+- Discover servers and owners → **API Center**, which doesn't host anything
+
+| | Azure Functions | Logic Apps (Standard) | API Management | Container Apps |
+|---|---|---|---|---|
+| Role | Runs your tools | Runs workflows as tools | **Gateway**: governs servers, exposes REST as tools | Runs any MCP server |
+| You write | A function per tool | A workflow per tool | Policies | The server and its container |
+| Endpoint | `/runtime/webhooks/mcp` (extension) or `/mcp` (self-hosted) | MCP endpoint of the logic app | Gateway URL | Yours |
+| Status | Extension: recommended path. Self-hosted SDK servers: **public preview** | **Preview** | Available, except in the Consumption tier | Host is GA; you bring the server |
+| State | Extension for stateful; self-hosted must be stateless | Workflow run history | None of its own | Yours. Keep it external or use affinity |
+| Cold start | Yes on Consumption; Premium avoids it | Depends on the plan | No tool to start | Yes at zero; minimum replicas 1 avoids it |
+| Inbound authentication | `mcp_extension` system key, or built-in MCP authorization (preview) | OAuth 2.0 by default, or API key | Entra token validation or subscription key | Built-in Entra authentication, or your code |
+| MCP features | Tools, resources, prompts | Tools | Tools; resources for existing servers (the docs disagree); never prompts | All that your server implements |
+| Weak point | Tied to the Functions host | Preview; Standard only | Doesn't hold logic; policy applies to all tools | You operate and patch the image |
+
+## Common combinations
+
+| Requirement | Design |
+|---|---|
+| Five teams, one security policy | Any host per team + **API Management** in front + API Center as the catalog |
+| REST API with OpenAPI on App Service, no MCP code | **App Service built-in MCP** (preview): each operation becomes a tool ([docs](https://learn.microsoft.com/en-us/azure/container-apps/mcp-choosing-azure-service)) |
+| Existing Kubernetes cluster, or GPU next to the tool | **AKS** (same page) |
+| Private server for Foundry agents | Container Apps with **internal ingress**, reached from the agent's subnet ([docs](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)) |
+| Low latency for interactive users | Container Apps with minimum replicas 1, or Functions Premium ([docs](https://learn.microsoft.com/en-us/azure/container-apps/mcp-choosing-azure-service)) |
+| Run untrusted code from a model | Container Apps **dynamic sessions** (Hyper-V isolation), not a normal container |
+| Breaking change in a shared server | Two versions side by side: path version, or an API Management **version** (not a revision) |
+
+## When to pick each
+
+<div className="picks">
+
+### Azure Functions
+- "Stateless tools", "pay per use", "the team already has functions".
+- Choose the **extension** by default. Choose **self-hosted** when you must keep a server written with an MCP SDK: Flex Consumption and stateless Streamable HTTP only ([docs](https://learn.microsoft.com/en-us/azure/azure-functions/self-hosted-mcp-servers)).
+
+### Logic Apps
+- "Managed connectors", "no developers", "auditors need each run".
+- Request trigger and Response action in each workflow, and a good trigger description ([docs](https://learn.microsoft.com/en-us/azure/logic-apps/create-model-context-protocol-server-standard)).
+
+### API Management
+- "Expose the existing REST API without new code", "same limits and token checks for all servers", "gradual rollout by subscription".
+- Close direct access to the servers, or the policies can be avoided ([docs](https://learn.microsoft.com/en-us/azure/api-management/mcp-server-overview)).
+
+### Container Apps
+- "Existing image", "system libraries", "any language", "sessions".
+- Set minimum replicas to 1 for interactive use.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- API Management **isn't a host** for new tool logic. API Center **isn't in the request path**.
+- The Functions MCP extension needs the **`mcp_extension`** system key. A normal function key gives 401.
+- "Stateful server on Functions" → extension. The self-hosted option is stateless.
+- Response-body access or payload logging in API Management breaks streaming.
+- Policies apply to **all tools** of an MCP server. Tools with different limits go in different servers.
+- Foundry **no longer registers** MCP servers with a gateway by itself. Configure the route in AI Gateway or API Management and give the agent the gateway URL ([docs](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/governance)).
+- The Functions **SSE** endpoint is deprecated. Use Streamable HTTP.
+
+</div>

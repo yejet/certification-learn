@@ -1,0 +1,284 @@
+[
+  {
+    "id": "D1.1.1-c1",
+    "item": "D1.1.1",
+    "front": "Three levels of complexity to try, in order",
+    "back": "Direct model call, one agent with tools, multiple agents. Use the lowest level that reliably meets the requirements."
+  },
+  {
+    "id": "D1.1.1-c2",
+    "item": "D1.1.1",
+    "front": "Litmus test for an extra agent",
+    "back": "\"If I removed it, would the solution still work?\" If yes, merge it."
+  },
+  {
+    "id": "D1.1.1-c3",
+    "item": "D1.1.1",
+    "front": "When does the Cloud Adoption Framework go straight to multi-agent?",
+    "back": "The solution crosses security or compliance boundaries, several teams own parts, or growth across domains is already planned."
+  },
+  {
+    "id": "D1.1.1-c4",
+    "item": "D1.1.1",
+    "front": "Relationships in a fully connected system of N agents",
+    "back": "N(N-1)/2. Ten agents have 45, so flat designs don't scale."
+  },
+  {
+    "id": "D1.1.1-c5",
+    "item": "D1.1.1",
+    "front": "What must a planner's output contain so that code can validate it?",
+    "back": "Task ID, assigned agent, dependencies and expected output format. Reject cycles, unknown agents and plans over the task cap."
+  },
+  {
+    "id": "D1.1.1-c6",
+    "item": "D1.1.1",
+    "front": "Test for a good agent boundary",
+    "back": "Another specialist could continue using only this output."
+  },
+  {
+    "id": "D1.1.2-c1",
+    "item": "D1.1.2",
+    "front": "Handoff vs agent as a tool: who owns the task?",
+    "back": "Handoff: ownership moves to the specialist. Agent as a tool: the primary keeps control and writes the answer."
+  },
+  {
+    "id": "D1.1.2-c2",
+    "item": "D1.1.2",
+    "front": "Three exits every agent loop needs",
+    "back": "Success criteria, an iteration cap, and a time or token budget. Add a fallback for when the cap is hit."
+  },
+  {
+    "id": "D1.1.2-c3",
+    "item": "D1.1.2",
+    "front": "Three limits of `MagenticBuilder`",
+    "back": "`max_round_count`, `max_stall_count` and `max_reset_count`. `enable_plan_review=True` adds a human check of the plan."
+  },
+  {
+    "id": "D1.1.2-c4",
+    "item": "D1.1.2",
+    "front": "Fan-in policies",
+    "back": "Fail-fast (all mandatory), minimum quorum (K of N), best effort (return what arrived and label gaps)."
+  },
+  {
+    "id": "D1.1.2-c5",
+    "item": "D1.1.2",
+    "front": "Human input in an Agent Framework workflow (Python)",
+    "back": "`ctx.request_info(...)` to ask, a method with `@response_handler` to receive. For one tool: `@tool(approval_mode=\"always_require\")`."
+  },
+  {
+    "id": "D1.1.2-c6",
+    "item": "D1.1.2",
+    "front": "Legacy: Foundry visual workflows",
+    "back": "Retired December 1, 2026. Use Agent Framework in a hosted agent, or A2A between independent agents."
+  },
+  {
+    "id": "D1.1.3-c1",
+    "item": "D1.1.3",
+    "front": "Two facts that decide the autonomy of an action",
+    "back": "Impact and reversibility. Then use measured, calibrated quality to loosen the gate."
+  },
+  {
+    "id": "D1.1.3-c2",
+    "item": "D1.1.3",
+    "front": "Why isn't \"never do X\" in the prompt a control?",
+    "back": "Instructions are preferences and injection can override them. Remove the tool or the permission."
+  },
+  {
+    "id": "D1.1.3-c3",
+    "item": "D1.1.3",
+    "front": "What does an orchestrator mainly use to route between agents?",
+    "back": "Their names and descriptions. Overlapping descriptions cause unstable routing."
+  },
+  {
+    "id": "D1.1.3-c4",
+    "item": "D1.1.3",
+    "front": "What does the Task Adherence guardrail (preview) check?",
+    "back": "Whether a planned tool call matches the user's request and the agent's instructions, so your app can block it or ask a person."
+  },
+  {
+    "id": "D1.1.3-c5",
+    "item": "D1.1.3",
+    "front": "How do you use model confidence safely?",
+    "back": "Calibrate it per agent and task with labeled history, then set thresholds by risk tier. Policy exceptions escalate at any confidence."
+  },
+  {
+    "id": "D1.1.4-c1",
+    "item": "D1.1.4",
+    "front": "Agent's authority or user's authority: which auth?",
+    "back": "Agent: `AgenticIdentityToken`. User: `AgentOnBehalfOfUser` (preview) for custom MCP servers, `UserEntraToken` for supported Microsoft targets, `OAuth2` passthrough for SaaS."
+  },
+  {
+    "id": "D1.1.4-c2",
+    "item": "D1.1.4",
+    "front": "Least-privilege role to call a Foundry agent",
+    "back": "Foundry Agent Consumer, at project or agent scope. Endpoints don't accept API keys."
+  },
+  {
+    "id": "D1.1.4-c3",
+    "item": "D1.1.4",
+    "front": "Permissions of a new Foundry agent identity",
+    "back": "None on your resources. Assign roles yourself. After migration, old role assignments don't follow."
+  },
+  {
+    "id": "D1.1.4-c4",
+    "item": "D1.1.4",
+    "front": "Does a toolbox enforce `require_approval`?",
+    "back": "No. The client runtime must stop and ask for approval."
+  },
+  {
+    "id": "D1.1.4-c5",
+    "item": "D1.1.4",
+    "front": "Audience of the user token in the agent OBO flow",
+    "back": "The agent blueprint. A gateway must forward the token unchanged."
+  },
+  {
+    "id": "D1.1.4-c6",
+    "item": "D1.1.4",
+    "front": "Just-in-time privilege for an agent",
+    "back": "Not PIM activation. Use a separate execution service with a one-time, scoped, expiring approval."
+  },
+  {
+    "id": "D1.1.5-c1",
+    "item": "D1.1.5",
+    "front": "MCP, A2A and AG-UI in one line each",
+    "back": "MCP: agent to tools and data. A2A: agent to independent agent. AG-UI: agent to user interface."
+  },
+  {
+    "id": "D1.1.5-c2",
+    "item": "D1.1.5",
+    "front": "A2A version served by Foundry when the request has none",
+    "back": "v0.3. Send `A2A-Version: 1.0` to get v1.0. Hosted agents reject v0.3."
+  },
+  {
+    "id": "D1.1.5-c3",
+    "item": "D1.1.5",
+    "front": "A2A interruption states and terminal states",
+    "back": "Interrupted: `input-required`, `auth-required`. Terminal: `completed`, `canceled`, `rejected`, `failed`."
+  },
+  {
+    "id": "D1.1.5-c4",
+    "item": "D1.1.5",
+    "front": "How do you refine the result of a completed A2A task?",
+    "back": "Send a new message in the same `contextId` with the earlier task in `referenceTaskIds`. Terminal tasks don't restart."
+  },
+  {
+    "id": "D1.1.5-c5",
+    "item": "D1.1.5",
+    "front": "Current MCP transports",
+    "back": "stdio for local, Streamable HTTP for remote. HTTP+SSE is deprecated."
+  },
+  {
+    "id": "D1.1.5-c6",
+    "item": "D1.1.5",
+    "front": "When is an MCP server worth building?",
+    "back": "Several agents share the tool, it has its own release cycle, or governance needs one control point."
+  },
+  {
+    "id": "D1.1.6-c1",
+    "item": "D1.1.6",
+    "front": "Four phases of the HAX guidelines",
+    "back": "Initially (G1-G2), during interaction (G3-G6), when wrong (G7-G11), over time (G12-G18)."
+  },
+  {
+    "id": "D1.1.6-c2",
+    "item": "D1.1.6",
+    "front": "HAX guidelines for users who trust wrong answers",
+    "back": "G2 (show how well it works) and G11 (explain why it did what it did), with evidence for each claim."
+  },
+  {
+    "id": "D1.1.6-c3",
+    "item": "D1.1.6",
+    "front": "Four guardrail intervention points",
+    "back": "User input, tool call (preview), tool response (preview), output. Tool moderation covers only listed tools, not MCP."
+  },
+  {
+    "id": "D1.1.6-c4",
+    "item": "D1.1.6",
+    "front": "Agent guardrail vs model guardrail",
+    "back": "Prompt agents: the agent's replaces the model's. Hosted agents: both apply."
+  },
+  {
+    "id": "D1.1.6-c5",
+    "item": "D1.1.6",
+    "front": "What must an approval card contain?",
+    "back": "Context, exact action, recommendation and reason, impact, and what happens after approve or reject."
+  },
+  {
+    "id": "D1.1.6-c6",
+    "item": "D1.1.6",
+    "front": "Test for bias in an agent chain",
+    "back": "Counterfactual pairs through the full chain, false-positive rates by group, and replay from each handoff."
+  },
+  {
+    "id": "D1.1.7-c1",
+    "item": "D1.1.7",
+    "front": "Three state layers to keep separate",
+    "back": "Session state, shared team state, long-term memory across sessions."
+  },
+  {
+    "id": "D1.1.7-c2",
+    "item": "D1.1.7",
+    "front": "What does HTTP 412 mean in shared agent state?",
+    "back": "The ETag changed. Re-read, reapply the change and retry."
+  },
+  {
+    "id": "D1.1.7-c3",
+    "item": "D1.1.7",
+    "front": "Limits of Foundry memory (preview)",
+    "back": "100 scopes per store, 10,000 memories per scope, no virtual network support."
+  },
+  {
+    "id": "D1.1.7-c4",
+    "item": "D1.1.7",
+    "front": "How do you stop summary drift?",
+    "back": "Summarize from the original turns and keep exact values in structured state."
+  },
+  {
+    "id": "D1.1.7-c5",
+    "item": "D1.1.7",
+    "front": "What must a right-to-erasure design cover?",
+    "back": "Raw records, summaries, embeddings and caches."
+  },
+  {
+    "id": "D1.1.7-c6",
+    "item": "D1.1.7",
+    "front": "Legacy: threads and runs",
+    "back": "Now conversations and responses. Agents (classic) retires on March 31, 2027."
+  },
+  {
+    "id": "D1.1.8-c1",
+    "item": "D1.1.8",
+    "front": "First criterion when choosing a model",
+    "back": "Task fit. Then cost, context window, security, region and the rest."
+  },
+  {
+    "id": "D1.1.8-c2",
+    "item": "D1.1.8",
+    "front": "Model router modes",
+    "back": "Balanced, Quality, Cost. You can limit the pool to a subset of models."
+  },
+  {
+    "id": "D1.1.8-c3",
+    "item": "D1.1.8",
+    "front": "Safe context window for model router",
+    "back": "The smallest one in the pool."
+  },
+  {
+    "id": "D1.1.8-c4",
+    "item": "D1.1.8",
+    "front": "How are reasoning tokens billed and limited?",
+    "back": "As output tokens, and they count toward the output limit. Reserve at least 25,000 at first."
+  },
+  {
+    "id": "D1.1.8-c5",
+    "item": "D1.1.8",
+    "front": "SFT, DPO and RFT: when?",
+    "back": "SFT: ideal answers exist. DPO: quality is preference. RFT: many valid answers and a reliable grader."
+  },
+  {
+    "id": "D1.1.8-c6",
+    "item": "D1.1.8",
+    "front": "Fixed model or model router?",
+    "back": "Fixed for critical, audited paths. Router for variable workloads where cost matters."
+  }
+]

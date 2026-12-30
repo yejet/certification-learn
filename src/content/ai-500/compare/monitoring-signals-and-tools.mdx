@@ -1,0 +1,77 @@
+---
+title: "Monitoring signals: traces vs metrics vs evaluations vs cost vs platform health"
+items: [D3.3.1, D3.3.2, D3.3.3, D3.3.4, D3.3.5]
+---
+
+## Verdict
+
+- *Is something wrong right now?* → **metrics** and metric alerts
+- *Where and why in this request?* → **traces**
+- *Are the answers still good?* → **evaluations**
+- *Is it Azure or us?* → **Service Health** and **Resource Health**
+- *Who spent it, and can we stop it?* → **cost data** to explain, **cost controls** or a gateway to stop
+
+| | Metrics | Traces | Evaluations | Cost | Platform health |
+|---|---|---|---|---|---|
+| Unit | Number over time | One request with nested spans | Score for a response, trace or dataset row | Billed amount or estimate | Event or resource state |
+| Delay | Near real time | 2–5 minutes | After each response or on a schedule | Usage in minutes, cost in 8–24 hours | When Azure publishes the event |
+| Sampled | **No** | Often (distro default 5 traces/s) | Yes, by rule limits | No | No |
+| Best for | Alerts, SLOs, trends | Root cause, hand-offs, token waste | Quality regression, drift | Chargeback, forecast | Ruling out a platform incident |
+| Blind to | Wrong answers with status 200 | Fleet trends when sampled | Infrastructure faults | Today's spike | Regressions specific to your workload |
+| Foundry view | **Manage > Operations** (preview) | Agent > **Traces**, Trace Replay | Agent > **Monitor**, recurring evaluations | Project **Monitor > Cost** (preview) | Service Health in the Azure portal |
+| Access | Foundry roles or Monitoring Reader | Log Analytics Reader; protected content needs Privileged Monitoring Data Reader | Foundry User | **Cost Management Reader** | Azure portal access to the subscription |
+
+### From question to tool
+
+| Question | Tool |
+|---|---|
+| Which agent made the run slow? | Trace, trajectory by duration |
+| Which agents fail most across the subscription? | **Fleet** or **Operations** (preview) |
+| Did the vendor's model change make answers worse? | Scheduled evaluation on a fixed dataset |
+| What recurring problems have we not thought of? | **Insights** on agent traces |
+| Are we throttled? | `ModelRequests` split by `StatusCode`; for Agent Service, `rate_limit_source` in the error |
+| Was our resource down, and for how long? | Resource Health |
+| What does each project owe? | Cost analysis filtered by the `project` tag (preview) |
+| What does each *tenant* owe on a shared deployment? | Gateway token metrics or logs, priced from billed cost |
+| Stop an agent at 500 USD this week | Foundry cost control with **Block usage** (preview) |
+
+## When to pick each
+
+<div className="picks">
+
+### Metric alert
+- The value already exists as a metric and somebody must react in minutes.
+- Static threshold for a known limit, dynamic threshold for seasonal behavior.
+
+### Log search alert
+- The condition needs KQL: joins by `operation_Id`, ratios for each agent, unusual combinations. Check the effect of sampling first.
+
+### Trace
+- You have one bad run and need the first wrong span. Look for the empty retrieval or lost hand-off *before* the visible error.
+
+### Evaluation
+- Status and latency are normal but users complain. Continuous for live quality, scheduled with a fixed dataset for drift.
+
+### Cost control, budget or gateway
+- Block by project, agent or session → cost control. Block by tenant, user or app → API Management `llm-token-limit`. Notify about all Azure cost → Cost Management budget.
+
+### Service Health and Resource Health
+- The first check in an incident, and the source of alerts for planned maintenance.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **`ModelAvailabilityRate` ignores 429.** Users can fail while availability shows 99.98%.
+- **An Azure budget never blocks.** It alerts on cost that is hours old.
+- **A dynamic threshold stays silent during slow decay.** Compare with a fixed baseline.
+- **Counting errors in sampled traces understates them.** Alert on metrics.
+- **Foundry roles show usage but not cost.** Cost for each agent needs Cost Management Reader on the **subscription**.
+- **Trace Replay shows a recorded run.** It doesn't execute the agent again and can't prove a fix.
+- **Cost by agent covers model calls only.** Hosted agent compute, tools and Search are on other meters.
+- **Service Health being green doesn't clear Azure capacity effects** such as shared-pool latency; look at the model metrics.
+- **An alert processing rule doesn't detect anything.** It adds or removes action groups on alerts that have fired.
+
+</div>

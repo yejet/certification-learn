@@ -1,0 +1,562 @@
+[
+  {
+    "id": "D4.3.1-q1",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "An orchestrator runs in Azure Container Apps. You release a new routing prompt whose offline scores are good, but you are unsure how real users will react. Traffic is 40,000 conversations a day. At most 5% of users may be exposed at first. Which method should you choose?",
+    "options": [
+      {
+        "text": "A blue/green switch between two labeled active revisions",
+        "correct": false,
+        "why": "At the switch all users move to the new prompt, which exceeds the 5% limit."
+      },
+      {
+        "text": "A single revision update with fast rollback",
+        "correct": false,
+        "why": "The new revision receives all traffic as soon as it is ready."
+      },
+      {
+        "text": "A canary with traffic weights between two active revisions",
+        "correct": true,
+        "why": "Container Apps can split traffic by revision weight. 5% of this volume gives enough data and limits exposure."
+      },
+      {
+        "text": "A DTAP pipeline with a longer acceptance stage before production",
+        "correct": false,
+        "why": "It validates before production. It doesn't expose a limited share of real users."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.1-q2",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "A team wants to send 10% of production traffic to version 8 of a Foundry agent and 90% to version 7. They define two version selection rules on the agent endpoint, and the update fails with HTTP 400. What should they do to get a percentage rollout?",
+    "options": [
+      {
+        "text": "Create version 8 as a draft and then add it to the routing rules at 10%",
+        "correct": false,
+        "why": "Drafts can't be a routing target, and split rules aren't supported anyway."
+      },
+      {
+        "text": "Assign users to a cohort in the calling app and let it choose which version to call",
+        "correct": true,
+        "why": "The endpoint can't split traffic. Choosing outside the endpoint gives the percentage and keeps each user on one version."
+      },
+      {
+        "text": "Use the \"always use latest\" policy and deploy version 8 during low traffic",
+        "correct": false,
+        "why": "All requests would go to version 8, so there is no 10% limit."
+      },
+      {
+        "text": "Set a single version selection rule at 10% for version 8 and leave the rest as default",
+        "correct": false,
+        "why": "A rule below 100% is rejected too. The endpoint serves exactly one version."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.1-q3",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "Three agents exchange messages with a schema that changes in a breaking way in the next release. The business requires a rollback in under a minute and no period in which old and new agents talk to each other. Budget for temporary duplicate capacity is approved. Which release method fits?",
+    "options": [
+      {
+        "text": "Feature flag, turned on for selected tenants in the first of the agents",
+        "correct": false,
+        "why": "Only the first agent changes its behavior, so its messages wouldn't match the others."
+      },
+      {
+        "text": "Rolling update, one agent after another in the order of their dependencies",
+        "correct": false,
+        "why": "During the update, old and new agents communicate, which the business forbids."
+      },
+      {
+        "text": "Canary, starting at 5% for each agent with independent traffic weights",
+        "correct": false,
+        "why": "Independent weights mix old and new agents, and the breaking schema makes these combinations fail."
+      },
+      {
+        "text": "Blue/green, with all three agents in each environment and one switch",
+        "correct": true,
+        "why": "Each side contains a compatible set, so versions never mix. The old side stays ready for an immediate return."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.1-q4",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "An internal legal agent handles about 30 conversations a day. A new model version must be released. The team proposes a canary at 5% for 24 hours, gated on evaluation score. What is the best advice?",
+    "options": [
+      {
+        "text": "Compare both versions offline on a curated dataset, then switch with a tested rollback",
+        "correct": true,
+        "why": "One or two canary conversations a day prove nothing. An offline comparison gives evidence, and the pointer switch keeps rollback fast."
+      },
+      {
+        "text": "Raise the canary to 50% for the same 24 hours, so that the evaluation has enough data",
+        "correct": false,
+        "why": "Fifteen conversations are still too few for a noisy score, and half of the users are exposed."
+      },
+      {
+        "text": "Keep the plan, because a small canary is always the option with the lowest risk",
+        "correct": false,
+        "why": "With so little traffic the gate has no statistical value, so the canary only delays the decision."
+      },
+      {
+        "text": "Skip evaluation and switch directly, because so few users are affected by errors",
+        "correct": false,
+        "why": "Few users doesn't mean low impact in legal work, and there would be no evidence at all."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.1-q5",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "A regulated insurer needs written acceptance from business owners on production-like behavior before each release. After approval, exposure in production must grow in steps. Agents run behind a Container Apps orchestrator. Which strategy meets both needs?",
+    "options": [
+      {
+        "text": "A DTAP promotion with an approval in acceptance, followed by a full release",
+        "correct": false,
+        "why": "It satisfies the sign-off, but exposure goes from zero to everyone in one step."
+      },
+      {
+        "text": "A DTAP promotion with an approval in acceptance, followed by a canary in production",
+        "correct": true,
+        "why": "DTAP provides the environment and the evidence for sign-off. The canary controls exposure afterward. They cover different questions."
+      },
+      {
+        "text": "A canary in production in which the business owners review the first 5% of traffic",
+        "correct": false,
+        "why": "Customers would be exposed before acceptance is written."
+      },
+      {
+        "text": "A blue/green release in which the business owners test the green side after the switch",
+        "correct": false,
+        "why": "Acceptance would happen when all customers already use the new version."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.2-q1",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A pipeline runs `azd deploy` for a hosted agent in production, then runs tests, and switches the endpoint only after approval. Customers report new behavior before the approval. The endpoint was never configured explicitly. What should you change?",
+    "options": [
+      {
+        "text": "Run the approval step before the tests, right after deployment",
+        "correct": false,
+        "why": "The new version would still be live from the moment of deployment."
+      },
+      {
+        "text": "Deploy at night, so that the tests finish before customers return",
+        "correct": false,
+        "why": "The unapproved version would still serve traffic. This only makes it less visible."
+      },
+      {
+        "text": "Pin the endpoint to the stable version before the deployment step",
+        "correct": true,
+        "why": "By default the endpoint serves the latest version, so the deployment released it at once. Pinning separates deployment from release."
+      },
+      {
+        "text": "Add a smoke test that stops the pipeline when the agent fails",
+        "correct": false,
+        "why": "Stopping the pipeline doesn't change the route, so the new version stays live."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.2-q2",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "In release 12, the `policy` agent began to return `amount` as an object instead of a number, and the `payout` agent was updated to match. After the release, `policy` shows a quality regression. Both agents are pinned by version. What should you roll back?",
+    "options": [
+      {
+        "text": "Only `policy`, because it is the agent that shows the quality regression",
+        "correct": false,
+        "why": "The old `policy` returns a number, and the new `payout` expects an object, so payouts would fail."
+      },
+      {
+        "text": "Only `payout`, because it is the last agent in the chain that handles money",
+        "correct": false,
+        "why": "The regression is in `policy`, and the old `payout` couldn't read the new format."
+      },
+      {
+        "text": "Neither agent; adjust the prompt of `policy` in production until the scores recover",
+        "correct": false,
+        "why": "An untested change in production extends the incident. A known good set is available."
+      },
+      {
+        "text": "Both agents, to the versions recorded together in the release 11 manifest",
+        "correct": true,
+        "why": "The contract changed on both sides. Only the pair from release 11 is known to work together."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.2-q3",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A Container Apps service runs in multiple revision mode. After a bad release, the rollback job activates the previous stable revision and reports success, but errors continue. What is missing?",
+    "options": [
+      {
+        "text": "The job must set the ingress traffic weight to the stable revision",
+        "correct": true,
+        "why": "In multiple revision mode an active revision gets traffic only through the weights. Activation alone changes nothing for users."
+      },
+      {
+        "text": "The job must restart the stable revision so that it loads its secrets again",
+        "correct": false,
+        "why": "Restarting it doesn't send traffic to it. Users still reach the faulty revision."
+      },
+      {
+        "text": "The job must rebuild the stable image from the previous Git commit",
+        "correct": false,
+        "why": "The stable revision already exists. A rebuild is slower and may produce a different image."
+      },
+      {
+        "text": "The job must delete the faulty revision before activating the other",
+        "correct": false,
+        "why": "Deletion isn't needed, and it removes evidence. The route is what sends users to a revision."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.2-q4",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A production agent must not change behavior on a date chosen by the model provider, but it must also keep working if the team misses the retirement date of its model version. The deployment is a Standard type. Which upgrade policy should you select?",
+    "options": [
+      {
+        "text": "Upgrade once the current version expires",
+        "correct": true,
+        "why": "The version stays fixed until retirement and then upgrades automatically, so there is neither an early change nor an outage."
+      },
+      {
+        "text": "No policy, with the version written in the agent's prompt",
+        "correct": false,
+        "why": "Prompt text has no effect on the deployment's version or on its upgrades."
+      },
+      {
+        "text": "Opt out of automatic model version upgrades",
+        "correct": false,
+        "why": "The behavior stays fixed, but the deployment stops working at retirement if the team misses the date."
+      },
+      {
+        "text": "Upgrade once a new default version is available",
+        "correct": false,
+        "why": "The agent would change when Microsoft sets a new default, before the team is ready."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.2-q5",
+    "item": "D4.3.2",
+    "kind": "multi",
+    "stem": "You define the rollback plan for a hosted Foundry agent. Version 6 is stable and version 7 is the candidate. Version 7 also contains, by mistake, a connection reference with excessive access. After the switch, version 7 must be withdrawn. Which two actions are needed? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Remove version 7 and revoke or rotate the access that it exposed",
+        "correct": true,
+        "why": "Callers with invoke rights can still request a non-default version, so changing the route doesn't remove the risk."
+      },
+      {
+        "text": "Create version 8 from the version 6 source and let the endpoint follow the latest",
+        "correct": false,
+        "why": "It's slower, adds a version that wasn't tested, and leaves version 7 available."
+      },
+      {
+        "text": "Delete all active sessions so that the endpoint selects version 6 by itself",
+        "correct": false,
+        "why": "The selector decides the version. Without changing it, new sessions still start on version 7."
+      },
+      {
+        "text": "Point the endpoint's version selector to version 6 at 100%",
+        "correct": true,
+        "why": "This returns default traffic to the tested version without a build or a new version."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.3-q1",
+    "item": "D4.3.3",
+    "kind": "single",
+    "stem": "Each of four agents passes its unit tests and its own evaluation. In the test environment the workflow fails, because the planner now sends `due` as `31/12/2026` and the scheduler expects an ISO date. Which test should you add to catch this as early and cheaply as possible?",
+    "options": [
+      {
+        "text": "A unit test that checks the scheduler's date parser with several valid ISO dates",
+        "correct": false,
+        "why": "It would pass, because the scheduler works for the format it expects."
+      },
+      {
+        "text": "A task completion evaluation of the planner with a larger and more varied dataset",
+        "correct": false,
+        "why": "The planner completes its own task. The defect is in the agreement between two agents."
+      },
+      {
+        "text": "An end-to-end test that runs the complete workflow with all four agents before each release",
+        "correct": false,
+        "why": "It would find the failure, but late, slowly and without showing the cause directly."
+      },
+      {
+        "text": "A contract test that validates recorded planner output against the scheduler's input schema",
+        "correct": true,
+        "why": "It checks the interface without a model call, so it can run on every commit and points to the exact field."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.3-q2",
+    "item": "D4.3.3",
+    "kind": "single",
+    "stem": "A prompt change lowers the average task adherence score from 4.32 to 4.28 on 40 test cases. The gate says \"no decrease\". The pipeline is blocked several times a week by similar small changes, and re-runs often pass. How should you improve the gate?",
+    "options": [
+      {
+        "text": "Repeat the evaluation automatically until it passes, up to a maximum of five attempts",
+        "correct": false,
+        "why": "Repeating until success also lets real regressions pass."
+      },
+      {
+        "text": "Compare with the baseline on a larger set, and block only on a significant decrease",
+        "correct": true,
+        "why": "The difference is within noise. A significance test on enough cases separates random variation from a real regression."
+      },
+      {
+        "text": "Remove the evaluation gate, and rely on the reviewers to read the sample answers",
+        "correct": false,
+        "why": "Manual reading doesn't scale and would also miss real regressions."
+      },
+      {
+        "text": "Lower the gate to a fixed score of 3.0, so that small variations don't block it",
+        "correct": false,
+        "why": "A fixed low bar would accept a drop from 4.32 to 3.10, which is a serious regression."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.3-q3",
+    "item": "D4.3.3",
+    "kind": "single",
+    "stem": "A support agent gives correct final answers in tests, but it sometimes reaches them by calling an expensive premium lookup instead of the standard one. You must detect this before release. Which evaluator targets the problem most directly?",
+    "options": [
+      {
+        "text": "Task Completion",
+        "correct": false,
+        "why": "The task is completed, so this evaluator would pass."
+      },
+      {
+        "text": "Groundedness",
+        "correct": false,
+        "why": "The answers are supported by the data. The source is just too expensive."
+      },
+      {
+        "text": "Tool Selection",
+        "correct": true,
+        "why": "It measures whether the agent chose the right tools without unnecessary ones, which is the exact defect."
+      },
+      {
+        "text": "Tool Call Success",
+        "correct": false,
+        "why": "The premium lookup works without technical errors, so this evaluator would pass."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.3-q4",
+    "item": "D4.3.3",
+    "kind": "single",
+    "stem": "An integration test asserts that an agent's answer equals a stored sentence. It fails in about one of three runs, although the answers are correct. The test must stay useful and detect real errors. What should you do?",
+    "options": [
+      {
+        "text": "Set the temperature to zero and keep the comparison with the exact stored sentence",
+        "correct": false,
+        "why": "Lower temperature reduces variation but doesn't guarantee identical text, so it can still fail."
+      },
+      {
+        "text": "Replace the assertion with a check that the answer isn't empty and has no errors",
+        "correct": false,
+        "why": "It wouldn't fail for correct answers, but it also wouldn't notice wrong ones."
+      },
+      {
+        "text": "Assert the tool, its arguments and the changed record; evaluate the text apart",
+        "correct": true,
+        "why": "Structure and effects are deterministic. Text quality belongs to an evaluator with a threshold."
+      },
+      {
+        "text": "Retry the test up to five times and accept it when one of the runs matches",
+        "correct": false,
+        "why": "It hides the symptom, and an agent that fails often would still pass."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.3-q5",
+    "item": "D4.3.3",
+    "kind": "multi",
+    "stem": "A release changes the model version of a refund agent. The same pull request also changes the judge model used in evaluations. The score rises by 0.4. You must be able to trust the comparison. Which two steps should you take? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Evaluate the current production version again on the same dataset and judge",
+        "correct": true,
+        "why": "A baseline measured under identical conditions makes the difference meaningful."
+      },
+      {
+        "text": "Use the new agent model as its own judge, so that both stay in agreement",
+        "correct": false,
+        "why": "A model that judges its own output can favor it, and the judge would still have changed."
+      },
+      {
+        "text": "Keep the judge model fixed while you compare the old and the new agent",
+        "correct": true,
+        "why": "With two changes at once you can't tell whether the agent improved or the judge became more generous."
+      },
+      {
+        "text": "Accept the result, because a rise of 0.4 is larger than normal variation",
+        "correct": false,
+        "why": "The size of the change doesn't show its source. A new judge can shift all scores."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.4-q1",
+    "item": "D4.3.4",
+    "kind": "single",
+    "stem": "A GitHub Actions workflow deploys agents to a production Foundry project. Security forbids stored credentials, and only runs approved by a release manager may obtain an Azure token. What should you configure?",
+    "options": [
+      {
+        "text": "A service principal secret that is kept in a protected GitHub environment with reviewers",
+        "correct": false,
+        "why": "The approval is there, but a long-lived secret is stored, which security forbids."
+      },
+      {
+        "text": "A federated credential whose subject is the main branch of the repository",
+        "correct": false,
+        "why": "No secret is stored, but every workflow on that branch could get a token without approval."
+      },
+      {
+        "text": "A Foundry API key kept in Key Vault and read by the job after an approval",
+        "correct": false,
+        "why": "It's a stored credential, and agent operations don't accept API keys."
+      },
+      {
+        "text": "A federated credential whose subject is a protected GitHub environment with reviewers",
+        "correct": true,
+        "why": "OIDC removes stored secrets. Because the subject is the environment, a token is trusted only for jobs that passed its approval."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.4-q2",
+    "item": "D4.3.4",
+    "kind": "single",
+    "stem": "A pipeline identity has Contributor on the resource group. It provisions the Foundry project correctly, but it gets 403 when it creates an agent version. You must follow least privilege. What should you assign?",
+    "options": [
+      {
+        "text": "Owner on the same resource group",
+        "correct": false,
+        "why": "Owner is also a control-plane role. It has no Foundry data actions and grants much more than needed."
+      },
+      {
+        "text": "Foundry User on the Foundry project",
+        "correct": true,
+        "why": "Creating versions is a data-plane operation. This role includes it, at the narrowest useful scope."
+      },
+      {
+        "text": "Foundry Agent Consumer on the project",
+        "correct": false,
+        "why": "This role only invokes agent endpoints. It can't create versions."
+      },
+      {
+        "text": "Foundry Account Owner on the resource",
+        "correct": false,
+        "why": "This role manages the account but has no data actions, so it can't create agents."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.4-q3",
+    "item": "D4.3.4",
+    "kind": "single",
+    "stem": "Pull requests that change Bicep files must show the effect on live production resources. The identity used in pull requests must not be able to change anything. Which setup is right?",
+    "options": [
+      {
+        "text": "Run what-if with an identity that has Reader and the what-if action, at `providerNoRbac` level",
+        "correct": true,
+        "why": "This level checks read rights instead of write rights, so a read-only identity can produce the preview."
+      },
+      {
+        "text": "Run what-if with the deployment identity, which has Contributor, at the default `provider` level",
+        "correct": false,
+        "why": "The preview works, but code in a pull request would run with an identity that can change production."
+      },
+      {
+        "text": "Run the Bicep linter with no Azure identity, and publish its output in the pull request",
+        "correct": false,
+        "why": "The linter never contacts Azure, so it can't show the effect on live resources."
+      },
+      {
+        "text": "Run snapshot validation with no Azure identity, against a baseline that has been reviewed",
+        "correct": false,
+        "why": "Snapshots compare with a stored baseline, not with the current state of production."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.4-q4",
+    "item": "D4.3.4",
+    "kind": "multi",
+    "stem": "Terraform manages the infrastructure of an agent platform with remote state in Azure Storage. Two repositories also deploy versions of the same agent with `azd`. Last week two deployments overlapped, and the endpoint ended on the wrong version. Which two changes prevent this? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Add a GitHub concurrency group with the same name to the workflow in each repository",
+        "correct": false,
+        "why": "Concurrency groups apply within a repository, so the two repositories wouldn't wait for each other."
+      },
+      {
+        "text": "Route all production releases of the agent through one serialized pipeline",
+        "correct": true,
+        "why": "The conflict is between different writers. A single queue keeps two releases from overlapping."
+      },
+      {
+        "text": "Capture the version number at deployment, and set the endpoint to that number",
+        "correct": true,
+        "why": "An explicit version removes the race in which \"latest\" is somebody else's version."
+      },
+      {
+        "text": "Rely on the Terraform state lock, which prevents parallel changes to the platform's resources",
+        "correct": false,
+        "why": "The lock protects Terraform state operations. It doesn't stop `azd` from creating versions."
+      }
+    ]
+  },
+  {
+    "id": "D4.3.4-q5",
+    "item": "D4.3.4",
+    "kind": "single",
+    "stem": "You need a pipeline step that stops a release automatically when fewer than 80% of the evaluation cases of a Foundry agent pass. The team uses `azd`, and preview tooling is accepted. What should you add?",
+    "options": [
+      {
+        "text": "`azd ai eval run start` with `--fail-on pass-rate=0.8` on the registered evaluation",
+        "correct": true,
+        "why": "The command exits with code 1 when the pass rate is below the threshold, which stops the pipeline."
+      },
+      {
+        "text": "`azd ai agent invoke` with a test prompt and a check that the response has text",
+        "correct": false,
+        "why": "It proves only that the agent answers. It measures no pass rate."
+      },
+      {
+        "text": "`azd ai agent show` with a check that the new version has the active status",
+        "correct": false,
+        "why": "Active means that the version is ready to serve, not that its answers are good."
+      },
+      {
+        "text": "`azd ai agent eval` with the old `eval.yaml` file from the previous project setup",
+        "correct": false,
+        "why": "These older commands no longer run evaluations. They print migration guidance and exit with an error."
+      }
+    ]
+  }
+]

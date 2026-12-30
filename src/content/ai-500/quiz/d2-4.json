@@ -1,0 +1,447 @@
+[
+  {
+    "id": "D2.4.1-q1",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "A contract review always runs in this order: extract clauses, check policy, write a summary. Each step needs the previous result. Auditors want the same path on every run, and cost must be as low as possible. Which design should you use?",
+    "options": [
+      {"text": "A Magentic workflow with a manager agent that plans the work and tracks progress.", "correct": false, "why": "Magentic is for work whose steps are unknown. It's the most expensive and the least predictable option."},
+      {"text": "A sequential workflow in which the order of the three agents is defined in code.", "correct": true, "why": "The order is known, so code gives the same path every time and adds no model calls for routing."},
+      {"text": "A hub agent that decides after each step which of the three agents to call next.", "correct": false, "why": "The hub adds a model call per step and can choose a different order. Neither helps here."},
+      {"text": "A concurrent workflow with an aggregator that joins the output of the three agents.", "correct": false, "why": "Each step depends on the previous result, so the agents can't run at the same time."}
+    ]
+  },
+  {
+    "id": "D2.4.1-q2",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "In a telecom support app, a triage agent identifies the problem. After that, the billing or network specialist must talk directly with the customer for several turns and can send the customer to the other specialist. Which pattern should you implement?",
+    "options": [
+      {"text": "Group chat, with a manager that selects the next agent that speaks", "correct": false, "why": "A manager controls each turn among the agents. It suits debate, not the transfer of a customer."},
+      {"text": "Agent as a tool, with both specialists called by the triage agent", "correct": false, "why": "The caller keeps control and only gets a result back. The specialist wouldn't talk with the customer."},
+      {"text": "Handoff, with the allowed transfers between agents declared as edges", "correct": true, "why": "The receiver owns the conversation and talks to the user, and declared edges limit where it can go."},
+      {"text": "Concurrent, with an aggregator that merges both specialist answers", "correct": false, "why": "Both specialists would work on every problem, and neither would hold a conversation."}
+    ]
+  },
+  {
+    "id": "D2.4.1-q3",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "You use `HandoffBuilder`. The order agent reads the shipping record with a tool and then hands off to the refund agent. The refund agent asks the customer for data that the order agent has already read. What is the cause, and what should you do?",
+    "options": [
+      {"text": "Tool results aren't shared between agents; have the order agent write the needed facts in its message.", "correct": true, "why": "In handoff, messages are broadcast but tool calls and results aren't. Facts must be in the message or in shared state."},
+      {"text": "The refund agent starts with an empty conversation; pass the whole message history to it yourself.", "correct": false, "why": "The messages are already broadcast to the participants. Only the tool content is missing."},
+      {"text": "The context window is full; use a model with a larger one for the refund agent in this workflow.", "correct": false, "why": "Nothing suggests truncation. A larger window can't show content that was never sent."},
+      {"text": "The handoff edge is missing; add it so that the refund agent can receive the shipping record.", "correct": false, "why": "The handoff took place, so the edge exists. Edges control routing, not which content is shared."}
+    ]
+  },
+  {
+    "id": "D2.4.1-q4",
+    "item": "D2.4.1",
+    "kind": "multi",
+    "stem": "Five research agents run in parallel, and a sixth writes the report. The report is useful with at least three results, and it must be ready in 40 seconds. Sometimes one agent hangs. Which two parts should your design include? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "A list of the missing topics, passed to the agent that writes the report", "correct": true, "why": "The writer can then state the gaps instead of presenting an incomplete report as complete."},
+      {"text": "A fail-fast policy that stops the others when one of the agents fails", "correct": false, "why": "Three good results are enough. Failing on the first error throws them away."},
+      {"text": "A plain fan-in edge that starts the writer after the five agents end", "correct": false, "why": "Fan-in waits for all sources, so one hanging agent blocks the report."},
+      {"text": "A quorum of three results with a deadline shorter than 40 seconds", "correct": true, "why": "It keeps the time limit when an agent hangs, and leaves time to write the report."}
+    ]
+  },
+  {
+    "id": "D2.4.1-q5",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "You inherit a Foundry portal workflow that routes requests among three agents. In January 2027, it must run with the least redesign, under source control, and with typed conditional routing in Python. What should you use?",
+    "legacy": "Foundry workflows were retired on December 1, 2026. Use Microsoft Agent Framework (code or declarative) or Azure Logic Apps.",
+    "options": [
+      {"text": "One prompt agent that has the instructions of the three agents in one text", "correct": false, "why": "This removes the workflow and makes routing depend on the model, which is a redesign."},
+      {"text": "The same Foundry workflow, exported as YAML and called from a Python client", "correct": false, "why": "The portal service is retired and calls can return 410. The YAML can run in Agent Framework, but it doesn't give typed Python routing."},
+      {"text": "An Azure Logic Apps workflow that is built again in the visual designer", "correct": false, "why": "Logic Apps is a valid replacement for visual design, but it doesn't give you typed Python routing."},
+      {"text": "An Agent Framework workflow with switch-case edges between the three agents", "correct": true, "why": "Foundry workflows were retired on December 1, 2026. Agent Framework provides graph routing in Python code."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q1",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "Refunds above 500 euros need approval. Approvers answer within 1 to 3 days. The solution runs on Azure Functions, is redeployed daily, and must not pay for compute while it waits. If nobody answers in 3 days, the case must be escalated. What should you use?",
+    "options": [
+      {"text": "A durable orchestration that waits for an external event or a timer, whichever comes first.", "correct": true, "why": "State is persisted, so it survives deployments. No compute is billed during the wait on Flex Consumption, and the timer drives the escalation."},
+      {"text": "An activity that checks a Redis key every minute and escalates after three days.", "correct": false, "why": "It keeps compute busy for the whole wait, and each daily deployment interrupts it."},
+      {"text": "A LangGraph `interrupt()` in a graph that is compiled with an in-memory saver.", "correct": false, "why": "`interrupt()` can pause, but an in-memory checkpoint disappears with the process. There's no timer either."},
+      {"text": "A tool with `approval_mode=\"always_require\"` in an in-memory agent session.", "correct": false, "why": "The pending request lives in the session. A daily redeployment would lose it, and nothing escalates it."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q2",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "Policy says that every refund above 200 euros needs a person. The agent also returns a confidence score, calibrated on past cases. Cases with confidence under 0.75 need a person too. Which condition should you use?",
+    "options": [
+      {"text": "`confidence < (0.75 if amount > 200 else 0.6)`", "correct": false, "why": "It only changes the threshold by amount. A confident large refund still skips the person."},
+      {"text": "`amount > 200 and confidence < 0.75`", "correct": false, "why": "A refund of 900 euros with confidence 0.9 would be paid without a person, which breaks the policy."},
+      {"text": "`amount > 200 or confidence < 0.75`", "correct": true, "why": "Either rule alone is enough to send the case to a person. High confidence can't cancel the policy."},
+      {"text": "`amount * (1 - confidence) > 200 * 0.25`", "correct": false, "why": "It mixes both signals in one score, so a high confidence can hide a large amount."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q3",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "A LangGraph node sends an email to the customer, calls `interrupt()` to ask a manager, and then issues the refund. After the manager approves, the customer receives the same email again. What should you do?",
+    "options": [
+      {"text": "Resume the graph with a new `thread_id` so that the old state is not used.", "correct": false, "why": "A new thread has no saved interrupt, so the approval can't continue the case."},
+      {"text": "Move the email to its own node before the node that calls `interrupt()`.", "correct": true, "why": "On resume, the interrupted node runs again from its start. A completed earlier node isn't repeated."},
+      {"text": "Add a `RetryPolicy` with one attempt to the node to prevent a second run.", "correct": false, "why": "Retry policies handle failures. The repeated run comes from the resume, not from a retry."},
+      {"text": "Wrap the call to `interrupt()` in a `try/except` that ignores the error.", "correct": false, "why": "`interrupt()` works through an exception. If you catch it, the graph doesn't pause at all."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q4",
+    "item": "D2.4.2",
+    "kind": "multi",
+    "stem": "A manager approves the purchase of 40 laptops at 900 euros each. The approval took two days, and the supplier's price is now 1,150 euros. The workflow resumes and buys at the new price. Which two controls would prevent this? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Raise the confidence threshold that the purchasing agent must reach first.", "correct": false, "why": "The agent wasn't uncertain. The price changed after the decision."},
+      {"text": "Check the price again on resume, and ask for a new approval if it changed.", "correct": true, "why": "Data can change while a request waits. Checking before the side effect finds the stale proposal."},
+      {"text": "Tie each approval to a hash of the exact arguments that the manager saw.", "correct": true, "why": "If any argument changes, the hash no longer matches and the approval isn't valid for the new action."},
+      {"text": "Save a checkpoint of the workflow just before the approval is requested.", "correct": false, "why": "The checkpoint allows the resume. It keeps the old state but doesn't notice that the price changed."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q5",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "In Agent Framework for Python, a coordinator calls a payments agent through `as_tool()`. The payments agent has a tool with `approval_mode=\"always_require\"`. In tests, the approval never reaches the user and the payment is not made. You must keep the approval. What should you do?",
+    "options": [
+      {"text": "Set `approval_mode=\"never_require\"` on the inner tool and trust the instructions of the coordinator.", "correct": false, "why": "The payment would work, but the approval that you must keep would be gone."},
+      {"text": "Model the two agents as a workflow so that the approval request reaches the application.", "correct": true, "why": "Approvals raised inside an agent used as a tool can't be answered interactively in Python and fail closed. A workflow can surface them."},
+      {"text": "Raise `max_iterations` on the coordinator so that it has time to receive the approval.", "correct": false, "why": "The request isn't slow. It has no path to the user, so more iterations don't help."},
+      {"text": "Set `propagate_session=True` so that the inner agent shares the session of the coordinator.", "correct": false, "why": "Sharing the session shares context. It doesn't make the inner approval answerable by the user."}
+    ]
+  },
+  {
+    "id": "D2.4.3-q1",
+    "item": "D2.4.3",
+    "kind": "single",
+    "stem": "Three agents use the same model deployment, have no tools and share a 6,000-token policy. Each prompt starts with the agent's role and the current time, followed by the policy. `cached_tokens` is always 0. Answers depend on the individual customer. You must reduce input cost without any risk of wrong answers. What should you do?",
+    "options": [
+      {"text": "Put the policy first in all prompts, and move the role, the time and the customer data after it.", "correct": true, "why": "Prompt caching needs an identical prefix. With the policy first, the agents share it, and the model still writes each answer."},
+      {"text": "Add a response cache in API Management that stores the result of each chat completion.", "correct": false, "why": "`cache-lookup` works only with GET requests, and customer answers shouldn't be shared anyway."},
+      {"text": "Add a semantic cache with a strict threshold in front of the three agents of the solution.", "correct": false, "why": "It can return the answer of another customer to a similar question. That's the risk that you must avoid."},
+      {"text": "Keep the order of the prompts and set the time to the hour, so that it changes less often.", "correct": false, "why": "The prompts still differ at the first tokens because of the role, so agents don't share a prefix."}
+    ]
+  },
+  {
+    "id": "D2.4.3-q2",
+    "item": "D2.4.3",
+    "kind": "single",
+    "stem": "A colleague configures semantic caching in API Management. They read in a course that 0.92 is a good similarity threshold and set `score-threshold=\"0.92\"`. Users now receive answers to unrelated questions. What should you change?",
+    "options": [
+      {"text": "Set a `duration` of 10 seconds in the store policy so that wrong entries expire.", "correct": false, "why": "Entries live for less time, but every match in that time can still be wrong."},
+      {"text": "Set `score-threshold` to 0.99, because higher values require a closer match.", "correct": false, "why": "This follows the similarity scale. In this policy, it accepts even more distant prompts."},
+      {"text": "Set `score-threshold` to about 0.05, because lower values require a closer match.", "correct": true, "why": "In this policy the scale works like a distance. The documentation recommends starting at 0.05 and warns about values above 0.2."},
+      {"text": "Set `ignore-system-messages` to false so that the comparison includes more text.", "correct": false, "why": "It changes what is compared. With a threshold this loose, unrelated prompts still match."}
+    ]
+  },
+  {
+    "id": "D2.4.3-q3",
+    "item": "D2.4.3",
+    "kind": "single",
+    "stem": "A support API serves 200 companies through one API Management instance. After you turn on semantic caching, company B receives an answer that contains contract terms of company A. The two questions were identical. What should you do first?",
+    "options": [
+      {"text": "Shorten the cache duration so that the answers of one company expire sooner.", "correct": false, "why": "It reduces the time of exposure, but the answers are still shared."},
+      {"text": "Add the company name to the system message of every request that uses the API.", "correct": false, "why": "The recommended setting ignores system messages, and similarity isn't a security boundary."},
+      {"text": "Lower the `score-threshold` so that only prompts that are nearly the same can match.", "correct": false, "why": "Identical prompts match at any threshold, so the leak continues."},
+      {"text": "Add a `vary-by` expression that uses the company ID from the validated token.", "correct": true, "why": "The questions are identical, so only a partition can separate them. The company must come from a trusted source."}
+    ]
+  },
+  {
+    "id": "D2.4.3-q4",
+    "item": "D2.4.3",
+    "kind": "single",
+    "stem": "A chat app uses a GPT-5.6 Standard deployment. The long system prompt is stable, but each request also has a different 8,000-token document that is never reused. Cache-write charges are high. You must keep the saving on the system prompt and stop paying to store the documents. What should you do?",
+    "options": [
+      {"text": "Use `mode: \"explicit\"` and place a breakpoint at the end of the system prompt.", "correct": true, "why": "In explicit mode only your breakpoints are written and read, so the document isn't stored."},
+      {"text": "Use `prompt_cache_retention: \"24h\"` so that fewer writes are needed for each prefix.", "correct": false, "why": "That field is for earlier models. It doesn't apply to GPT-5.6."},
+      {"text": "Use `mode: \"implicit\"` with a `ttl` of `12h`, so that each write is used for longer.", "correct": false, "why": "The documents are never reused, so a longer lifetime doesn't make those writes useful."},
+      {"text": "Use `mode: \"explicit\"` without breakpoints, so that the model finds the stable part.", "correct": false, "why": "Explicit mode with no breakpoint turns prompt caching off. You would lose the saving too."}
+    ]
+  },
+  {
+    "id": "D2.4.3-q5",
+    "item": "D2.4.3",
+    "kind": "multi",
+    "stem": "An agent uses three data sources: a product catalog that changes weekly, live stock that changes each second, and personal order history. All are read through GET APIs. You want to cut latency without wrong or leaked data. Which two actions should you take? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Cache the catalog responses, and clear them when the catalog is published.", "correct": true, "why": "The data changes rarely and is the same for everybody. An event keeps the cache correct."},
+      {"text": "Read stock directly from its source before the agent confirms an order.", "correct": true, "why": "The value changes each second, so any cached copy can cause a wrong confirmation."},
+      {"text": "Cache the order history with the URL path as the only part of the key.", "correct": false, "why": "Personal data needs the user in the key. Otherwise one user can receive the history of another."},
+      {"text": "Cache the final answers of the agent by similarity for all three sources.", "correct": false, "why": "Answers about stock or orders are specific to a moment and a user, so a similar question isn't enough."}
+    ]
+  },
+  {
+    "id": "D2.4.4-q1",
+    "item": "D2.4.4",
+    "kind": "single",
+    "stem": "An orchestrator starts 60 subagents at once. Many calls get 429, but the average use is 45% of the TPM limit. The work may take a few minutes. You can't get more quota or budget. What should you do?",
+    "options": [
+      {"text": "Raise the SDK `max_retries` value from 2 to 10 and leave the start of the calls as it is.", "correct": false, "why": "Failed requests also count toward the limit, so aggressive retries prolong the overload."},
+      {"text": "Request more TPM for the deployment until the peak of 60 calls fits in the limit.", "correct": false, "why": "More quota isn't available, and the average shows that you don't need it. The burst is the problem."},
+      {"text": "Buy provisioned throughput that is sized for the 60 calls that start in the same second.", "correct": false, "why": "It would absorb the peak, but you pay for capacity that is idle most of the time."},
+      {"text": "Limit the calls in progress with a semaphore and add jitter to the start of each one.", "correct": true, "why": "The request rate is evaluated over short windows, typically 1 or 10 seconds, so the burst is the problem. Smoothing it uses the quota that you have."}
+    ]
+  },
+  {
+    "id": "D2.4.4-q2",
+    "item": "D2.4.4",
+    "kind": "single",
+    "stem": "Each night you classify 80,000 support tickets with one independent prompt per ticket. Results are needed within two days. During the day, a chat agent uses the same model with a tight TPM quota. You want the lowest cost and no effect on the chat. What should you use?",
+    "options": [
+      {"text": "A durable orchestration that starts one agent per ticket and waits for all of them", "correct": false, "why": "It makes the job reliable, but the calls are still charged at the full price."},
+      {"text": "Provisioned throughput on the chat deployment, with the classification at night", "correct": false, "why": "You would pay for reserved capacity all day for a job without urgency."},
+      {"text": "A concurrent workflow with 80,000 agents and a semaphore that allows 50 at a time", "correct": false, "why": "It pays the full price and uses the same TPM quota as the chat."},
+      {"text": "The Batch API with a batch deployment, one JSONL line and one `custom_id` per ticket", "correct": true, "why": "It costs 50% less, has a separate quota, and its 24-hour target fits the two days."}
+    ]
+  },
+  {
+    "id": "D2.4.4-q3",
+    "item": "D2.4.4",
+    "kind": "single",
+    "stem": "Your orchestrator uses this code. Subagents can start their own subagents through the same function. Under load, the system stops: no agent runs and nothing fails.\n\n```python\nslots = asyncio.Semaphore(4)\n\nasync def run(agent, brief):\n    async with slots:\n        return await agent.run(brief)   # may call run() for children\n```\n\nWhat should you do?",
+    "options": [
+      {"text": "Raise the semaphore from 4 to 16 so that the children can find free slots.", "correct": false, "why": "It delays the problem. With 16 waiting parents, the system stops in the same way."},
+      {"text": "Run the agents with `asyncio.gather` and set `return_exceptions` to true.", "correct": false, "why": "This changes how errors are returned. There are no errors here, only waiting tasks."},
+      {"text": "Replace the semaphore with an `asyncio.Lock` that protects the function.", "correct": false, "why": "A lock is a semaphore of one, so the first parent that starts a child blocks at once."},
+      {"text": "Use a separate limiter for each nesting level, and set a maximum depth.", "correct": true, "why": "Parents hold all four slots while they wait for children that need a slot. A limiter per level breaks the deadlock."}
+    ]
+  },
+  {
+    "id": "D2.4.4-q4",
+    "item": "D2.4.4",
+    "kind": "multi",
+    "stem": "A LangGraph workflow gets a list of 1 to 200 documents that is known only at run time. Each document must be reviewed in parallel, at most 8 at a time, and the results collected in one list. Which two elements should you use? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "`Send(\"review\", {...})` for each document, returned from a conditional edge", "correct": true, "why": "`Send` creates a number of parallel tasks that is decided at run time, each with its own input."},
+      {"text": "A state key without a reducer, and a `recursion_limit` that is set to 8", "correct": false, "why": "Parallel writes to a key without a reducer raise an error, and the recursion limit counts supersteps, not parallel tasks."},
+      {"text": "One node per document, added with `add_node` before the graph is compiled", "correct": false, "why": "The number of documents isn't known when the graph is built."},
+      {"text": "A state key with an `operator.add` reducer, and `max_concurrency` set to 8", "correct": true, "why": "The reducer joins parallel writes, and the config limits how many tasks run at once."}
+    ]
+  },
+  {
+    "id": "D2.4.5-q1",
+    "item": "D2.4.5",
+    "kind": "single",
+    "stem": "Another department owns a claims agent in Foundry. It reasons over several turns, some assessments take 20 minutes, and it is released separately. Your agent must delegate to it and keep control of the conversation. What should you use?",
+    "options": [
+      {"text": "An MCP server that offers the claims agent as one function with a single result", "correct": false, "why": "MCP suits tools with inputs and one result. You would lose the task lifecycle that long work needs."},
+      {"text": "An A2A tool in your agent, with a project connection that uses Entra authentication", "correct": true, "why": "A2A provides tasks and multi-turn state across teams, and the calling agent keeps control."},
+      {"text": "A copy of the claims agent's instructions, used as a subagent in your own project", "correct": false, "why": "The copy would differ from the original after the first release of the other team."},
+      {"text": "A handoff edge from your agent to the claims agent in one Agent Framework graph", "correct": false, "why": "A handoff gives the conversation to the other agent, and one graph would couple the two releases."}
+    ]
+  },
+  {
+    "id": "D2.4.5-q2",
+    "item": "D2.4.5",
+    "kind": "single",
+    "stem": "A client calls the A2A endpoint of your Foundry prompt agent. It authenticates correctly, but receives responses in the v0.3 format. The client supports only A2A 1.0. What should the client do?",
+    "options": [
+      {"text": "Ask for the Foundry User role instead of Consumer.", "correct": false, "why": "Authentication and authorization already work. The role doesn't change the protocol version."},
+      {"text": "Send the `A2A-Version: 1.0` header with its requests.", "correct": true, "why": "Foundry serves v0.3 (preview) when no version is given. The header selects the 1.0 protocol."},
+      {"text": "Read the card from `/.well-known/agent-card.json`.", "correct": false, "why": "Foundry uses its own card path and doesn't serve an anonymous well-known card."},
+      {"text": "Open a streaming connection in place of JSON-RPC.", "correct": false, "why": "Prompt agents don't support A2A streaming, and version 1.0 there uses JSON-RPC."}
+    ]
+  },
+  {
+    "id": "D2.4.5-q3",
+    "item": "D2.4.5",
+    "kind": "multi",
+    "stem": "You host an agent with the Agent Framework A2A server on three replicas. Sessions are stored by the `context_id` of the message, and tasks use the default store. A tester reads another user's conversation by sending its context ID. Users also report that tasks disappear. Which two changes should you make? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Replace the default task store with a persistent store that replicas share.", "correct": true, "why": "The default store is in memory, so a restart or another replica doesn't have the task."},
+      {"text": "Send the user ID in message metadata and compare it with the stored session.", "correct": false, "why": "The client writes the metadata too, so it can send the ID of another user."},
+      {"text": "Build the session key from the authenticated principal and the context ID.", "correct": true, "why": "The client chooses the context ID, so it can't be the only key. The principal comes from the token."},
+      {"text": "Use longer random values for the context ID so that nobody can guess them.", "correct": false, "why": "The client controls the value, and a leaked ID would still open the conversation."}
+    ]
+  },
+  {
+    "id": "D2.4.5-q4",
+    "item": "D2.4.5",
+    "kind": "single",
+    "stem": "An HR agent calls a payroll agent through A2A. The payroll API must return only what the signed-in employee may see. Today, the payroll agent uses its own identity, which can read all salaries. An employee obtained the salary of a colleague. What should you do?",
+    "options": [
+      {"text": "Use delegated user authentication from the HR agent through to the payroll API.", "correct": true, "why": "The API then applies the rights of the employee. With only the agent identity, any user gets the agent's rights."},
+      {"text": "Give the payroll agent a new agent identity that has the same role on the API.", "correct": false, "why": "The new identity could also read all salaries, so nothing changes for the employee."},
+      {"text": "Pass the employee number in the A2A metadata and filter by it in the prompt.", "correct": false, "why": "Metadata isn't authentication, and a filter in a prompt can be avoided."},
+      {"text": "Put API Management before the payroll agent, with a rate limit for each user.", "correct": false, "why": "A rate limit slows the calls. It doesn't change which salaries the agent can read."}
+    ]
+  },
+  {
+    "id": "D2.4.5-q5",
+    "item": "D2.4.5",
+    "kind": "single",
+    "stem": "A partner exposes an A2A agent. Your agent loads the partner's card at run time and adds the skill descriptions to its prompt. Security worries that a changed card could redirect calls or influence your agent. What should you do?",
+    "options": [
+      {"text": "Send your API key with the card request, so that the partner returns the correct card.", "correct": false, "why": "It proves who you are, not that the card is safe, and it gives away a credential."},
+      {"text": "Compare the embedding of the new card with the old one, and accept it if they are close.", "correct": false, "why": "A changed URL or one added sentence leaves the embeddings very similar, so the attack passes."},
+      {"text": "Allow only approved hosts and skills, and treat the card and the replies as untrusted input.", "correct": true, "why": "A card is a claim by its publisher. An allowlist fixes the destination, and validation limits what the text can do."},
+      {"text": "Load the card only over HTTPS, and trust its text because the certificate is valid.", "correct": false, "why": "TLS proves which server you reached. It doesn't prove that the content of the card is safe."}
+    ]
+  },
+  {
+    "id": "D2.4.6-q1",
+    "item": "D2.4.6",
+    "kind": "single",
+    "stem": "A team has a LangGraph solution with tests and checkpoints. It must run in Foundry with managed hosting, Entra identity and tracing within a month. There are no functional changes. What should you recommend?",
+    "options": [
+      {"text": "Host the graph with `MemorySaver`, because the platform keeps the container alive.", "correct": false, "why": "Memory is lost when the container is replaced, so the checkpoints of open cases disappear."},
+      {"text": "Host the compiled graph as a Foundry hosted agent, with a persistent checkpointer.", "correct": true, "why": "The hosting integration exposes an existing graph, so the tested logic stays and the platform adds the rest."},
+      {"text": "Rewrite the graph with Agent Framework builders, and then deploy it to Foundry.", "correct": false, "why": "A rewrite adds risk and time without meeting any requirement that hosting doesn't meet."},
+      {"text": "Divide the graph into prompt agents, and connect them in a Foundry portal workflow.", "correct": false, "why": "Foundry workflows were retired on December 1, 2026, and the state logic would be lost."}
+    ]
+  },
+  {
+    "id": "D2.4.6-q2",
+    "item": "D2.4.6",
+    "kind": "single",
+    "stem": "You write a workflow in Agent Framework. High-risk tickets must go to a person; medium-risk ones go to a policy agent; all others are answered automatically. Which code completes the edge group?\n\n```python\nbuilder.add_switch_case_edge_group(classify, [\n    Case(condition=lambda r: r.score >= 0.8, target=human_review),\n    ______,\n    Default(target=auto_answer),\n])\n```\n\nMedium risk is a score from 0.5 up to, but not including, 0.8.",
+    "options": [
+      {"text": "`Case(condition=lambda r: r.score < 0.8, target=policy_agent)`", "correct": false, "why": "Low scores such as 0.1 also match, so `Default` would never receive a ticket."},
+      {"text": "`Default(target=policy_agent)`", "correct": false, "why": "The group already has a `Default` for automatic answers. Medium risk needs its own condition."},
+      {"text": "`Case(condition=lambda r: r.score >= 0.5, target=human_review)`", "correct": false, "why": "Medium-risk tickets would go to a person instead of the policy agent."},
+      {"text": "`Case(condition=lambda r: r.score >= 0.5, target=policy_agent)`", "correct": true, "why": "Cases are evaluated in order and the first match wins, so scores of 0.8 or more never reach this case."}
+    ]
+  },
+  {
+    "id": "D2.4.6-q3",
+    "item": "D2.4.6",
+    "kind": "single",
+    "stem": "In LangGraph, a node calls a REST API with `httpx`. The node has `RetryPolicy(max_attempts=3)`. When the API returns 429, the graph fails at the first attempt, but 503 errors are retried. You must retry 429 too, and not 400. What should you do?",
+    "options": [
+      {"text": "Raise `max_attempts` to 6 so that the policy also covers the slower 429 errors.", "correct": false, "why": "The number of attempts doesn't matter if the exception isn't considered retryable."},
+      {"text": "Pass a `retry_on` function that returns true for 429 and for 5xx responses.", "correct": true, "why": "For `httpx`, the default policy retries only 5xx. A custom `retry_on` adds 429 and leaves out 400."},
+      {"text": "Add an `error_handler` to the node that returns an empty result for the 429s.", "correct": false, "why": "The handler runs after the retry decision. It hides the failure and doesn't repeat the call."},
+      {"text": "Set `retry_on=Exception` so that the policy covers every error of the REST API.", "correct": false, "why": "It would retry 429, but also 400, which can't succeed and which you must not retry."}
+    ]
+  },
+  {
+    "id": "D2.4.6-q4",
+    "item": "D2.4.6",
+    "kind": "single",
+    "stem": "A web app creates one Agent Framework workflow object at startup and uses it for all requests. Users sometimes see content from other users' conversations. What should you do?",
+    "options": [
+      {"text": "Create the workflow and its agents in a helper function, once per conversation.", "correct": true, "why": "Workflows, executors and agents keep state between runs. New instances give each conversation its own state."},
+      {"text": "Keep one workflow object, and add an `asyncio.Lock` around each of the runs.", "correct": false, "why": "Runs would no longer overlap, but the state of the previous user would still be there."},
+      {"text": "Keep one workflow object, and lower `max_iterations` to end the runs sooner.", "correct": false, "why": "The limit stops long loops. It doesn't clear or separate any state."},
+      {"text": "Create a new workflow per request, but share the same agent objects among them.", "correct": false, "why": "The agents hold conversation content too, so sharing them still mixes users."}
+    ]
+  },
+  {
+    "id": "D2.4.6-q5",
+    "item": "D2.4.6",
+    "kind": "single",
+    "stem": "You choose a LangChain multi-agent pattern. Users ask for the same specialist many times in one conversation, the specialist must talk to them directly, and you want the fewest model calls on repeated requests. Which pattern fits best?",
+    "options": [
+      {"text": "Handoffs, because the specialist stays active after the first transfer", "correct": true, "why": "The active agent persists between turns, so later requests skip the routing step and the user talks to the specialist."},
+      {"text": "Supervisor, because it reviews the answer before it is sent to the user", "correct": false, "why": "The review adds calls, and the user talks to the supervisor instead of the specialist."},
+      {"text": "Router, because the classification step is stored after the first request", "correct": false, "why": "A router is stateless. Each request needs a new classification call."},
+      {"text": "Subagents, because the main agent keeps the context of each specialist", "correct": false, "why": "Subagents start fresh on each call and return through the main agent, so every request pays the full number of calls."}
+    ]
+  },
+  {
+    "id": "D2.4.7-q1",
+    "item": "D2.4.7",
+    "kind": "single",
+    "stem": "You add an open model to an agent with Transformers. You pass `tools=[get_stock]` to `apply_chat_template`. There is no error, but the model never asks for the tool. The function has type hints and a complete docstring. What should you check first?",
+    "options": [
+      {"text": "Whether `max_new_tokens` is above the size of the tool list", "correct": false, "why": "The tool list is part of the input. This setting limits only the generated text."},
+      {"text": "Whether `trust_remote_code` is set to true in the tokenizer", "correct": false, "why": "It allows code from the repository to run. It doesn't add tool support to a template."},
+      {"text": "Whether `get_stock` is registered in the generation loop", "correct": false, "why": "`generate` doesn't run tools. Your code runs the function after the model asks for it."},
+      {"text": "Whether the chat template of the model supports tools", "correct": true, "why": "If the template has no tool support, the `tools` argument has no effect and raises no error."}
+    ]
+  },
+  {
+    "id": "D2.4.7-q2",
+    "item": "D2.4.7",
+    "kind": "single",
+    "stem": "Your adapter receives a tool call from an OpenAI-compatible API and adds it to the history of a local Transformers model. The local model then behaves strangely. The call looks like this: `{\"name\": \"get_stock\", \"arguments\": \"{\\\"sku\\\": \\\"A-100\\\"}\"}`. What should you do?",
+    "options": [
+      {"text": "Convert `name` to the full schema of the function in every message.", "correct": false, "why": "The schema is passed once in `tools`. A call needs only the name and the arguments."},
+      {"text": "Convert `arguments` with `json.loads` before you add the message.", "correct": true, "why": "OpenAI uses a JSON string, but Transformers chat templates expect a dict."},
+      {"text": "Convert the tool result to a dict before you add it to the history.", "correct": false, "why": "Tool content must be a string, and the fault is in the call, not in the result."},
+      {"text": "Convert the complete call with `json.dumps` and add it as user text.", "correct": false, "why": "The call belongs in `tool_calls` of an assistant message. As user text, it loses its meaning."}
+    ]
+  },
+  {
+    "id": "D2.4.7-q3",
+    "item": "D2.4.7",
+    "kind": "single",
+    "stem": "A bank needs a fine-tuned open model for a specialist agent. The base model is gated on Hugging Face. The endpoint must run in Azure with managed infrastructure. Which option should you choose?",
+    "options": [
+      {"text": "Foundry managed compute, with the model selected from the catalog", "correct": false, "why": "Gated Hugging Face models aren't available in the current Foundry catalog."},
+      {"text": "`transformers serve` on a developer's virtual machine with a GPU", "correct": false, "why": "Nobody manages this infrastructure for you, and the docs direct it to evaluation and moderate load."},
+      {"text": "An Azure Machine Learning online endpoint with a Hugging Face token", "correct": true, "why": "It supports gated models through a token, and Azure manages the endpoint."},
+      {"text": "A Foundry prompt agent with the model ID in its `model` property", "correct": false, "why": "A prompt agent uses an existing deployment. It can't load a model from Hugging Face."}
+    ]
+  },
+  {
+    "id": "D2.4.7-q4",
+    "item": "D2.4.7",
+    "kind": "single",
+    "stem": "You build a smolagents system with a `CodeAgent` manager and two managed agents. The manager writes and runs Python, and it processes untrusted web content. Security requires isolation of the generated code. What should you do?",
+    "options": [
+      {"text": "Use the local Python executor with a short list of authorized imports.", "correct": false, "why": "The docs warn that no local Python sandbox is completely secure, so it doesn't provide the isolation."},
+      {"text": "Run the whole system in a sandbox, with only the credentials that it needs.", "correct": true, "why": "Remote executors don't support multi-agent setups, so the sandbox must contain the manager and its agents."},
+      {"text": "Set `max_steps` to 3 on the manager so that it can run less Python code.", "correct": false, "why": "One step is enough to run harmful code. A step limit controls cost, not isolation."},
+      {"text": "Set `executor_type=\"docker\"` on the manager and keep the agents outside.", "correct": false, "why": "Running only the code snippets in a sandbox isn't supported when there are managed agents."}
+    ]
+  },
+  {
+    "id": "D2.4.8-q1",
+    "item": "D2.4.8",
+    "kind": "single",
+    "stem": "In Agent Framework, function middleware asks a policy service before each tool call. During an outage of that service, the middleware raised `ConnectionError`, and the agent continued and used other tools. Security requires the run to stop. What should you do?",
+    "options": [
+      {"text": "Let the error propagate and set `include_detailed_errors` to true.", "correct": false, "why": "The model would see more details of the error, and the loop would still continue."},
+      {"text": "Catch the error in the middleware and set a text in `context.result`.", "correct": false, "why": "The tool is skipped, but the model reads the text and continues with other tools."},
+      {"text": "Let the error propagate and set `max_iterations` of the client to 1.", "correct": false, "why": "It limits normal work on every request. It doesn't make the guard fail closed."},
+      {"text": "Catch the error in the middleware and raise `MiddlewareFailure`.", "correct": true, "why": "Ordinary exceptions become tool errors and the loop continues. `MiddlewareFailure` cancels the batch and reaches the caller."}
+    ]
+  },
+  {
+    "id": "D2.4.8-q2",
+    "item": "D2.4.8",
+    "kind": "multi",
+    "stem": "You must check that a user can run `issue_refund` for the requested amount. Four agents in the same Python codebase use the tool, and another app calls the refund API directly. Which two controls should you implement? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Chat middleware that adds the approval limits of the user to the system prompt of each model call", "correct": false, "why": "It only informs the model. A prompt isn't an enforcement point."},
+      {"text": "Agent middleware that looks for the word \"refund\" in the user's message before each run starts", "correct": false, "why": "At this level you don't have the tool arguments, and users can ask for a refund in other words."},
+      {"text": "Function middleware, added by a shared agent factory, that checks the user, the tool and the amount", "correct": true, "why": "Function middleware sees the tool name and the arguments, and the factory makes sure that no agent is left without it."},
+      {"text": "An authorization check in the refund API that uses the identity in the validated token", "correct": true, "why": "The other app doesn't pass through your middleware, so the API must enforce the rule as well."}
+    ]
+  },
+  {
+    "id": "D2.4.8-q3",
+    "item": "D2.4.8",
+    "kind": "single",
+    "stem": "You register function middleware for a finance agent in this order: cache, authorization, logging. An audit finds that a user without rights received a cached result, and that this access isn't in the logs. Which order should you use?",
+    "options": [
+      {"text": "Logging, authorization, cache", "correct": true, "why": "Logging is outermost, so it records everything. Authorization runs before the cache can return a result."},
+      {"text": "Logging, cache, authorization", "correct": false, "why": "The access would now be logged, but the cache would still answer before the rights are checked."},
+      {"text": "Authorization, cache, logging", "correct": false, "why": "The leak is closed, but denied calls and cache hits never reach the logging middleware."},
+      {"text": "Authorization, logging, cache", "correct": false, "why": "The leak is closed and cache hits are logged, but denied calls stop before the logging middleware."}
+    ]
+  },
+  {
+    "id": "D2.4.8-q4",
+    "item": "D2.4.8",
+    "kind": "single",
+    "stem": "Agents written in Python, C# and LangGraph call the same model deployments. Finance wants a token limit per team that no team can remove, and one place to change it. What should you use?",
+    "options": [
+      {"text": "A `max_function_calls` value that is agreed by all of the teams", "correct": false, "why": "It limits tool calls in one framework. It doesn't count tokens per team."},
+      {"text": "Chat middleware in a shared package that each of the teams installs", "correct": false, "why": "You need one package per language and framework, and a team can leave it out."},
+      {"text": "`llm-token-limit` in API Management, with the team as the counter key", "correct": true, "why": "The gateway is outside every process, so the limit applies to all languages and is changed in one place."},
+      {"text": "An Azure Monitor alert for each team that is based on token metrics", "correct": false, "why": "An alert reports the use after it happens. It doesn't stop the requests."}
+    ]
+  }
+]

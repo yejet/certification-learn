@@ -1,0 +1,74 @@
+---
+title: "Release strategies: DTAP vs blue/green vs canary, and what each Azure target supports"
+items: [D4.3.1, D4.3.2, D4.3.4]
+---
+
+## Verdict
+
+- Proof and sign-off before production → **DTAP**
+- Instant switch, instant return, no mixed versions → **blue/green**
+- Limited exposure to real users, with measurement → **canary**
+- One capability for chosen users or tenants → **feature flag**
+- A Foundry agent endpoint → **pin, test, switch 100%**. It can't split traffic
+
+| | DTAP | Blue/green | Canary | Feature flag |
+|---|---|---|---|---|
+| Question it answers | Where is it validated? | How do we switch? | How much exposure? | Who gets it? |
+| Users on the new version at first | None | All, at the switch | A small share | Selected cohort |
+| Rollback | Don't promote | Switch back, seconds | Weight to 0% | Turn it off |
+| Extra capacity | Full environments | A second copy during the release | Only the slice | None |
+| Mixed versions in production | No | No | **Yes** | Yes |
+| Needs high traffic | No | No | **Yes**, to measure | No |
+| Breaking contract between agents | Tests it | **Good fit**: switch the whole set | Poor fit | Poor fit |
+
+They combine: DTAP up to acceptance, then canary or blue/green in production.
+
+| Target | Unit of version | Traffic split | Native release | Rollback |
+|---|---|---|---|---|
+| **Foundry agent** | Immutable agent version | **No**: one version at 100% | Pin stable, test the candidate by version, move the selector | Selector back to stable |
+| **Container Apps** | Immutable revision | **Yes**, weights that add up to 100% | Multiple revision mode with labels and weights | Weight back to the stable revision |
+| **App Service** | Deployment slot | Yes, by percentage to a slot | Warm up the slot, then swap | Swap again |
+| **Model deployment** | Deployment with a pinned model version | In your app or gateway | New deployment beside the old one | Route to the old deployment |
+
+Sources: [promote hosted agents](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/deploy-hosted-agent-production), [Container Apps revisions](https://learn.microsoft.com/en-us/azure/container-apps/revisions), [App Service slots](https://learn.microsoft.com/en-us/azure/app-service/deploy-staging-slots), [model versions](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/model-versions).
+
+## When to pick each
+
+<div className="picks">
+
+### DTAP
+- Regulation or business owners require acceptance on production-like behavior.
+- Each environment has its own Foundry project, identities, vault and data.
+- The same commit moves forward. A hotfix takes the same road, only faster.
+
+### Blue/green
+- The change window is short, and rollback must take seconds.
+- Several agents changed together, and mixed versions would fail.
+- Traffic is too low for a canary to show anything.
+
+### Canary
+- A new prompt, model or routing rule whose effect on real users is uncertain.
+- There is enough volume to compare with the stable version in the same period.
+- Abort criteria are numeric and automatic.
+
+### Feature flag
+- Internal users or pilot tenants first, with App Configuration targeting.
+- You want deployment and release on different days.
+- You need a percentage rollout in front of Foundry agents: the app decides which version each user gets.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **Course vs current docs:** the course describes canary with traffic splitting in Foundry. Today two selection rules, or one below 100%, return **HTTP 400**.
+- **Default routing follows the latest version.** Without a pin, deployment *is* release.
+- **Activating a Container Apps revision isn't a rollback.** Set its traffic weight.
+- **Container Apps secrets and ingress are application-wide.** Going back to an old revision doesn't restore an old secret value.
+- **Blue/green doesn't limit the number of affected users.** Canary does.
+- **Sessions outlive the switch.** A running agent session stays on its version until its compute goes idle.
+- **Pointing the endpoint to another version doesn't block the old one.** Remove a version that exposes something, and rotate the credential.
+- **No release method rolls back data.** Plan expand-and-contract schemas and compensating actions.
+
+</div>

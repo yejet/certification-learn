@@ -1,0 +1,23 @@
+[
+  {"id": "D3.2.1-c1", "item": "D3.2.1", "front": "Duration of a parallel stage", "back": "The slowest branch. Total = sequential steps + slowest branch. Improving any other branch changes nothing."},
+  {"id": "D3.2.1-c2", "item": "D3.2.1", "front": "Size a semaphore from TPM", "back": "Slot rate = tokens per branch × 60 ÷ branch seconds. n = deployment TPM ÷ slot rate, minus headroom, divided across all app instances."},
+  {"id": "D3.2.1-c3", "item": "D3.2.1", "front": "Quota storm: cause and first fix", "back": "Fan-out exceeds TPM → 429 → synchronized retries consume more quota. Cap concurrency; then backoff with jitter."},
+  {"id": "D3.2.1-c4", "item": "D3.2.1", "front": "429 with `rate_limit_source` = `agents_throttle`", "back": "Agent Service requests-per-second limit, shared per subscription and region. Smooth bursts or request an increase; more TPM doesn't help."},
+  {"id": "D3.2.1-c5", "item": "D3.2.1", "front": "Does priority processing fix 429 errors?", "back": "No. It improves latency but uses the same quota as Standard processing."},
+  {"id": "D3.2.1-c6", "item": "D3.2.1", "front": "When should agents NOT run in parallel?", "back": "A step needs another's output, agents write the same state, or quota is the binding limit."},
+  {"id": "D3.2.1-c7", "item": "D3.2.1", "front": "Legacy: `X-Request-Priority` header for interactive traffic", "back": "The course says Azure OpenAI honors it; not found in current docs. Use separate deployments, `service_tier` or APIM policies."},
+  {"id": "D3.2.2-c1", "item": "D3.2.2", "front": "Sliding-window amnesia: sign and fix", "back": "A fact disappears after N turns and repeating it helps. Pin critical facts; evict by importance, not only by age."},
+  {"id": "D3.2.2-c2", "item": "D3.2.2", "front": "Summary drift: sign and fix", "back": "A changed version of a true value after several compactions. Summarize from originals, copy exact values verbatim, validate."},
+  {"id": "D3.2.2-c3", "item": "D3.2.2", "front": "Vector-only recall: sign and fix", "back": "The value of a similar record for an exact ID, code or date. Hybrid search + semantic ranking + filter."},
+  {"id": "D3.2.2-c4", "item": "D3.2.2", "front": "Entity continuity: sign and fix", "back": "One person split in two, or two merged. Resolve to a stable entity ID at write and read; ask when unsure."},
+  {"id": "D3.2.2-c5", "item": "D3.2.2", "front": "Four questions that locate a context failure", "back": "Stored? Retrieved? In the prompt? Still correct? The first \"no\" names the fault."},
+  {"id": "D3.2.2-c6", "item": "D3.2.2", "front": "When does Agent Framework compaction have no effect?", "back": "When the service manages the context: Foundry agents, or Responses API with `store` enabled. It needs in-memory history."},
+  {"id": "D3.2.2-c7", "item": "D3.2.2", "front": "Safest order of compaction strategies", "back": "Collapse tool results → summarize → sliding window → truncate. Never split a tool call from its result."},
+  {"id": "D3.2.3-c1", "item": "D3.2.3", "front": "Control position bias in a pairwise judge", "back": "Score both orders and count a flipped preference as a tie."},
+  {"id": "D3.2.3-c2", "item": "D3.2.3", "front": "Synthetic data vs trace data", "back": "Synthetic: before launch, rare and adversarial cases. Traces: real behavior and distribution. Keep both."},
+  {"id": "D3.2.3-c3", "item": "D3.2.3", "front": "Taxonomy for synthetic cases (course)", "back": "Category × complexity × persona × adversarial, e.g. 20 × 5 × 2 × 2 = 400. Review a sample, refresh quarterly."},
+  {"id": "D3.2.3-c4", "item": "D3.2.3", "front": "Prompt optimizer vs Agent Optimizer", "back": "Prompt optimizer: rewrites instructions, no evaluation. Agent Optimizer (preview): generates candidates and ranks them against a baseline."},
+  {"id": "D3.2.3-c5", "item": "D3.2.3", "front": "Risk of running Agent Optimizer against production tools", "back": "It really calls the tools. Use read-only or isolated resources."},
+  {"id": "D3.2.3-c6", "item": "D3.2.3", "front": "Continuous vs scheduled evaluation for drift", "back": "A scheduled run on a fixed dataset isolates system change. Continuous scores live traffic and mixes in input change."},
+  {"id": "D3.2.3-c7", "item": "D3.2.3", "front": "Turn a thumbs-down into an improvement", "back": "Trace ID → expert expected output → regression case → fix → gate against baseline → check that the pattern disappears."}
+]

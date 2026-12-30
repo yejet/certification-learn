@@ -1,0 +1,61 @@
+---
+title: "Context failures: sliding-window amnesia vs summary drift vs vector-only recall vs entity continuity"
+items: [D3.2.2, D3.1.2, D3.3.3]
+---
+
+## Verdict
+
+- An early fact disappears after N turns → **sliding-window amnesia** → pin the fact
+- A true value comes back changed → **summary drift** → summarize from the originals
+- The value belongs to a *similar record* → **vector-only recall** → hybrid search and an exact filter
+- The value belongs to *another person or order* → **entity continuity** → resolve to a stable ID
+
+| | Sliding-window amnesia | Summary drift | Vector-only recall | Entity continuity |
+|---|---|---|---|---|
+| Symptom | "You never told me that", or an early rule is ignored | Confident, slightly wrong amount, date or condition | Correct topic, wrong part number, dose or code | Facts of two people mixed, or one person treated as new |
+| Cause | Eviction by age or token count | Repeated lossy compression, summary of a summary | Embeddings place near-identical records together | No shared identity across aliases, channels and sessions |
+| When it starts | After a fixed length of conversation | After several compactions | Any turn, first one included | At a new session, channel or pronoun |
+| Fast check | Repeat the fact: the next answer is right | Compare the summary with the original messages | Search for the exact ID by keyword | List the memories stored under the resolved ID |
+| Trace evidence | Fact absent from the assembled prompt | Fact present but altered | Right record missing or low in the results | Memories come from more than one entity ID |
+| Fix | Pinned facts, importance-aware window | Summarize raw text once, copy exact values, link to sources, validate | Hybrid + semantic ranking + filter on the ID | Entity resolution at write and read, partition by ID, ask when unsure |
+| Tempting wrong fix | Larger context window | Longer summaries | Larger `top_k` | Merge records with similar names |
+| Test | Constraint in turn 1, question in turn 25 | Exact values after 5 compactions | Pairs of near-identical IDs | Aliases of one person plus two people with one name |
+
+## When to pick each
+
+<div className="picks">
+
+### Pin the fact
+- A constraint must hold for the whole conversation: allergy, residence, approval limit, current goal.
+- Token cost must stay almost flat. A few structured lines cost less than a longer window.
+
+### Rebuild the summary
+- The original messages still exist. Regenerate from them and keep numbers, names and dates in fields.
+- If the originals were deleted, no prompt can recover the value: ask the user again and change the retention rule.
+
+### Hybrid retrieval
+- Queries contain identifiers, codes, dates or names. Add keyword search and semantic ranking, and filter when the ID is known.
+
+### Entity resolution
+- The same customer appears in chat, phone and email, or users refer to "the second order".
+- Partition by entity ID. In Foundry memory (preview), set `scope` for each user with `{{$userId}}`.
+
+### Compaction, from gentle to aggressive
+- Collapse old tool results → summarize → sliding window → truncate. In Agent Framework it works only when the agent holds its own in-memory history.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **A larger context window postpones amnesia.** It doesn't repair drift, recall or identity, and every turn costs more.
+- **Replacing a window with a running summary** exchanges amnesia for drift.
+- **Drift and vector-only recall both give a wrong value.** Ask where it comes from: a changed version of the *same* fact is drift; the correct value of *another* record is recall.
+- **Vector-only recall and entity continuity both return another record.** If the user gave an exact ID, it's recall. If the system didn't know who "she" is, it's continuity.
+- **Deleting source memories after consolidation** removes the only evidence that can correct a bad summary.
+- **Compaction has no effect on Foundry agents** or on the Responses API with `store` enabled, because the service manages the context.
+- **Compaction and prompt caching pull in opposite directions:** rewriting old turns changes the prefix that the cache matches.
+- **A hand-off digest between agents is a summary too.** Pass IDs, constraints and decisions as structured fields.
+
+</div>

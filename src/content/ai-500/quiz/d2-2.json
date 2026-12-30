@@ -1,0 +1,197 @@
+[
+  {"id": "D2.2.1-q1", "item": "D2.2.1", "kind": "single",
+   "stem": "An Agent Framework agent uses the Responses API with the default storage setting. A developer adds `SlidingWindowStrategy(keep_last_groups=20)`, but input tokens keep growing. The team wants to keep service-managed history and doesn't need to read the compacted content. What should you do?",
+   "options": [
+     {"text": "Lower `keep_last_groups` to 5 so that the strategy starts to remove older message groups", "correct": false, "why": "The strategy has no effect on service-managed history, whatever its value."},
+     {"text": "Configure Responses compaction through `context_management` with a compact threshold", "correct": true, "why": "The service owns the history, so the service must compact it. The opaque result is acceptable because nobody needs to read it."},
+     {"text": "Replace the window with `SummarizationStrategy` and use a model with a larger context", "correct": false, "why": "It is another client-side strategy, so it doesn't act on stored history either. A larger window only raises the ceiling."},
+     {"text": "Register the strategy in a context provider so that it runs after each model response", "correct": false, "why": "Moving the registration doesn't change who owns the history, so the stored items still accumulate."}
+   ]},
+  {"id": "D2.2.1-q2", "item": "D2.2.1", "kind": "single",
+   "stem": "A four-agent chain costs too much. Traces show that 70% of input tokens are CRM records of 50 fields returned by one tool, of which the agents use four. Dialogue is short, and answers must stay exact. What should you change first?",
+   "options": [
+     {"text": "Summarize the history with a small model before each agent starts its work on the task", "correct": false, "why": "The dialogue isn't the problem. A summary adds a call and can alter exact values."},
+     {"text": "Move all agents to a model with a larger context window and a lower token price", "correct": false, "why": "It keeps paying for 46 unused fields and doesn't reduce the noise in the context."},
+     {"text": "Keep only the last two message groups in each agent, so that old records are removed", "correct": false, "why": "It cuts by age, so needed values can disappear while each new record still enters complete."},
+     {"text": "Return only the four needed fields from the tool, and fetch others on request", "correct": true, "why": "Projection at the source removes most tokens with no loss of needed data, before any lossy technique is required."}
+   ]},
+  {"id": "D2.2.1-q3", "item": "D2.2.1", "kind": "single",
+   "stem": "After 60 turns, a travel agent books a room without step-free access, although the user stated the need at turn 3. The team compacts client-managed history with a summary of the previous summary plus a sliding window. Cost must stay near its present level. Which change fixes the cause?",
+   "options": [
+     {"text": "Pin constraints outside the compacted history, and inject them on each turn", "correct": true, "why": "The constraint survives any compaction, costs few tokens and doesn't depend on a summary keeping it."},
+     {"text": "Double the sliding window, so that early turns stay available for longer conversations", "correct": false, "why": "It delays the loss and raises cost. A longer conversation will fail in the same way."},
+     {"text": "Tell the summarizer to be more detailed, and keep on summarizing the previous summary", "correct": false, "why": "Repeated summaries of summaries still drift, and nothing guarantees that the constraint remains."},
+     {"text": "Disable compaction, and rely on automatic truncation when the context limit is reached", "correct": false, "why": "Truncation removes content silently, so the early constraint is lost again and cost rises."}
+   ]},
+  {"id": "D2.2.1-q4", "item": "D2.2.1", "kind": "multi",
+   "stem": "Three agents work in parallel on one insurance claim, and a fourth writes the decision. The claim file is large, and only some agents may read its medical annex. You need low token use, no overwritten findings and correct access control. Which two design choices fit? Each correct answer presents part of the solution. Choose two.",
+   "options": [
+     {"text": "Give every agent the full transcript of the other agents, so that no finding is ever missed", "correct": false, "why": "It multiplies tokens and copies medical content to agents that aren't allowed to read it."},
+     {"text": "Share a digest in which each agent updates only the fields that it owns", "correct": true, "why": "Field ownership prevents overwritten findings, and a key-value digest keeps the shared context small."},
+     {"text": "Pass a reference to the annex, which each agent reads with its own permissions", "correct": true, "why": "A reference is cheap, and access is checked for the reader instead of being copied with the text."},
+     {"text": "Let the first agent that finishes merge the results and delete the other agents' notes", "correct": false, "why": "It makes the merge depend on timing and discards evidence that the decision agent needs."}
+   ]},
+  {"id": "D2.2.1-q5", "item": "D2.2.1", "kind": "single",
+   "stem": "A regulated agent runs with `store=False`. Auditors must be able to read exactly which facts were kept when a long conversation was compacted, and data must stay under the application's control. Which approach meets both requirements?",
+   "options": [
+     {"text": "Call `responses.compact` and archive the returned compaction item for the auditors", "correct": false, "why": "It works with `store=False`, but the item is opaque and encrypted, so auditors can't read it."},
+     {"text": "Switch to a Foundry conversation, and export its items whenever an audit is requested", "correct": false, "why": "Storage moves to the service, and the export shows all items, not what the model kept after truncation."},
+     {"text": "Write a structured summary with required fields, validate it and store it with its sources", "correct": true, "why": "The application owns it, people can read it, and validation can fall back to the full context if a field is missing."},
+     {"text": "Use a truncation strategy, and log the number of tokens that were removed on each turn", "correct": false, "why": "A token count doesn't show which facts remained or were lost."}
+   ]},
+  {"id": "D2.2.1-q6", "item": "D2.2.1", "kind": "single",
+   "stem": "An Agent Framework service handles many users with one agent instance. A custom context provider loads the user's preferences into `self.preferences` and injects them before each model call. Under load, some users receive another user's preferences. What is the right fix?",
+   "options": [
+     {"text": "Add a lock around the provider, so that only one user's request can run at any given time", "correct": false, "why": "It destroys throughput, and the shared field can still hold the wrong user's data between calls."},
+     {"text": "Keep the preferences in the session state, and leave no per-user data in the provider", "correct": true, "why": "One provider instance serves all sessions, so data that belongs to a user must live in that user's session."},
+     {"text": "Clear `self.preferences` after each response, so that the next request starts empty", "correct": false, "why": "Concurrent requests still share the field, so one can overwrite or clear the data of another."},
+     {"text": "Ask the model to check that the injected preferences match the name of the current user", "correct": false, "why": "The data has already leaked into the context, and the model isn't an isolation control."}
+   ]},
+
+  {"id": "D2.2.2-q1", "item": "D2.2.2", "kind": "single",
+   "stem": "Two agents update the same Cosmos DB task document. Agent A reads it, agent B lowers the credit limit, then A writes back and restores the old limit. Both agents must be able to edit that field. You enable ETag checks, and A now receives HTTP 412. What should A do next?",
+   "options": [
+     {"text": "Send the same document again without the ETag condition, because A holds the latest decision", "correct": false, "why": "It brings back the lost update that the ETag check has just prevented."},
+     {"text": "Read the current document, evaluate its decision again and write with the new ETag", "correct": true, "why": "The state changed, so both the data and the decision based on it must be refreshed before a conditional write."},
+     {"text": "Wait with exponential backoff, and then send the same request with the original ETag", "correct": false, "why": "A 412 isn't a transient error. The old ETag will never match again."},
+     {"text": "Take the new ETag from the current document, and resend the original body with it", "correct": false, "why": "The write would succeed, but it would still overwrite B's change with a decision based on old data."}
+   ]},
+  {"id": "D2.2.2-q2", "item": "D2.2.2", "kind": "single",
+   "stem": "A SaaS provider stores agent memory for 30 hospitals in Cosmos DB. Contracts require a separate customer-managed key for each hospital, independent point-in-time restore and no shared blast radius. Cost is secondary. Which isolation model should you choose?",
+   "options": [
+     {"text": "One container with a hierarchical partition key of tenant ID, then thread ID", "correct": false, "why": "It is efficient, but the isolation is logical, and all tenants share the same account key and restore scope."},
+     {"text": "One database per hospital in a shared account, with dedicated throughput for each", "correct": false, "why": "It separates throughput, but the customer-managed key is configured for the whole account."},
+     {"text": "One container with a sharded DiskANN index that uses the tenant ID as shard key", "correct": false, "why": "Sharding improves vector search per tenant. It isn't a security or key boundary."},
+     {"text": "One Cosmos DB account per hospital, each with its own key and backup policy", "correct": true, "why": "Account per tenant is the strongest isolation, and it is the level where the customer-managed key and restore apply."}
+   ]},
+  {"id": "D2.2.2-q3", "item": "D2.2.2", "kind": "single",
+   "stem": "A public app with 200,000 users wants its Foundry agent to remember preferences for each user. Security requires private networking for all stored data. An architect proposes one Foundry Memory store with one scope per user. What is the correct assessment?",
+   "options": [
+     {"text": "Reject it: there is no virtual network integration, and a store holds 100 scopes", "correct": true, "why": "Both documented limits break the requirements. Custom memory in Cosmos DB with private access is a feasible alternative."},
+     {"text": "Accept it: a scope per user is the documented best practice, and stores scale automatically", "correct": false, "why": "A scope per user is good practice for isolation, but a store is limited to 100 scopes and has no private networking."},
+     {"text": "Change it: use one shared scope for all users, and write the user ID into each memory text", "correct": false, "why": "It avoids the scope limit by mixing all users in one scope, which removes isolation, and private networking is still missing."},
+     {"text": "Delay it: set a longer `update_delay`, so that fewer users write to the store simultaneously", "correct": false, "why": "The delay only changes when memories are written. It affects neither the scope limit nor networking."}
+   ]},
+  {"id": "D2.2.2-q4", "item": "D2.2.2", "kind": "multi",
+   "stem": "A user asks for erasure. The system holds raw episodes in Cosmos DB, consolidated memories that merge several episodes, embeddings in a search index and a Redis cache. Proof of the deletion must be kept. Which two actions belong in the design? Each correct answer presents part of the solution. Choose two.",
+   "options": [
+     {"text": "Delete the raw episodes only, because summaries no longer point to an identifiable record", "correct": false, "why": "Summaries and embeddings are derived from personal data and can still contain it."},
+     {"text": "Use provenance links to find and rebuild or delete derived memories, embeddings and cache entries", "correct": true, "why": "The deletion must reach every derived copy, and provenance shows which ones used the erased episodes."},
+     {"text": "Set a 30-day TTL on the user's items, so that all copies expire in a natural way over time", "correct": false, "why": "It delays the erasure, and the TTL in Cosmos DB doesn't remove copies in the search index or Redis."},
+     {"text": "Record the evidence in a separate audit store, without the content that was deleted", "correct": true, "why": "Audit evidence has its own retention, and it must not keep the erased data alive."}
+   ]},
+  {"id": "D2.2.2-q5", "item": "D2.2.2", "kind": "single",
+   "stem": "A Cosmos DB container for agent memory never set a default TTL. Developers write `ttl: 2592000` on session items, but the items never expire. Facts marked as permanent have no `ttl` value and must stay. What should you configure?",
+   "options": [
+     {"text": "Set the container's default TTL to `-1`, which enables item TTL with no default expiry", "correct": true, "why": "Without a container default, item values are ignored. With `-1`, items with a `ttl` expire and the others stay."},
+     {"text": "Set the container's default TTL to `2592000`, which matches the value on the session items", "correct": false, "why": "Permanent facts without a `ttl` value would also expire after 30 days."},
+     {"text": "Keep the container as it is, and touch each item daily so that the TTL countdown can start", "correct": false, "why": "Item TTL stays disabled, and once enabled each modification restarts the countdown."},
+     {"text": "Set `ttl` to `-1` on the session items, which makes them inherit the default of the container", "correct": false, "why": "On an item, `-1` means that it never expires, which is the opposite of the goal."}
+   ]},
+  {"id": "D2.2.2-q6", "item": "D2.2.2", "kind": "single",
+   "stem": "An API receives a `conv_` ID from the browser and continues that Foundry conversation with the application's identity. A tester changes the ID and reads another customer's history. Response times and the storage design are fine. What is the correct fix?",
+   "options": [
+     {"text": "Encrypt the conversation ID in the browser, so that customers can't guess another valid value", "correct": false, "why": "A hidden identifier is still a bearer value. Anyone who obtains one gets access."},
+     {"text": "Partition the stored conversations by customer ID, so that each one is physically separated", "correct": false, "why": "The application identity can still open any conversation. Data layout doesn't authorize the request."},
+     {"text": "Keep a server-side map of user to conversation, and verify the owner on every request", "correct": true, "why": "Service IDs aren't an end-user authorization boundary, so the application must verify ownership."},
+     {"text": "Reduce the retention period, so that old conversations are no longer available to testers", "correct": false, "why": "It shortens the exposure window, but active conversations remain readable by others."}
+   ]},
+
+  {"id": "D2.2.3-q1", "item": "D2.2.3", "kind": "single",
+   "stem": "A maintenance assistant uses vector-only search over manuals. Questions in natural language work well, but queries with part codes such as `KX-4471-B` return similar parts instead of the exact one. Latency may rise slightly. What should you change first?",
+   "options": [
+     {"text": "Fine-tune an embedding model on part codes, and then embed all the manuals again", "correct": false, "why": "It is expensive, and embeddings remain a poor tool for exact identifiers."},
+     {"text": "Use hybrid search with semantic ranking, so that keyword matches compete with vectors", "correct": true, "why": "BM25 matches the exact code, vectors keep the paraphrase quality, and the ranker orders the merged candidates."},
+     {"text": "Increase the number of vector results from 5 to 50, and send all of them to the model", "correct": false, "why": "It adds noise and tokens without giving exact matches any advantage."},
+     {"text": "Enable query rewriting, so that each code is expanded into several alternative phrasings", "correct": false, "why": "Rewriting is a preview and may drop exact identifiers, which is the current weakness."}
+   ]},
+  {"id": "D2.2.3-q2", "item": "D2.2.3", "kind": "single",
+   "stem": "An evaluation on 80 labeled queries shows that the correct chunk appears in the hybrid top 50 for 96% of them, but in the final top 5 for only 58%. No reranking is configured. The latency budget allows about 300 ms more. What should you try first?",
+   "options": [
+     {"text": "Reduce the chunk size, and index the whole corpus again with a larger overlap", "correct": false, "why": "The right chunk is already found in 96% of the cases, so recall isn't the bottleneck."},
+     {"text": "Move to a larger embedding model, and rebuild the index with a blue-green swap", "correct": false, "why": "It is a costly change aimed mainly at finding candidates, which already works."},
+     {"text": "Increase the candidates to 200, so that the semantic ranker receives more documents", "correct": false, "why": "The semantic ranker only processes the top 50, and the right chunk is already in that set."},
+     {"text": "Add the semantic ranker over the 50 candidates, and compare the top 5 on the same set", "correct": true, "why": "The gap between the top 50 and the top 5 is a ranking problem, which is what this stage corrects, and the same set proves the gain."}
+   ]},
+  {"id": "D2.2.3-q3", "item": "D2.2.3", "kind": "single",
+   "stem": "Contracts have clauses of about 150 words inside long sections. Small chunks match questions precisely, but answers miss exceptions stated elsewhere in the section. Whole sections give complete answers but poor matches. Token budget allows two or three sections per answer. Which design fits?",
+   "options": [
+     {"text": "Fixed chunks of 512 tokens with 25% overlap, and a higher `top` value for contracts", "correct": false, "why": "It is a baseline. Overlap doesn't guarantee that the exception in the section arrives with the clause."},
+     {"text": "One vector for each full contract, with extractive captions to locate the right clause", "correct": false, "why": "A single vector for a long document blurs its clauses, so matching gets worse."},
+     {"text": "Hierarchical chunks: match on the clause, then return its parent section to the model", "correct": true, "why": "The child gives a precise match and the parent supplies the exceptions, within the stated budget."},
+     {"text": "Semantic chunking at query time, so that each section is divided according to the question", "correct": false, "why": "Chunking happens when content is indexed. It isn't a query-time operation."}
+   ]},
+  {"id": "D2.2.3-q4", "item": "D2.2.3", "kind": "single",
+   "stem": "You must replace the embedding model of an index with 20 million chunks. Four agents query it directly through an index alias, availability must not drop, and you need a fast rollback. What should you do?",
+   "options": [
+     {"text": "Build a second index with the new model, compare both, then switch the alias", "correct": true, "why": "Blue-green keeps each index on one model, allows a comparison, and makes both the swap and the rollback quick."},
+     {"text": "Embed the documents again in place in small batches, while the agents keep querying", "correct": false, "why": "During the process one field would mix vectors of two models, whose similarities aren't comparable."},
+     {"text": "Use the new model for queries only, because the stored vectors have equal dimensions", "correct": false, "why": "Equal dimensions don't mean the same vector space. Query and documents must use the same model."},
+     {"text": "Add the new vectors only for new documents, and combine both fields with equal weight", "correct": false, "why": "Old documents would lack the new vector, so ranking would depend on the document's age."}
+   ]},
+  {"id": "D2.2.3-q5", "item": "D2.2.3", "kind": "multi",
+   "stem": "A router sends questions to HR, legal and finance retrievers. When the legal index is down, legal questions go to HR and receive wrong answers. Also, merged results always favor finance, whose raw scores are higher. Which two changes solve these problems? Each correct answer presents part of the solution. Choose two.",
+   "options": [
+     {"text": "Raise the router's confidence threshold to 0.95, so that fewer questions go to the wrong index", "correct": false, "why": "The router's intent was right. The failure came from the source's health, which confidence doesn't measure."},
+     {"text": "Check source health separately from intent, and report that legal content is unavailable", "correct": true, "why": "A question shouldn't change domain because an index is down. The agent must state the gap."},
+     {"text": "Multiply finance scores by a fixed factor, so that their average equals that of other indexes", "correct": false, "why": "Scores of different indexes aren't comparable, and a fixed factor breaks when content or queries change."},
+     {"text": "Rerank the combined candidates with a single model instead of comparing raw scores", "correct": true, "why": "One reranker scores all candidates on the same scale, so no index wins because of its own scoring."}
+   ]},
+  {"id": "D2.2.3-q6", "item": "D2.2.3", "kind": "single",
+   "stem": "In a hybrid query, exact product names should count more than vector similarity. A developer reads that the vector query has a `weight` property and wants the text query to have about twice the influence of the vector query. Which setting expresses that?",
+   "options": [
+     {"text": "Set the vector weight to `0.3`, because the text query automatically receives the other `0.7`", "correct": false, "why": "The weights aren't shares that add up to 1. The text query keeps an implicit 1.0, so the ratio would be over 3 to 1."},
+     {"text": "Set the vector weight to `2.0`, because the text query is multiplied by the same value", "correct": false, "why": "The value multiplies only the vector query's contribution, so this favors vectors."},
+     {"text": "Set the vector weight to `0.5`, because the text query has an implicit weight of 1.0", "correct": true, "why": "The weight multiplies the vector query's RRF contribution, so 0.5 against 1.0 gives text twice the influence."},
+     {"text": "Set the semantic `rerankerThreshold` to `2.0`, because it raises the keyword matches", "correct": false, "why": "A reranker threshold filters by semantic score. It doesn't change the balance between text and vectors."}
+   ]},
+
+  {"id": "D2.2.4-q1", "item": "D2.2.4", "kind": "single",
+   "stem": "Six agents need the same policies, stored in blob storage, OneLake and an existing search index. Questions often have several parts, and answers need citations. The team wants to improve retrieval once for all agents. Which integration should you choose?",
+   "options": [
+     {"text": "File Search on each agent, with a shared pipeline that uploads the policies to six stores", "correct": false, "why": "It duplicates content and tuning six times, and it fits a few files for one agent."},
+     {"text": "One knowledge base over the three sources, which the six agents consume through MCP", "correct": true, "why": "It gives shared agentic retrieval across sources with citations, and an improvement reaches every agent."},
+     {"text": "The search tool on each agent, connected to the existing index with hybrid queries", "correct": false, "why": "It covers only one of the three sources, and each agent would need its own setup and query planning."},
+     {"text": "Foundry Memory with one shared scope, loaded with a summary of every policy document", "correct": false, "why": "Memory stores what agents learn from conversations. Summaries of policies lose exact text and citations."}
+   ]},
+  {"id": "D2.2.4-q2", "item": "D2.2.4", "kind": "single",
+   "stem": "An orchestrator agent already splits each question into precise subqueries. It calls a knowledge base with `low` effort that contains two indexed sources. Traces show a second round of planning that adds latency and tokens without better results. What should you change?",
+   "options": [
+     {"text": "Use `minimal` effort and send the subqueries as intents, so that only one planner remains", "correct": true, "why": "Minimal skips model planning and searches all sources, which is fine for two indexed sources and precise intents."},
+     {"text": "Use `medium` effort, so that the knowledge base can correct the plan of the orchestrator", "correct": false, "why": "It adds more model work and a possible second iteration to a plan that is already good."},
+     {"text": "Use answer synthesis, so that the orchestrator receives one short text for each subquery", "correct": false, "why": "Synthesis adds a model call and a summary layer. It doesn't remove the duplicated planning."},
+     {"text": "Use `minimal` effort and send the chat history as `messages`, so that no context is lost", "correct": false, "why": "Minimal retrieval rejects `messages`. It needs intents."}
+   ]},
+  {"id": "D2.2.4-q3", "item": "D2.2.4", "kind": "single",
+   "stem": "A background service, not a user, calls an agent on behalf of employees. The knowledge base contains documents with per-user permissions. One employee's token is rejected by the search service. What should the application do?",
+   "options": [
+     {"text": "Retry without the user token, because the service then returns only public documents", "correct": false, "why": "Official pages disagree on what is returned without a token, and dropping a rejected identity is explicitly discouraged."},
+     {"text": "Retry with the project's managed identity, which has the Search Index Data Reader role", "correct": false, "why": "That role authorizes the application. It doesn't represent the employee's document permissions."},
+     {"text": "Retry with elevated read, and tell the agent to cite only documents the employee may see", "correct": false, "why": "It exposes all content to the agent and leaves access control to an instruction."},
+     {"text": "Stop the request with a clear error, and obtain a valid token for that same employee", "correct": true, "why": "Failing closed protects restricted content, and the user token must represent the person who will read the answer."}
+   ]},
+  {"id": "D2.2.4-q4", "item": "D2.2.4", "kind": "single",
+   "stem": "A sales agent must quote stock levels that change every few seconds and must reserve units. Another agent answers questions from product manuals. An architect proposes to put both in one knowledge base with an hourly indexer. What should you recommend?",
+   "options": [
+     {"text": "Accept it, and run the stock indexer every five minutes to keep the values acceptable", "correct": false, "why": "The copy is still old for data that changes in seconds, and an index can't reserve units."},
+     {"text": "Add the stock system as an MCP knowledge source, so that retrieval is live for both agents", "correct": false, "why": "Live retrieval solves freshness, but a knowledge source only retrieves. It can't make the reservation."},
+     {"text": "Keep the manuals in the knowledge base, and expose stock and reservations as an agent tool", "correct": true, "why": "Manuals are knowledge, while stock is an operation on the system of record that needs live reads and controlled writes."},
+     {"text": "Store the stock levels in shared agent memory, and refresh them after each reservation", "correct": false, "why": "Memory becomes a second copy that misses every change made by other systems."}
+   ]},
+  {"id": "D2.2.4-q5", "item": "D2.2.4", "kind": "multi",
+   "stem": "You add a partner's MCP server as a tool on an agent. The server exposes search, export and delete tools, and only search is needed. The partner can update tool descriptions at any time. Which two measures reduce the risk? Each correct answer presents part of the solution. Choose two.",
+   "options": [
+     {"text": "Set `allowed_tools` to an empty list, and let the agent request each tool when needed", "correct": false, "why": "An empty list allows all the tools of the server, including export and delete."},
+     {"text": "Set `allowed_tools` to the search tool's name, so that no other tool can be called", "correct": true, "why": "A nonempty list limits the agent to the named tools, which is least privilege for this need."},
+     {"text": "Treat descriptions and results as untrusted, and review the server again when they change", "correct": true, "why": "Both can carry indirect injection, and a later change can alter what the model does after your first review."},
+     {"text": "Set `require_approval` to `never`, because search is a read-only operation on public data", "correct": false, "why": "Removing approval doesn't reduce any risk, and queries can still send data to the partner."}
+   ]},
+  {"id": "D2.2.4-q6", "item": "D2.2.4", "kind": "single",
+   "stem": "A compliance agent queries a knowledge base with a regulations source and a news source. The news source sometimes fails, and an answer without news is acceptable. An answer without regulations is dangerous. Which design is correct?",
+   "options": [
+     {"text": "Always query regulations with `failOnError`, and disclose missing news on a 206 response", "correct": true, "why": "`alwaysQuerySource` makes sure the planner selects regulations and `failOnError` stops the request if it fails. A partial result without news is usable if the agent says so."},
+     {"text": "Always query both sources with `failOnError`, so that every answer has complete information", "correct": false, "why": "It is safe, but it blocks answers when only the optional news source is down."},
+     {"text": "Accept partial results from both sources, and tell the agent to mention its confidence", "correct": false, "why": "An answer could be produced without regulations, and stated confidence doesn't reveal the gap."},
+     {"text": "Retry every partial response until the service returns 200, and show nothing before that", "correct": false, "why": "It turns an acceptable gap into an outage and adds load to a source that is already failing."}
+   ]}
+]

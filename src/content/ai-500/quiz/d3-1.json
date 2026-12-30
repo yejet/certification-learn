@@ -1,0 +1,158 @@
+[
+  {
+    "id": "D3.1.1-q1",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "An LLM judge scores a claims agent as pass or fail. On 80 items labeled by two experts, the judge agrees with the experts 91% of the time, but 90% of the items are passes and Cohen's kappa is 0.31. The team wants to use the judge as a release gate this week. What should you do first?",
+    "options": [
+      {"text": "Run the judge three times on each item and use the majority vote as the gate result.", "correct": false, "why": "Repeated runs reduce random variation. They don't correct a systematic disagreement with the experts."},
+      {"text": "Accept the judge, because 91% agreement is above the usual 0.7 calibration threshold.", "correct": false, "why": "The 0.7 threshold applies to kappa, not to raw agreement. A judge that always answers pass would already reach 90% here."},
+      {"text": "Move to a larger judge model and keep the same rubric and the same labeled items.", "correct": false, "why": "A larger model applies the same ambiguous rubric, and the set still has too few failures to show whether it improved."},
+      {"text": "Read the disagreements, tighten the rubric, add more failing items and measure kappa again.", "correct": true, "why": "Kappa of 0.31 shows little agreement beyond chance. The high percentage comes from the imbalanced labels, so the rubric and the sample need work before the judge can gate anything."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q2",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "A Foundry prompt agent is in pilot. Fifteen policy specialists must chat with the agent, then rate tone with a slider and add free-text comments. The solution must need no custom application. What should you configure?",
+    "options": [
+      {"text": "A continuous evaluation rule that applies a custom tone rubric to each completed response.", "correct": false, "why": "This scores responses with a judge model. It collects no ratings or comments from the specialists."},
+      {"text": "A human approval step on each agent tool, with the comment stored in the approval record.", "correct": false, "why": "An approval gate decides whether an action runs. It doesn't measure the tone of the finished response."},
+      {"text": "An active Human Evaluation template, with reviewers using the agent's preview web app.", "correct": true, "why": "Templates support sliders and free text, and reviewers submit feedback from the preview web app. They need only Foundry User on the project and Reader on the account."},
+      {"text": "Trace annotations, with every specialist opening the agent's runs in the Traces view.", "correct": false, "why": "Annotations are for reviewing recorded runs. They don't give the specialists a chat session followed by a slider form."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q3",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "Domain experts annotated 60 production traces of a refund agent with ratings, tags and expected outputs. You generate a dataset with per-row rubrics. In 9 rows `rubric_dimensions` is empty. What should you do before you use the dataset as a release baseline?",
+    "options": [
+      {"text": "Edit the annotations in the 9 source traces, because the dataset criteria then regenerate.", "correct": false, "why": "Editing an annotation doesn't regenerate criteria in an existing dataset. You must edit the rows or generate the dataset again."},
+      {"text": "Check `rubric_metadata.generation_status` in the 9 rows for `success` or `failed`.", "correct": true, "why": "An empty list is valid when the status is `success` and an error when it is `failed`. Only the status tells you which rows need work."},
+      {"text": "Tag the dataset `golden`, because the tag starts validation and fills in the missing criteria.", "correct": false, "why": "The `golden` tag only records your decision. It neither validates rows nor generates criteria."},
+      {"text": "Delete the 9 rows, because a row with no criteria always passes and raises the pass rate.", "correct": false, "why": "You would lose expert-labeled cases without knowing why they're empty. Some may be valid, and the failed ones can be fixed."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q4",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "A support platform has five agents and handles 40,000 conversations a day. Three reviewers can each score 50 conversations a day. Complaints are concentrated in rare multi-agent hand-offs, and leadership also wants to know about failure types that no evaluator covers yet. Which review design should you recommend?",
+    "options": [
+      {"text": "Have all three reviewers score the final answer of 150 hand-off conversations and skip the rest.", "correct": false, "why": "A final answer can look correct after a failed hand-off, and the other journey types would get no review."},
+      {"text": "Draw 150 conversations at random each day so that the sample stays free of selection bias.", "correct": false, "why": "Rare hand-offs would almost never appear among 150 random picks from 40,000, so the main complaint stays invisible."},
+      {"text": "Stratify by journey type, add low-score and escalated cases, and keep a small random share.", "correct": true, "why": "Stratification reaches the rare hand-offs, the targeted cases use reviewer time where signal is high, and the random share can still surface unknown failure types."},
+      {"text": "Review only the conversations that automated evaluators scored below the pass threshold.", "correct": false, "why": "This misses exactly the failure types that no evaluator covers, which leadership asked about."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q5",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "Reviewers can open agent traces in Foundry, but saving an annotation fails with an authorization error. Application Insights uses Microsoft Entra ingestion, and each annotation is written with the reviewer's own identity. The reviewers already have Foundry User and Log Analytics Reader. Which change follows least privilege?",
+    "options": [
+      {"text": "Assign Contributor on the resource group that holds the Application Insights resource.", "correct": false, "why": "Contributor manages resources and is far broader than the task needs. It isn't the least-privilege data ingestion role."},
+      {"text": "Assign Foundry Project Manager on the Foundry project to every reviewer.", "correct": false, "why": "That adds project management rights, but it isn't the permission for writing telemetry to Application Insights."},
+      {"text": "Assign Monitoring Metrics Publisher on the Application Insights resource.", "correct": true, "why": "An annotation is written as telemetry, so it needs an ingestion permission. Monitoring Metrics Publisher grants that and nothing broader."},
+      {"text": "Assign Privileged Monitoring Data Reader on the Log Analytics workspace.", "correct": false, "why": "This role reads protected tables. The reviewers can already read the traces; the write is what fails."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q6",
+    "item": "D3.1.1",
+    "kind": "multi",
+    "stem": "You compare two versions of an orchestrator by using a golden dataset built from annotated traces. After version 1 was scored, a reviewer corrected 12 expected outputs, which created a new dataset version. Version 2 now scores 6 points higher on the corrected data. Which two actions make the comparison valid? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Subtract the 12 corrected rows from the version 2 score only.", "correct": false, "why": "Removing rows from one side makes the two scores less comparable, because the versions would then face different test sets."},
+      {"text": "Repeat runs to estimate variance, then compare the difference with it.", "correct": true, "why": "Agent output and judges vary between runs. A 6-point gain matters only if it's larger than that variation."},
+      {"text": "Evaluate version 1 again on the corrected dataset version.", "correct": true, "why": "The baseline must be measured with the same rows and expectations as the candidate, or the 6 points may come from the data."},
+      {"text": "Move the `golden` tag to the new dataset version and keep the old score.", "correct": false, "why": "The tag records which version is approved. It doesn't make a score from the old rows comparable with a new one."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q7",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "An agent pipeline drafts regulated customer letters. Compliance requires that no letter leaves without a named person's decision. Quality wants to learn from finished letters to improve prompts. An architect proposes one Human Evaluation template for both needs. How should you respond?",
+    "options": [
+      {"text": "Replace both with a calibrated judge whose kappa is above 0.7 against compliance labels.", "correct": false, "why": "Compliance requires a named person's decision. A calibrated judge is still not a person."},
+      {"text": "Accept the proposal, and export the results each day so that compliance can audit them.", "correct": false, "why": "A daily export finds missing decisions after the letters have already left."},
+      {"text": "Add a blocking approval before the send action, and keep human evaluation for finished letters.", "correct": true, "why": "Approval controls one action at run time and records who decided. Human evaluation is optional feedback after the output, so it can't enforce the compliance rule."},
+      {"text": "Accept the proposal, and make every question in the template mandatory for the assigned reviewers.", "correct": false, "why": "Reviewers can skip a response entirely, and a template never stops the letter from being sent."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q1",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "After a release that changed both the index and the answer instructions, a policy assistant shows these results on the same dataset: Document Retrieval NDCG unchanged at 0.86, Groundedness unchanged at 4.6, Response Completeness down from 4.4 to 2.9. Users say that answers leave out exceptions. What does this pattern tell you to investigate first?",
+    "options": [
+      {"text": "Whether the relevance labels are missing for many retrieved documents.", "correct": false, "why": "Missing labels appear as Holes and affect the retrieval metrics. They don't explain a lower Response Completeness."},
+      {"text": "Whether the new index stopped returning the documents with exceptions.", "correct": false, "why": "NDCG against labeled relevance is unchanged, so the relevant documents still rank as before."},
+      {"text": "Whether the model invents policy text that isn't in the source documents.", "correct": false, "why": "Invented text would lower Groundedness, which measures precision against the context. It hasn't moved."},
+      {"text": "Whether the new instructions drop facts that retrieval still returns.", "correct": true, "why": "Retrieval still finds the relevant documents and nothing is invented. Low completeness means the answer leaves out required facts, which points to the changed answer instructions."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q2",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "A booking agent must always call `check_policy` before `reserve_flight`. It may call other read-only tools between them. You need a repeatable CI check that uses no judge tokens. Which configuration should you use?",
+    "options": [
+      {"text": "Task Navigation Efficiency with `expected_actions` and `any_order_match`.", "correct": false, "why": "Any order would accept a reservation made before the policy check, which is the defect to catch."},
+      {"text": "Task Navigation Efficiency with `expected_actions` and `exact_match`.", "correct": false, "why": "An exact match fails every run that makes an additional read-only call, which the requirement allows."},
+      {"text": "Tool Call Accuracy with the tool definitions and a threshold raised to 4.", "correct": false, "why": "This evaluator uses a judge model and scores overall call quality. It doesn't verify a fixed order."},
+      {"text": "Task Navigation Efficiency with `expected_actions` and `in_order_match`.", "correct": true, "why": "It checks the required order, allows extra steps in between and needs no judge model."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q3",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "You evaluate generated agent runs in the cloud. Tool Input Accuracy reports that there are no tool calls to score, but the traces show several calls in each run. Complete the data mapping.\n\n```python\ndata_mapping = {\n    \"query\": \"{{item.query}}\",\n    \"tool_definitions\": \"{{item.tool_definitions}}\",\n    \"response\": \"___\",\n}\n```",
+    "options": [
+      {"text": "`{{sample.output_items}}`", "correct": true, "why": "Output items contain the structured response, including tool calls and their arguments, which this evaluator needs."},
+      {"text": "`{{item.output_items}}`", "correct": false, "why": "The `item` namespace reads fields of the dataset row. Output generated during the run is under `sample`."},
+      {"text": "`{{sample.output_text}}`", "correct": false, "why": "This contains only the final text. The tool calls are dropped, which produces the reported symptom."},
+      {"text": "`{{item.ground_truth}}`", "correct": false, "why": "This is the expected answer from the dataset, not what the agent generated in this run."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q4",
+    "item": "D3.1.2",
+    "kind": "multi",
+    "stem": "A loan assistant gained long-term memory. Task completion rose by one point, tokens per run rose by 45%, and one tester saw another customer's income in an answer. You must decide whether memory ships. Which two evaluations are essential? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Sweep the search `top_k` against qrels for the policy index.", "correct": false, "why": "This tunes document retrieval in the knowledge index. The leak and the cost come from the memory store."},
+      {"text": "Score Fluency and Coherence for the answers that use memory.", "correct": false, "why": "A leaked or stale fact can be perfectly fluent, so these scores say nothing about either problem."},
+      {"text": "Run the same multi-session tasks with memory off and on.", "correct": true, "why": "The ablation isolates what memory adds, so you can judge whether one point justifies 45% more tokens."},
+      {"text": "Seed facts for several users and count recall across scopes.", "correct": true, "why": "A cross-scope test measures the leak directly. For customer income the acceptable count is zero."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q5",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "A code-based custom evaluator checks that every quote contains a valid tax ID, which it verifies with a call to an internal HTTP service. In the cloud every row scores 0.0, although the quotes look correct. The rule must keep using the internal service. What should you do?",
+    "options": [
+      {"text": "Lower the pass threshold, because the sandbox adds noise to the result.", "correct": false, "why": "The scores come from failed network calls. No threshold makes them meaningful."},
+      {"text": "Increase the agent's token limit so that the quotes aren't cut before the ID.", "correct": false, "why": "The quotes already look correct. The failure is in the evaluator, not in the agent output."},
+      {"text": "Move the check to an endpoint-based evaluator that can reach the service.", "correct": true, "why": "Code-based evaluators run in a sandbox without network access, and an error or timeout scores 0.0. An endpoint that you host can call the internal service."},
+      {"text": "Replace the check with a prompt-based judge that decides if the ID is valid.", "correct": false, "why": "A model can't confirm that an ID exists in the internal service, and the check would stop being deterministic."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q6",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "A release changes the triage prompt only. The regression suite has 600 cases in six journey types. Average task completion moves from 91.0% to 90.6%, inside the 2-point limit. Completion in the cancellation journey moves from 92% to 81%. Repeated baseline runs vary by about 1 point per journey. What should the gate do?",
+    "options": [
+      {"text": "Pass the release, and remove the cancellation cases until the prompt is stable.", "correct": false, "why": "Removing the failing segment hides the defect and leaves the journey without a test."},
+      {"text": "Pass the release, because the average is inside the limit for task completion.", "correct": false, "why": "The average hides an 11-point loss for cancellation customers. A single aggregate limit isn't enough."},
+      {"text": "Block the release, because one journey fell far beyond its normal variance.", "correct": true, "why": "An 11-point drop in one segment is a real regression that the average hides. This is why thresholds are set per journey type as well."},
+      {"text": "Rerun the suite until cancellation returns to 92%, then record that passing run.", "correct": false, "why": "With 1 point of variance, an 11-point drop isn't noise. Picking a lucky run defeats the gate."}
+    ]
+  }
+]

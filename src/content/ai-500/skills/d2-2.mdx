@@ -1,0 +1,535 @@
+---
+id: D2.2
+domain: D2
+title: Design and implement agent memory, context management, and knowledge integration
+summary: Deciding what enters each agent's context window, what survives in session, shared and long-term stores under security and retention rules, and how several agents retrieve precise, permission-aware knowledge from indexes, knowledge bases and MCP sources.
+items:
+  - id: D2.2.1
+    title: Design and implement context management in single agents and between agents, including context accumulation, retrieval, injection, and compaction
+    priority: high
+    sources: [monitor/03-aaai-optimize-multi-agent-performance-cost-azure, architect/01-aaai-design-agentic-loops-azure-ai-agent-service, build/04-aaai-design-multi-agent-memory-azure-cosmos-db, gaps/D2.1-D2.2]
+  - id: D2.2.2
+    title: Design and implement single-agent and multi-agent memory strategies, including security, compliance, lifecycle, storage, and session management
+    priority: high
+    sources: [build/04-aaai-design-multi-agent-memory-azure-cosmos-db, architect/02-aaai-implement-multi-agent-orchestration-azure-ai-foundry, architect/01-aaai-design-agentic-loops-azure-ai-agent-service, gaps/D2.1-D2.2]
+  - id: D2.2.3
+    title: Design and implement a multi-agent RAG architecture, including chunking, embedding quality, and retrieval precision
+    priority: high
+    sources: [build/03-aaai-implement-advanced-rag-azure-ai-search, gaps/D2.1-D2.2]
+  - id: D2.2.4
+    title: Design and implement knowledge integration for multi-agent consumption, including search, RAG, MCP-available sources, and semantic search
+    priority: high
+    sources: [build/03-aaai-implement-advanced-rag-azure-ai-search, architect/04-aaai-design-enterprise-agent-communication-a2a, gaps/D2.1-D2.2]
+---
+
+<Item id="D2.2.1">
+
+<Rules>
+- **The context window is a budget.** Assign shares to instructions, tools, pinned facts, history, retrieved content and the answer. Whatever has no limit will eat the rest.
+- **One owner for history.** Either the service keeps it or the client does. The owner decides which compaction mechanism works.
+- **Agent Framework compaction acts only on client-managed history.** It has no effect when the Responses API or a Foundry agent stores the conversation.
+- **Compact from least to most lossy**: collapse old tool results, then summarize, then slide the window, then truncate.
+- **A tool call and its result are one unit.** Keep both or drop both.
+- **Pin what must survive** (commitments, constraints, allergies, limits) outside the part that gets compacted.
+- **Between agents, pass a digest and references**, not transcripts.
+</Rules>
+
+### Why context grows, and the first fix for each cause
+
+| Growth mechanism | Symptom | First fix |
+|---|---|---|
+| **Accumulation along a chain** of agents | The last agent pays for every earlier transcript | Structured digest; `chain_only_agent_responses` |
+| **History bloat** in long sessions | Cost per turn rises, old turns are irrelevant | Compaction with pinned facts |
+| **Tool result over-injection** | A 50-field record (about 400 tokens) where 30 tokens would do | Project the needed fields **inside the tool** |
+
+Fix tool results first. It loses nothing the task needs, while summarizing always risks losing something. A bigger context window isn't a fix: you still pay for every token, and relevant facts compete with noise.
+
+### Who owns the history
+
+| Strategy | Where state lives | What you get | Watch for |
+|---|---|---|---|
+| **Conversation** (`conv_…`) | Foundry | Durable, shared items across responses | Retention; the model input is truncated automatically at the limit |
+| **`previous_response_id`** | Foundry, chained responses | Simple turns; **branching** from the same response | Don't prune by hand; lineage across long branches is hard to manage |
+| **`store=False`** | Your application | Full control, no stored responses | You send, compact, encrypt and persist everything |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components">
+When a conversation goes past the model's context window, the service **automatically truncates the model input**. The stored conversation doesn't change. So "it's in the conversation" doesn't mean "the model saw it": a silent loss that only shows up as amnesia. Compact on purpose before that limit.
+</Outside>
+
+### Compaction options
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction">
+
+**Agent Framework (experimental, Python and .NET)** works on message groups in client-managed history. System messages are always preserved, and a tool call stays with its results.
+
+| Strategy | Loses | Use it for |
+|---|---|---|
+| `ToolResultCompactionStrategy` | Detail of old tool results | First step in tool-heavy agents |
+| `SummarizationStrategy` | Nuance, exact numbers if the prompt doesn't protect them | Long dialogues with decisions |
+| `SlidingWindowStrategy` | Everything older than the window | Short tasks where only recent turns matter |
+| `TruncationStrategy` | Oldest groups above a limit | Final backstop |
+| `TokenBudgetComposedStrategy` | Depends on how far it has to go | Runs gentle to aggressive steps until the budget is met |
+
+```python
+agent = Agent(
+    client=client,
+    tokenizer=tokenizer,
+    compaction_strategy=TokenBudgetComposedStrategy(
+        token_budget=16_000,
+        tokenizer=tokenizer,
+        strategies=[
+            ToolResultCompactionStrategy(keep_last_tool_call_groups=1),
+            SummarizationStrategy(client=summary_client, target_count=4, threshold=2),
+            SlidingWindowStrategy(keep_last_groups=20),
+        ],
+    ),
+)
+```
+
+The summarizer model sees tool arguments and results, so it needs the **same trust level and data region** as the main model.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses">
+
+**Responses API compaction** works on the service side:
+
+- On demand: `client.responses.compact(model=..., input=[...])` or with `previous_response_id`. Pass the returned `output` to the next call.
+- Automatic: `context_management` with a `compact_threshold` on `responses.create`.
+- The result is an **opaque, encrypted item**. You can't read it, edit it or audit it. It works with `store=False`.
+
+If auditors must see what was kept, write your own structured summary. If you only need to continue the task, the opaque item is simpler.
+
+</Outside>
+
+### Failure modes
+
+| Failure | Cause | Control |
+|---|---|---|
+| **Sliding-window amnesia** | An early commitment fell out of the window | Importance-aware retention, pinned facts |
+| **Summary drift** | Summaries of summaries | Always summarize from raw episodes; validate |
+| **Lost constraint** | The summary kept topics and dropped "never" and numbers | Schema with required fields; compare against pinned facts |
+| **Stale context** | An old value stays next to the new one | Timestamps; supersede by key |
+| **Context poisoning** | Injected text gets summarized and becomes "a fact" | Scan before writing; keep provenance |
+
+A validation step checks that required fields survived. If it fails, **fall back to the full context** for that turn instead of continuing with a damaged summary.
+
+### Context between agents
+
+A **context digest** is a small key-value object that travels with the task. Each agent updates **only its own fields**, so parallel work doesn't collide and every value has an owner.
+
+| Mechanism | Pass | Best when |
+|---|---|---|
+| Digest or handoff payload | Facts, decisions, open questions | Next agent needs conclusions |
+| **Reference** (document ID, state key) | A pointer | Content is large, or the reader must be authorized again |
+| Full transcript | Everything | The next agent must judge tone or the full dialogue |
+| Retrieval on demand | A query | Which facts matter isn't known yet |
+
+References have a security benefit: the receiving agent reads with **its own permissions**, while a copied text carries the sender's access with it.
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/agents/conversations/context-providers">
+In Agent Framework, **context providers** run around each invocation: they inject before the model call and process the result after it. One provider instance is shared by all sessions, so store per-user data in the **session state**, never in the provider object. A field on the provider leaks data between users.
+</Outside>
+
+### Injection order and selection
+
+1. Instructions and tools (stable, cacheable).
+2. Pinned facts and constraints.
+3. Digest or summary.
+4. Retrieved memories and documents, with source and date.
+5. Recent turns, then the current request.
+
+Select memories under a token cap. The course combines importance and recency (70/30) for selection, and notes **diminishing returns**: ten memories often add cost and noise over five. Measure it with your data.
+
+<Trap>"Add a `SlidingWindowStrategy` to the Foundry agent to cut its history" does nothing: the service owns that history. Use Responses compaction, start a new conversation with a digest, or move to client-managed history.</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/migrate">
+**Legacy, may still appear on the exam:** older material manages context with Agents v1 **threads and runs**. The current model is agents, **conversations** and **responses**. Agents (classic) is deprecated and [retires on March 31, 2027](https://learn.microsoft.com/en-us/azure/foundry-classic/agents/concepts/threads-runs-messages). The migration tool doesn't move past runs, threads or messages.
+</Outside>
+
+</Item>
+
+<Item id="D2.2.2">
+
+<Rules>
+- **Three tiers with different owners**: session state, shared team state, long-term semantic memory. Don't use one store and one TTL for all of them.
+- **Partition keys and key prefixes organize data. They don't authorize.** The application checks tenant and user on every request.
+- **Conversation and response IDs aren't a user boundary.** Keep them on the server and verify ownership.
+- **Deletion must cascade**: raw episodes, summaries, embeddings, caches, search copies. Audit evidence lives separately.
+- **Shared writes need a rule**: one owner per section, or optimistic concurrency with ETag.
+- **Writing to memory is a privileged action.** What gets stored today is trusted tomorrow.
+</Rules>
+
+### Types and tiers
+
+Types describe the content: **working** (current task), **episodic** (what happened), **semantic** (stable facts), **procedural** (how to do something). Tiers describe the storage:
+
+| Tier | Content | Lifetime | Typical store | Failure that matters |
+|---|---|---|---|---|
+| **Session state** | Recent turns, step, tool results | Minutes to days | Conversation, Managed Redis with TTL | Lost session, wrong user |
+| **Shared team state** | Task status, each agent's output, locks | The workflow | Cosmos DB, workflow state plus checkpoints | Lost update, stale read |
+| **Long-term semantic** | Preferences, facts, past cases | Months or years | Cosmos DB vectors, Foundry Memory, a search index | Wrong, stale or unauthorized recall |
+
+Persist a session when it has to survive a restart. In Agent Framework, `AgentSession.to_dict()` and `from_dict()` do it. The session belongs to that agent configuration: don't load it into a different agent.
+
+### Choosing the store
+
+| Requirement | Choose | Reason |
+|---|---|---|
+| Durable state, audit, vectors and filters in one place | **Azure Cosmos DB for NoSQL** | Item TTL, ETag, change feed, vector and full-text search |
+| Hot session state, pub/sub invalidation, semantic cache | **Azure Managed Redis** | In-memory latency, TTL, vector search; pair it with a durable store |
+| Managed user preferences with little code | **Foundry Memory (preview)** | Extraction, consolidation and retrieval are done for you |
+| Curated documents for many agents | **Foundry IQ (search)** | It is knowledge, not memory |
+| Full control of Foundry conversations | **Standard agent setup** | State lands in your own Cosmos DB |
+
+The usual two-tier design: **Redis for the hot copy, Cosmos DB as the source of truth**. Write to Cosmos DB first, then update or invalidate the cache. If Redis is lost, sessions rebuild; if you write only to Redis, they don't.
+
+### Cosmos DB design
+
+<Outside source="https://learn.microsoft.com/en-us/azure/cosmos-db/gen-ai/agentic-memories">
+
+- Recommended model: **one document per turn**, not one growing document per conversation.
+- Partition key: thread ID for "latest N turns"; **hierarchical** `[tenantId, threadId]` for multitenant systems. The first level needs high cardinality. A GUID per item spreads writes, but thread reads fan out.
+- Hybrid recall: `ORDER BY RANK RRF(VectorDistance(...), FullTextScore(...))`. Use it when memories contain IDs, codes or names that vectors blur.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search">
+
+| Vector index | Dimensions | Fits |
+|---|---|---|
+| `flat` | Up to 505 | Exact search on small sets |
+| `quantizedFlat` | Up to 4,096 | Up to about 50,000 vectors in the filtered scope |
+| `diskANN` | Up to 4,096 | More than 50,000; approximate, lowest latency and RU |
+
+There is **no HNSW index** in Cosmos DB for NoSQL. Quantized types need at least 1,000 vectors; below that the query does a full scan. For many tenants, a sharded DiskANN index (`vectorIndexShardKey`) keeps one index per tenant value. Official pages disagree on whether a vector policy can change after creation; the safer answer is to **decide it when you create the container** and migrate to a new one if it changes.
+
+</Outside>
+
+**Concurrency.** Two agents read version 7, both write, and the second erases the first. Options:
+
+1. **Own section or own document** per agent, and one merge step. No conflicts to resolve.
+2. **ETag optimistic concurrency** when several agents really edit the same item.
+
+```python
+item = container.read_item(item=task_id, partition_key=tenant_id)
+item["risk"] = decide(item)
+try:
+    container.replace_item(item=task_id, body=item, etag=item["_etag"],
+                           match_condition=MatchConditions.IfNotModified)
+except CosmosAccessConditionFailedError:      # HTTP 412
+    reread_and_decide_again(task_id)          # the decision may no longer be valid
+```
+
+Don't just resend the same body after a 412. The state changed, so the **decision** has to be evaluated again.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels">
+**Session consistency** guarantees read-your-writes only within one session or when writers **share the session token**. Two agents in different processes have separate tokens, so one may read an old value from the other. Pass the token with the task, or read with a stronger level. With multi-region writes, an ETag is checked against the local region, so conflicts between regions still need a resolution policy.
+</Outside>
+
+### Foundry Memory
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-memory">
+
+**Public preview.** Pipeline: extraction, **consolidation** (merges duplicates, resolves conflicts), retrieval. It stores user profile, chat summary and procedural memories.
+
+| Topic | Fact |
+|---|---|
+| Isolation | `scope`; use one per user. In the memory tool, `{{$userId}}` resolves from the `x-memory-user-id` header or the Entra identity |
+| Write delay | Updates are debounced; `update_delay` defaults to 300 seconds of inactivity |
+| Limits | **100 scopes per store, 10,000 memories per scope** |
+| Expiry | Default TTL is set only when the store is created; `0` means no expiry |
+| Erasure | `delete_scope` removes everything for a user |
+| Network | **No virtual network integration** |
+
+Two consequences: with 100 scopes per store, **one scope per user needs many stores** at scale, and a workload that requires private networking can't use it today.
+
+</Outside>
+
+Best practice from the docs: one dedicated store per agent, `user_profile_details` to say what must not be stored, and Prompt Shields on content going in and out.
+
+### Security and isolation
+
+| Isolation model | Strength | Cost |
+|---|---|---|
+| Partition key per tenant | **Logical** only | Lowest |
+| Container or database per tenant | Separate throughput and policies; not one of the [two models the docs recommend](https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/service/cosmos-db) | Medium |
+| **Account per tenant** | Strongest: own customer-managed key, backup and geo-replication | Highest |
+
+A requirement for **one encryption key per tenant** forces an account per tenant, because the key is configured at account level ([multitenancy guidance](https://learn.microsoft.com/en-us/azure/cosmos-db/multi-tenancy-vector-search)).
+
+Checks that must run in code for every memory call: tenant and user from the token, filter applied by the server and not by the model, and the calling agent's right to that memory category. A billing agent has no reason to read clinical notes, even for the same user.
+
+**Memory poisoning** is an injection that persists: one malicious message becomes a "fact" and affects later sessions. Scan before writing, store provenance, don't let agents store instructions as facts, and make memories easy to inspect and delete.
+
+### Lifecycle and compliance
+
+- **Decay and ranking.** The course's example ranks by `0.5 similarity + 0.3 importance + 0.2 recency`, and flags a possible contradiction when a newer memory is very similar to an older one.
+- **Retention tiers (course example).** Under 6 months keep all; 6–24 months consolidate low importance; after 24 months archive; expired items go to deletion review. Items marked critical are exempt from pruning.
+- **Consolidate three or more similar memories**, and keep `consolidated_from` so that a deletion can find what came from the erased record.
+- **Audit log in a separate store** with longer retention (course: 7–10 years), without the deleted content.
+
+Right to delete, in order: find by user ID, delete raw episodes, delete or **rebuild the summaries** that used them, delete embeddings and search documents, purge caches, record the evidence, then query again to verify. Backups expire by their own policy: document it.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/cosmos-db/time-to-live">
+
+- With the container's default TTL unset, **item `ttl` values are ignored**. Set it to `-1` to enable item TTL with no default expiry.
+- The countdown starts at the **last modification**. Updating an access counter on each read renews the item's life.
+- Expired items disappear from queries at once; physical deletion runs in the background.
+- To propagate deletes to other stores, the [change feed](https://learn.microsoft.com/en-us/azure/cosmos-db/change-feed) needs **all versions and deletes** mode, which requires continuous backup. The default latest-version mode doesn't show deletes.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components">
+**Foundry conversation retention.** Basic setup: Microsoft-managed storage, deleted after **60 days**. Standard setup: the `run-state-v1` container in **your** Cosmos DB, 60 days by default and changeable. If policy needs 7 years of conversations, use standard setup or export; if policy forbids storage, use `store=False`.
+</Outside>
+
+<Trap>"Partition by patient ID so that agents can't read other patients' memories" confuses layout with authorization. A query with another ID still works. The application must validate the session's patient on every call.</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/retirement-faq">
+**Legacy, may still appear on the exam:** Azure Cache for Redis Basic, Standard and Premium retire on September 30, 2028. New designs use **Azure Managed Redis**. The course also tells you to enable the vector capability on the Cosmos DB account; vector search is now on by default.
+</Outside>
+
+</Item>
+
+<Item id="D2.2.3">
+
+<Rules>
+- **Measure retrieval separately from generation.** Fix recall first, then precision, then the prompt.
+- **Hybrid plus semantic ranking is the baseline.** Vectors alone miss codes and names; keywords alone miss paraphrases.
+- **Each stage must pay for itself** in quality per millisecond. No stage is added without a labeled comparison.
+- **Chunk by structure when the document has structure.** Retrieve small, return the parent when context matters.
+- **A new embedding model means re-embedding everything** in a new index. Never mix models in one vector field.
+- **Specialist agents can share one retrieval layer.** Split indexes by security, schema or lifecycle, not one per agent by default.
+- **Every chunk inherits the source document's permissions.**
+</Rules>
+
+### Architecture choices for several agents
+
+| Design | Strength | Weakness | Choose when |
+|---|---|---|---|
+| **Central retriever** (agent or knowledge base) | One place to tune, secure and evaluate | Shared bottleneck and blast radius | Several agents need the same corpus |
+| **Specialist retriever per domain** | Own chunking, filters, vocabulary | Duplicated pipelines | Corpora and quality rules differ |
+| **Router plus parallel specialists** | Only relevant sources are searched | Routing errors; scores need merging | Many domains, mixed questions |
+| **Retrieval as a tool in each agent** | The agent decides when to search | Uncontrolled loops and queries | Small number of sources |
+
+Course routing rule: intent confidence above 0.7 goes to that source, 0.4–0.7 widens to neighbors, and everything under 0.4 searches all. **Source health is a separate check from intent**: if the right index is down, say so instead of routing the question to a wrong one.
+
+Scores from different indexes aren't comparable. Merge by rank (RRF) or **rerank the combined candidates** with one model.
+
+### Chunking
+
+| Strategy | Good for | Fails when |
+|---|---|---|
+| Fixed size with overlap | Plain prose, a quick baseline | It cuts tables and clauses |
+| Structural (headings, sections) | Policies, manuals, contracts | The document has no reliable structure |
+| Semantic (meaning boundaries) | Long text with topic changes | Cost matters and gains aren't measured |
+| **Hierarchical parent-child** | Precise match **and** enough context | The parent is too large for the budget |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents">
+
+- Docs starting point: **512 tokens with 25% overlap**. Then tune with your queries.
+- For new skillsets, the [Content Understanding skill](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-content-understanding) offers `fixedSize` and `semantic` chunking, Markdown tables, tables that cross pages and chunks that span pages. The Document Layout skill remains for existing pipelines.
+- "Semantic chunking" isn't semantic ranking: one happens when you index, the other when you query.
+- One-to-many indexing uses [index projections](https://learn.microsoft.com/en-us/azure/search/index-projections-concept-intro). The recommended shape is **one index with chunk documents that repeat the parent fields**, using `skipIndexingParentDocuments`, so that parent rows without vectors don't pollute results.
+
+</Outside>
+
+Chunk metadata decides precision later: document ID, section, version, effective date, language and permission fields. "Which policy was valid in March?" can't be solved with a better embedding; it needs a **filter**.
+
+### Embedding quality
+
+- Start with a general model. The course switches to a domain model only for a gain of **10 percentage points or more** on labeled queries.
+- Test on about 1,000 documents before you index millions.
+- Store the embedding model and version with each vector. Queries must use the same model.
+- Change models **blue-green**: build index B, compare, swap the alias, keep A for rollback.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/search-how-to-alias">
+An **alias** lets you swap the index without changing the application; wait at least 10 seconds before you delete the old index. An alias **can't be used** in an indexer's `targetIndexName` or in a **knowledge source**, so a knowledge base needs its own cutover: a second knowledge source and an update of the knowledge base.
+</Outside>
+
+To cut vector cost: quantization, dimension truncation for the text-embedding-3 family, then measure recall again.
+
+### Retrieval precision: the pipeline
+
+1. **Filters** by permission, tenant, version, date.
+2. **Hybrid search**: BM25 and vectors fused with RRF; about 50 candidates.
+3. **Semantic ranker**: reorders the top 50.
+4. Optional cross-encoder or LLM reranker for the last few.
+5. **Diversity** (MMR), so five copies of one paragraph don't fill the context.
+6. Threshold and an explicit "not enough evidence" path.
+
+```json
+{
+  "search": "error E-4471 pump pressure",
+  "vectorQueries": [
+    {"kind": "text", "text": "error E-4471 pump pressure",
+     "fields": "contentVector", "k": 50, "weight": 0.5}
+  ],
+  "queryType": "semantic",
+  "semanticConfiguration": "default",
+  "filter": "docVersion eq 'current'",
+  "top": 5
+}
+```
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-query">
+
+- **Vector `weight` is a multiplier**, default 1.0, on that vector query's contribution to RRF. The text query counts as 1.0. The course speaks of a 0.7/0.3 split; to favor keywords in the API, set the vector weight **below 1**.
+- RRF scores are small numbers based on rank. They aren't similarity and can't be compared between queries. `rerankerScore` runs from 0 to 4.
+- The [semantic ranker](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview) only sees the **top 50**. If the right document isn't there, the ranker can't rescue it: that is a recall problem.
+- Query rewriting is a preview and may drop exact identifiers.
+
+</Outside>
+
+Course criterion for an extra reranking stage: it must add **5 percentage points of nDCG or more**. If not, remove it.
+
+### Diagnosis
+
+| Evidence | Problem | Move |
+|---|---|---|
+| Right chunk isn't in the top 50 | Recall | Chunking, hybrid, query planning, filters too strict |
+| It is in the top 50 but not in the top 5 | Ranking | Semantic ranker, vector weight, reranker |
+| It is in the context, but the answer is wrong | Generation | Prompt, model, citations, less noise |
+| It works for prose and fails for codes | Vector-only behavior | Hybrid, exact-match field |
+| Right document, old version | Metadata | Version filter, delete stale chunks |
+| Good on average, bad for one agent | Mixed intents | Evaluate per agent and per query class |
+
+Build **50–100 labeled queries per domain** (the course's number) with precision@5, recall and nDCG, and run them on each change of chunking, model or weights.
+
+<Trap>"Raise `top` from 5 to 20 so that the answer is included" trades precision for tokens. If the right chunk is ranked 12th, fix the ranking. If it isn't retrieved at all, raising `top` rarely helps.</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-content-understanding">
+**Legacy, may still appear on the exam:** the course extracts layout with Document Intelligence and its layout skill. Search docs now recommend the Azure Content Understanding skill for new skillsets. Existing Document Layout pipelines keep working.
+</Outside>
+
+</Item>
+
+<Item id="D2.2.4">
+
+<Rules>
+- **Shared curated knowledge for many agents → a Foundry IQ knowledge base**, consumed over MCP. One existing index and simple questions → the search tool.
+- **Azure AI Search is now called Foundry IQ.** Older questions use the old name for the same service.
+- **Copy or query live?** Index for speed, ranking and enrichment; go remote for freshness and source permissions.
+- **Pass the end user's identity** to permission-enabled sources and fail closed if it's missing.
+- **Set the retrieval reasoning effort on purpose**: it drives cost, latency and which features exist.
+- **An MCP server is an external dependency and an untrusted input.** Allow specific tools, vet the operator, set timeouts.
+</Rules>
+
+### Pick the integration
+
+| Requirement | Best fit |
+|---|---|
+| Several agents, several sources, multi-part questions, citations | **Knowledge base with agentic retrieval** |
+| One index, single-intent queries, lowest latency | Azure AI Search tool, hybrid plus semantic |
+| A few files for one agent | File Search |
+| Data that changes every minute, or a transaction | **Function or MCP tool** on the system of record |
+| Live third-party content next to indexed content, ranked together | **MCP server knowledge source (preview)** |
+| What a user told the agent before | Memory, not a knowledge base |
+
+Ask first whether it is **knowledge or an operation**. Inventory, balances and order status are operations: an index gives a copy that is already old.
+
+### Agentic retrieval
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview">
+
+A **knowledge base** points to one or more **knowledge sources**. A model plans subqueries from the conversation, they run **in parallel**, each is semantically reranked, and the result returns as grounding data or a synthesized answer with citations and an activity log. REST `2026-10-01` is GA; `2026-11-01-preview` adds more sources and features.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-set-retrieval-reasoning-effort">
+
+| Effort | Behavior | Use it when |
+|---|---|---|
+| `minimal` | No model planning, **all sources searched**, takes intents and rejects `messages` | The calling agent already plans; lowest cost and latency |
+| `low` | One planning pass and source selection (up to 3 sources by default in GA) | Default choice for most agents |
+| `medium` | Adds a check of the results and **at most one** follow-up iteration (up to 5 sources by default) | Hard questions where the first pass often misses |
+| `auto` (preview) | Adapts up to medium | Mixed traffic, when preview is acceptable |
+
+A value in the request overrides the knowledge base setting.
+
+</Outside>
+
+When agents already decompose the question, planning again inside the knowledge base **pays twice**. Use `minimal` with precise intents, or let the knowledge base plan and keep the agent simple.
+
+**Extractive data or answer synthesis?** Give agents **extractive data** when they combine several sources, need to quote exactly, or are themselves evaluated for grounding. Use synthesis when the knowledge base is the last step. Synthesis followed by an agent's own answer is a summary of a summary.
+
+### Knowledge sources
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-overview">
+
+| | Indexed | Remote |
+|---|---|---|
+| Examples | Search index, blob, OneLake, Azure SQL, files, indexed SharePoint | Web, remote SharePoint (preview), **MCP server (preview)**, Work IQ (preview), Fabric Data Agent (preview) |
+| Freshness | Depends on the indexing schedule | Live |
+| Permissions | Must be ingested and enforced at query time | Enforced by the source |
+| Latency | Low and predictable | Depends on the source |
+
+Limits that shape a design: up to **10 knowledge sources per knowledge base** on most tiers (3 on Free), and the knowledge base must use an API version that supports every source it contains. One preview source moves the whole knowledge base to a preview version.
+
+</Outside>
+
+Divide knowledge bases **by business domain and audience**, not by agent. Several agents share one, and improving it improves them all. Separate them when access rules, owners or release cycles differ.
+
+Partial failure needs a decision. If a source fails, the service can return **HTTP 206** with the rest. The agent has to know, so read the activity log and state what couldn't be checked. For a source without which an answer would be unsafe, set **both** `alwaysQuerySource` (the planner can't skip it) and `failOnError` (its failure stops the request).
+
+### Connecting agents over MCP
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/foundry-iq-connect">
+
+```python
+kb_tool = MCPTool(
+    server_label="knowledge-base",
+    server_url=f"{search_endpoint}/knowledgebases/{kb_name}/mcp?api-version=2026-11-01-preview",
+    require_approval="never",
+    allowed_tools=["knowledge_base_retrieve"],
+    project_connection_id=connection_name,
+)
+```
+
+- `knowledge_base_retrieve` is the only knowledge base tool supported with Agent Service.
+- The project's managed identity needs **Search Index Data Reader** on the search service.
+- The instructions must say **when** to call the tool, require citations and define what to answer when nothing is found.
+- A private connection from the agent to search doesn't protect the calls from search to its sources and models. That is a **separate outbound path**.
+
+</Outside>
+
+### Two ways to use an MCP source
+
+| | MCP tool on the agent | MCP server as a knowledge source (preview) |
+|---|---|---|
+| Who calls it | The agent, when the model decides | The knowledge base, during retrieval |
+| Actions | Reads and writes | Retrieval only |
+| Ranking | None: raw output enters the context | Can be **reranked together with other sources** |
+| Reuse | Configured per agent or through a toolbox | Every agent that uses the knowledge base |
+| Constraints | Approval, `allowed_tools` | No `minimal` effort, no `alwaysQuerySource`; raise `maxRuntimeInSeconds` (up to 600, fallback 90) |
+
+<Trap>`allowed_tools=[]` on the MCP tool doesn't block everything. An **empty list allows all tools** the server exposes. List the names you need ([MCP tool docs](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)).</Trap>
+
+Treat descriptions, annotations and results from a remote server as untrusted. An operator can change a description after your review, and the model reads it as guidance. Watch for changes and log calls and approvals.
+
+### Permissions that follow the user
+
+<Outside source="https://learn.microsoft.com/en-us/azure/search/search-query-access-control-rbac-enforcement">
+
+Two identities travel in the call: `Authorization` proves that the **application** may query, and `x-ms-query-source-authorization` carries the **end user** for document-level filtering. You also need the permission metadata in the index (`ingestionPermissionOptions` on indexed sources).
+
+- Agent Service sets the user header itself when the caller is a user. Otherwise the application supplies the token.
+- Copied permissions are only as fresh as the last sync. For ADLS Gen2, the refresh is roughly **daily** by default.
+- If the token is rejected, **fail the request**. Don't retry without it and don't switch to elevated read.
+
+</Outside>
+
+**Official pages disagree on a missing user token.** The Foundry connection page says permission-enabled sources return results **unfiltered**. The retrieve page says only content granted to everyone comes back. Safer design and exam answer: always send the user's token and refuse to query without it. Don't retry without the token or with elevated read.
+
+**They also differ on passing the token.** The connection page shows the user's token in a structured input that fills the MCP header, while the structured inputs page warns against passing tokens because logs may capture them. Prefer the header that Agent Service sets from the user's context, and use the explicit pattern only when that isn't possible.
+
+### Evaluate per consumer
+
+The same knowledge base can serve one agent well and another badly. Measure per agent: retrieval quality on its questions, grounded answers, share of calls with no result, latency at P95, and tokens per call. The retrieve activity log shows which subqueries and sources were used, so you can see an expensive source that never contributes.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-foundry-iq">
+**Legacy, may still appear on the exam:** course and exam items may say "Azure AI Search" for what the docs now call **Foundry IQ**. Knowledge bases, indexes, the semantic ranker and the REST API are the same service, and existing resources didn't change product.
+</Outside>
+
+</Item>

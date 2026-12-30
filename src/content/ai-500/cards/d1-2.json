@@ -1,0 +1,254 @@
+[
+  {
+    "id": "D1.2.1-c1",
+    "item": "D1.2.1",
+    "front": "What does a Foundry toolbox provide?",
+    "back": "One MCP endpoint for many tools, central credentials and versions with a promoted default. Works for agents outside Foundry too."
+  },
+  {
+    "id": "D1.2.1-c2",
+    "item": "D1.2.1",
+    "front": "When should you enable tool search?",
+    "back": "Above about 10 to 15 tools. It returns 5 results by default, 10 at most. Pin critical tools."
+  },
+  {
+    "id": "D1.2.1-c3",
+    "item": "D1.2.1",
+    "front": "API Center vs API Management",
+    "back": "API Center: inventory and discovery. API Management: runtime gateway with policies, limits and auth."
+  },
+  {
+    "id": "D1.2.1-c4",
+    "item": "D1.2.1",
+    "front": "How do you put a Foundry MCP tool behind a gateway?",
+    "back": "Create the gateway route first, then register the gateway's URL as the tool endpoint. Foundry doesn't do it automatically."
+  },
+  {
+    "id": "D1.2.1-c5",
+    "item": "D1.2.1",
+    "front": "Which A2A agents can API Management front?",
+    "back": "JSON-RPC agents. It rewrites the agent card so that callers use the gateway."
+  },
+  {
+    "id": "D1.2.1-c6",
+    "item": "D1.2.1",
+    "front": "Current name of Azure AI Search, and its unit for agents",
+    "back": "Foundry IQ. A knowledge base groups knowledge sources and can serve many agents."
+  },
+  {
+    "id": "D1.2.2-c1",
+    "item": "D1.2.2",
+    "front": "Default pod-to-pod traffic in AKS",
+    "back": "All allowed. Add default-deny network policies and allow the needed pairs."
+  },
+  {
+    "id": "D1.2.2-c2",
+    "item": "D1.2.2",
+    "front": "Three controls against lateral movement and what each does",
+    "back": "Network policy: who can connect. mTLS: proves the service and encrypts. RBAC: what it can do."
+  },
+  {
+    "id": "D1.2.2-c3",
+    "item": "D1.2.2",
+    "front": "Conditional Access target for an agent",
+    "back": "Delegated flow: the user. App-only flow: the agent identity or its blueprint. Checked when the token is issued."
+  },
+  {
+    "id": "D1.2.2-c4",
+    "item": "D1.2.2",
+    "front": "Sidecar label for the AKS Istio add-on",
+    "back": "The revision label `istio.io/rev`. `istio-injection=enabled` doesn't work with the add-on."
+  },
+  {
+    "id": "D1.2.2-c5",
+    "item": "D1.2.2",
+    "front": "AKS Workload ID: what must match exactly?",
+    "back": "Issuer, namespace and service account. The pod needs the label `azure.workload.identity/use: \"true\"`."
+  },
+  {
+    "id": "D1.2.2-c6",
+    "item": "D1.2.2",
+    "front": "Subnet for Foundry agents in your virtual network",
+    "back": "Delegated to `Microsoft.App/environments`, `/27` or larger, in the same region as the Foundry resource."
+  },
+  {
+    "id": "D1.2.3-c1",
+    "item": "D1.2.3",
+    "front": "When does a tenant need its own Cosmos DB account?",
+    "back": "Own customer-managed key, regions, backup or strong performance isolation."
+  },
+  {
+    "id": "D1.2.3-c2",
+    "item": "D1.2.3",
+    "front": "What does a partition key per tenant not give you?",
+    "back": "Security or performance isolation. The app must enforce access, and tenants share throughput."
+  },
+  {
+    "id": "D1.2.3-c3",
+    "item": "D1.2.3",
+    "front": "Container default TTL of `-1`",
+    "back": "Enables the `ttl` of each item, with no default expiry. If the container has no default TTL, item values are ignored."
+  },
+  {
+    "id": "D1.2.3-c4",
+    "item": "D1.2.3",
+    "front": "Durable state store: item size and default expiry",
+    "back": "1 MB per item. 30 days without writes; reads don't renew it. Hosted agents only."
+  },
+  {
+    "id": "D1.2.3-c5",
+    "item": "D1.2.3",
+    "front": "Cosmos DB vector index by size",
+    "back": "`flat`: exact, up to 505 dimensions. `quantizedFlat`: up to about 50,000 vectors in scope. `diskANN`: larger scopes."
+  },
+  {
+    "id": "D1.2.3-c6",
+    "item": "D1.2.3",
+    "front": "Role of Azure Managed Redis in agent state",
+    "back": "Cache, session store and semantic cache. Design so that losing it doesn't lose the system of record."
+  },
+  {
+    "id": "D1.2.4-c1",
+    "item": "D1.2.4",
+    "front": "Three things hosted agents don't offer",
+    "back": "Traffic splitting between versions, a replica count or warm pool, and mounts of your own storage."
+  },
+  {
+    "id": "D1.2.4-c2",
+    "item": "D1.2.4",
+    "front": "Hosted agent idle timeout and session deletion",
+    "back": "Idle: 2 to 240 minutes, 15 by default. A running resilient task keeps the session active; plain background work doesn't. Deleted after 30 days of inactivity."
+  },
+  {
+    "id": "D1.2.4-c3",
+    "item": "D1.2.4",
+    "front": "Where should model-generated code run?",
+    "back": "Container Apps dynamic sessions: a Hyper-V sandbox for each session."
+  },
+  {
+    "id": "D1.2.4-c4",
+    "item": "D1.2.4",
+    "front": "What happens when a resilient hosted agent recovers from a crash?",
+    "back": "Its handler runs again from the start. Your code needs checkpoints and idempotency keys."
+  },
+  {
+    "id": "D1.2.4-c5",
+    "item": "D1.2.4",
+    "front": "Recommended serverless plan for Azure Functions",
+    "back": "Flex Consumption: virtual network integration and always-ready instances. Consumption is a legacy plan."
+  },
+  {
+    "id": "D1.2.4-c6",
+    "item": "D1.2.4",
+    "front": "Managed backend for durable orchestrations",
+    "back": "Durable Task Scheduler, in Dedicated and Consumption plans."
+  },
+  {
+    "id": "D1.2.5-c1",
+    "item": "D1.2.5",
+    "front": "Header that joins traces across services",
+    "back": "W3C `traceparent`. Custom HTTP clients and queues need you to inject and extract it."
+  },
+  {
+    "id": "D1.2.5-c2",
+    "item": "D1.2.5",
+    "front": "Why is baggage off by default in client tracing?",
+    "back": "It can carry personal data to other services."
+  },
+  {
+    "id": "D1.2.5-c3",
+    "item": "D1.2.5",
+    "front": "What does a replay package contain?",
+    "back": "Input, state and memory, agent version, prompt hash, model version and parameters, tool responses, retrieval results and trace context."
+  },
+  {
+    "id": "D1.2.5-c4",
+    "item": "D1.2.5",
+    "front": "Trace gap with hosted MCP tools",
+    "back": "The service makes the call, so Agent Framework can't inject context. Correlate by time and conversation ID."
+  },
+  {
+    "id": "D1.2.5-c5",
+    "item": "D1.2.5",
+    "front": "Head vs tail sampling",
+    "back": "Head decides at the start. Tail decides after the run, so it can keep all errors and slow runs."
+  },
+  {
+    "id": "D1.2.5-c6",
+    "item": "D1.2.5",
+    "front": "How long does the Foundry portal show traces?",
+    "back": "90 days."
+  },
+  {
+    "id": "D1.2.6-c1",
+    "item": "D1.2.6",
+    "front": "Continuous vs scheduled evaluation",
+    "back": "Continuous: live completed responses. Scheduled: recent traces or a fixed dataset, which shows drift with constant inputs."
+  },
+  {
+    "id": "D1.2.6-c2",
+    "item": "D1.2.6",
+    "front": "Why don't dynamic thresholds catch slow drift?",
+    "back": "They learn from recent data, so the slow change becomes normal. Use a frozen baseline."
+  },
+  {
+    "id": "D1.2.6-c3",
+    "item": "D1.2.6",
+    "front": "Evaluator that needs ground truth for the path",
+    "back": "Task Navigation Efficiency."
+  },
+  {
+    "id": "D1.2.6-c4",
+    "item": "D1.2.6",
+    "front": "Four properties of a safe automated runbook",
+    "back": "Idempotent, time-limited, rate-limited and verified. Only for known failures."
+  },
+  {
+    "id": "D1.2.6-c5",
+    "item": "D1.2.6",
+    "front": "Signals of poor agent coordination",
+    "back": "Repeated handoffs between the same pair, changed routing distribution, loops that hit the cap, long fan-in waits."
+  },
+  {
+    "id": "D1.2.6-c6",
+    "item": "D1.2.6",
+    "front": "End-to-end success of five agents at 98% in series",
+    "back": "About 90% (0.98 to the power of 5)."
+  },
+  {
+    "id": "D1.2.7-c1",
+    "item": "D1.2.7",
+    "front": "`devcontainer.json` vs `.vscode/extensions.json`",
+    "back": "The first installs tools and extensions in the container. The second only recommends extensions."
+  },
+  {
+    "id": "D1.2.7-c2",
+    "item": "D1.2.7",
+    "front": "File for Copilot rules that apply only to some paths",
+    "back": "`.github/instructions/*.instructions.md` with an `applyTo` pattern."
+  },
+  {
+    "id": "D1.2.7-c3",
+    "item": "D1.2.7",
+    "front": "Do Copilot custom instructions affect inline suggestions?",
+    "back": "No, only chat, according to the VS Code docs. The course says they do."
+  },
+  {
+    "id": "D1.2.7-c4",
+    "item": "D1.2.7",
+    "front": "What does `azd down` do?",
+    "back": "Deletes the resources in the environment's resource group. Don't use it against a shared one."
+  },
+  {
+    "id": "D1.2.7-c5",
+    "item": "D1.2.7",
+    "front": "New name of AI Toolkit for VS Code",
+    "back": "Foundry Toolkit for VS Code. It includes Agent Inspector."
+  },
+  {
+    "id": "D1.2.7-c6",
+    "item": "D1.2.7",
+    "front": "Is Azure MCP Server for production agents?",
+    "back": "The local server is only for development, with the developer's own Entra permissions. Agents need a remote server that you host."
+  }
+]

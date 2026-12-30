@@ -1,0 +1,528 @@
+---
+id: D4.3
+domain: D4
+title: Deploy multi-agent solutions to Azure
+summary: Promote one tested revision through isolated environments, release it with a method the platform really supports, know the exact rollback action for every component before you start, and let deterministic tests and evaluations decide what moves forward.
+items:
+  - id: D4.3.1
+    title: Choose a release methodology, including Development-Test-Acceptance-Production (DTAP), blue/green, and canary
+    priority: high
+    sources: [deploy/01-aaai-implement-cicd-multi-agent-systems-github-actions, gaps/D4]
+  - id: D4.3.2
+    title: Design and implement multi-environment release strategies, including rollback strategies, release management, and rollout
+    priority: high
+    sources: [deploy/01-aaai-implement-cicd-multi-agent-systems-github-actions, deploy/04-aaai-govern-enterprise-agent-lifecycle-azure, gaps/D4]
+  - id: D4.3.3
+    title: Design and implement a strategy for testing, including unit tests, regression tests, integration tests, and automated evaluations
+    priority: high
+    sources: [deploy/01-aaai-implement-cicd-multi-agent-systems-github-actions, build/01-aaai-design-advanced-prompt-production-agents, monitor/02-aaai-design-evaluation-frameworks-multi-agent-azure, gaps/D4]
+  - id: D4.3.4
+    title: Specify continuous integration and continuous deployment (CI/CD) requirements for integration and release, including infrastructure-as-code deployments and testing
+    priority: high
+    sources: [deploy/01-aaai-implement-cicd-multi-agent-systems-github-actions, gaps/D4]
+---
+
+<Item id="D4.3.1">
+
+<Rules>
+- **DTAP answers "where is it validated?". Blue/green and canary answer "how does production traffic move?".** They combine; they aren't alternatives.
+- **Instant switch and instant rollback, no mixed versions → blue/green.** Price: two running environments.
+- **Unknown behavior on real traffic, limit the blast radius → canary.** Price: two versions live, and enough traffic and time to measure.
+- **A Foundry agent endpoint serves one version at 100%. It can't split traffic between versions.** Native release = pin stable, test the candidate, switch.
+- **Percentage canary needs a layer that can split**: Container Apps revisions, a gateway or router, or a feature flag by user or tenant.
+- **Breaking contract between agents → release provider and consumers together, or version the contract.** Canary on one side breaks the other.
+- **Keep one user on one version for a whole conversation.** Per-request splitting mixes behaviors in a single thread.
+</Rules>
+
+### Choosing by constraint
+
+| Constraint in the scenario | Choose | Because |
+|---|---|---|
+| Rollback in seconds, regulated change window | **Blue/green** | The old version is still running and warm |
+| New model or prompt, offline scores good but behavior on real users uncertain | **Canary** | Real traffic, small exposure |
+| Formal sign-off by business users before release | **DTAP** with an acceptance stage | Evidence and approval outside production |
+| Low traffic: 50 conversations a day | **Blue/green** or tenant-based flag | 5% of 50 gives no signal |
+| One capability for selected customers | **Feature flag** (App Configuration targeting) | Release is separate from deployment |
+| Database schema change that the old version can't read | **Expand and contract**, then any method | No method rolls back data |
+| Double infrastructure isn't affordable | **Canary** or in-place version switch | Only the slice is duplicated |
+
+### DTAP for agents
+
+| Stage | Data | What is proven | Gate |
+|---|---|---|---|
+| **Development** | Synthetic | It works and contracts hold | Automated tests |
+| **Test** | Synthetic or anonymized | Agents work together | Integration and evaluation thresholds |
+| **Acceptance** | Anonymized, production-like | The business accepts it; security and load are tested | Named approver |
+| **Production** | Live | It holds on real traffic | Canary or switch checks |
+
+*Staging* usually means Acceptance. Promotion goes in one direction. A hotfix also enters at the start and moves faster through the same gates; patching production directly leaves the next release to undo the fix.
+
+For agents, Acceptance must match production in **model version, guardrail, tool permissions and network**, not only in code. An agent tested with a different model version is a different agent.
+
+### Blue/green
+
+In a multi-agent system, choose the **unit** of the switch. If agents A, B and C changed together, blue and green each contain A, B and C, and one switch moves all. Switching them one by one creates combinations that nobody tested.
+
+State is the weak point. Threads, memory and queues are shared by both colors, so the new version must read what the old one wrote and, for rollback, the old one must tolerate what the new one wrote.
+
+- **Container Apps**: multiple revision mode, a `blue` and a `green` label, each with its own URL for testing; move 100% of the weight.
+- **App Service**: staging slot and swap. The previous version stays in the other slot.
+- **Foundry agents**: pin the endpoint to stable, test the candidate version, move the selector. The effect is a blue/green switch without paying for idle duplicates, because versions scale with their own sessions.
+
+### Canary
+
+The course uses 5 → 25 → 50 → 100% with about 24 hours per step. Treat the numbers as an example and derive yours:
+
+- **Size**: enough conversations to see a real difference in the metric you gate on. Evaluation scores are noisy, so small slices need longer steps.
+- **Duration**: cover a full business cycle if usage differs by day.
+- **Comparison**: canary against the stable version **in the same period**, not against last month.
+- **Abort rule**: written before the start and automatic.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/deploy-hosted-agent-production">
+**Conflict with the course.** The course says to run canary with traffic splitting in Microsoft Foundry. The current documentation says splitting between agent versions **isn't supported**: two selection rules, or one below 100%, return HTTP 400, even though the rule type is called `FixedRatio`. Safer exam answer: for a percentage rollout use **Container Apps revisions** or a routing layer; for a Foundry agent endpoint, switch 100%.
+</Outside>
+
+Ways to get a canary in front of Foundry agents:
+
+| Router | How | Fits |
+|---|---|---|
+| **Feature flag by user or tenant** | Your app decides which version or agent to call | Sticky cohorts, internal users first |
+| **Container Apps revisions** | The orchestrator service is the thing being split; each revision calls its own agent version | Orchestrator hosted in Container Apps |
+| **Gateway** | Weighted backends for two agents. General practice: no Foundry page documents it end to end | Many client apps you can't change |
+
+If the split is by request, a conversation can bounce between versions. Decide the cohort once per user or conversation and keep it.
+
+### Deployment method per component
+
+| Component changed | Sensible default |
+|---|---|
+| Prompt or instructions | New agent version, evaluation gate, switch; canary by flag if risky |
+| Model version | Separate deployment, evaluation against baseline, canary |
+| Tool schema, additive | Deploy the provider first, then consumers |
+| Tool schema, breaking | New tool version side by side, migrate consumers, remove the old one |
+| Orchestrator topology | Blue/green of the whole flow |
+| Guardrail tightened | Observe first, then block for a segment |
+
+<Trap>
+**"Canary because it's safest" is wrong with little traffic.** Without volume you wait days and learn nothing. Test offline and use a clean switch.
+
+**Blue/green doesn't reduce the blast radius.** At the switch, 100% of users get the new version. It reduces the *duration* of the damage.
+
+**Default routing defeats every method.** The endpoint follows the **latest** version, so `azd deploy` alone is already a full production release. Pin first.
+
+**DTAP isn't a rollout method.** "Use DTAP to expose 10% of users" mixes the two axes.
+</Trap>
+
+<Basics title="Shadow testing">
+Shadow (or mirrored) traffic sends a copy of real requests to the candidate and discards its answers. Users see nothing, and you compare outputs. With agents it's only safe if tools are **read-only or mocked** in the shadow path; otherwise each request creates two tickets or two payments.
+</Basics>
+
+</Item>
+
+<Item id="D4.3.2">
+
+<Rules>
+- **Separate Foundry project, identity, vault and data per environment.** An environment name in a config file isolates nothing.
+- **Promote the same source revision**, never "latest". Record commit, agent version, model version, prompt, tool schemas and guardrail in one release manifest.
+- **Release order in production: record stable → pin stable → deploy candidate → test that exact version → approve → switch → verify → keep stable.**
+- **Rollback = move the pointer to a version already tested**, not rebuild, not redeploy, not delete.
+- **Roll back the compatible set, not the agent that shows the symptom.** Dependents released in the same batch go with it.
+- **Triggers are numeric and set before the release.** People decide in ambiguous cases, not in clear ones.
+- **What can't be rolled back (data, sent emails, payments) needs a forward fix or a compensating action**, designed in advance.
+</Rules>
+
+### Environment isolation
+
+| Resource | Per environment | Reason |
+|---|---|---|
+| Foundry project | Yes | Roles, connections, versions and files |
+| Agent identity | Yes, by consequence | Test agents can't reach production data |
+| Key Vault | Yes | A leaked test credential stays a test credential |
+| Model deployment | Yes, **same model version** | Quota isolation and equal behavior |
+| Data | Synthetic → anonymized → live | Privacy |
+| Deployment identity | Yes | A development pipeline can't touch production |
+
+Package per environment is fine if the **commit and lock files are the same**. Endpoints, model deployment names and connections come from environment configuration.
+
+### The release sequence in Foundry
+
+```yaml
+# azure.yaml in the production checkout: keep this pin in place while you deploy
+services:
+  my-agent:
+    agentEndpoint:
+      versionSelector:
+        versionSelectionRules:
+          - type: FixedRatio
+            agentVersion: "1"          # stable
+            trafficPercentage: 100
+```
+
+```bash
+azd ai agent endpoint update my-agent -e production --no-prompt   # pin stable
+azd deploy my-agent -e production --no-prompt                     # creates version 2, no traffic
+azd ai agent invoke my-agent "<read-only test>" -e production \
+  --protocol responses --version 2 --new-session --new-conversation --no-prompt
+# After approval: set agentVersion "2" and run "endpoint update" again
+# Rollback: set agentVersion "1" and run "endpoint update" again
+```
+
+The same switch from Python:
+
+```python
+from azure.ai.projects.models import (
+    AgentEndpointConfig, FixedRatioVersionSelectionRule, VersionSelector,
+)
+
+project_client.agents.update_details(
+    agent_name="my-agent",
+    agent_endpoint=AgentEndpointConfig(
+        version_selector=VersionSelector(
+            version_selection_rules=[
+                FixedRatioVersionSelectionRule(agent_version="2", traffic_percentage=100)
+            ]
+        )
+    ),
+)
+```
+
+Details that break releases:
+
+- **Capture the candidate version number at deployment.** Resolving "latest" again after approval may pick someone else's version.
+- **Save the final route.** If the repository still says version 1, the next pipeline run silently rolls production back.
+- **Sessions.** Moving the selector doesn't move a session whose compute is running. An idle session resumes on the version that the selector points to at that moment. Expect a mixed period after a switch *and* after a rollback.
+- **A test session on the candidate lasts only while its compute runs** (idle timeout 15 minutes by default). A slow manual test can end up testing the stable version.
+- **Calls through the project's Responses API** that name the agent without a version ignore the selector and get the latest version. Send production callers to the agent endpoint, or set the version.
+- **Switching isn't revoking.** Callers with invoke access can still request an older version. If a version leaked a credential or has an unsafe tool, delete it and rotate the credential.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/manage-hosted-agent">
+**Draft versions** (preview) get a `draft-{timestamp}` identifier, are never resolved as latest and can't receive routed traffic, so they're good for experiments. To release one, create a normal version with the same image and configuration. If drafts aren't enabled for the subscription, the request creates a **normal** version instead, which becomes live when the endpoint follows the latest.
+</Outside>
+
+### Rollback by component
+
+| Component | Rollback action | Watch out for |
+|---|---|---|
+| Foundry agent | Point the selector to the stable version | Active sessions, leaked secrets in old versions |
+| Container App | **Set traffic weight** back to the stable revision | Activating a revision alone gives it no traffic. Secrets and ingress are app-wide and don't roll back with a revision |
+| App Service | Swap the slots again | Slot-specific settings |
+| Model deployment | Route to the previous deployment | It must still exist, and its model version must not be retired |
+| Tool schema | Keep the old version until no consumer uses it | Removing early turns rollback into an outage |
+| Search index | Point the agent back to the previous index, if you kept it | Rebuild time if you overwrote it |
+| Infrastructure | Redeploy the previous template version | Deleted resources and data don't return |
+| Data | Backup or compensating transaction | Slow and partial |
+
+A rollback path that hasn't been exercised is a hypothesis. Run it in Acceptance as part of each major release.
+
+### Triggers
+
+Course thresholds, useful as a starting point:
+
+| Signal | Roll back when |
+|---|---|
+| Evaluation score | Drops more than 5% from the baseline |
+| Error rate | More than 2× the baseline |
+| P95 latency | More than 150% of the SLO |
+| Schema violations | More than 1% of messages |
+
+Add one that needs no percentage: **any confirmed safety or authorization failure**. Require a minimum sample and a sustained window (for example, 5 minutes) so one slow request doesn't trigger a rollback.
+
+### Partial rollback
+
+The agent that shows errors isn't always the one that changed. If agent B starts returning a new field format, agent C fails. Reverting C doesn't help. With a **release manifest** you know what shipped together:
+
+```json
+{
+  "release": "2026.12.3",
+  "commit": "c6f1515",
+  "agents": {"intake": "14", "policy": "9", "payout": "22"},
+  "model": {"deployment": "chat-prod", "version": "<pinned>"},
+  "contracts": {"claim": "2.1", "payout": "3.0"},
+  "guardrail": "claims-prod-v5",
+  "previous": "2026.12.2"
+}
+```
+
+Rule: roll back the changed provider **and** every consumer that depends on the new contract. If the contract change was additive, the provider alone is enough.
+
+### Model lifecycle as part of release management
+
+Pin the model version in production and choose the upgrade policy on purpose. These policies apply to Standard deployment types; provisioned deployments are upgraded separately.
+
+| Policy | Effect | Use |
+|---|---|---|
+| **Upgrade once new default is available** | Behavior changes on Microsoft's date | Development |
+| **Once current version expires** | Changes only at retirement | Production with a safety net |
+| **Opt out** | Never changes, and **stops working** at retirement | Only with a calendar and an owner |
+
+A model upgrade is a release: new deployment beside the old one, evaluation against the baseline, rollout, then removal.
+
+### Governance of releases
+
+- **Approval by risk**: automatic for low-risk changes that pass the gates; named approver for model, prompt, tool or permission changes.
+- **Rings** for shared agents: internal, then early adopters, then everyone. Consumers may pin a version for a limited time (the course uses 90 days), with an exception for security fixes.
+- **Retirement**: announce, stop new consumers, return a clear error (HTTP 410), disable the identity, wait, then delete. Disabling first is reversible.
+- **Blameless review** after each rollback, with one new test as its output.
+
+<Trap>
+**"Redeploy the previous commit" is slower and riskier than moving the pointer.** Dependencies and base images may have changed since then.
+
+**Deleting the bad version isn't a rollback.** It removes evidence and doesn't choose what serves traffic.
+
+**Rolling back code doesn't undo a permission.** Role assignments added for the release stay. Include them in the plan.
+
+**Same agent name, different project, different version numbers.** Version 7 in test isn't version 7 in production. Compare commits, not numbers.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/container-apps/revisions">
+**Legacy, may still appear on the exam:** the course's rollback job activates an inactive Container Apps revision and stops there. In multiple revision mode, activation doesn't move ingress traffic; you also set the weights, and you choose the **last known good** revision, not the first inactive one. Course samples also use the image tag `latest`, which makes a revision impossible to reproduce. Use a digest or commit tag.
+</Outside>
+
+</Item>
+
+<Item id="D4.3.3">
+
+<Rules>
+- **Test deterministic parts with assertions and probabilistic parts with evaluations.** Exact-match assertions on model text are flaky by design.
+- **Unit → contract → integration → evaluation → adversarial.** Cheap and exact first; expensive and statistical last.
+- **Mock the model in unit tests; mock nothing important in the last integration stage**, except side effects.
+- **Gate on the difference from a baseline**, with a significance check, not on one absolute score.
+- **Evaluate the path, not only the answer.** Right answer through the wrong tool is a failure waiting to happen.
+- **Every production incident becomes a regression case.**
+- **Zero tolerance for safety and authorization cases; tolerance bands for quality scores.**
+</Rules>
+
+### What each level proves
+
+| Level | Scope | Model | Assert | When |
+|---|---|---|---|---|
+| **Unit** | Tool function, router rule, parser, guardrail | Mocked | Exact result, call not made | Every commit |
+| **Contract** | Tool and message schemas between agents | None | Provider output fits consumer schema | Every commit |
+| **Integration** | Two or more agents, real tools in test | Real or recorded | Handoff happened, state passed, errors handled | Pull request |
+| **Regression** | Curated cases | Real | No case that passed before now fails; score within band | Pull request, release |
+| **Evaluation** | Representative dataset | Real | Score against threshold and baseline | Release candidate |
+| **End to end** | Deployed candidate | Real | Business outcome in the system of record | Before the switch |
+| **Load** | Whole flow | Real, sized quota | P95, 429 rate, cost per task | Before major releases |
+
+### Contract tests are the multi-agent specialty
+
+Most multi-agent failures appear **between** agents that pass their own tests.
+
+| Schema change | Compatible? |
+|---|---|
+| Add an optional field | Yes, if consumers ignore unknown fields |
+| Add a required input field | **No** |
+| Remove or rename a field | **No** |
+| Narrow an enum or a range on input | **No** |
+| New enum value in output | **Breaks** consumers with a strict `match` |
+| Same schema, different meaning (euros → cents) | Schema test passes, **system breaks** |
+
+The last row is why a contract test also needs example values, not only types.
+
+```python
+from jsonschema import validate
+
+def test_policy_output_fits_payout_input(policy_agent_samples, payout_input_schema):
+    for sample in policy_agent_samples:          # recorded outputs of the provider version
+        validate(instance=sample, schema=payout_input_schema)
+```
+
+A dependency manifest decides what to test. If `policy` changes, run its tests and the integration tests of everything that consumes it. Running everything on every commit is slow, and running only the changed agent misses the break.
+
+### Handling non-determinism
+
+- Lower variance where you can: pinned model version, fixed tools and data, recorded tool responses.
+- Lower temperature reduces variance; it doesn't make outputs identical.
+- Repeat important cases and gate on the **pass rate**, for example 9 of 10.
+- Assert structure and effects: which tool, which arguments, which record changed.
+- A flaky test isn't a reason to add retries until green. It may be measuring a real 10% failure rate.
+
+### Automated evaluations
+
+| Question | Evaluator |
+|---|---|
+| Did the agent finish the job? | **Task Completion** (preview) |
+| Did it follow its rules? | **Task Adherence** (preview) |
+| Right tool? | **Tool Selection** |
+| Right parameters? | **Tool Input Accuracy**; **Tool Call Accuracy** for overall quality |
+| Did it use the result correctly? | **Tool Output Utilization** |
+| Did the call itself work? | **Tool Call Success** |
+| Shortest sensible path? | **Task Navigation Efficiency** (needs ground truth) |
+| Supported by the sources? | **Groundedness** |
+| Company-specific criteria | **Custom**: rubric, prompt-based or endpoint-based |
+
+Rules for a gate that people trust:
+
+- **Baseline comparison.** Evaluate candidate and current production on the same dataset in the same run.
+- **Significance.** A drop from 4.31 to 4.27 on 40 rows is noise. The pipeline action reports confidence intervals and a pairwise test; use them.
+- **Per segment.** A stable average hides that one language or one intent collapsed.
+- **Hard and soft gates.** Safety cases: 100%. Quality metrics: the course accepts no drop above 2% for a prompt change.
+- **Judge stability.** Pin the judge model. If judge and agent change in one release, you can't tell which moved the score.
+
+### Regression suite design
+
+1. **20 to 30 canary cases** (course figure) first: critical paths, in minutes. If they fail, stop and save the cost of the rest.
+2. **Full synthetic and curated set**: coverage of intents, languages and tools.
+3. **Historical failure probes**: every past incident.
+
+Keep the dataset in version control next to the code. Review changes to it as code: deleting the case that fails is the easiest way to pass the gate.
+
+After release, sample production (the course uses about 1%) and compare a rolling average against the baseline. This finds **drift**, which no pre-release test can.
+
+### Test data
+
+- Synthetic for volume and edge cases, anonymized production traces for realism, expert cases for judgment.
+- Test environments need the **unhappy paths**: tool timeout, 429, empty search result, malformed response, an agent that never answers.
+- Integration tests that write need their own tenant and a cleanup step.
+
+<Trap>
+**Evaluation doesn't replace unit tests.** An LLM judge won't notice that the amount is off by one cent.
+
+**A smoke test that checks "the response isn't empty" proves that the endpoint answers**, nothing about quality or about which version answered. Pin the version and check expected content.
+
+**Testing each agent alone isn't enough.** If the scenario says "all agents pass their tests but the workflow fails", the missing level is contract or integration.
+
+**100% on synthetic data isn't readiness.** It may share the assumptions of whoever wrote the prompt.
+</Trap>
+
+<Basics title="Evaluation, regression and red teaming">
+
+- **Evaluation**: how good is it, on a representative set?
+- **Regression**: did something that worked stop working?
+- **Red teaming**: can someone make it misbehave?
+
+One release usually needs the three, with different datasets and different thresholds.
+
+</Basics>
+
+</Item>
+
+<Item id="D4.3.4">
+
+<Rules>
+- **No stored Azure credentials.** Pipeline → workload identity federation (OpenID Connect) → short-lived token.
+- **Two identities: one that previews and one that deploys.** The preview identity can't write; the deploy identity is available only after approval.
+- **Role for agent operations: Foundry User on the project.** Contributor alone creates resources but can't create or invoke agents.
+- **Infrastructure as code for everything that lasts; agent versions through the deployment tool.** Different cadence, different pipeline stage.
+- **`what-if` or `plan` in the pull request, approval, then apply.** A clean preview isn't proof of a safe deployment.
+- **One production deployment at a time.** Concurrency group on, cancel-in-progress **off**.
+- **Pin everything**: actions by commit SHA, tool versions, images by digest, model version.
+</Rules>
+
+### Reference pipeline
+
+| Stage | Steps | Identity |
+|---|---|---|
+| **1. Pull request** | Lint, unit, contract, secret scan, IaC lint | None for Azure |
+| **2. Preview** | `what-if` or `plan`, small evaluation set | Read-only |
+| **3. Build** | Image by digest or source package, dependency lock, signed record of the commit | Registry push |
+| **4. Test environment** | Provision if changed, deploy, integration and full evaluation | Test identity |
+| **5. Approval** | Reviewer sees diff, evaluation report, red team result | A person |
+| **6. Production** | Pin stable, deploy the candidate, version-pinned test | Production identity |
+| **7. Release** | Switch, verify, watch, roll back on trigger | Production identity |
+
+Deploy in **dependency order**: tools and providers first, then the agents that consume them, the orchestrator last. In GitHub Actions `needs` expresses this order. Agents without dependencies between them can deploy in parallel.
+
+### Federated authentication
+
+```yaml
+permissions:
+  id-token: write        # lets the job request the OIDC token
+  contents: read
+
+concurrency:
+  group: agents-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production      # required reviewers and environment-scoped variables
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Azure/setup-azd@v2
+      - run: azd ext install microsoft.foundry
+      - run: azd auth login --client-id "$AZURE_CLIENT_ID" --tenant-id "$AZURE_TENANT_ID" --federated-credential-provider github
+      - run: azd deploy my-agent -e production --no-prompt
+```
+
+(Shortened: variables come from the environment, and in production you pin each action to a full commit SHA.)
+
+- Issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, and a **subject** that must match exactly.
+- A federated credential bound to a **branch** trusts every workflow that runs on that branch. Binding it to a protected **environment** adds the approval to the trust decision.
+- Don't give OIDC access to pull requests from forks, and don't use `pull_request_target` to work around it.
+- In Azure DevOps the equivalent is a service connection with workload identity federation, plus **approvals and checks** on the environment. Checks live outside the YAML, so a person who edits the pipeline can't remove them.
+
+### Roles for the pipeline
+
+| Operation | Needs |
+|---|---|
+| Create versions, invoke, evaluate | **Foundry User** on the project. An evaluation that calls a model deployment (judge) needs it at **Foundry account** scope |
+| Provision resources | **Contributor** on the resource group, not the subscription |
+| Create role assignments from the template | A role with that right, separately and constrained. Contributor can't |
+| Push images | Repository writer or AcrPush on the registry |
+| Read Terraform state | Data role on the state container |
+
+The typical failure: the pipeline provisions everything with Contributor and then gets 403 when it creates the agent. The fix is Foundry User, not Owner.
+
+### Infrastructure as code
+
+| | Bicep | Terraform |
+|---|---|---|
+| State | None to manage; Azure is the state | Remote backend you must configure and protect |
+| Preview | `what-if` | `plan` |
+| Pick when | Azure only | Multi-cloud or an existing Terraform practice |
+| With azd | `azd ai agent init --infra=bicep` | `azd ai agent init --infra=terraform` |
+
+What belongs where:
+
+- **IaC**: Foundry resource and project, network, model deployments, Key Vault, registry, search, monitoring, role assignments, alerts.
+- **Agent deployment**: images or source, agent versions, endpoint selector, toolbox and connection configuration.
+
+Two ownership rules prevent most incidents. First, **only one tool writes each property**: if Terraform and `azd` both set the endpoint selector, each run undoes the other. Second, **platform and application pipelines are separate** when separate teams own them; an application release shouldn't reprovision the shared network.
+
+**State**: use remote storage, one key per environment, Entra authentication and restricted access, because state and saved plans can contain secrets. The state lock protects Terraform only. It doesn't stop another tool from creating an agent version at the same time.
+
+<Outside source="https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/validation-deployment-gates">
+Four checks with different value: **lint** (compiles, follows rules, no Azure access), **snapshots** (predicted resources against a reviewed baseline, local), **what-if** (against live Azure) and **post-deployment verification**. With the `providerNoRbac` validation level, the preview identity needs only Reader plus the what-if action. That also means it doesn't prove that the deploy identity has enough rights, so repeat the preview with the deploy identity at `provider` level. What-if output can contain noise, and it isn't a binding plan.
+</Outside>
+
+### Test the infrastructure
+
+- **Static**: lint, policy checks, no public access, no keys in outputs.
+- **Preview**: read deletions and replacements first. A replaced network or vault is an outage.
+- **Ephemeral environment** for large changes: create, test, destroy.
+- **After deployment**: resolve private DNS from inside the network, call each tool as the agent identity, assert that a forbidden resource returns 403.
+- **Drift**: run a scheduled preview against production. A non-empty diff means somebody changed something by hand.
+
+Role assignments take time to propagate. A test that runs seconds after provisioning needs bounded retries on 403; a permanent "sleep 300" hides real failures.
+
+### Evaluation as a gate
+
+| Option | What it does | Gate behavior |
+|---|---|---|
+| **GitHub Action `microsoft/ai-agent-evals`** (preview) | Runs evaluators on `agent-name:version`, compares versions statistically | Report with confidence intervals |
+| **Azure DevOps task `AIAgentEvaluation@2`** (preview) | The same in Azure Pipelines | Report |
+| **`azd ai eval run start --fail-on pass-rate=0.8`** (preview extension) | Runs a registered evaluation | **Exit code 1** below the threshold |
+
+- The azd gate also exits with 1 for operational failures. Read the message *evaluation quality gate not met* before you call it a regression.
+- Errored and skipped rows count as not passed.
+- Don't run the full evaluation on every commit; it costs tokens and time. Use a small set in pull requests and the full one for candidates.
+- Evaluate the **candidate version by number**. `my-agent` without a version could evaluate another build.
+- Artifacts can contain prompts and personal data. Upload an allow list of fields, not raw logs.
+
+<Trap>
+**"Store the service principal secret in GitHub Secrets" loses to OIDC** whenever OIDC is an option.
+
+**`cancel-in-progress: true` on a production deployment** can stop a job between the deployment and the pin or the switch.
+
+**The deployment succeeded ≠ the agent works.** `azd deploy` waits for the version to be active. Behavior needs its own check.
+
+**Provision on every release** turns a prompt change into an infrastructure change. Skip it when the templates didn't change.
+</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/set-up-ci-cd-cli">
+**Legacy, may still appear on the exam:** the course workflow signs in with `azure/login` and a JSON credential stored as a secret, passes a Foundry API key to the job and uses the classic agents client with threads. Current guidance: OIDC, Entra tokens (agent operations don't accept keys) and `azd` or the Foundry project SDK with versioned agents. The old `azd ai agent eval` commands no longer run evaluations; `azd ai eval`, from the separate evaluation extension, replaced them.
+</Outside>
+
+</Item>
