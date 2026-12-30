@@ -34,9 +34,9 @@ items:
 
 <Rules>
 - **An agent is** a model deployment + **instructions** + **tools**, identified by **name** (plus description). Every save creates a new **version** (`name:version`); clients call it by name through `agent_reference`.
-- **Pick the agent type by who owns the logic:** **prompt-based** declarative agent (one agent: model, instructions, tools) for most cases; **workflow** agent (multi-agent orchestration defined in **YAML**) for multi-step or multi-agent processes; **hosted** agent (containerized code you deploy, platform hosts it) when you need full control of agent logic.
+- **Pick the agent type by who owns the logic:** **prompt** agent (model, instructions, tools) for most cases; **voice-based prompt** agent for real-time speech; **hosted** agent (containerized code you deploy, platform hosts it) when you need full control of agent logic, including multi-agent orchestration with the **Agent Framework**.
 - **Instructions are the contract.** State role, goals, scope, when to use each tool, citation format and fallback ("If the knowledge base doesn't contain the answer, say …"). "Answer using the knowledge base" is too vague and gives inconsistent retrieval.
-- **Conversation tracking:** Foundry **conversations** (`conversations.create()` then `responses.create(conversation=...)`) or `previous_response_id` keep state server-side. **Chat Completions** and the **published agent endpoint** are stateless, so you store and resend history client-side.
+- **Conversation tracking:** Foundry **conversations** (`conversations.create()` then `responses.create(conversation=...)`) or `previous_response_id` keep state server-side. The **agent endpoint** supports conversations too. **Chat Completions** and legacy **Agent Applications** are stateless, so there you store and resend history client-side.
 - **Tool schema = JSON Schema:** `type: object`, `properties` (each with `type` + `description`), `required`, `additionalProperties: False`, plus `strict=True`. The model chooses tools from the **name and description**, so write them precisely.
 - **Need machine-readable output to drive routing?** Give the agent a **JSON Schema response format** (structured output), not a free-text instruction like "reply in JSON".
 </Rules>
@@ -55,7 +55,7 @@ project_client = AIProjectClient(endpoint=project_endpoint, credential=DefaultAz
 agent = project_client.agents.create_version(
     agent_name="hr-assistant",
     definition=PromptAgentDefinition(
-        model="gpt-4.1",                 # deployment name
+        model=model_deployment,          # your deployment name
         instructions=retrieval_instructions,
         tools=[knowledge_tool],
     ),
@@ -72,7 +72,7 @@ version: 1.0.0
 name: healthcare-assistant
 description: Assists staff with appointment scheduling
 model:
-  id: 'gpt-4.1'
+  id: 'gpt-4.1'   # course model: deprecated, retires 2027-04-14; use a current deployment
   options:
     temperature: 0.5
     top_p: 1
@@ -83,13 +83,17 @@ tools: []
 
 | Agent type | Defined by | Use when |
 |---|---|---|
-| Prompt-based (declarative) | Model + instructions + tools (portal, YAML, SDK) | One agent with tools covers the task (most common) |
-| Workflow (declarative) | YAML / visual workflow designer | Several agents plus logic (If/Else, loops, human input) |
-| Hosted | Your code in a container (ZIP Code Deploy or BYOI container from Azure Container Registry) | You need full control of the agent loop or a custom framework |
+| Prompt | Model + instructions + tools (portal, YAML, SDK) | One agent with tools covers the task (most common) |
+| Voice-based prompt | Prompt agent with a voice configuration | Real-time spoken conversations |
+| Hosted | Your code in a container (ZIP Code Deploy or BYOI container from Azure Container Registry) | You need full control of the agent loop, a custom framework, or several agents plus logic (Agent Framework workflow) |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow">
+**Legacy, may still appear on the exam:** the course teaches a third type, the **workflow agent** (multi-agent orchestration in YAML, built in the portal's visual designer). Foundry **workflows were retired on December 1, 2026**: calls can return `410 Gone` with `workflow_retired`. Existing YAML definitions run only when you deploy them as a **hosted agent**. Replacements: **Microsoft Agent Framework** (code or declarative YAML), **Azure Logic Apps** (visual designer), or **A2A** (one agent simply calls another).
+</Outside>
 
 ### Writing role and goal instructions
 
-Three behaviors every retrieval agent's instructions must pin down: **when to retrieve** ("ALWAYS search the knowledge base, NEVER answer from training data"), **how to cite** (for example `【doc_id:search_id†source_name】`), **what to do when unsure** (fixed fallback message or "connect you with a specialist"). Tailor per role: customer-facing support (never guess, escalate), internal research assistant (synthesize across sources, state confidence), domain expert/compliance (narrow scope, cite policy and section, refer interpretation to humans). Keep each agent focused on one purpose; tell it when *not* to use each tool.
+Three behaviors every retrieval agent's instructions must pin down: **when to retrieve** ("ALWAYS search the knowledge base, NEVER answer from training data"), **how to cite** (for a Foundry IQ knowledge base, `【message_idx:search_idx†source_name】`), **what to do when unsure** (fixed fallback message or "connect you with a specialist"). Tailor per role: customer-facing support (never guess, escalate), internal research assistant (synthesize across sources, state confidence), domain expert/compliance (narrow scope, cite policy and section, refer interpretation to humans). Keep each agent focused on one purpose; tell it when *not* to use each tool.
 
 ### Conversation-tracking options
 
@@ -97,7 +101,7 @@ Three behaviors every retrieval agent's instructions must pin down: **when to re
 |---|---|---|
 | Foundry conversation | Service (conversation object) | `conversation = openai_client.conversations.create()`; `responses.create(conversation=conversation.id, ...)` |
 | Response chaining | Service | `responses.create(..., previous_response_id=response.id)` |
-| Manual history | Client | Append `response.output` to an input list and resend; required for Chat Completions (`messages=[...]`) and for the published agent endpoint |
+| Manual history | Client | Append `response.output` to an input list and resend; required for Chat Completions (`messages=[...]`) and for legacy Agent Applications |
 | Agent Framework session | Service for Foundry Agent Service, Azure OpenAI Responses, OpenAI Responses; local (in memory) for Chat Completion, Anthropic, Bedrock, GitHub Copilot, Ollama | `AgentSession`; local history is lost on process restart |
 
 State doesn't make requests cheaper: instructions, history, tool schemas, tool outputs and retrieved content are all sent to the model on every turn.
@@ -124,11 +128,15 @@ event_tool = FunctionTool(
 
 Other ways a schema is produced: **FastMCP** builds MCP tool definitions from Python **type hints and docstrings** (`@mcp.tool()`); the **Agent Framework** generates schemas from `Annotated[str, Field(description=...)]` parameters plus the docstring, or from the `@tool` decorator (name, description, optional Pydantic schema). For remote agents, the A2A **Agent Card** and its **Agent Skills** (id, name, description, tags, examples, input/output modes) describe what an agent can do; `as_tool()` turns the card's name and description into a tool description.
 
-Structured output in a Foundry workflow: **Invoke agent → Details → Parameters → Text format = JSON Schema**, for example `category` + `confidence` with `"strict": true`. In the Agent Framework: a Pydantic model passed as `response_format`.
+Structured output for routing in the Agent Framework: a Pydantic model (for example `category` + `confidence`) passed as `response_format`. In the retired Foundry workflow designer it was **Invoke agent → Details → Parameters → Text format = JSON Schema**.
 
 <Trap>"Add the web service's JSON schema to the agent's instructions" is wrong. APIs become tools (OpenAPI tool, function tool), registered in the agent definition's `tools`, not described in prose.</Trap>
 
-<Trap>Expecting the published agent endpoint to remember earlier turns. It only supports the stateless Responses API, so the client must keep the conversation history.</Trap>
+<Trap>Expecting the agent to remember earlier turns when each request is sent on its own. Create a conversation on the agent endpoint and pass its ID in `conversation` on every request (or chain with `previous_response_id`).</Trap>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/agent-applications">
+**Legacy, may still appear on the exam:** the older publishing model created an **Agent Application** (`/applications/<app>/protocols/openai`). It exposes only the stateless `POST /responses`; `/conversations` and `/files` aren't available, so the client must keep the history. New agents have a stable endpoint (`/agents/<name>/endpoint/protocols/openai`) from creation, and it supports `conversations`.
+</Outside>
 
 <Basics title="Portal and VS Code mechanics">
 Portal: Build > Agents > Create, set Name, Description, Model, Instructions, test in the Playground, Save. VS Code: install Foundry Toolkit (older label AI Toolkit), Set Default Project, open the agent under Prompt Agents in Agent Builder, Save to Foundry.
@@ -190,7 +198,7 @@ with (
     print(response.output_text)
 ```
 
-Agent reference: the labs pass `extra_body={"agent_reference": {"name": ..., "type": "agent_reference"}}`; some unit pages show the older key `extra_body={"agent": {"name": ..., "type": "agent_reference"}}`. Either way the agent (or workflow) is referenced **by name** with type `agent_reference`.
+Agent reference: the labs pass `extra_body={"agent_reference": {"name": ..., "type": "agent_reference"}}`; some unit pages show the older key `extra_body={"agent": {"name": ..., "type": "agent_reference"}}`. Either way the agent is referenced **by name** with type `agent_reference`.
 
 Without a Foundry agent (plain Responses API), tools are passed per request: `tools=[{"type": "function", "name": "get_time", "description": "..."}]`, and the system prompt goes in an input message with `"role": "developer"`.
 
@@ -200,8 +208,8 @@ Without a Foundry agent (plain Responses API), tools are passed per request: `to
 |---|---|---|
 | Answer from a few uploaded files | File Search | Vector store (`vector_store_ids`); PDF, .docx, .txt, .md; updated files may need re-indexing |
 | Query an index you already run | Azure AI Search | Project connection to the index; semantic ranking, filters, scoring profiles |
-| Several agents share curated knowledge from SharePoint, Blob, OneLake, indexes, web | Foundry IQ knowledge base | `MCPTool(server_url=f"{search_endpoint}/knowledgebases/<kb-name>/mcp")` |
-| Current public info with citations | Web search (Bing grounding) or Web IQ | Bing grounding needs a `connection_id`; Web IQ needs a Web IQ connection |
+| Several agents share curated knowledge from SharePoint, Blob, OneLake, indexes, web | Foundry IQ knowledge base | `MCPTool(server_url=f"{search_endpoint}/knowledgebases/<kb-name>/mcp?api-version=2026-11-01-preview", project_connection_id=..., allowed_tools=["knowledge_base_retrieve"])` |
+| Current public info with citations | Web search, or Web IQ for more control | Web search needs no connection; Grounding with Bing Search and Web IQ each need their own |
 | Calculations or analysis of uploaded data | Code Interpreter | Files attached to the tool; sandboxed Python, no external network access |
 
 YAML for built-in tools:
@@ -209,9 +217,7 @@ YAML for built-in tools:
 ```yaml
 tools:
   - type: code_interpreter
-  - type: bing_grounding
-    bing_grounding:
-      connection_id: "your-connection-id"
+  - type: web_search        # course YAML: bing_grounding with a connection_id
   - type: file_search
     file_search:
       vector_store_ids:
@@ -222,7 +228,7 @@ Plain Responses API equivalents: `{"type": "file_search", "vector_store_ids": [v
 
 ### Memory and state in the Agent Framework
 
-The Agent Framework (successor to Semantic Kernel and AutoGen) keeps conversation state in an **agent session**. With the Foundry provider, history is stored service-side, so a conversation survives app restarts and scale-out; that service-side chat history is why Foundry is the recommended production provider. **Context providers** are pluggable memory components that surface relevant information to the agent on each run.
+The Agent Framework (successor to Semantic Kernel and AutoGen) keeps conversation state in an **agent session**. With the Foundry provider, history is stored service-side, so a conversation survives app restarts and scale-out; the OpenAI and Azure OpenAI Responses providers also keep service-side history, Chat Completions providers don't. **Context providers** are pluggable memory components that surface relevant information to the agent on each run.
 
 <Trap>"The Agent Service executes my local Python function." It doesn't. With a `FunctionTool` the service only returns the call request; your code executes it. If you want the service to run the logic, use an OpenAPI tool, an Azure Functions tool, or an MCP server.</Trap>
 
@@ -233,12 +239,12 @@ The Agent Framework (successor to Semantic Kernel and AutoGen) keeps conversatio
 <Item id="D2.2.3">
 
 <Rules>
-- **Tool catalog categories:** **Configured** (built-in: Code Interpreter, File Search), **Catalog** (Bing Web Search, Azure AI Search, SharePoint, MCP servers, Web IQ, Work IQ, Foundry Tools), **Custom** (OpenAPI specs, your own code).
-- **Custom tool choice:** **function calling** = a function in your app code; **Azure Functions** = serverless, event-driven code in Azure (triggers + bindings, e.g. storage queues); **OpenAPI tool** = existing REST API with an **OpenAPI 3.0** spec; **Azure Logic Apps** = low-code workflows connecting apps and services.
-- **OpenAPI tool auth supports exactly three types:** **anonymous**, **API key**, **managed identity**.
+- **Tool catalog categories:** **Configured** (built-in: Code Interpreter, File Search), **Catalog** (Web search, Azure AI Search, SharePoint, MCP servers, Web IQ, Work IQ, Foundry Tools), **Custom** (OpenAPI specs, your own code).
+- **Custom tool choice:** **function calling** = a function in your app code; **Azure Functions** = serverless, event-driven code in Azure (triggers + bindings, e.g. storage queues); **OpenAPI tool** = existing REST API with an **OpenAPI 3.0 or 3.1** spec; **Azure Logic Apps** = low-code workflows connecting apps and services.
+- **OpenAPI tool auth supports exactly three types:** **anonymous**, **API key**, **managed identity** (the **Foundry project's** identity), all configured through a project connection.
 - **MCP** when tools must be discovered dynamically and change without redeploying the agent ("integrate once"); `MCPTool(server_label, server_url, allowed_tools, require_approval)`. Agent Service connects to **remote** MCP servers; with `MCPTool` you don't write a client session or wrappers.
-- **Web IQ over the standard Web search tool** when you need dedicated **news, images, videos**, **Browse** of a known URL, or control over result counts, content format and length. **Work IQ** for the signed-in user's Microsoft 365 data (mail, meetings, files, Teams, people).
-- **After publishing, the agent runs under its own Entra agent identity.** Dev permissions don't transfer: assign RBAC on every resource its tools use, or tools that worked in the playground fail in Teams or through the endpoint.
+- **Web IQ over the standard Web search tool** when you need dedicated **news** and **video** search, **Browse** of a known URL, or control over result counts, content format and length. Web search covers general web and image search. **Work IQ** for the signed-in user's Microsoft 365 data (mail, meetings, files, Teams, people).
+- **Every agent has its own Entra agent identity from creation**, with no permissions on your resources. Assign RBAC on each resource its tools reach with that identity. Publishing doesn't change the identity (only legacy agents switched).
 </Rules>
 
 ### Scenario → tool
@@ -249,35 +255,38 @@ The Agent Framework (successor to Semantic Kernel and AutoGen) keeps conversatio
 | Answer from uploaded manuals | File Search (vector store) |
 | Query an existing enterprise search index | Azure AI Search tool |
 | Shared organizational knowledge across agents and sources | Foundry IQ knowledge base (MCP) |
-| Current events with automatic citations | Bing Web Search / Web search |
-| News, image or video search, read a known URL | Web IQ (`web`, `news`, `images`, `videos`, `browse`) |
+| Current events with automatic citations | Web search |
+| News or video search, read a known URL | Web IQ (`web`, `news`, `images`, `videos`, `browse`, `places`, `auto`) |
 | User's emails, meetings, documents, Teams chats | Work IQ MCP |
-| SharePoint libraries | SharePoint tool, or a Foundry IQ SharePoint knowledge source |
-| Fabric data agents | Microsoft Fabric tool |
+| SharePoint libraries | SharePoint tool (preview), or a Foundry IQ SharePoint knowledge source |
+| Microsoft Fabric data | Fabric IQ tool (preview, MCP); it replaces the deprecated Fabric data agent tool |
 | Function already in your app | Function calling (`FunctionTool`) |
 | Logic already deployed as Azure Functions, queue-driven | Azure Functions tool (`AzureFunctionTool`) |
 | Third-party REST API with a spec | OpenAPI tool (`OpenApiTool`) |
 | Low-code integration with SaaS connectors | Azure Logic Apps |
 | Tools owned by another team that change often | MCP server |
-| Same tool set governed centrally for many agents | Toolbox (bundle behind one managed MCP endpoint; updates reach agents without redeployment) |
+| Same tool set governed centrally for many agents | Toolbox (bundle behind one managed MCP endpoint; updates reach agents without redeployment). It doesn't enforce `require_approval`: your runtime must |
 | Delegate to another agent | Agent-to-Agent tool / A2A remote agent `as_tool()` |
 | Language or Speech capabilities (NER, PII redaction, STT/TTS) | Foundry Tools MCP servers (Azure Language, Azure Speech) |
 
-Other catalog tools: Browser Automation (fill forms on web pages), Computer Use (desktop apps), Image Generation, Deep Research, Custom Code Interpreter, Memory. Every extra tool adds latency, so attach only what the agent needs.
+Other catalog tools: Browser Automation (fill forms on web pages), Computer Use (desktop apps), Image Generation, Custom Code Interpreter, Memory (preview). The course also lists Deep Research, which is now deprecated. Every extra tool adds latency, so attach only what the agent needs.
 
 ### Custom tool code shapes
 
 ```python
 from azure.ai.projects.models import (OpenApiTool, OpenApiFunctionDefinition,
-    OpenApiAnonymousAuthDetails, AzureFunctionTool, AzureFunctionDefinition,
+    OpenApiProjectConnectionAuthDetails, OpenApiProjectConnectionSecurityScheme, AzureFunctionTool, AzureFunctionDefinition,
     AzureFunctionBinding, AzureFunctionStorageQueue, AzureFunctionDefinitionFunction)
 
 openapi_tool = OpenApiTool(
     openapi=OpenApiFunctionDefinition(
         name="get_weather",
-        spec=openapi_weather,            # parsed OpenAPI 3.0 JSON (jsonref.loads)
+        spec=openapi_weather,            # parsed OpenAPI 3.0/3.1 JSON (jsonref.loads)
         description="Retrieve weather information for a location.",
-        auth=OpenApiAnonymousAuthDetails(),
+        # the connection's authType decides: anonymous, API key or project managed identity
+        auth=OpenApiProjectConnectionAuthDetails(
+            security_scheme=OpenApiProjectConnectionSecurityScheme(
+                project_connection_id=openapi_connection_id)),
     )
 )
 
@@ -294,6 +303,10 @@ func_tool = AzureFunctionTool(
 )
 ```
 
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi">
+From **January 8, 2027**, OpenAPI tools stop accepting inline managed identity (`auth.type: "managed_identity"`) and the Foundry account's identity. Use the **project's** managed identity through an OpenAPI project connection (`auth.type: "project_connection"`). The course shows `OpenApiAnonymousAuthDetails()` inline.
+</Outside>
+
 Azure Functions: **triggers** decide when the function runs; **bindings** connect it to input and output data (here an input queue and an output queue). The agent decides when to call any tool from its name and description; you never call tools yourself.
 
 ### MCP tools
@@ -305,9 +318,9 @@ mcp_tool = MCPTool(
     server_label="api-specs",                       # unique ID for the server
     server_url="https://learn.microsoft.com/api/mcp",
     allowed_tools=["..."],                           # optional allow-list
-    require_approval="always",                       # "always" (default) | "never"
+    require_approval="always",                       # "always" (default) | "never" | per-tool lists
 )
-# custom headers (API keys, OAuth tokens): mcp_tool.update_headers(...)
+# custom headers: headers={...}; keep secrets in a project connection (project_connection_id)
 ```
 
 Several MCP servers = several `MCPTool` objects. MCP benefits: **dynamic tool discovery**, **interoperability across LLMs** (swap the model without reworking integrations), **standardized security** (one consistent auth method). MCP server types in the catalog: **remote** (production), **local** (development), **custom**.
@@ -321,17 +334,19 @@ Foundry IQ is a managed knowledge layer **built on Azure AI Search**. Knowledge 
 | Source | Access | Choose when |
 |---|---|---|
 | Azure AI Search index | Indexed | You already have indexes (semantic ranking, custom scoring, facets, multi-language) |
-| Azure Blob Storage | Direct | Files in Azure Storage (PDF, .docx, .txt, .md, HTML) |
-| Web | Real-time (Bing) | Current public info; less control over sources, so use as a supplement |
-| SharePoint (Remote) | Real-time | Simplest setup, always current, respects SharePoint permissions, no index |
+| Azure Blob Storage | Indexed | Files in Azure Storage (PDF, .docx, .txt, .md, HTML) |
+| Web | Real-time | Current public info; less control over sources, so use as a supplement |
+| SharePoint (Remote, preview) | Real-time | Simplest setup, always current, respects SharePoint permissions, no index |
 | SharePoint (Indexed) | Indexed | Advanced search, custom analyzers, enrichment, combine with other sources; faster; permissions set at indexing |
-| OneLake | Direct | Unstructured data in a Microsoft Fabric lakehouse |
+| OneLake | Indexed | Unstructured data in a Microsoft Fabric lakehouse |
+| Azure SQL, file | Indexed | Rows in Azure SQL, or files you upload |
+| Fabric Data Agent, Fabric Ontology, MCP server, Work IQ (all preview) | See the docs | Newer source types the course doesn't cover |
 
 Retrieval quality levers: **scoring profiles** (boost fields), **semantic ranking**, **custom analyzers** (HTML, product codes, technical terms).
 
 ### Search: Web IQ
 
-Part of **Microsoft IQ**: Foundry IQ (enterprise knowledge bases), Web IQ (web), Work IQ (Microsoft 365 work context), Fabric IQ (business semantics over Fabric data). Web IQ is built on Bing's index. Methods: Web Search, News, Images, Videos, Browse (known URL), Auto (typed evidence across answer types; **beta REST only, needs an AppID enabled for Auto, not an MCP tool**). MCP server `https://api.microsoft.ai/v3/mcp`, tools `web`, `news`, `images`, `videos`, `browse`. Setup: Azure resource (region **Global**, paid subscription only) + Web IQ portal → **AppID** (profile: allowed APIs, rate limits, keys, bound Entra client IDs). Auth: API key in the `x-apikey` header (no `APPID` query parameter with keys) or Entra token from a bound client ID (`APPID` parameter only if that client ID is bound to several AppIDs). AppID, Entra client ID and API key are not interchangeable. In Foundry: Tools → Add → Catalog → Web IQ, key stored in the connection, never in instructions.
+Part of **Microsoft IQ**: Foundry IQ (enterprise knowledge bases), Web IQ (web), Work IQ (Microsoft 365 work context), Fabric IQ (business semantics over Fabric data). Web IQ is built on Bing's index. Methods: Web Search, News, Images, Videos, Browse (known URL), Places, Auto (typed evidence across answer types; available to every AppID over REST and MCP). MCP server `https://api.microsoft.ai/v3/mcp`, tools `auto`, `web`, `news`, `images`, `videos`, `browse`, `places`. Setup: Azure resource (region **Global**, paid subscription only) + Web IQ portal → **AppID** (profile: allowed APIs, rate limits, keys, bound Entra client IDs). Auth: API key in the `x-apikey` header (no `APPID` query parameter with keys) or Entra token from a bound client ID (`APPID` parameter only if that client ID is bound to several AppIDs). AppID, Entra client ID and API key are not interchangeable. In Foundry: Tools → Add → Catalog → Web IQ, key stored in the connection, never in instructions.
 
 ### Microsoft 365 data: Work IQ
 
@@ -345,7 +360,7 @@ Foundry Tools (Language, Speech, Translator, Document Intelligence, Content Unde
 The course doesn't show Content Understanding as an agent tool. Apply the same patterns: connect it from the Foundry Tools catalog if it's listed there, or wrap its analyzer REST call in an OpenAPI tool, function tool or MCP server so the agent can extract fields from documents, images, audio or video.
 </Outside>
 
-<Trap>"Configure the OpenAPI tool with OAuth on-behalf-of" or "a client certificate." The OpenAPI tool supports only anonymous, API key and managed identity.</Trap>
+<Trap>"Configure the OpenAPI tool with OAuth on-behalf-of" or "a client certificate." The OpenAPI tool supports only anonymous, API key and project managed identity.</Trap>
 
 <Trap>Code Interpreter for "fetch live data from a website." Its sandbox has no external network access. Use Web search, Web IQ Browse, or an OpenAPI tool.</Trap>
 
@@ -359,7 +374,7 @@ The course doesn't show Content Understanding as an agent tool. Apply the same p
 - **Group chat:** a **chat manager** picks who speaks next in one shared thread; optional human; **maker-checker** loops. Keep to **three or fewer agents**; avoid for simple linear tasks or tight latency.
 - **Handoff:** **one agent at a time**, control transferred dynamically by context or rules when the right specialist isn't known upfront (customer support, expert routing). Avoid when the order is fixed or ping-pong loops are likely.
 - **Magentic:** a **Magentic manager** plans, delegates and adapts using a **dynamic task ledger**, for open-ended problems or when a documented plan for human review is needed. Avoid for deterministic paths or when speed matters.
-- **Remote or cross-vendor agents → A2A** (Agent Card discovery; routing agent calls remote agents as tools). **Same-process composition → agent-as-a-tool.** **Low-code orchestration → Foundry visual workflows** (sequential, human-in-the-loop, group chat templates).
+- **Remote or cross-vendor agents → A2A** (Agent Card discovery; routing agent calls remote agents as tools). **Same-process composition → agent-as-a-tool.** **Orchestrating several agents → Agent Framework workflow** deployed as a hosted agent. **Low-code visual designer → Azure Logic Apps** (Foundry visual workflows were retired).
 </Rules>
 
 ### Pattern cheat sheet
@@ -368,8 +383,8 @@ The course doesn't show Content Understanding as an agent tool. Apply the same p
 |---|---|---|---|---|
 | Concurrent | None, fan-out then aggregate | All at once | `ConcurrentBuilder` | "several perspectives at the same time", "vote" |
 | Sequential | Fixed order | One at a time, predefined | `SequentialBuilder` | "each stage refines the previous" |
-| Group chat | Chat manager selects next speaker | One speaker per round, shared thread | `GroupChatBuilder` (custom `GroupChatManager`) | "debate", "writer + reviewer until approved" |
-| Handoff | Agents/rules route dynamically | One at a time | `WorkflowBuilder` with switch-case edges | "route to billing or tech expert based on the request" |
+| Group chat | Chat manager selects next speaker | One speaker per round, shared thread | `GroupChatBuilder` (`selection_func` or `orchestrator_agent`) | "debate", "writer + reviewer until approved" |
+| Handoff | Agents/rules route dynamically | One at a time | `HandoffBuilder`; `WorkflowBuilder` with switch-case edges for deterministic routing | "route to billing or tech expert based on the request" |
 | Magentic | Manager plans and re-plans | As delegated | `MagenticBuilder` | "open-ended", "task ledger", "plan for review" |
 
 ### Agent Framework workflows
@@ -401,15 +416,25 @@ outputs = result.get_outputs()
 
 Older names in unit text and quizzes: `AzureAIAgentClient` / `AzureOpenAIChatClient` = today's `FoundryChatClient`; `ChatAgent` and `client.create_agent(...)` = `Agent(...)` / `client.as_agent(...)`; `AgentThread` = `AgentSession`; `.participants([...]).build()` and `run_stream` = `SequentialBuilder(participants=[...])` and `run(...)`.
 
-**Group chat manager call order per round:** `should_request_user_input` → `should_terminate` → `filter_results` (if ending) → `select_next_agent` (if continuing). Override these in a subclass of `GroupChatManager`.
+**Group chat (Python):** `GroupChatBuilder(participants=..., selection_func=...)` picks the next speaker with your function, or `orchestrator_agent=...` lets an agent choose. Stop with `termination_condition` or `max_rounds`. Human input comes from `.with_request_info()` or tool approval.
 
-**Handoff implementation:** Pydantic models + `response_format` for structured classification → executors (input storage, transformation to a typed routing object, one handler per outcome) → condition factory functions used in `Case` objects of a **switch-case edge group** (first match wins) → **always add a Default case** → assemble with `WorkflowBuilder`.
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat">
+**Legacy, may still appear on the exam:** the course teaches a `GroupChatManager` subclass whose methods run each round in this order: `should_request_user_input` → `should_terminate` → `filter_results` (if ending) → `select_next_agent` (if continuing). That is the **Semantic Kernel** API. The current Agent Framework for Python has no such methods.
+</Outside>
 
-**Magentic:** participants + event callback + **standard manager** (uses a chat client for planning); tune **max round count**, **stall count**, **reset count**; handle `WorkflowOutputEvent` for the final result.
+**Handoff:** `HandoffBuilder(participants=[...]).with_start_agent(triage)` lets agents transfer control to each other; `.add_handoff(source, [targets])` restricts the routes. It is interactive: when an agent answers without handing off, control returns to the user unless you enable autonomous mode.
 
-### Foundry visual workflows
+**Deterministic routing (the course's handoff implementation):** Pydantic models + `response_format` for structured classification → executors (input storage, transformation to a typed routing object, one handler per outcome) → condition factory functions used in `Case` objects of a **switch-case edge group** (first match wins) → **always add a Default case** → assemble with `WorkflowBuilder`.
 
-Workflow agents built in the portal (Build → Agents → Workflows) from templates such as **sequential**, **human-in-the-loop**, **group chat**. Typical multi-agent design: For each ticket → **Triage agent** with JSON-schema output (`category`, `confidence`) → If/Else on `Local.TriageOutputJson.confidence > 0.6` → billing escalated to humans, others to a **Resolution agent**. Agents are reusable across workflows. Invoke from code by name like any agent (`agent_reference`), optionally with `stream=True`.
+**Magentic:** participants + event callback + **standard manager** (uses a chat client for planning); tune **max round count**, **stall count**, **reset count**; handle the `output` event (`event.type == "output"`; .NET `WorkflowOutputEvent`) for the final result.
+
+### Foundry visual workflows (retired)
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow">
+**Legacy, may still appear on the exam:** Foundry workflows were retired on December 1, 2026. Rebuild them with the **Agent Framework** (code or declarative YAML with Power Fx, deployed as a hosted agent) or **Azure Logic Apps** if you need a visual designer.
+
+What the course teaches: workflow agents built in the portal (Build → Agents → Workflows) from templates such as **sequential**, **human-in-the-loop**, **group chat**. Typical multi-agent design: For each ticket → **Triage agent** with JSON-schema output (`category`, `confidence`) → If/Else on `Local.TriageOutputJson.confidence > 0.6` → billing escalated to humans, others to a **Resolution agent**. Agents are reusable across workflows. Invoked from code by name like any agent (`agent_reference`), optionally with `stream=True`.
+</Outside>
 
 ### A2A for distributed agents
 
@@ -428,8 +453,8 @@ A2A is a standard protocol for agent discovery, communication and task execution
 - **Approve or deny** by sending `{"type": "mcp_approval_response", "approval_request_id": item.id, "approve": True|False}`, then call `responses.create` again. **Loop** until no `mcp_approval_request` remains (zero, one or several per turn).
 - **Portal approval policy:** "Always auto-approve all tools" is for testing only. A Foundry IQ knowledge tool created in the portal runs **without approval by default**; to require it, set the `kb-knowledgebase...` tool to **"Never auto-approve tools"** in the Foundry Toolkit for VS Code (the portal has no setting for it).
 - **Agent Framework:** per-tool `approval_mode` on `@tool` (lab: `approval_mode="never_require"`). Require approval for irreversible, expensive or sensitive actions.
-- **Human-in-the-loop in workflows:** pause with a **Basic chat** question node, branch on agent **confidence** with If/Else (Power Fx), escalate defined categories (for example billing) to humans. Group chat: `should_request_user_input`. Magentic: produce a plan for human review, cap rounds and stalls.
-- **Defense in depth:** least-privilege RBAC on the agent identity, guardrails (content filters, **prompt shields**, **task adherence**), treat retrieved web content as data not instructions, validate tool arguments, log every tool call.
+- **Human-in-the-loop in Agent Framework workflows:** an executor calls `ctx.request_info()`, the workflow emits a `request_info` event and waits for the response. Branch on structured **confidence** with switch-case edges and escalate defined categories (for example billing) to humans. Magentic: produce a plan for human review, cap rounds and stalls.
+- **Defense in depth:** least-privilege RBAC on the agent identity, guardrails (content filters, **prompt shields**, **task adherence**), treat retrieved web content as data not instructions, validate tool arguments, log every tool call. Guardrail checks on **tool responses** (preview) cover only listed tools, and MCP isn't one of them: put MCP tools in a **toolbox** and attach the guardrail there.
 </Rules>
 
 ### Approval round trip (Foundry IQ lab, conversation-based)
@@ -453,7 +478,7 @@ while True:
     )
 ```
 
-The MCP lab does the same with `McpApprovalResponse(type="mcp_approval_response", approve=True, approval_request_id=item.id)` sent as `input` with `previous_response_id=response.id`. One unit page calls `require_approval` "a boolean"; the documented values are the strings `"always"` and `"never"`.
+The MCP lab does the same with `McpApprovalResponse(type="mcp_approval_response", approve=True, approval_request_id=item.id)` sent as `input` with `previous_response_id=response.id`. One unit page calls `require_approval` "a boolean"; the documented values are `"always"`, `"never"`, or per-tool lists such as `{"always": ["delete_record"]}`. A **toolbox** doesn't enforce the setting; your agent runtime must.
 
 ### Autonomy levels
 
@@ -462,19 +487,19 @@ The MCP lab does the same with `McpApprovalResponse(type="mcp_approval_response"
 | Fully autonomous tool use | `require_approval="never"`, "Always auto-approve all tools", `approval_mode="never_require"` |
 | Approval per tool call | `require_approval="always"` + approval loop; portal "Never auto-approve tools" |
 | Restrict what can be called | `allowed_tools`; attach only needed tools; toolbox governance |
-| Pause for human input or approval in a process | Foundry workflow human-in-the-loop pattern (Basic chat ask a question, then continue); client sends more messages to the same conversation |
-| Escalate uncertain cases | Structured output `confidence` + If/Else (`Local.TriageOutputJson.confidence > 0.6`); route category to humans |
-| Bounded loops | Group chat `should_terminate`, max rounds; Magentic max round, stall and reset counts; Default case in switch-case routing |
+| Pause for human input or approval in a process | Agent Framework `ctx.request_info()` + `@response_handler`; client sends more messages to the same conversation |
+| Escalate uncertain cases | Structured output `confidence` + switch-case edges with a Default case; route category to humans |
+| Bounded loops | Group chat `termination_condition`, `max_rounds`; Magentic max round, stall and reset counts; Default case in switch-case routing |
 
 ### Power Fx in workflow conditions
 
-Low-code, Excel-like. **System** variables (conversation context, last message, user info) vs **Local** variables (`Local.X`, created during the run). Equality uses `=` (`Local.TriageOutputJson.category = "Billing"`). Functions: `If`, `Upper`, `Lower`, `Len`, `Sum`, `Count`, `IsBlank`, `IsEmpty`, `ForAll`, `Concatenate`. For Each nodes loop over a list (`Local.SupportTickets`) with a loop value variable.
+Used by the retired Foundry workflow designer and, today, by **declarative Agent Framework workflows** (YAML), where an expression starts with `=`: `condition: =Local.category = "billing"`. Low-code, Excel-like. **System** variables (conversation context, last message, user info) vs **Local** variables (`Local.X`, created during the run). Equality uses `=` (`Local.TriageOutputJson.category = "Billing"`). Functions: `If`, `Upper`, `Lower`, `Len`, `Sum`, `Count`, `IsBlank`, `IsEmpty`, `ForAll`, `Concatenate`. In the Foundry designer, For Each nodes loop over a list (`Local.SupportTickets`) with a loop value variable.
 
 ### Security risks and mitigations
 
 Risks: data leakage, prompt injection, unauthorized access / privilege escalation, data poisoning, supply-chain (plugins, APIs), over-reliance on autonomous actions (for example sending payments), missing audit logs, model inversion. Mitigations: RBAC and least privilege, prompt filtering and validation, **human-in-the-loop approval for sensitive operations**, comprehensive logging and traceability, dependency audits, continuous validation for drift and poisoning. Retrieved web pages can carry indirect prompt injection: instruct the agent to treat them as evidence, and test retrieved text that tries to override instructions. Keep credentials in connections or Key Vault, never in instructions.
 
-<Trap>"Set `require_approval` to true." The parameter takes `"always"` or `"never"`; when omitted it already defaults to `"always"`.</Trap>
+<Trap>"Set `require_approval` to true." The parameter takes `"always"`, `"never"` or per-tool lists; when omitted it already defaults to `"always"`.</Trap>
 
 <Trap>Approving only the first `mcp_approval_request` in a response. The agent can request several in one turn and more after each approval, so loop until none remain.</Trap>
 
@@ -487,7 +512,7 @@ Risks: data leakage, prompt injection, unauthorized access / privilege escalatio
 - **Foundry metrics for published agents:** request volume, response times, **error rates**, **tool invocation statistics**.
 - **Did the agent really call the tool? → playground Traces** (tools called, arguments, returned evidence). A fluent answer or a link doesn't prove the tool ran.
 - **Evaluate retrieval and generation separately:** retrieval = relevant sources, right dates, enough content; generation = accurate use of evidence, citations, gaps acknowledged. Response quality criteria: **grounding, citation, relevance, completeness**.
-- **Error analysis shortcuts:** tools work in the playground but fail after publishing → **RBAC for the agent identity**; `403 Forbidden` on the endpoint → caller lacks **Foundry User**; no reply in Teams → **Azure Bot Service** resource and logs; users can't find it → publish scope or pending **admin approval**; slow → simplify instructions, optimize tools, check network.
+- **Error analysis shortcuts:** tool calls fail with an authorization error → **RBAC for the agent identity**; `403 Forbidden` on the endpoint → caller lacks **Foundry Agent Consumer**; a new version doesn't show in Teams → the agent's **version selector**; users can't find it → publish scope or pending **admin approval**; slow → simplify instructions, optimize tools, check network.
 - **Transient failures and throttling → retry with exponential backoff**; check `response.status == "failed"`; validate inputs; set response length limits and rate limiting for cost.
 </Rules>
 
@@ -505,18 +530,23 @@ Foundry evaluations can target an **Agent** (in addition to Model or Dataset): r
 | Request volume, response times, error rate, tool stats | Foundry metrics | Trends after publishing |
 | Tool calls and arguments per run | Playground **Traces** | Whether and how tools were used |
 | Citation frequency, fallback ("I don't know") frequency, query types, retrieval accuracy | Usage analysis of a knowledge agent | Gaps in content or instructions |
-| `WorkflowStartedEvent`, `WorkflowOutputEvent`, `WorkflowErrorEvent`, `ExecutorInvokeEvent`, `ExecutorCompleteEvent`, `RequestInfoEvent` | Agent Framework workflow events | Which executor failed or stalled |
-| `response.completed`, `response.output_item.done` (`ItemType.WORKFLOW_ACTION`, `action_id`, `status`) | Streaming a Foundry workflow from code | Per-action progress and final output |
+| `event.type`: `started`, `output`, `failed`, `executor_invoked`, `executor_completed`, `executor_failed`, `request_info` | Agent Framework workflow events (Python) | Which executor failed or stalled |
 | User reports (Teams channel or email) | Feedback channel | Problems metrics miss |
+
+In Python, `error` is a non-fatal error from user code; `failed` means the workflow ended with an error. .NET uses classes: `ExecutorInvokedEvent`, `ExecutorCompletedEvent`, `ExecutorFailedEvent`, `WorkflowErrorEvent`.
+
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/workflows/events">
+**Legacy, may still appear on the exam:** the course names event classes such as `ExecutorInvokeEvent`, `ExecutorCompleteEvent` and `WorkflowErrorEvent`. Python replaced the classes with one `WorkflowEvent` and `event.type`. .NET keeps classes, spelled `ExecutorInvokedEvent` and `ExecutorCompletedEvent`.
+</Outside>
 
 ### Troubleshooting matrix (published agent)
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Tools work in Foundry, fail in Teams or via endpoint | New Entra agent identity lacks permissions | Assign RBAC roles to the agent identity on Azure AI Search, Storage and other resources |
-| `403 Forbidden` calling the agent endpoint | Caller lacks role | Grant **Foundry User** (older name Azure AI User) on the agent resource |
-| Agent doesn't respond in Teams | Bot Service missing or misconfigured | Check the Azure Bot Service resource and its logs; confirm the package was uploaded |
-| Users can't find the agent | Wrong scope, approval pending, tenant blocks custom apps | Share link (Shared scope); approve in M365 admin center → Agents → All → Requested |
+| Tool calls fail with an authorization error | The agent's Entra identity lacks permissions | Assign RBAC roles to the identity the tool uses: the agent identity for tools with agent-identity auth, a Foundry managed identity for the Azure AI Search and OpenAPI tools |
+| `403 Forbidden` calling the agent endpoint | Caller lacks role | Grant **Foundry Agent Consumer** on the agent or project (invoke only). **Foundry User** also works, for people who build agents; legacy Agent Applications need it |
+| New version doesn't appear in Teams | Version selector pinned to an older version | Update the version selector; no republish needed |
+| Users can't find the agent | Wrong scope, approval pending, tenant blocks custom apps | Share the agent link (**Just you** scope, API `Shared`); for **People in your organization** (`Tenant`), approve in M365 admin center → Agents → All → Requested |
 | Work IQ call fails | Sign-in, redirect URI, missing admin consent for `WorkIQAgent.Ask`, roles, billing | Check those before changing instructions |
 | Answers uncited or from training data | Vague retrieval instructions | Add rules: always retrieve, citation format, fallback |
 | Rate-limit errors | Quota or TPM exceeded | Back off and retry; raise TPM or quota |
@@ -529,11 +559,19 @@ Agent evaluation in CI/CD (preview): the GitHub Action `microsoft/ai-agent-evals
 `azd ai eval run start --eval <name> --fail-on pass-rate=0.8` (or `--fail-on any-failure`) makes an evaluation run a build gate; without `--fail-on` a run with failing samples still exits 0. `--source traces` evaluates what the agent already did instead of a dataset.
 </Outside>
 
-<Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry">
-Viewing agent observability data needs **Foundry User** plus **Azure Monitor Reader** on the Application Insights resource. An app that only calls an agent can get the narrower **Foundry Agent Consumer** role.
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluation-permissions">
+Viewing traces needs **Log Analytics Reader** on the connected Application Insights resource and, for workspace queries, its Log Analytics workspace. Protected trace content also needs **Privileged Monitoring Data Reader**.
 </Outside>
 
-<Trap>Debugging a published agent's failing tool by rewriting its instructions. When it worked in the playground and fails after publishing, the cause is almost always missing RBAC on the agent identity.</Trap>
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/migrate-agent-applications">
+**Legacy, may still appear on the exam:** the course says publishing gives the agent a **new identity**, so tools that worked in the playground fail afterwards. That applies only to legacy agents published as Agent Applications. New agents keep one identity from creation. The fix is the same: assign RBAC to the agent's identity.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/publish-copilot">
+Direct publishing to Teams and Microsoft 365 registers the bot for you. The course tells you to check an **Azure Bot Service** resource; new agents don't need a separate one.
+</Outside>
+
+<Trap>Debugging a tool's authorization error by rewriting the agent's instructions. The call is being made; the identity behind it is missing an RBAC role.</Trap>
 
 <Trap>Judging Web IQ or knowledge-base use from the final answer alone. Open Traces to confirm the tool call, then evaluate retrieval and generation as separate steps.</Trap>
 

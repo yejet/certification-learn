@@ -8,7 +8,7 @@ items: [D2.1.5, D2.1.6, D2.2.1, D2.2.2]
 - New code → **Responses API**
 - Agents, evaluations, connections, tracing → **Foundry SDK** (`azure-ai-projects`, `AIProjectClient`) on the **project endpoint**
 - Plain, portable inference → **OpenAI SDK** (`OpenAI`) on the `/openai/v1/` endpoint
-- Code-first agents and multi-agent workflows → **Microsoft Agent Framework**
+- Multi-agent workflows (code or declarative YAML) and code-first agents → **Microsoft Agent Framework**
 
 ## API: Responses vs Chat Completions
 
@@ -19,7 +19,7 @@ items: [D2.1.5, D2.1.6, D2.2.1, D2.2.2]
 | Input / output | `input=`; `response.output_text` | `messages=`; `choices[0].message.content` |
 | Image item | `input_image` | `image_url` with `{"url": ...}` |
 | Tools | Function, `file_search`, `code_interpreter`, `web_search`, MCP; agent reference | Function tools |
-| Origin | Unifies Chat Completions and the Assistants API | Original chat API |
+| Origin | Unifies Chat Completions and the Assistants API (retired) | Original chat API |
 | Structured output | `text.format` json_schema / `responses.parse` | `response_format` json_schema / `beta.chat.completions.parse` |
 
 ## SDK and client
@@ -28,7 +28,7 @@ items: [D2.1.5, D2.1.6, D2.2.1, D2.2.2]
 |---|---|---|---|
 | Package / class | `azure-ai-projects`, `AIProjectClient` | `openai`, `OpenAI` (or `AzureOpenAI`, `AsyncOpenAI`) | `agent_framework` module: `FoundryChatClient`, `Agent` |
 | Endpoint | `https://<resource>.services.ai.azure.com/api/projects/<project>` | `https://<resource>.openai.azure.com/openai/v1/` | Project endpoint + deployment name |
-| Use for | Agents (`agents.create_version`, `PromptAgentDefinition`), workflows, cloud evaluations, tracing, connections, datasets, Foundry direct models | Responses, Chat Completions, images, audio with maximum OpenAI compatibility | Agents in code, sessions, context providers, middleware, workflows (sequential, concurrent, group chat, handoff, Magentic) |
+| Use for | Agents (`agents.create_version`, `PromptAgentDefinition`), cloud evaluations, tracing, connections, datasets, Foundry direct models | Responses, Chat Completions, images, audio with maximum OpenAI compatibility | Agents in code, sessions, context providers, middleware, workflows (sequential, concurrent, group chat, handoff, Magentic) |
 | Chat calls | `project.get_openai_client()` returns an OpenAI client | Direct | `await agent.run(...)` |
 
 ## When to pick each
@@ -39,7 +39,7 @@ items: [D2.1.5, D2.1.6, D2.2.1, D2.2.2]
 - You start a new app, need server-side conversation state, tools, agents or reasoning summaries. Some newer reasoning models only support `reasoning_effort` with function tools on Responses ([reasoning](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)).
 
 ### Chat Completions
-- You maintain existing code or need cross-platform compatibility, or the model only supports it (the vision module calls Phi-4-multimodal-instruct with Chat Completions).
+- You maintain existing code or need cross-platform compatibility, or the model only supports it (the vision module calls Phi-4-multimodal-instruct with Chat Completions; that model leaves serverless deployment on January 17, 2027).
 
 ### Foundry SDK
 - The app creates or calls Foundry agents (`extra_body={"agent_reference": ...}`), runs evaluations, reads project connections, or enables tracing (`AIProjectInstrumentor`).
@@ -57,11 +57,13 @@ items: [D2.1.5, D2.1.6, D2.2.1, D2.2.2]
 
 ### Exam traps
 
-- Chat Completions doesn't remember earlier turns. The **published agent endpoint** is also stateless: the client keeps history.
-- Don't paste the project endpoint into `OpenAI(base_url=...)`; the project endpoint goes to `AIProjectClient`.
+- Chat Completions doesn't remember earlier turns. The **agent endpoint does** support `conversations`. Only the legacy **Agent Applications** endpoint (`/applications/<app>/protocols/openai`) is stateless ([docs](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/agent-applications)).
+- Don't paste the **bare** project endpoint into `OpenAI(base_url=...)`. Append `/openai/v1/`, or give it to `AIProjectClient` and call `get_openai_client()`.
 - `/openai/v1/` needs no `api-version`; `AzureOpenAI` requires one.
 - `AsyncOpenAI` only helps when several requests overlap (`asyncio.gather`).
 - **Agents (classic)** (Assistants-style threads and runs) are deprecated and retire **March 31 2027**. New agents use `azure-ai-projects` 2.x: `agents.create_version` + `responses.create` ([AI Search tool docs](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/ai-search)).
+- **Foundry workflows** (portal designer) were retired on December 1, 2026. The course still teaches them; new orchestration uses Agent Framework ([docs](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow)).
+- `azure-ai-inference` is retired: use the `openai` SDK on `/openai/v1/` ([migration](https://learn.microsoft.com/en-us/azure/foundry/how-to/model-inference-to-openai-migration)).
 - Old Agent Framework names: `AzureAIAgentClient` / `AzureOpenAIChatClient` → `FoundryChatClient`; `ChatAgent` → `Agent`; `AgentThread` → `AgentSession`.
 - Foundry Tools (Language, Speech, Translator) use the **resource** endpoint and their own SDKs, not the project endpoint.
 

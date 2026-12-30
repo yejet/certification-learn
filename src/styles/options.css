@@ -1,0 +1,26 @@
+/* Answer options, shared by practice and the exam simulation. */
+.opt { border: 1px solid var(--seam-strong); border-radius: var(--r); }
+.opt label { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: start; padding: var(--s3) var(--s4); cursor: pointer; }
+.opt label:hover { background: var(--chrome); }
+.opt input { margin: 0.3rem 0 0; flex: none; inline-size: 1.05rem; block-size: 1.05rem; }
+.opt-letter { font-weight: 700; color: var(--ink-2); flex: none; }
+.opt-tag { justify-self: end; font-size: 0.8rem; font-weight: 700; padding: 0.05rem 0.4rem; border-radius: var(--r); border: 1px solid currentColor; }
+.opt:not([data-result]):has(input:checked) { border-color: var(--nav); background: var(--nav-wash); }
+.opt .why { margin: 0; padding: 0 var(--s4) var(--s3) calc(var(--s4) + 3.2rem); font-size: 0.94rem; color: var(--ink-2); }
+.opt[data-result='correct'] { border-color: var(--right); border-width: 2px; background: var(--right-wash); }
+.opt[data-result='wrong'] { border-color: var(--wrong); border-width: 2px; background: var(--wrong-wash); }
+.opt[data-result='correct'] :is(.opt-letter, .opt-tag) { color: var(--right); }
+.opt[data-result='wrong'] :is(.opt-letter, .opt-tag) { color: var(--wrong); }
+.opt[data-result='correct'] .why, .opt[data-result='wrong'] .why { color: var(--ink); }
+.opt[data-result='other'] { opacity: 0.8; }
+.opt[data-result] label { cursor: default; }
+.opt[data-result] label:hover { background: transparent; }
+@media (max-width: 40rem) {
+  .opt label { padding: var(--s3); }
+  .opt .why { padding: 0 var(--s3) var(--s3) calc(var(--s3) + 3.2rem); }
+  .opt-tag { grid-column: 3; grid-row: 2; justify-self: start; }
+}
+
+/* The question's premise is retired; shown only once it is answered. */
+.legacy { margin: 0 0 var(--s5); padding: var(--s3) var(--s4); border: 1px dashed var(--seam-strong); border-radius: var(--r); font-size: 0.94rem; color: var(--ink-2); }
+.legacy strong { color: var(--ink); }

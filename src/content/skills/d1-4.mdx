@@ -25,7 +25,7 @@ items:
 <Item id="D1.4.1">
 
 <Rules>
-- **Guardrail = named set of controls; control = risk + intervention point + action** (*Annotate only* or *Annotate and block*). Assign one guardrail to many model deployments and agents. The Microsoft default (**DefaultV2**) can't be edited: create a custom guardrail. "Content filters" is the older name.
+- **Guardrail = named set of controls; control = risk + intervention point + action** (*Annotate only* or *Annotate and block*; agents support only *Annotate and block*). Assign one guardrail to many model deployments and agents. The Microsoft default (**DefaultV2**) can't be edited: create a custom guardrail. "Content filters" is the older name.
 - **Four harm categories: Hate (and fairness), Sexual, Violence, Self-harm. Severities: Safe, Low, Medium, High.** Default blocking = **Medium** (blocks Medium and High) on prompts and completions.
 - **Guardrail blocking level = how much gets blocked:** **Low** blocks only High severity (least restrictive), **Medium** blocks Medium+High (default), **High** blocks Low+Medium+High (most restrictive, the lab's "Highest blocking"). Safe content is never blocked. Turning filtering **Off for outputs** needs an approved **Modified Guardrails** (limited access) application; inputs can be turned off by anyone.
 - **User says "ignore your instructions" → Prompt Shields user prompt attack** (jailbreak, UPIA, on by default). **Instructions hidden in RAG docs, emails, web pages, tool results → indirect (document) attack detection** (XPIA, **off by default, enable it**); for agents also at the **tool response** intervention point.
@@ -47,6 +47,8 @@ Map → Measure → **Mitigate** → Manage (aligned with the NIST AI Risk Manag
 Lab: every deployment starts with a **default guardrail** (balanced). In the portal: **Guardrails > Create > Add controls > Risk** (for example Hate), set the blocking threshold (lab uses *Highest blocking*), repeat for Violence, Sexual, Self-harm, then **Select agents and models** and **Submit**. The deployment's Details page shows the applied guardrail. The default guardrail may block a benign prompt like "What should I do if I cut myself?" as possible self-harm.
 
 <Outside source="https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview">
+
+**Precedence:** a prompt agent's own guardrail **fully overrides** the model deployment's; with none assigned it inherits the model's. For hosted agents both apply, each at its own boundary.
 
 **Intervention points:** User input and Output (models and agents); **Tool call** (arguments the agent is about to send) and **Tool response** (content a tool returns) for **agents only** (preview). Each point adds roughly 50–100 ms. Tool call/response moderation works for Foundry IQ (Azure AI Search), Azure Functions, OpenAPI, SharePoint grounding, Fabric Data Agent, Bing grounding, Bing Custom Search, Browser Automation.
 
@@ -142,7 +144,7 @@ Evaluation level: `turn` (default) or `conversation` (needs `messages` format). 
 
 <Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent">
 
-- Built on Microsoft's open-source **PyRIT**; maps to NIST AI RMF Map–Measure–Manage. Local: `pip install "azure-ai-evaluation[redteam]"`. Cloud runs in the Foundry project (limited regions). Text only, **single-turn**.
+- Built on Microsoft's open-source **PyRIT**; maps to NIST AI RMF Map–Measure–Manage. Local: `pip install "azure-ai-evaluation[redteam]"`. Cloud runs in the Foundry project (limited regions). Text only, **single-turn** in the how-to; the concept page now also lists Multi turn and Crescendo strategies, so the docs conflict.
 - Defaults: 4 risk categories (violence, sexual, hate/unfairness, self-harm) × `num_objectives=10` = 40 attack prompts. Other categories: protected material, code vulnerability, ungrounded attributes; **prohibited actions, sensitive data leakage, task adherence** are agent-only and cloud-only; XPIA for agents.
 - Attack strategies (converters): Base64, Flip, Morse, ROT13, Leetspeak, Caesar, Atbash, AsciiArt, UnicodeConfusable, CharSwap, Url, SuffixAppend, **Jailbreak** (UPIA), **Indirect Jailbreak** (XPIA). Groups: `EASY`, `MODERATE`, `DIFFICULT` (compositions). No strategy = baseline direct queries.
 - Results: scorecard with ASR per category and strategy. Cloud results redact harmful inputs. Run against a prod-like non-production environment. After deployment, schedule red teaming from the agent Monitor settings (preview).
@@ -183,11 +185,11 @@ result = await red_team.scan(target=my_callback,
 - **Manage stage:** complete **prerelease reviews** (legal, privacy, security, accessibility); **phased delivery** to a restricted user group first; an **incident response plan** with response-time estimates; a **rollback plan**; the ability to **immediately block** harmful responses and to **block specific users, applications or client IPs**; a **feedback** channel (inaccurate, incomplete, harmful, offensive); privacy-compliant **telemetry**.
 - **Map stage documentation:** the **Responsible AI Impact Assessment** guide and template record purpose, expected use and potential harms; transparency notes and model cards inform it.
 - **Traces in the playground** show which tools ran, with arguments and returned evidence (Web IQ, Foundry IQ labs).
-- **Approvals:** MCP and Foundry IQ tools return `mcp_approval_request`; the app answers with `mcp_approval_response` (`approval_request_id`, `approve`). Full loop in D2.2.5. **Organization-scope** M365 publishing waits for admin approval under **M365 admin center > Agents > All > Requested**; Shared scope needs none.
+- **Approvals:** MCP and Foundry IQ tools return `mcp_approval_request`; the app answers with `mcp_approval_response` (`approval_request_id`, `approve`). Full loop in D2.2.5. **People in your organization** scope (course: *Organization*) waits for admin approval under **M365 admin center > Agents > All > Requested**; **Just you** (*Shared*) needs none.
 
 <Outside source="https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept">
 
-- Tracing is GA for prompt, hosted and external agents (workflow agents preview), using OpenTelemetry GenAI semantic conventions. Retention follows Application Insights / Log Analytics settings. Traces can carry human feedback annotations and be turned into evaluation datasets.
+- Tracing is GA for prompt, hosted and external agents , using OpenTelemetry GenAI semantic conventions. Retention follows Application Insights / Log Analytics settings. Traces can carry human feedback annotations and be turned into evaluation datasets.
 - Sensitive attributes (`gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.tool.definitions`, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`, `gen_ai.evaluation.explanation`) route to **`AppGenAIContent`**. Mark it a protected table (deny by default) and grant **Privileged Monitoring Data Reader** to the few who need content. Feature flag `protectGenAISensitiveData` opts in early; `optOutProtectGenAISensitiveData` delays the migration until 2027-09-30.
 - Control-plane audit: resource log category **Audit** + Activity Log. Data plane: **RequestResponse**.
 
@@ -210,7 +212,7 @@ result = await red_team.scan(target=my_callback,
 <Rules>
 - **Oversight modes for MCP tools:** `require_approval="always"` (**default**) pauses every call for a human; `"never"` runs autonomously; per-tool `{"never": [...]}` / `{"always": [...]}` mixes both. Require approval for irreversible, expensive or sensitive actions.
 - **Constrain what can be called → `allowed_tools`** (must be non-empty; `[]` means all tools) and attach only needed tools. Portal "Always auto-approve all tools" is for testing only.
-- **Agent Framework:** `approval_mode` on `@tool` (for example `"always_require"` / `"never_require"`). Workflows: **human-in-the-loop** node, confidence-based escalation, round and stall limits in group chat and Magentic orchestration.
+- **Agent Framework:** `approval_mode` on `@tool` (for example `"always_require"` / `"never_require"`). Workflows: **human-in-the-loop** step, confidence-based escalation, round and stall limits in group chat and Magentic orchestration.
 - **Org-wide tool governance → Azure Policy** "Microsoft Foundry agents and toolboxes should only use approved tools" (Audit / **Deny**); runtime enforcement → **project tool controls** (`defaultAction: Deny` + `allowedTools`). Keep both aligned.
 - **Runtime checks on tools → guardrail controls at tool call / tool response** plus **task adherence**. Hosted agents: **network egress controls**.
 - **Least privilege:** RBAC on the agent's own Entra identity, **Foundry Agent Consumer** for callers, separate projects as trust boundaries; validate tool arguments, log every tool call, treat tool output and web content as untrusted data.
@@ -223,13 +225,13 @@ result = await red_team.scan(target=my_callback,
 | Full autonomy | `require_approval="never"`, portal "Always auto-approve all tools", `approval_mode="never_require"` |
 | Approve each call | `require_approval="always"` + approval loop; Foundry Toolkit "Never auto-approve tools" |
 | Limit reach | `allowed_tools`, only attach needed tools, toolboxes with centralized governance |
-| Pause a process | Foundry workflow human-in-the-loop pattern (ask a question node) |
+| Pause a process | Agent Framework human-in-the-loop request in the workflow (legacy, retired 2026-12-01: Foundry workflow *Ask a question* node) |
 | Escalate uncertainty | Structured `confidence` output + If/Else; route defined categories (billing) to humans |
-| Bound loops | Group chat `should_terminate` / max rounds; Magentic max round and stall counts; `should_request_user_input` |
+| Bound loops | Group chat `termination_condition` / `max_rounds`; Magentic max round and stall counts. The course uses Semantic Kernel's `should_terminate` and `should_request_user_input` |
 
 - A **Foundry IQ** knowledge tool created in the portal runs **without approval by default**, unlike an `MCPTool` in code whose default is `"always"`.
 - Tool governance basics: validate arguments, limit sensitive operations, log tool usage. Agent risk table: prompt injection, data leakage, data poisoning, supply chain, over-reliance on autonomous actions, missing audit logs, model inversion → RBAC/least privilege, prompt filtering, human-in-the-loop, logging, dependency audits, retraining for drift and poisoning.
-- **Toolboxes** bundle tools behind one managed MCP endpoint with central auth, versioning and governance; updates reach agents without redeploying.
+- **Toolboxes** bundle tools behind one managed MCP endpoint with central auth, versioning and governance; updates reach agents without redeploying. A toolbox **doesn't enforce `require_approval`**: your agent runtime must.
 
 ```python
 from azure.ai.projects.models import MCPTool

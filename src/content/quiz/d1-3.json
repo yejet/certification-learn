@@ -3,7 +3,7 @@
     "id": "D1.3.1-q1",
     "item": "D1.3.1",
     "kind": "single",
-    "stem": "A chat app on a Global Standard gpt-4.1 deployment returns intermittent HTTP 429 errors at peak. The Foundry quota page shows the subscription still has 300K TPM unassigned for that model and region; the deployment is set to 50K TPM. What should you do first?",
+    "stem": "A chat app on a Global Standard gpt-5.1 deployment returns intermittent HTTP 429 errors at peak. The Foundry quota page shows the subscription still has 300K TPM unassigned for that model and region; the deployment is set to 50K TPM. What should you do first?",
     "options": [
       {"text": "Increase the TPM assigned to the deployment.", "correct": true, "why": "Quota is assigned per deployment. Free subscription quota means the deployment itself is the bottleneck; raising its TPM also raises its RPM."},
       {"text": "Submit a quota increase request.", "correct": false, "why": "The subscription still has unassigned quota. A request only helps once the regional quota is exhausted."},
@@ -231,11 +231,11 @@
     "id": "D1.3.4-q3",
     "item": "D1.3.4",
     "kind": "single",
-    "stem": "An agent's Azure AI Search tool works in the Foundry playground but fails after the agent is published to Microsoft Teams. What is the most likely fix?",
+    "stem": "An agent uses a Foundry IQ knowledge base through an MCP connection that authenticates with the project managed identity. Your own account can query the index, but the agent's retrieval calls return 403. What is the most likely fix?",
     "options": [
-      {"text": "Assign Search Index Data Reader on the search service to the published agent's Entra agent identity.", "correct": true, "why": "Publishing creates a distinct agent identity; development permissions don't transfer, so its tools need their own RBAC assignments."},
+      {"text": "Assign Search Index Data Reader on the search service to the Foundry project's managed identity.", "correct": true, "why": "The connection calls Search as the project managed identity, so that identity needs the data role; your own permissions don't transfer. If a connection used agent identity instead, the role would go to the agent's Entra identity."},
       {"text": "Rewrite the agent instructions to always call the search tool.", "correct": false, "why": "The tool is called but fails on authorization, which instructions can't fix."},
-      {"text": "Switch the search service to API key authentication only.", "correct": false, "why": "That weakens security and removes the token-based access the agent identity uses."},
+      {"text": "Switch the search service to API key authentication only.", "correct": false, "why": "That weakens security and removes the token-based access the managed identity uses."},
       {"text": "Assign Search Service Contributor to the end users.", "correct": false, "why": "Users don't call Search directly, and that role can't query documents anyway."}
     ]
   },

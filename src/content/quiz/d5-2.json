@@ -92,7 +92,7 @@
       {
         "text": "A composed model, or a custom classifier in front of the extraction models",
         "correct": true,
-        "why": "Composed models classify the input and route it to the right component model; a custom classifier identifies the type before extraction."
+        "why": "In v4.0 a composed model uses a classifier you train to route each document to the right extraction model; a custom classifier identifies the type before extraction."
       },
       {
         "text": "A single custom neural model trained on all four types",
@@ -288,7 +288,7 @@
       {
         "text": "The Azure Content Understanding skill to the skillset",
         "correct": true,
-        "why": "The CU skill calls CU document analysis inside the indexer, returns Markdown with figures and cross-page tables, and chunks the output."
+        "why": "The CU skill calls CU document analysis inside the indexer, returns Markdown with figures and cross-page tables, and chunks the output. Set modelName and modelDeployment on the skill to get figure descriptions."
       },
       {
         "text": "A custom Web API skill that calls Document Intelligence",
@@ -443,7 +443,7 @@
       {
         "text": "A Document Intelligence composed model",
         "correct": false,
-        "why": "A composed model classifies a whole document; the CU question asks for in-request routing of segments, which contentCategories handles."
+        "why": "A composed model can split and route files, but only to Document Intelligence models; the scenario needs Content Understanding analyzers, which contentCategories routes to."
       }
     ]
   },
@@ -454,9 +454,9 @@
     "stem": "Before calling a custom Content Understanding analyzer from code for the first time, what must be set up on the Foundry resource?",
     "options": [
       {
-        "text": "Default model deployments such as GPT-4.1, GPT-4.1-mini and text-embedding-3-large",
+        "text": "Default model deployments: a chat model such as GPT-5.2 and an embedding model such as text-embedding-3-large",
         "correct": true,
-        "why": "CU uses your own Foundry deployments for field extraction; the course requires these defaults before using the API."
+        "why": "CU uses your own Foundry deployments for field extraction; you map these defaults before using the API. The course uses GPT-4.1 and GPT-4.1-mini, which retire April 14, 2027."
       },
       {
         "text": "An Azure AI Search index",

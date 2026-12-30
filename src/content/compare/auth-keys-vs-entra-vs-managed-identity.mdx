@@ -46,7 +46,7 @@ Source: [authentication and authorization](https://learn.microsoft.com/en-us/azu
 | **Foundry Project Manager** | Azure AI Project Manager | Foundry User + publish agents + assign Foundry User |
 | **Foundry Account Owner** | Azure AI Account Owner | Create projects, deploy models, assign Foundry User; no data actions |
 | **Foundry Owner** | Azure AI Owner | Everything above |
-| **Foundry Agent Consumer** | (new) | Only call agent endpoints |
+| **Foundry Agent Consumer** | (new) | Only call agent endpoints. Least privilege for apps and users |
 | Cognitive Services OpenAI User / Contributor | (classic) | Inference / inference + fine-tuning on a standalone Azure OpenAI resource; AI Search's identity calling embeddings |
 | Search Index Data Reader / Contributor | | Query / load and query a search index |
 | Search Service Contributor | | Create indexes, indexers, skillsets, knowledge bases (no data) |
@@ -58,14 +58,14 @@ Role IDs didn't change in the rename; questions may use either name ([Foundry RB
 
 ### Exam traps
 
-- **Owner and Contributor don't grant data-plane access**: you can't build or chat with agents without Foundry User.
+- **Owner and Contributor don't grant data-plane access**: you can't build agents without Foundry User, or call them without Foundry Agent Consumer.
 - `disableLocalAuth: true` stops new key use, but also **regenerate Key1 and Key2** to revoke keys already handed out.
 - Azure AI Search uses **API keys by default**; set authentication to **Both** or **Role-based access control** before RBAC tokens work. Search scope: `https://search.azure.com/.default`.
 - Project managed identity gets Foundry User automatically only when created in the portal by someone who can assign roles, not via SDK or CLI.
 - Don't use **Azure AI Developer** for Foundry projects (it's for hubs and Azure ML).
 - Older samples use token scope `https://cognitiveservices.azure.com/.default`; Foundry docs use `https://ai.azure.com/.default`.
-- 403 on a published agent endpoint → caller lacks **Foundry User** (or Foundry Agent Consumer).
-- Viewing traces needs Log Analytics Reader (or Azure Monitor Reader) on Application Insights; cost data needs **Cost Management Reader**; neither is in a Foundry role.
+- 403 on an agent endpoint → caller lacks **Foundry Agent Consumer** (or Foundry User, the only answer in older material).
+- Viewing traces needs **Log Analytics Reader** on Application Insights and its workspace; cost data needs **Cost Management Reader**; neither is in a Foundry role.
 - Private networking: Foundry private DNS zones are `privatelink.cognitiveservices.azure.com`, `privatelink.openai.azure.com`, `privatelink.services.ai.azure.com`. A private endpoint secures **inbound only**; AI Search reaches private sources through **shared private links**.
 
 

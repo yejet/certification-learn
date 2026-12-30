@@ -15,12 +15,12 @@
     "id": "D2.3.1-q2",
     "item": "D2.3.1",
     "kind": "single",
-    "stem": "You call an o-series reasoning deployment with temperature=0.2 and max_tokens=2000, and the request fails. You need the call to succeed while controlling cost and output length. What should you change?",
+    "stem": "You call a GPT-5 reasoning deployment through Chat Completions with temperature=0.2 and max_tokens=2000, and the request fails. You need the call to succeed while controlling cost and output length. What should you change?",
     "options": [
       {"text": "Remove temperature and replace max_tokens with max_completion_tokens; tune reasoning_effort if needed.", "correct": true, "why": "Reasoning models don't support temperature or max_tokens. max_completion_tokens (or max_output_tokens in the Responses API) caps output including reasoning tokens, and reasoning_effort controls depth versus cost."},
       {"text": "Replace temperature with top_p=0.2.", "correct": false, "why": "top_p is also unsupported on reasoning models."},
       {"text": "Keep temperature and add presence_penalty=0.", "correct": false, "why": "presence_penalty is unsupported on reasoning models too, and temperature remains the problem."},
-      {"text": "Set n=1 and seed=42.", "correct": false, "why": "Neither fixes the unsupported temperature and max_tokens parameters."}
+      {"text": "Set n=1 and seed=42.", "correct": false, "why": "Neither fixes the unsupported temperature and max_tokens parameters, and seed is deprecated."}
     ]
   },
   {
@@ -75,7 +75,7 @@
     "id": "D2.3.2-q1",
     "item": "D2.3.2",
     "kind": "single",
-    "stem": "A team uses an o-series reasoning model to evaluate insurance claims. Accuracy on complex claims is lower than expected. A developer proposes adding \"Think step by step\" to the prompt. What should you recommend instead?",
+    "stem": "A team uses a GPT-5 reasoning model to evaluate insurance claims. Accuracy on complex claims is lower than expected. A developer proposes adding \"Think step by step\" to the prompt. What should you recommend instead?",
     "options": [
       {"text": "Increase reasoning_effort and state the goal, constraints and the criteria for a correct answer.", "correct": true, "why": "Reasoning models reason internally; chain-of-thought prompts are for non-reasoning models. reasoning_effort controls reasoning depth."},
       {"text": "Add few-shot chain-of-thought examples and raise the temperature.", "correct": false, "why": "CoT prompting targets non-reasoning models, and reasoning models don't support temperature."},
@@ -234,7 +234,7 @@
     "stem": "You use model router for a legal app. Users report errors when sending 300-page contracts, and some routed responses come from models with small context windows. What should you do?",
     "options": [
       {"text": "Deploy your own model-router with a model subset limited to large-context models.", "correct": true, "why": "The router's effective context window is the smallest model in the pool. A custom deployment lets you choose a subset."},
-      {"text": "Switch to model=\"auto\".", "correct": false, "why": "Auto uses the default pool in Balanced mode with no subset option, so the smallest context window still applies."},
+      {"text": "Switch to model=\"auto\".", "correct": false, "why": "By default Auto routes across the whole pool in Balanced mode, so the smallest context window still applies. Only an admin can restrict its models, for the whole resource (preview)."},
       {"text": "Set temperature lower on the router call.", "correct": false, "why": "Sampling parameters don't change context limits, and they may be dropped for reasoning models."},
       {"text": "Configure a separate content filter for each underlying model.", "correct": false, "why": "The router uses one content filter, and filters don't affect context length."}
     ]
@@ -243,9 +243,9 @@
     "id": "D2.3.4-q3",
     "item": "D2.3.4",
     "kind": "single",
-    "stem": "In a Foundry workflow, a triage agent returns JSON with category and confidence. Tickets with confidence above 0.6 must go to a resolution agent; others must ask the user for more detail. The routing must be deterministic. How should you implement it?",
+    "stem": "In a Microsoft Agent Framework declarative workflow, a triage agent returns JSON with category and confidence. Tickets with confidence above 0.6 must go to a resolution agent; others must ask the user for more detail. The routing must be deterministic. How should you implement it?",
     "options": [
-      {"text": "Store the agent's JSON output in a Local variable and add an If/Else node with a Power Fx condition such as Local.TriageOutputJson.confidence > 0.6.", "correct": true, "why": "Structured LLM output plus a Power Fx rule in an If/Else node is the hybrid LLM + rules pattern; the condition is evaluated deterministically."},
+      {"text": "Store the agent's JSON output in a Local variable and add an `If` action with a Power Fx condition such as `=Local.TriageOutputJson.confidence > 0.6`.", "correct": true, "why": "Structured LLM output plus a Power Fx rule in an `If` action is the hybrid LLM + rules pattern; the condition is evaluated deterministically."},
       {"text": "Tell the triage agent in its instructions to forward low-confidence tickets.", "correct": false, "why": "Instructions influence but don't guarantee behavior; routing should be a rule."},
       {"text": "Use a group chat so the agents decide who handles the ticket.", "correct": false, "why": "Group chat routing is decided by a chat manager dynamically, not by a deterministic threshold."},
       {"text": "Lower the triage agent's temperature to 0.", "correct": false, "why": "It reduces randomness in wording, but the model still decides the routing instead of a rule."}
@@ -281,7 +281,7 @@
     "kind": "single",
     "stem": "You send requests to a model-router deployment with temperature=0.3. Some responses come from a reasoning model, and you notice temperature had no effect on those. Why?",
     "options": [
-      {"text": "Model router drops optional parameters the selected model doesn't support, unless routing_config.require_parameters is set.", "correct": true, "why": "Unsupported optional parameters such as temperature on a reasoning model are silently dropped; require_parameters (preview) changes that."},
+      {"text": "Model router drops optional parameters the selected model doesn't support, unless routing_config.require_parameters is set.", "correct": true, "why": "Unsupported optional parameters such as temperature on a reasoning model are silently dropped; with require_parameters (preview) the router excludes models that don't support them."},
       {"text": "Model router overrides temperature to 1.0 for all models.", "correct": false, "why": "It doesn't override; it drops parameters the chosen model doesn't support."},
       {"text": "Temperature only works with Chat Completions, not the Responses API.", "correct": false, "why": "The Responses API supports temperature for non-reasoning models."},
       {"text": "The router's content filter strips sampling parameters.", "correct": false, "why": "Content filters evaluate content; they don't touch sampling parameters."}

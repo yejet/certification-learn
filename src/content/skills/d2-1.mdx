@@ -34,10 +34,10 @@ items:
 
 <Rules>
 - **Use an LLM (GPT-5, Mistral Large, Llama 3 70B) when** the task needs deep reasoning, complex generation or long context. **Use an SLM (Phi-4, Mistral OSS, Llama 3 8B) when** speed, cost or edge/low-end hardware matter more than the hardest reasoning.
-- **Use a reasoning model (for example Claude Opus 4.6, o-series) when** the task is math, coding, science, strategy or logistics. Chain-of-thought prompting is for non-reasoning models; reasoning models do it internally.
-- **Use a multimodal model (gpt-4.1, gpt-4.1-mini, Phi-4-multimodal-instruct) when** the prompt contains images. Embedding models don't chat; they only return vectors.
-- **For audio, pick the task-specific model:** `gpt-4o-transcribe` / `gpt-4o-mini-transcribe` (speech to text), `gpt-4o-transcribe-diarize` (speech to text with speaker separation), `gpt-4o-tts` / `gpt-4o-mini-tts` (text to speech). Plain `gpt-4o-mini` does neither.
-- **For code generation, compare models on HumanEval+ and MBPP+** (code benchmarks) or the coding scenario leaderboard, then deploy and call it like any chat model.
+- **Use a reasoning model (for example GPT-5 family and newer, Claude Opus 4.6) when** the task is math, coding, science, strategy or logistics. Chain-of-thought prompting is for non-reasoning models; reasoning models do it internally.
+- **Use a multimodal model (GPT-5 family; the course uses gpt-4.1, gpt-4.1-mini and Phi-4-multimodal-instruct) when** the prompt contains images. Embedding models don't chat; they only return vectors.
+- **For audio, pick the task-specific model:** `gpt-transcribe` or `gpt-4o-transcribe` / `gpt-4o-mini-transcribe` (speech to text), `gpt-4o-transcribe-diarize` (speech to text with speaker separation), `gpt-4o-mini-tts` (text to speech). Plain `gpt-4o-mini` does neither.
+- **For code generation, use the coding scenario leaderboard** (BigCodeBench, LiveBench coding, LiveCodeBench, MBPP+; the course also names HumanEval+), then deploy and call it like any chat model.
 - **The `model` parameter takes the deployment name**, not the catalog model name. Default deployment type: **Global Standard** (any region, pay per token, highest quota).
 - **Foundry direct models (Phi, DeepSeek and other non-Azure-OpenAI models) are called with the same Responses API, using their deployment name;** the course lists them as a reason to use the Foundry SDK. Not every model supports Responses: the vision module calls Phi-4-multimodal-instruct with ChatCompletions.
 </Rules>
@@ -55,16 +55,30 @@ Catalog filters: **Collection**, **Capabilities** (reasoning, tool calling, mult
 | Complex reasoning, long context, rich generation | LLM | GPT-5, Mistral Large, Llama 3 70B |
 | Cheap, fast, common NLP tasks, edge devices | SLM | Phi-4, Mistral OSS, Llama 3 8B |
 | Math, coding, science, multi-step logic | Reasoning model | Claude Opus 4.6 |
-| Text plus image input, text output | Multimodal (image analysis) | gpt-4.1, gpt-4.1-mini, Phi-4-multimodal-instruct |
+| Text plus image input, text output | Multimodal (image analysis) | GPT-5 family; course: gpt-4.1, gpt-4.1-mini, Phi-4-multimodal-instruct |
 | Vectors for semantic search and RAG | Embedding | `text-embedding-3-large`, `text-embedding-3-small`, Cohere embeddings |
-| Images from text | Image generation | GPT-image-1 |
-| Video from text | Video generation | Sora 2 |
-| Speech to text / text to speech | Audio | `gpt-4o-transcribe`, `gpt-4o-tts` |
+| Images from text | Image generation | `gpt-image-2.6-flare` / `-sunburst` (course: GPT-image-1, retired) |
+| Video from text | Video generation | Sora 2 (retired November 2, 2026, no listed replacement) |
+| Speech to text / text to speech | Audio | `gpt-transcribe`, `gpt-4o-transcribe`; `gpt-4o-mini-tts` |
 | Domain or language specific | Industry / regional models | medical, legal, language-specific corpora |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule">
+**Legacy, may still appear on the exam:** several course models are retired or on their way out. Learn the model *type*, not the name.
+
+| Course model | Status | Use now |
+|---|---|---|
+| o1, o3, o3-mini, o4-mini | Retirement date November 19, 2026 | `gpt-5.6-sol` / `gpt-5.6-terra` |
+| gpt-image-1 | Retirement date October 28, 2026 | `gpt-image-2.6-flare` / `-sunburst` |
+| Phi-4, Phi-4-multimodal-instruct | Serverless until January 17, 2027 | `microsoft--phi-4` on managed compute |
+| gpt-4.1, gpt-4.1-mini, gpt-4o, gpt-4o-mini | Retire by April 14, 2027; most versions are deprecated, so new customers can't deploy them | `gpt-5-mini`, `gpt-6-luna` or another GA model |
+| `gpt-4o-transcribe` / `-diarize` | February 26 / April 15, 2027 | `gpt-transcribe`, `gpt-live-transcribe`, Azure LLM Speech |
+
+The course also names `gpt-4o-tts`; the Foundry model list has only `gpt-4o-mini-tts`, `tts` and `tts-hd`.
+</Outside>
 
 ### Deploy
 
-A deployment needs: **deployment name** (defaults to the model name; it is what code passes as `model`), **deployment type**, and for managed compute a **VM SKU** (needs Azure Machine Learning compute quota) and **instance count**. After deploying you land in the playground; status must show **Succeeded**. Manage deployments under **Build > Models**.
+A deployment needs: **deployment name** (defaults to the model name; it is what code passes as `model`), **deployment type**, and for managed compute an **accelerator** (A100, H100, MI300X) and **instance count**. Foundry picks the GPUs per instance, so you don't choose a VM SKU, and quota is per accelerator per region through the Foundry quota process, separate from Azure VM quota. After deploying you land in the playground; status must show **Succeeded**. Manage deployments under **Build > Models**.
 
 | Deployment type | Where inference runs | Billing | Pick when |
 |---|---|---|---|
@@ -72,7 +86,7 @@ A deployment needs: **deployment name** (defaults to the model name; it is what 
 | Global Provisioned | Any region | Reserved PTU | Predictable high throughput |
 | Global Batch | Any region | 50% discount | Large async jobs, 24-hour target |
 | Data Zone Standard / Provisioned / Batch | Inside a data zone (US, EU, APAC) | Token / PTU / batch | Data-zone compliance |
-| Regional Standard / Provisioned | One region | Token / PTU | Regional residency, low volume |
+| Standard / Regional Provisioned | Within an Azure geography | Token / PTU | Geography compliance, low volume (Standard) |
 | Developer | Any region | Pay per token | Fine-tuned model evaluation only |
 
 <Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/deployments-overview">
@@ -83,7 +97,7 @@ Current docs call the pay-per-token and PTU family **Serverless API** deployment
 
 ```python
 response = openai_client.responses.create(
-    model="gpt-4.1",                 # deployment name
+    model="gpt-4.1",                 # deployment name (any non-reasoning chat model)
     instructions="You are a helpful assistant.",
     input="What are the benefits of small language models?",
     temperature=0.7,                 # 0.0-2.0
@@ -101,7 +115,7 @@ Images go in as a web URL or a Base64 data URL `data:image/jpeg;base64,...`.
 ```python
 # Responses API: content items input_text + input_image
 response = client.responses.create(
-    model="gpt-4.1",
+    model="gpt-5-mini",             # deployment name
     input=[{"role": "user", "content": [
         {"type": "input_text", "text": "What fruit is this?"},
         {"type": "input_image", "image_url": data_url}]}],
@@ -169,6 +183,10 @@ An **embedding** is a vector of floats that captures meaning; similar texts sit 
 
 ### Azure AI Search as the retriever
 
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-foundry-iq">
+Current docs say "Azure AI Search is now Foundry IQ". The study guide and course use the old name, so read both as the same service.
+</Outside>
+
 1. **Add data** from Azure Blob Storage, Azure Data Lake Storage Gen2, Microsoft OneLake, or direct upload.
 2. **Create an index** with an embedding model generating the vectors (stored in Azure AI Search).
 3. **Query**: the question is embedded, the most similar content is returned.
@@ -194,7 +212,7 @@ project = AIProjectClient(endpoint=os.environ["PROJECT_ENDPOINT"], credential=De
 client = project.get_openai_client()
 
 response = client.responses.create(
-    model="gpt-4o",
+    model="gpt-5-mini",
     input=[
         {"role": "system", "content": "You are a travel advisor. Use this hotel data to answer: " + retrieved_context},
         {"role": "user", "content": "Which hotels do you offer in Paris?"},
@@ -228,25 +246,28 @@ Foundry IQ is a managed knowledge platform **built on Azure AI Search**. Knowled
 | Knowledge source | Access | Note |
 |---|---|---|
 | Azure AI Search index | Indexed | Existing enterprise index |
-| Azure Blob Storage | Direct | PDF, .docx, .txt, .md, HTML |
+| Azure Blob Storage | Indexed (generates an indexer pipeline) | PDF, .docx, .txt, .md, HTML |
 | Web | Real time | Bing |
-| SharePoint Remote | Real time | M365 governance, respects permissions, no index |
+| SharePoint Remote (preview) | Real time | M365 governance, respects permissions, no index |
 | SharePoint Indexed | Indexed | Faster, custom analyzers, permissions set at indexing |
-| OneLake | Direct | Unstructured data in Microsoft Fabric |
+| OneLake | Indexed (generates an indexer pipeline) | Unstructured data in Microsoft Fabric |
 
 ```python
 from azure.ai.projects.models import PromptAgentDefinition, MCPTool
 
 knowledge_tool = MCPTool(server_label="product-docs",
-                         server_url=f"{search_endpoint}/knowledgebases/product-documentation/mcp")
+                         server_url=f"{search_endpoint}/knowledgebases/product-documentation/mcp?api-version=2026-11-01-preview",
+                         require_approval="never",                       # default is "always"
+                         allowed_tools=["knowledge_base_retrieve"],      # the only supported tool
+                         project_connection_id=connection_name)          # RemoteTool connection, project managed identity
 agent = project_client.agents.create_version(
     agent_name="product-support-agent",
-    definition=PromptAgentDefinition(model="gpt-4o-mini",
+    definition=PromptAgentDefinition(model="gpt-5-mini",
         instructions="Always search the knowledge base. Cite sources. If not found, say so.",
         tools=[knowledge_tool]))
 ```
 
-Retrieval intelligence is automatic: simple factual questions get keyword search, complex ones get semantic search with query expansion; results are ranked and cited (format `【doc_id:search_id†source_name】`).
+Retrieval intelligence is automatic: simple factual questions get keyword search, complex ones get semantic search with query expansion; results are ranked and cited (format `【message_idx:search_idx†source_name】`).
 
 ### Retrieval instructions decide behavior
 
@@ -268,9 +289,9 @@ For web grounding add: prefer authoritative sources, check dates (a crawl timest
 <Rules>
 - **Use the function tool when** the model must call your code (APIs, databases, business logic). The model only **emits** a `function_call`; your app runs it and returns a `function_call_output` with the same `call_id`, then calls the model again.
 - **Use `code_interpreter` for** calculations, data analysis and file conversion in a sandboxed Python runtime with **no external network access**. **Use `web_search` for** current public facts. **Use `file_search` for** your own documents.
-- **Use a Foundry workflow (visual designer, YAML) when** you want low-code orchestration of agents with branching, loops and human input. **Use Microsoft Agent Framework workflows (executors + edges) when** you orchestrate in code.
+- **Orchestrate agents with Microsoft Agent Framework**, in code (executors + edges) or in **declarative YAML with Power Fx**, deployed as a **hosted agent**. **Need a visual low-code designer → Azure Logic Apps. One agent just calls another → A2A.** Foundry workflows (the portal designer) were retired on December 1, 2026.
 - **Pick the pattern:** sequential = fixed pipeline; human-in-the-loop = pause for approval or missing info; group chat = agents collaborate dynamically. In Agent Framework add concurrent (parallel, independent), handoff (one agent at a time, dynamic transfer) and Magentic (manager plans open-ended tasks).
-- **Use structured output (JSON schema, `strict`) on an agent when** its result drives routing. Then branch on fields like `Local.TriageOutputJson.confidence > 0.6`.
+- **Use structured output (JSON schema, `strict`) on an agent when** its result drives routing. Then branch on fields like `=Local.TriageOutputJson.confidence > 0.6`.
 - **Use chain-of-thought or task decomposition when** a non-reasoning model fails multi-part tasks.
 </Rules>
 
@@ -306,29 +327,33 @@ Steps: define tools → model decides → model emits `function_call` (`name`, `
 
 For an agent, the function schema is a `FunctionTool` with a JSON schema (`type: object`, `properties`, `required`, `additionalProperties: False`) and `strict=True`. Return outputs on the **same conversation**; sending them with `previous_response_id` makes the next message fail with "No tool output found for function call".
 
-### Foundry workflows (portal, low-code)
+### Declarative workflows (low-code)
 
-Build in **Build > Agents > Workflows**. Start blank or from a pattern. **Workflows are not saved automatically**; each save creates a new **immutable version**. Visual canvas and YAML stay in sync.
+<Outside source="https://learn.microsoft.com/en-us/agent-framework/workflows/declarative">
+Microsoft Agent Framework runs workflows written in **YAML**: `WorkflowFactory().create_workflow_from_yaml_path(...)` from `agent_framework.declarative`, then `await workflow.run(...)`. Deploy the result as a **hosted agent**.
 
-| Node type | Nodes | Use |
+| Purpose | Actions | Use |
 |---|---|---|
-| Invoke | Agent | Call an existing or new agent; free text or structured JSON output |
-| Flow | If/Else, Go To, For Each | Branch, jump, loop over a list |
-| Data transformation | Set Variable, Reset Variable, Parse value | Manage `Local.*` variables, extract from structured output |
-| Basic chat | Send message / ask question | Talk to the user, capture input |
-| End | End | Finish, optionally return a result |
+| Agent | `InvokeAzureAgent` | Call a Foundry agent; `output.responseObject` saves its structured output to a variable |
+| Control flow | `If`, `ConditionGroup`, `Foreach`, `GotoAction` | Branch, switch, loop over a list, jump |
+| Variables | `SetVariable`, `ResetVariable`, `ParseValue` | Manage `Local.*` variables |
+| Talk to the user | `SendActivity`, `Question`, `RequestExternalInput` | Send a message, ask a question, pause for human input |
+| End | `EndWorkflow` | Finish |
 
-Conditions and values use **Power Fx**: `Local.Confidence > 0.8`, `If(Local.Confidence > 0.8, "Proceed", "Escalate")`, `Upper(Local.Input)`, `Count(Local.ItemList)`, `IsBlank(Local.Input)`, `ForAll(Local.ItemList, Upper(Name))`. **System** variables carry conversation context; **Local** variables hold workflow data.
+Conditions and values are **Power Fx** expressions with a leading `=`, for example `condition: =Local.TriageOutputJson.confidence > 0.6`. **System** variables carry conversation context; **Local** variables hold workflow data.
+</Outside>
 
-In the Invoke agent node, set the output schema under **Details > Parameters** (Text format = JSON Schema) and store results in **Action settings** ("Save agent output message as", "Save the output json_object as").
+Course triage example, still valid as a pattern: for each ticket → Triage agent (JSON `category`, `confidence`) → if confidence > 0.6 continue, else ask for more detail → Billing escalated to a human → Technical/General to a Resolution agent.
 
-Course triage example: For Each ticket → Triage agent (JSON `category`, `confidence`) → If confidence > 0.6 else ask for more detail → Billing escalated to a human → Technical/General to a Resolution agent.
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow">
+**Legacy, may still appear on the exam:** Foundry workflows, the visual designer under **Build > Agents > Workflows**, were retired on **December 1, 2026** (calls can return `410 Gone` / `workflow_retired`). Exported YAML still runs when deployed as a hosted agent; to keep a visual designer, use Azure Logic Apps. The course teaches: patterns **Sequential, Human-in-the-loop, Group chat**; nodes **Invoke agent**, **If/Else, Go To, For Each**, **Set Variable, Reset Variable, Parse value**, **Send message / ask question**, **End**; Power Fx conditions such as `Local.Confidence > 0.8`, `IsBlank(Local.Input)` and `Count(Local.ItemList)`; an agent's JSON Schema output set under **Details > Parameters**. Workflows weren't saved automatically, each save made an immutable version, and apps called them like agents, through `agent_reference`.
+</Outside>
 
 ### Microsoft Agent Framework workflows (code)
 
 - **Executors**: workers (an agent or custom logic).
 - **Edges**: direct, conditional, switch-case (always include a Default case), fan-out (one message to many), fan-in (many results to one).
-- **Events**: `WorkflowStartedEvent`, `WorkflowOutputEvent`, `WorkflowErrorEvent`, `ExecutorInvokeEvent`, `ExecutorCompleteEvent`, `RequestInfoEvent`.
+- **Events** (Python: check `event.type`): `started`, `output`, `executor_invoked`, `executor_completed`, `executor_failed`, `failed` (workflow ended with an error), `error` (non-fatal), `request_info`. .NET keeps event classes such as `ExecutorInvokedEvent` and `ExecutorCompletedEvent`; the course's `ExecutorInvokeEvent`-style names are old.
 - **Checkpointing**: save and resume workflow state.
 
 ```python
@@ -344,7 +369,7 @@ result = await workflow.run(f"Customer feedback: {feedback}")
 outputs = result.get_outputs()
 ```
 
-Builders: `SequentialBuilder`, `ConcurrentBuilder`, `GroupChatBuilder`, `MagenticBuilder`, `WorkflowBuilder` (custom graphs, switch-case handoff). The course unit text uses older names (`AzureOpenAIChatClient`, `create_agent`, `.participants().build()`, `run_stream`); the lab uses the names above.
+Builders: `SequentialBuilder`, `ConcurrentBuilder`, `GroupChatBuilder`, `HandoffBuilder`, `MagenticBuilder`, `WorkflowBuilder` (custom graphs, deterministic switch-case routing). The course unit text uses older names (`AzureOpenAIChatClient`, `create_agent`, `.participants().build()`, `run_stream`); the lab uses the names above.
 
 | Pattern | Use when | Avoid when |
 |---|---|---|
@@ -369,7 +394,7 @@ Builders: `SequentialBuilder`, `ConcurrentBuilder`, `GroupChatBuilder`, `Magenti
 <Item id="D2.1.4">
 
 <Rules>
-- **Fabrication / hallucination → Groundedness** (response supported by the provided context). **Groundedness Pro** gives a binary grounded / not grounded verdict.
+- **Fabrication / hallucination → Groundedness** (response supported by the provided context). **Groundedness Pro** (preview) gives a binary verdict and needs no judge model.
 - **Does it answer the question → Relevance. Logical flow → Coherence. Linguistic quality → Fluency.**
 - **Use AI-assisted evaluators (a GPT judge model) when** there's no single right answer. **Use NLP metrics (F1, BLEU, METEOR, ROUGE, GLEU) when** you have ground truth. ROUGE = summarization; BLEU/METEOR = translation.
 - **Safety evaluators** (self-harm, hateful and unfair, violent, sexual, protected material, indirect attack/jailbreak) report a **defect rate**: % of responses above the severity threshold (typically Medium).
@@ -381,7 +406,7 @@ Builders: `SequentialBuilder`, `ConcurrentBuilder`, `GroupChatBuilder`, `Magenti
 
 | Category | Metric | Measures |
 |---|---|---|
-| Generation quality (AI-assisted) | Groundedness / Groundedness Pro | Answer based on provided context, not speculation (Pro = binary) |
+| Generation quality (AI-assisted) | Groundedness / Groundedness Pro | Answer based on provided context, not speculation (Pro, preview = binary) |
 | | Relevance | Addresses the user's question |
 | | Coherence | Logical flow, consistent ideas |
 | | Fluency | Linguistic correctness, natural language |
@@ -394,7 +419,7 @@ Builders: `SequentialBuilder`, `ConcurrentBuilder`, `GroupChatBuilder`, `Magenti
 | | ROUGE | Recall-oriented (summarization) |
 | | GLEU | Sentence-level BLEU |
 
-AI-assisted evaluation needs a GPT model you choose as the judge. NLP metrics need no judge but suit closed answers, not open-ended generation.
+AI-assisted evaluation needs a GPT model you choose as the judge (Groundedness Pro is the exception: it uses Azure AI Content Safety). NLP metrics need no judge but suit closed answers, not open-ended generation.
 
 ### Running an evaluation in Foundry
 
@@ -436,8 +461,8 @@ Map → **Measure** → Mitigate → Manage. Measure: build diverse prompts per 
 
 <Rules>
 - **Use the Responses API for new code**: stateful (`previous_response_id` or conversations), unifies ChatCompletions and Assistants, supports tools and Foundry direct models. **Use ChatCompletions when** maintaining existing code or needing cross-platform compatibility; it is **stateless**, so you resend the full `messages` history.
-- **Use the Foundry SDK (`azure-ai-projects`, `AIProjectClient`) when** you need agents, workflows, tool approval, cloud evaluations, tracing, connections, datasets and indexes, or Foundry direct models. **Use the OpenAI SDK when** you want plain inference with maximum OpenAI compatibility and portability. You can combine them.
-- **Call a Foundry agent or workflow by name:** `responses.create(conversation=..., extra_body={"agent_reference": {"name": ..., "type": "agent_reference"}})`.
+- **Use the Foundry SDK (`azure-ai-projects`, `AIProjectClient`) when** you need agents, tool approval, cloud evaluations, tracing, connections, datasets and indexes, or Foundry direct models. **Use the OpenAI SDK when** you want plain inference with maximum OpenAI compatibility and portability. You can combine them.
+- **Call a Foundry agent by name:** `responses.create(conversation=..., extra_body={"agent_reference": {"name": ..., "type": "agent_reference"}})`.
 - **Use `stream=True` when** long responses make the app look frozen; read `response.output_text.delta` events and get the ID from `response.completed`.
 - **Use `AsyncOpenAI` with `asyncio.gather()` when** you issue several requests concurrently; a single awaited call is no faster.
 - **Use `MCPTool` when** an agent should reach a remote MCP server (including a Foundry IQ knowledge base) with no client-side wrappers; `require_approval` defaults to `always`.
@@ -447,7 +472,7 @@ Map → **Measure** → Mitigate → Manage. Measure: build diverse prompts per 
 
 | Need | Use |
 |---|---|
-| Agents (Foundry Agent Service), workflows | Foundry SDK |
+| Agents (Foundry Agent Service) | Foundry SDK |
 | Tool invocation and approval flows | Foundry SDK |
 | Cloud evaluations, tracing, observability | Foundry SDK |
 | Project connections, configuration, datasets, indexes | Foundry SDK (`AIProjectClient`) |
@@ -509,7 +534,7 @@ results = await asyncio.gather(*(client.responses.create(model=deployment, input
 
 Async streaming: `stream = await client.responses.create(..., stream=True)` then `async for event in stream`. Close the async credential (`await credential.close()`).
 
-### Invoking agents and workflows from an app
+### Invoking agents from an app
 
 ```python
 with (
@@ -520,24 +545,36 @@ with (
     conversation = openai_client.conversations.create()
     stream = openai_client.responses.create(
         conversation=conversation.id,
-        extra_body={"agent_reference": {"name": "ContosoPay-Customer-Support-Triage", "type": "agent_reference"}},
+        extra_body={"agent_reference": {"name": "contoso-support-triage", "type": "agent_reference"}},
         input="Start",
         stream=True,
     )
     for event in stream:
         if event.type == "response.completed":
             print(event.response.output_text)
-        elif event.type == "response.output_item.done" and event.item.type == ItemType.WORKFLOW_ACTION:
-            print(event.item.action_id, event.item.status)
+        elif event.type == "response.output_item.done":
+            print(event.item.type)          # a finished item, e.g. a tool call
     openai_client.conversations.delete(conversation_id=conversation.id)
 ```
 
-- Labs use `extra_body={"agent_reference": {...}}`; some unit pages show the older key `extra_body={"agent": {...}}`. The `"type": "agent_reference"` and reference **by name** are the same in both.
+- Current SDK key: `extra_body={"agent_reference": {...}}`. Some course pages still show the older key `extra_body={"agent": {...}}`.
 - Agents are created with `project_client.agents.create_version(agent_name=..., definition=PromptAgentDefinition(model=..., instructions=..., tools=[...]))`, fetched with `agents.get(agent_name=...)` and removed with `agents.delete_version(agent_name=..., agent_version=...)`.
 - Add messages to a conversation with `conversations.items.create(conversation_id=..., items=[{"type": "message", "role": "user", "content": ...}])`.
-- Workflow event types: `response.completed` (final response), `response.output_item.done` (an item such as a workflow action finished). Human-in-the-loop workflows pause; send another message to the conversation to resume.
+- Stream event types: `response.completed` (final response), `response.output_item.done` (one output item finished).
 - MCP approval round trip: the response contains `mcp_approval_request` items; you add `mcp_approval_response` items (`approval_request_id`, `approve`) and call `responses.create` again.
-- Published agents expose a stable Responses endpoint: `https://<resource>.services.ai.azure.com/api/projects/<project>/agents/<agent>/endpoint/protocols/openai/responses`. Entra ID only (no API keys); callers need the **Foundry User** role. These endpoints are stateless, so keep history client-side. The Foundry Toolkit for VS Code **View Code** command and the playground **Code** button generate starter code (choose API, language, SDK).
+- Every agent has a stable endpoint **from creation**, with no separate publish step: `https://<resource>.services.ai.azure.com/api/projects/<project>/agents/<agent>/endpoint/protocols/openai/responses`. It supports server-side `conversations`: create one, then pass its ID in `conversation` on each request. In Python: `project.get_openai_client(agent_name="...")`. Entra ID only (no API keys); callers need **Foundry Agent Consumer** (least privilege, invoke only) or **Foundry User** (also builds agents). The Foundry Toolkit for VS Code **View Code** command and the playground **Code** button generate starter code (choose API, language, SDK).
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/agent-applications">
+**Legacy, may still appear on the exam:** the older publishing model created an **Agent Application** (`.../applications/<app>/protocols/openai`). That endpoint supports only the **stateless** Responses API, with no `/conversations`, so the client stores history. The current agent endpoint above replaces it.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/how-to/model-inference-to-openai-migration">
+Retired APIs and SDKs:
+
+- **Assistants API**: retired. Use the Responses API or Foundry Agent Service ([notice](https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/assistant)).
+- **`azure-ai-inference` SDK**: retired. Use the `openai` SDK on the `/openai/v1/` endpoint.
+- **Prompt flow**: no longer recommended for new development; retires April 20, 2027. Migrate to Microsoft Agent Framework ([prompt flow notice](https://learn.microsoft.com/en-us/azure/foundry-classic/concepts/prompt-flow)).
+</Outside>
 
 ### Agent Framework with a Foundry project
 
@@ -562,7 +599,7 @@ Service-side chat history works with Foundry Agent Service, Azure OpenAI Respons
 <Item id="D2.1.6">
 
 <Rules>
-- **Project endpoint** `https://<resource>.services.ai.azure.com/api/projects/<project>` → Foundry SDK `AIProjectClient(endpoint=..., credential=DefaultAzureCredential())`. Serves Foundry APIs (Agent Service, workflows, evaluations) and the Responses API for models in Foundry.
+- **Project endpoint** `https://<resource>.services.ai.azure.com/api/projects/<project>` → Foundry SDK `AIProjectClient(endpoint=..., credential=DefaultAzureCredential())`. Serves Foundry APIs (Agent Service, evaluations) and the Responses API for models in Foundry.
 - **Azure OpenAI endpoint** `https://<resource>.openai.azure.com/openai/v1` → OpenAI SDK `OpenAI(base_url=..., api_key=token_provider)`. Broadest OpenAI API support: ChatCompletions, Responses, Images.
 - **Use Microsoft Entra ID (keyless) for production:** `get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default")`. Keys only when necessary, stored in Azure Key Vault, never in code.
 - **Use `OpenAI` by default; use `AzureOpenAI` only when** you need a specific Azure OpenAI `api_version` (it takes `azure_endpoint` + `api_version`).
@@ -631,18 +668,18 @@ The course's `get_openai_client(api_version="2024-10-21")` example passes a vers
 - `DefaultAzureCredential` tries several sources: Azure CLI sign-in (`az login`, add `--tenant` for multiple tenants) on a dev machine, **managed identity** in Azure. `AzureCliCredential` forces the CLI identity.
 - The Foundry IQ lab narrows it: `DefaultAzureCredential(exclude_environment_credential=True, exclude_managed_identity_credential=True)`.
 - Token scope for Foundry: `https://ai.azure.com/.default`. REST test: `az account get-access-token --resource https://ai.azure.com`, then `Authorization: Bearer <token>`.
-- Configuration lives in `.env` (for example `PROJECT_ENDPOINT` / `AZURE_EXISTING_AIPROJECT_ENDPOINT`, `MODEL_DEPLOYMENT`). The workflow designer's **Code > .env variables** shows `AZURE_EXISTING_AIPROJECT_ENDPOINT`.
-- 403 on an agent endpoint → the caller lacks the **Foundry User** role.
+- Configuration lives in `.env` (for example `PROJECT_ENDPOINT` / `AZURE_EXISTING_AIPROJECT_ENDPOINT`, `MODEL_DEPLOYMENT`).
+- 403 on an agent endpoint → the caller has no role that can invoke it. Assign **Foundry Agent Consumer** (least privilege); **Foundry User** only if the caller also creates or manages agents. Legacy Agent Applications need Foundry User.
 
 <Outside source="https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture">
-The `/openai/v1/` path doesn't need an `api-version` parameter, and the v1 path also works on the `https://<resource>.services.ai.azure.com/openai/v1/` host. Owner/Contributor are control-plane roles; building or chatting with agents also needs a data-plane role (**Foundry User**, formerly Azure AI User). Older Azure OpenAI samples use the token scope `https://cognitiveservices.azure.com/.default`; Foundry docs use `https://ai.azure.com/.default`.
+The `/openai/v1/` path doesn't need an `api-version` parameter, and the v1 path also works on the `https://<resource>.services.ai.azure.com/openai/v1/` host. Owner/Contributor are control-plane roles; building agents also needs a data-plane role (**Foundry User**, formerly Azure AI User), and only calling them needs **Foundry Agent Consumer**. Older Azure OpenAI samples use the token scope `https://cognitiveservices.azure.com/.default`; Foundry docs use `https://ai.azure.com/.default`.
 </Outside>
 
 <Basics title="Where to find the values">
 Foundry portal (`https://ai.azure.com`, **New Foundry** toggle on) → project **Home** shows key, project endpoint and Azure OpenAI endpoint. **Manage** shows the parent resource and its endpoint. Deployment names are under **Build > Models**. Run `az login` before running code that uses `DefaultAzureCredential`.
 </Basics>
 
-<Trap>Pasting the project endpoint into `OpenAI(base_url=...)` for a ChatCompletions app. The labs use the **Azure OpenAI endpoint** (`.openai.azure.com/openai/v1`) with the OpenAI SDK; the project endpoint goes to `AIProjectClient`.</Trap>
+<Trap>Pasting the *bare* project endpoint into `OpenAI(base_url=...)`. Use the **Azure OpenAI endpoint** (`.openai.azure.com/openai/v1`), append `/openai/v1/` to the project endpoint, or pass the bare project endpoint to `AIProjectClient` and call `get_openai_client()`.</Trap>
 
 <Trap>Using `AzureOpenAI` by default. It requires `api_version` and is only needed to pin a specific Azure OpenAI API version; the recommended client for the v1 endpoint is `OpenAI`.</Trap>
 

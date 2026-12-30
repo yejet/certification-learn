@@ -41,12 +41,12 @@ items:
 <Item id="D3.2.1">
 
 <Rules>
-- **Image input needs a multimodal model:** Phi-4-multimodal-instruct, gpt-4.1, gpt-4.1-mini (course); the lab deploys `gpt-5.2` (fallbacks `gpt-5.2-mini`, `gpt-4o`). Embedding models don't chat; image-generation models don't read images into text.
+- **Image input needs a multimodal model:** for example `gpt-5.2`, which the lab deploys. The course names Phi-4-multimodal-instruct, gpt-4.1 and gpt-4.1-mini (being retired, see below). Embedding models don't chat; image-generation models don't read images into text.
 - **Send one multi-part user message** with a text item **and** an image item. Not the image as the system message, not two separate prompts.
 - **Responses API shape:** roles `developer` / `user`; items `{"type": "input_text", "text": ...}` and `{"type": "input_image", "image_url": ...}`; read `response.output_text`.
 - **Chat Completions shape** (for models without Responses support, such as Phi-4-multimodal-instruct): roles `system` / `user`; items `{"type": "text", "text": ...}` and `{"type": "image_url", "image_url": {"url": ...}}`; read `response.choices[0].message.content`.
 - **The image goes in as a web URL or a Base64 data URL** `data:image/jpeg;base64,<data>` (swap `jpeg` for `png` and so on).
-- **Endpoint:** the Azure OpenAI endpoint `https://<resource>.openai.azure.com/openai/v1`, not the project endpoint; keyless auth with `DefaultAzureCredential` + `get_bearer_token_provider`.
+- **Endpoint:** the Azure OpenAI endpoint `https://<resource>.openai.azure.com/openai/v1`, not the bare project endpoint (that one needs `/openai/v1/` appended); keyless auth with `DefaultAzureCredential` + `get_bearer_token_provider`.
 </Rules>
 
 Vision-enabled models do more than name objects: they reason over what they see, for example interpreting a chart or judging whether an item is damaged. Test first in the **chat playground** (attach an image with the paperclip button, add text).
@@ -67,7 +67,7 @@ with open(Path("dragon-fruit.jpeg"), "rb") as f:
 data_url = f"data:image/jpeg;base64,{image_data}"   # or a web URL
 
 response = client.responses.create(
-    model="gpt-4.1",
+    model="gpt-5.2",                     # deployment name; the course uses gpt-4.1
     input=[
         {"role": "developer", "content": "You are an AI assistant for chefs planning recipes."},
         {"role": "user", "content": [
@@ -101,6 +101,14 @@ print(response.choices[0].message.content)
 | Text item | `input_text` | `text` |
 | Image item | `input_image` with `image_url` as a **string** | `image_url` with `image_url` as an **object** `{"url": ...}` |
 | Answer | `response.output_text` | `response.choices[0].message.content` |
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule">
+**Legacy, may still appear on the exam:** gpt-4.1 and gpt-4.1-mini are deprecated (retire 2027-04-14), and Phi-4-multimodal-instruct leaves serverless deployment on 2027-01-17; `microsoft--phi-4` on managed compute is the listed replacement. The course still uses all three. The message shapes don't change.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/gpt-with-vision">
+Vision input controls: `detail` = `low` (512x512 version, fewer tokens), `high` (extra 512x512 tiles, more tokens) or `auto`. Limits: **20 MB** per image and **10 images** per chat request (the quotas page lists 50 for some models, so the docs conflict).
+</Outside>
 
 The lab app keeps no conversation history: each prompt is a new request with no context of the previous one. To support follow-up questions about the same image, you must resend the history (or use a stateful Responses conversation).
 
@@ -142,7 +150,7 @@ response = client.responses.create(
 Not covered explicitly in the course; this is the prompt pattern the study guide implies. Control length in the instruction ("one sentence", "max N words" vs "a detailed paragraph covering..."), state the audience and use (catalog, social, accessibility), and ask the model to describe only what is visible. When several images are sent, ask for one labelled caption per image in input order so the output can be mapped back. If every caption must follow a fixed schema across a large collection, use a Content Understanding analyzer instead of free-form prompting.
 </Outside>
 
-<Trap>Sending each image in a separate request when the task is to compare them loses the comparison: the model only sees what is in one request. And a CU `extract` field cannot caption an image; a description is inferred, so the field method is `generate`.</Trap>
+<Trap>Sending each image in a separate request when the task is to compare them loses the comparison: the model only sees what is in one request. And a CU `extract` field cannot caption an image: `extract` works only on document analyzers, and a description is inferred, so the field method is `generate`.</Trap>
 
 </Item>
 
@@ -152,7 +160,7 @@ Not covered explicitly in the course; this is the prompt pattern the study guide
 - **Visual QA = image item + the question in one multi-part user message** to a multimodal model.
 - **Ground the answer:** instruct the model to answer only from what is visible, to say when the answer can't be determined from the image, and to point to the evidence (which region or label it read).
 - **Reasoning over visuals** is in scope for vision models: interpret a chart, assess whether an item is damaged, read a label.
-- **When answers must be auditable or automated,** use Content Understanding fields: each value can come with a **confidence** (0–1) and a **source** (where in the content it was found), and you route low-confidence values to human review.
+- **When answers must be auditable or automated,** use Content Understanding fields. On **document** analyzers each value can carry a **confidence** (0–1) and a **source** (where it was found), so you can route low-confidence values to human review. On image analyzers, route on the label.
 - **Follow-up questions need history:** a stateless app treats each prompt as new; resend the image and earlier turns.
 </Rules>
 
@@ -211,15 +219,15 @@ response = client.responses.create(
 <Rules>
 - **Use Content Understanding (CU) when** you want the **same structured fields from every image** (JSON for automation, Markdown for search/RAG), not a free-form chat answer. Confidence and grounding are document-only in current docs.
 - **Prebuilt image analyzers:** `prebuilt-image` (general content extraction and figure description; also the **base** for custom image analyzers), `prebuilt-receipt`, `prebuilt-invoice`, `prebuilt-idDocument`. Pick a domain prebuilt first; build custom only for your own fields.
-- **Field methods:** **`extract`** = value literally present (text on a label); **`classify`** = pick from an `enum` (damaged vs undamaged); **`generate`** = inferred (scene description, tags).
+- **Field methods on images: only `classify` and `generate`.** **`classify`** = pick from an `enum` (damaged vs undamaged); **`generate`** = inferred (scene description, tags, a product name read off a label). **`extract`** = literal value, **document analyzers only** (needs `estimateSourceAndConfidence: true`).
 - **Analyzer JSON:** `description`, `baseAnalyzerId` (for example `prebuilt-image`), `fieldSchema.fields.<Name>` with `type`, `method`, `description`, `enum`; optional `config` and `models` (`completion`, `embedding`).
 - **SDK:** `pip install azure-ai-contentunderstanding`; `ContentUnderstandingClient(endpoint, credential, api_version="2025-11-01")`; `begin_analyze(analyzer_id=, inputs=[AnalysisInput(data=bytes)])` or `AnalysisInput(url=...)`; `poller.result()`.
 - **Endpoint** is the Foundry resource endpoint `https://<resource>.services.ai.azure.com/`, not the project or Azure OpenAI endpoint. Custom analyzers are built in **Content Understanding Studio**; the Studio project needs a **storage account**.
 </Rules>
 
-Pipeline: **Inputs → Analyzer → Content extraction** (OCR, transcription, layout) **→ Field extraction** (generative model fills your schema) **→ Confidence** (0–1) **→ Grounding** (region where the value was found) **→ Structured output** (Markdown for search/RAG, JSON for automation).
+Pipeline: **Inputs → Analyzer → Content extraction** (OCR, transcription, layout) **→ Field extraction** (generative model fills your schema) **→ Confidence** (0–1, documents only) **→ Grounding** (region where the value was found, documents only) **→ Structured output** (Markdown for search/RAG, JSON for automation).
 
-Image formats: **JPEG, PNG, BMP, TIFF, HEIF, PDF**. Images can be analyzed to infer information from charts, find physical defects, detect specific objects or people, or determine other visual facts.
+Image analyzer formats: **JPEG, PNG, BMP, HEIF/HEIC**. PDF and TIFF are document inputs (the course lists them with images). Images can be analyzed to infer information from charts, find physical defects, detect specific objects or people, or determine other visual facts.
 
 ```json
 {
@@ -227,7 +235,7 @@ Image formats: **JPEG, PNG, BMP, TIFF, HEIF, PDF**. Images can be analyzed to in
   "baseAnalyzerId": "prebuilt-image",
   "fieldSchema": {
     "fields": {
-      "ProductName": {"type": "string", "method": "extract", "description": "Name of the product visible in the image"},
+      "ProductName": {"type": "string", "method": "generate", "description": "Name of the product visible in the image"},
       "Condition":   {"type": "string", "method": "classify", "description": "Condition of the product", "enum": ["new", "used", "damaged"]},
       "Description": {"type": "string", "method": "generate", "description": "Brief description of what the image shows"}
     }
@@ -252,7 +260,7 @@ for tag in fields["Tags"].value_array:
     print("-", tag.value_string)
 ```
 
-Result per content item: **`markdown`** (text representation for search/RAG), **`fields`** (each with a type-specific value such as `valueString`, plus `confidence`), **`source`** (grounding, for example `D(1,100,50,300,50,300,80,100,80)` = page then polygon points).
+Result per content item: **`markdown`** (text representation for search/RAG), **`fields`** (each with a type-specific value such as `valueString`). **Document** analyzers can also return `confidence` and **`source`** (grounding, for example `D(1,100,50,300,50,300,80,100,80)` = page then polygon points).
 
 Studio flow: **Settings → Add resource** (enable auto-deployment of required models) → **Build → Create** project ("Extract content and fields with custom schema") → upload a sample → choose the **Image analysis** template (no predefined fields) → **Add new field** (value types include String, Integer, Number, List of Strings, List of Objects with subfields) → **Run analysis** → **Build analyzer** → the **Code Example** tab shows the endpoint and key.
 
@@ -260,13 +268,13 @@ Studio flow: **Settings → Add resource** (enable auto-deployment of required m
 
 - **Custom analyzers can only derive from the four base analyzers:** `prebuilt-document`, `prebuilt-image`, `prebuilt-audio`, `prebuilt-video`.
 - **RAG analyzers** need no schema: `prebuilt-imageSearch` (image descriptions for search ingestion), `prebuilt-documentSearch`, `prebuilt-audioSearch`, `prebuilt-videoSearch`.
-- Since GA you **always bring your own Foundry deployments** (chat completion + embeddings); set resource defaults with `PATCH /contentunderstanding/defaults` (`modelDeployments`). The course lists GPT-4.1, GPT-4.1-mini and text-embedding-3-large as the required defaults; docs (Apr 2026) call GPT-5.2 the recommended completion model.
+- Since GA you **always bring your own Foundry deployments** (chat completion + embeddings); set resource defaults with `PATCH /contentunderstanding/defaults` (`modelDeployments`). The course lists GPT-4.1, GPT-4.1-mini and text-embedding-3-large as the required defaults; current docs let you map any supported model and call **GPT-5.2** a recommended one (GPT-4.1 and 4.1-mini retire 2027-04-14).
 - Field limits: **1,000 fields** per schema, **300 classify categories** per field, nesting depth **7**. Field `description` acts as a mini-prompt: be specific, list aliases.
-- RBAC roles: **Cognitive Services Content Understanding Owner / Contributor / Reader**. Images up to 200 MB, minimum 50×50 px.
+- RBAC roles: **Cognitive Services Content Understanding Owner / Contributor / Reader**. Images up to 200 MB, from 50×50 to 10,000×10,000 px.
 
 </Outside>
 
-<Trap>A field that should describe the scene must use `generate`, not `extract`: extract only returns text that literally appears. A damaged/undamaged decision is `classify` with an `enum`. And `prebuilt-receipt` (not `prebuilt-invoice` or `prebuilt-image`) pulls vendor, items, totals and date from a receipt photo.</Trap>
+<Trap>A field that should describe the scene must use `generate`, not `extract`: `extract` returns literal text and works only on document analyzers. A damaged/undamaged decision is `classify` with an `enum`. And `prebuilt-receipt` (not `prebuilt-invoice` or `prebuilt-image`) pulls vendor, items, totals and date from a receipt photo.</Trap>
 
 <Basics title="Lab flow">
 Create a Foundry project in a CU-supported region (for example East US 2) and a storage account (Standard, LRS), connect the resource in Content Understanding Studio, build an image analyzer with `Description` and `Tags` generate fields on `lion.jpg`, then call it from `analyze-image.py` with `DefaultAzureCredential`.
@@ -281,7 +289,7 @@ Create a Foundry project in a CU-supported region (for example East US 2) and a 
 - **Content extraction for video:** transcript (**WebVTT**), **diarization**, **key frames**, **shot detection** (`cameraShotTimesMs`, needs `returnDetails: true`).
 - **Segmentation:** `enableSegment: false` = the **whole video is one segment** (compliance check, full summary). `enableSegment: true` + **one** `contentCategories` entry whose description says how to split ("split the broadcast into stories").
 - **RAG or agent ingestion with no schema:** `prebuilt-videoSearch` (segments, transcript, key frames, per-segment summary as Markdown).
-- **Size limits:** direct upload (`analyzeBinary`) **up to 200 MB / 30 min**; by URL (`analyze`) **up to 4 GB / 2 hours**. Formats .mp4, .m4v.
+- **Size limits:** direct upload (`analyzeBinary`) **up to 200 MB / 30 min**; by URL (`analyze`) **up to 4 GB / 2 hours**. Formats: .mp4, .m4v, .flv, .wmv, .asf, .avi, .mkv, .mov.
 </Rules>
 
 Course scenarios: extract key points from video conference recordings, summarize presentations, detect specific activity in security footage. The lab's `meetinganalyzer` uses only **generate** fields: `Summary` (String), `Participants` (Integer), `ParticipantNames` (List of Strings), `SharedSlides` (List of Strings, descriptions of slides shown), `AssignedActions` (List of Objects with `Task` and `AssignedTo`). Results appear **for each shot/segment**. **Get transcription preview** in Studio shows the transcript before you define fields. Video analysis is slow; expect to wait.
@@ -293,6 +301,7 @@ Course scenarios: extract key points from video conference recordings, summarize
 - Video classification: **1 content category** per video analyzer (documents allow up to 200); hierarchy up to **2 layers** for video.
 - Transcription language: set `locales`; unsupported locales fall back to the closest supported one, probably incorrectly.
 - `prebuilt-videoSearch` Markdown per segment looks like `# Video: 00:00.000 => 00:06.000` followed by a description, the WebVTT transcript and key frames, ready for a vector store.
+- Frames are scaled to **512×512**, so small details and distant objects can be lost.
 - Confidence scores apply to the **document modality only**; don't design a video pipeline that routes on field confidence.
 
 </Outside>
@@ -306,7 +315,7 @@ Course scenarios: extract key points from video conference recordings, summarize
 <Rules>
 - **Exam term vs current product:** "**single-task**" (standard) = one file, one analyzer, a field schema filled by extraction. "**Pro mode**" = reasoning across **multiple input documents** plus an **external knowledge base** to link, enrich and **validate**. Expect either wording.
 - **Pro mode existed only in API `2025-05-01-preview`** (documents only). That preview API is **retired** and the **GA API `2025-11-01` has no pro mode**; the Foundry (classic) "standard / pro tasks" experience is retired too.
-- **The nearest current concept is agentic mode** (preview, API `2026-06-01-preview`): `config.workflow = "agentic"` reasons over a document for **multistep calculations, validation against conditions, complex tables or figures**. It takes **one input file per request**; after creation the service resolves the value to `agentic.2026-06-01-preview`. Docs say it is **not a drop-in replacement** for pro mode (no multiple inputs or reference data yet).
+- **The nearest current concept is agentic mode** (preview, API `2026-06-01-preview`): `config.workflow = "agentic"` reasons over a document for **multistep calculations, validation against conditions, complex tables or figures**. It takes **one input file per request** (that file may combine several related documents) and doesn't support `extract` fields; after creation the service resolves the value to `agentic.2026-06-01-preview`. Docs say it is **not a drop-in replacement** for pro mode (no multiple input files or separate reference data yet).
 - **Configure a pipeline** = analyzer definition: `baseAnalyzerId`, `models` (`completion`, `embedding`), `config` (`returnDetails`, `estimateFieldSourceAndConfidence`, `enableSegment`, `contentCategories`, figure options), `fieldSchema`.
 - **Create:** SDK `client.begin_create_analyzer(name, body=definition)` or REST **PUT** `/contentunderstanding/analyzers/{name}?api-version=2025-11-01`. **Analyze:** SDK `begin_analyze` or REST **POST** `/analyzers/{name}:analyze` (URL) / `analyzeBinary` (bytes), then poll `GET /analyzerResults/{id}`.
 - **Multi-step routing in GA** = classification: `contentCategories` + `enableSegment: true` splits a file and routes each segment to the `analyzerId` of its category.
@@ -316,14 +325,14 @@ Course scenarios: extract key points from video conference recordings, summarize
 {
   "description": "Simple business card",
   "baseAnalyzerId": "prebuilt-document",
-  "config": { "returnDetails": true },
+  "config": { "returnDetails": true, "estimateFieldSourceAndConfidence": true },
   "fieldSchema": {
     "fields": {
       "ContactName":  { "type": "string", "method": "extract", "description": "Name on business card" },
       "EmailAddress": { "type": "string", "method": "extract", "description": "Email address on business card" }
     }
   },
-  "models": { "completion": "gpt-4.1", "embedding": "text-embedding-3-large" }
+  "models": { "completion": "gpt-5.2", "embedding": "text-embedding-3-large" }
 }
 ```
 
@@ -342,14 +351,14 @@ for name, field in (poller.result().contents[0].fields or {}).items():
     print(name, field.value)
 ```
 
-REST mechanics: header `Ocp-Apim-Subscription-Key`; analyze returns **202** with `Operation-Id` and **`Operation-Location`**, status `NotStarted` → `Running` → `Succeeded`. Create returns `Operation-Location` to poll. Prerequisites: a Microsoft Foundry resource, its endpoint and one key (or Entra ID), and the **default model deployments** (course: GPT-4.1, GPT-4.1-mini, text-embedding-3-large). **Bring Your Own Model** lets a custom analyzer use your own Foundry deployments to tune quality, latency or cost.
+REST mechanics: header `Ocp-Apim-Subscription-Key`; analyze returns **202** with `Operation-Id` and **`Operation-Location`**, status `NotStarted` → `Running` → `Succeeded`. Create returns `Operation-Location` to poll. Prerequisites: a Microsoft Foundry resource, its endpoint and one key (or Entra ID), and the **default model deployments** (a completion model such as GPT-5.2 plus an embedding model; the course lists GPT-4.1, GPT-4.1-mini, text-embedding-3-large). **Bring Your Own Model** lets a custom analyzer use your own Foundry deployments to tune quality, latency or cost.
 
 <Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new">
 
 | | Standard / single-task (GA) | Pro mode (2025-05-01-preview, gone in GA) | Agentic mode (2026-06-01-preview) |
 |---|---|---|---|
-| Inputs | One file per request | **Multiple documents** + external **knowledge base** | One file per request |
-| Does | Content extraction + schema fields (`extract`, `classify`, `generate`) | Reasoning, cross-document linking, enrichment, **validation** | Reasoning: multistep calculations, condition checks, complex tables/figures |
+| Inputs | One file per request | **Multiple documents** + external **knowledge base** | One file per request, which may hold several related documents |
+| Does | Content extraction + schema fields (`classify`, `generate`; `extract` on documents only) | Reasoning, cross-document linking, enrichment, **validation** | Reasoning: multistep calculations, condition checks, complex tables/figures; no `extract` fields |
 | Modalities | Documents, images, audio, video | Documents only | Documents |
 | Config | Default | Mode setting in the preview API | `config.workflow = "agentic"` |
 
@@ -366,7 +375,7 @@ Other GA config to recognize: `enableOcr`, `enableLayout`, `tableFormat` (`html`
 <Item id="D3.2.8">
 
 <Rules>
-- **Locate where a value came from** = CU grounding: enable `estimateFieldSourceAndConfidence` (analyzer) or `estimateSourceAndConfidence` (field) and read each field's **`source`**, for example `D(1,100,50,300,50,300,80,100,80)` = page 1 plus polygon corner points.
+- **Locate where a value came from** = CU grounding (**document analyzers only**): enable `estimateFieldSourceAndConfidence` (analyzer) or `estimateSourceAndConfidence` (field) and read each field's **`source`**, for example `D(1,100,50,300,50,300,80,100,80)` = page 1 plus polygon corner points.
 - **Detect whether a specific object, component or defect is present** = a CU field: `classify` with an `enum` (present / absent, damaged / undamaged) or `generate` (list the components visible). CU image analysis covers "detect the presence of specific objects or people" and "identify physical defects".
 - **Find where in a video something happens** = CU video analyzer with segmentation; each segment has start and end times, plus key frames and shot boundaries (`cameraShotTimesMs`).
 - **Free-form "what parts are in this photo"** = a multimodal chat model with the image; good for reasoning, but it returns text, not reliable coordinates.
@@ -375,16 +384,20 @@ Other GA config to recognize: `enableOcr`, `enableLayout`, `tableFormat` (`html`
 
 | Need | Option |
 |---|---|
-| Region of each extracted value (audit, highlight in UI) | CU `source` polygon via `estimateFieldSourceAndConfidence` |
+| Region of each extracted value (audit, highlight in UI) | CU **document** analyzer: `source` polygon via `estimateFieldSourceAndConfidence` |
 | Object or defect present? per image, at scale | CU `classify` field with `enum` |
 | List components or describe a region | CU `generate` field, or multimodal chat prompt |
 | When in a video | CU video segments (timestamps), key frames, shots |
 | Tag images during indexing | AI Search Image Analysis skill |
 
-The course's components table defines **grounding** as identifying the specific regions in content where each value was extracted; it is the exam answer whenever the scenario says "show where in the image the value came from". `returnDetails: true` adds spans, bounding boxes and, for video, shot times.
+The course's components table defines **grounding** as identifying the specific regions in content where each value was extracted; it is the exam answer whenever the scenario says "show where the value came from". In current docs it works on document analyzers only, so a scanned label or form goes through a document analyzer. `returnDetails: true` adds spans, bounding boxes and, for video, shot times.
 
 <Outside source="https://learn.microsoft.com/en-us/azure/search/cognitive-search-predefined-skills">
 AI Search **Image Analysis** skill: `visualFeatures` values `adult`, `brands`, `categories`, `description`, `faces`, `objects`, `tags` (case-sensitive; `color` and `imageType` are deprecated); `details`: `celebrities`, `landmarks`. Use it when images are enriched inside an indexer pipeline rather than analyzed one by one in an app.
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/migration-options">
+**Legacy, may still appear on the exam:** the standalone **Azure Vision Image Analysis API** (captions, tags, object detection) retires on **September 25, 2028**. For new work choose Content Understanding, a multimodal GPT model, or Document Intelligence for documents.
 </Outside>
 
 <Outside source="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/concepts/analyzer-reference">

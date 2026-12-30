@@ -36,7 +36,7 @@ Naming: Learn now titles the product **Foundry IQ (Azure AI Search)**. The cours
 - **Indexer stages in order:** document cracking → field mappings → skillset execution → output field mappings. Skill outputs reach the index **only through output field mappings** (or index projections).
 - **Images inside documents are not extracted by default.** Set the indexer `imageAction` to `generateNormalizedImages` (or `generateNormalizedImagePerPage`) to get `/document/normalized_images/*` for OCR or image skills.
 - **Audio and video aren't cracked by an indexer.** Run them through Content Understanding (`prebuilt-audioSearch`, `prebuilt-videoSearch`), which returns Markdown transcripts and segment summaries, then index that text (push, or store it in Blob for an indexer).
-- **For agents, a Foundry IQ knowledge source** (Blob, OneLake, indexed SharePoint) **builds the whole indexer pipeline for you**: data source, skillset, indexer and chunked index.
+- **For agents, a Foundry IQ knowledge source** (Blob, Azure SQL, OneLake, indexed SharePoint) **builds the whole indexer pipeline for you**: data source, skillset, indexer and chunked index.
 </Rules>
 
 ### What an indexer builds
@@ -187,7 +187,7 @@ Vector field rules: `type` `Collection(Edm.Single)` (float16 also allowed), `sea
 
 HNSW parameters: `m` (default 4, range 4–10, links per node), `efConstruction` (default 400, 100–1000, build-time candidates: higher = better recall, slower indexing), `efSearch` (default 500, 100–1000, query-time candidates), `metric` (`cosine`, `dotProduct`, `euclidean`, `hamming` for binary). **Use cosine for Azure OpenAI embeddings.**
 
-**Quantization** cuts the vector index size (a hard quota; indexing fails when it's exceeded): **scalar** float → `int8`, about **4x** smaller; **binary** float → 1 bit, up to about **28x** smaller, best for embeddings with more than 1024 dimensions. Recover quality with **oversampling + rescoring** against the original vectors (`preserveOriginals`; `discardOriginals` saves more space). Other levers: `stored: false`, fewer `dimensions` with text-embedding-3 models.
+**Quantization** cuts the vector index size (a hard quota; indexing fails when it's exceeded): **scalar** float → `int8`, about **4x** smaller; **binary** float → 1 bit, up to about **28x** smaller, best for embeddings with more than 1024 dimensions. Recover quality with **oversampling + rescoring** against the original vectors (HNSW only). Scalar rescoring needs `preserveOriginals`; `discardOriginals` saves more space, but then only binary can rescore. Other levers: `stored: false`, fewer `dimensions` with text-embedding-3 models.
 
 **Integrated vectorization:** chunking + an embedding skill at indexing time (D5.1.4) and a **vectorizer** at query time, using the **same model**. Vectorizer kinds include `azureOpenAI` and the Azure Vision multimodal vectorizer (pairs with the multimodal embeddings skill for text + image vectors in one space).
 
@@ -225,7 +225,7 @@ for r in results:
     print(r["title"], r["@search.score"], r.get("@search.reranker_score"))
 ```
 
-**RRF** (Reciprocal Rank Fusion): each result list contributes `1/(rank + 60)` per document and the contributions are summed, so a document ranked well in several lists wins. RRF runs whenever there's **more than one query execution**: text + one vector query = 2; text + one vector query over 2 fields = 3. A vector query's `weight` multiplies its RRF contribution (2.0 = twice as important). Full-text matches are capped at 1,000 by default (`maxTextRecallSize`). Autocomplete and suggestions don't apply to vectors. Debug subscores with `debug` = `vector`, `semantic` or `all`.
+**RRF** (Reciprocal Rank Fusion): each result list contributes `1/(rank + 60)` per document and the contributions are summed, so a document ranked well in several lists wins. RRF runs whenever there's **more than one query execution**: text + one vector query = 2; text + one vector query over 2 fields = 3. A vector query's `weight` multiplies its RRF contribution (2.0 = twice as important). Full-text matches are capped at 1,000 by default (`maxTextRecallSize`, preview, changes the cap). Autocomplete and suggestions don't apply to vectors. Debug subscores with `debug` = `vector`, `semantic` or `all`.
 
 </Outside>
 
@@ -241,9 +241,9 @@ L2 reranking with Bing-derived multilingual models over the **top 50** results o
 - `prioritizedKeywordsFields`: tags, categories.
 - All fields must be **searchable, retrievable strings**. The ranker works on text, never on vectors; it can rerank pure vector results only if the documents also have text fields. Each document is summarized to about **2,048 tokens** (title 128, keywords 128, content the rest), so chunk long documents.
 
-Query: `queryType=semantic` (simple syntax only) or `semanticQuery="..."` to keep `queryType=full` or a pure vector query and still rerank.
+Query: `queryType=semantic` (plain text: no simple or full Lucene syntax) or `semanticQuery="..."` to keep `queryType=full` or a pure vector query and still rerank.
 
-Billing: the **Free** plan (default, all tiers) gives a monthly allowance, then requests fail; the **Standard** plan (Basic tier or higher) is pay-as-you-go. Enable under Settings > Semantic ranker or with `semanticSearch: "standard"`. Empty or `*` searches aren't billed. Since API 2026-04-01, billing consent is split: `semanticSearch` (ranker) and `knowledgeRetrieval` (agentic retrieval). Concurrency per search unit: Basic 2, S1 3, S2 and up 4; scale with more replicas or partitions.
+Billing: the **Free** plan (default, all tiers) gives a monthly allowance, then requests fail; the **Standard** plan (Basic tier or higher) is pay-as-you-go. Enable under Settings > Premium features or with `semanticSearch: "standard"`. Empty or `*` searches aren't billed. Since API 2026-04-01, billing consent is split: `semanticSearch` (ranker) and `knowledgeRetrieval` (agentic retrieval). Concurrency per search unit: Basic 2, S1 3, S2 and up 4; scale with more replicas or partitions.
 
 Order: BM25 or RRF first, semantic reranking last.
 
@@ -287,7 +287,7 @@ For complex, multi-part or conversational questions, a **knowledge base** (older
 <Item id="D5.1.3">
 
 <Rules>
-- **Built-in skills come from Foundry Tools** (Azure Vision, Azure Language, Document Intelligence, Translator). The free allowance covers **20 documents per indexer per day**; beyond that, **attach a billable Microsoft Foundry resource** to the skillset.
+- **Built-in skills come from Foundry Tools** (Azure Vision, Azure Language, Document Intelligence, Translator). The free allowance covers **20 documents per indexer per day** for most of them (not the Content Understanding skill); beyond that, **attach a billable Microsoft Foundry resource** to the skillset.
 - **Pick the skill by the need:** text in images → **OCR**; captions, tags, objects → **Image Analysis**; Markdown sections by heading → **Document Layout**; chunks that span pages with tables and figures → **Content Understanding**; chunking → **Text Split**; vectors → **Azure OpenAI Embedding**; entities, key phrases, language, PII, sentiment, translation → **Language skills**.
 - **Use a custom Web API skill (`#Microsoft.Skills.Custom.WebApiSkill`) when** you need your own logic or a service with no built-in skill (for example an Azure Function that calls a Document Intelligence custom model). **Use the AML skill when** the model is a Foundry or Azure Machine Learning catalog endpoint.
 - **Web API contract:** HTTPS `uri`, body `values[]` with `recordId` + `data`; the response must return the **same `recordId`s** with `data` (plus optional `errors`, `warnings`). `timeout` default 30 s, **max 230 s**; `batchSize` default 1,000.
@@ -311,16 +311,16 @@ Outputs feed later skills (OCR → Text Merge → `merged_content` → Key Phras
 
 | Skill (`@odata.type`) | Does | Exam-relevant details |
 |---|---|---|
-| OCR `#Microsoft.Skills.Vision.OcrSkill` | Printed and handwritten text from images and embedded images | Input `/document/normalized_images/*` (needs `imageAction`). Outputs `text`, `layoutText`. Now runs on **Document Intelligence Read** (`prebuilt-read`) instead of Azure Vision Read 3.2; from Nov 5, 2026 it's **billed as Document Intelligence usage**, no config change |
+| OCR `#Microsoft.Skills.Vision.OcrSkill` | Printed and handwritten text from images and embedded images | Input `/document/normalized_images/*` (needs `imageAction`). Outputs `text`, `layoutText`. Now runs on **Document Intelligence Read** (`prebuilt-read`) instead of Azure Vision Read 3.2, moving service by service; **billed as Document Intelligence usage** once the update reaches your service (sometime after Nov 5, 2026), no config change |
 | Document Layout `#Microsoft.Skills.Util.DocumentIntelligenceLayoutSkill` | Document Intelligence **layout** model (v4.0, 2024-11-30): structure-aware **Markdown** (or text) | `outputFormat` markdown (default) or text; `markdownHeaderDepth` h1–h6; `extractionOptions` `["images","locationMetadata"]`; `chunkingProperties` in text mode. Max 2,000 pages, times out after 5 minutes per document (still charged). PDF, images, DOCX, XLSX, PPTX, HTML |
-| Azure Content Understanding `#Microsoft.Skills.Util.ContentUnderstandingSkill` | CU document analysis: text, images, location metadata **and chunking** (no Text Split needed) | Markdown tables and figures, **cross-page tables**, chunks can span pages. Chunking `fixedSize` (characters) or `semantic` (layout and heading aware). Semantic chunking and AI image descriptions GA in API 2026-10-01 |
+| Azure Content Understanding `#Microsoft.Skills.Util.ContentUnderstandingSkill` | CU document analysis: text, images, location metadata **and chunking** (no Text Split needed) | Markdown tables and figures, **cross-page tables**, chunks can span pages. Chunking `fixedSize` (characters) or `semantic` (layout and heading aware). Image descriptions need `modelName` + `modelDeployment` on the skill, whatever the chunking. Both GA in API 2026-10-01. No free document allowance |
 | Text Split `#Microsoft.Skills.Text.SplitSkill` | Chunking | `textSplitMode` `pages` or `sentences`; `maximumPageLength` 300–50,000, default 5,000 characters; `pageOverlapLength`; `unit` `characters` or `azureOpenAITokens` (preview). Output `textItems`. Free |
 | Azure OpenAI Embedding `#Microsoft.Skills.Text.AzureOpenAIEmbeddingSkill` | Vectors | `resourceUri`, `deploymentId`, `modelName`, optional `dimensions` (must equal the index field). Auth: `apiKey`, a user-assigned `authIdentity`, or the search system identity (role **Cognitive Services OpenAI User**). Output `embedding` |
 | Image Analysis `#Microsoft.Skills.Vision.ImageAnalysisSkill` | Captions, tags, objects, brands, faces, adult content | `visualFeatures` (case-sensitive): adult, brands, categories, description, faces, objects, tags; `details`: celebrities, landmarks |
 | Azure Vision multimodal embeddings (preview) | Text and image vectors in one space | Pair with the Azure Vision vectorizer |
 | GenAI Prompt | Calls a Foundry chat model inside the pipeline (image verbalization, summaries) | Billed on the model deployment |
 | Language skills | Entity Recognition, Entity Linking, Key Phrase Extraction, Language Detection, **PII Detection** (detect or mask), Sentiment, Text Translation | Foundry Tools billing |
-| Utility (free) | **Conditional**, **Document Extraction** (cracking inside the pipeline), **Shaper**, **Text Merge**, Custom Entity Lookup | |
+| Utility (free) | **Conditional**, **Document Extraction** (cracking inside the pipeline), **Shaper**, **Text Merge** | Custom Entity Lookup is metered, not free: it needs a key above 20 transactions |
 | Custom | **Web API** `#Microsoft.Skills.Custom.WebApiSkill`, **AML** skill | Your endpoint |
 
 </Outside>
@@ -373,11 +373,11 @@ def run(req):
 
 <Rules>
 - **Scanned PDFs or images:** set `imageAction` = `generateNormalizedImages`, run **OCR** on `/document/normalized_images/*`, then **Text Merge** OCR text into `merged_content` before chunking. Or use **Document Layout** or **Content Understanding** when structure matters.
-- **Choose the chunking method by structure:** plain fixed chunks → **Text Split** (`pages`, about 10–15% overlap); Markdown sections by heading → **Document Layout** skill; semantic chunks that span pages with cross-page tables and figures → **Content Understanding** skill.
+- **Choose the chunking method by structure:** plain fixed chunks → **Text Split** (`pages`, start near 512 tokens with 25% overlap); Markdown sections by heading → **Document Layout** skill; semantic chunks that span pages with cross-page tables and figures → **Content Understanding** skill.
 - **Embed each chunk** with the **Azure OpenAI Embedding** skill at context `/document/pages/*`, and give the index a **vectorizer** with the same model so queries can be text (integrated vectorization).
 - **Write chunks with index projections**, not output field mappings: one search document per chunk, `parentKeyFieldName` linking back to the source document, and `projectionMode: skipIndexingParentDocuments` for a chunk-only RAG index (recommended).
 - **The chunk index key field must be `Edm.String` with the `keyword` analyzer**; the parent ID field is a filterable string, not the key. Create the index before the skillset and indexer.
-- **Fastest path:** the portal **Import data (new) / vectorize** wizard builds data source, skillset (chunk + embed), index with vectorizer, and indexer in one go. Foundry IQ knowledge sources (Blob, OneLake, indexed SharePoint) generate the same pipeline automatically.
+- **Fastest path:** the portal **Import data (new) / vectorize** wizard builds data source, skillset (chunk + embed), index with vectorizer, and indexer in one go. Foundry IQ knowledge sources (Blob, Azure SQL, OneLake, indexed SharePoint) generate the same pipeline automatically.
 </Rules>
 
 ### Reference pipeline
@@ -404,7 +404,7 @@ The course version of this flow: OCR runs per image in `normalized_images`, and 
 
 | Technique | Built-in option |
 |---|---|
-| Fixed size (for example 512 tokens or 2,000 characters, 10–15% overlap) | Text Split skill (`textSplitMode: pages`, `maximumPageLength`, `pageOverlapLength`) |
+| Fixed size (start with 512 tokens, about 2,000 characters, and **25% overlap**, 128 tokens; 10–15% is the docs' example for chunks of about 200 words) | Text Split skill (`textSplitMode: pages`, `maximumPageLength`, `pageOverlapLength`) |
 | Structure-based (headings) | Document Layout skill (Markdown sections, `markdownHeaderDepth`), Markdown parsing mode |
 | Semantic, page-spanning, tables and figures kept whole | Content Understanding skill (`semantic`) |
 | One document per record, no chunking | `parsingMode` `jsonArray`, `jsonLines`, `delimitedText` |
@@ -466,7 +466,7 @@ Map permission metadata (`metadata_user_ids`, `metadata_group_ids`) and sensitiv
 |---|---|
 | Text from images or scanned pages inside an indexer | OCR skill + Text Merge |
 | Headings, tables, reading order as Markdown inside an indexer | Document Layout skill |
-| Cross-page tables, figure descriptions, ready-made chunks inside an indexer | Content Understanding skill |
+| Cross-page tables, figure descriptions, ready-made chunks inside an indexer | Content Understanding skill (set `modelName` + `modelDeployment` for descriptions) |
 | Fields from a business form (invoice totals, custom form fields) | Document Intelligence prebuilt or custom model, via a custom Web API skill or before push |
 | Text from audio or video | Content Understanding audio or video analyzers, then index the Markdown |
 
@@ -484,32 +484,35 @@ Map permission metadata (`metadata_user_ids`, `metadata_group_ids`) and sensitiv
 - **Agent over one existing search index, single query per call:** the **Azure AI Search tool** (`AzureAISearchTool`) through a project connection; `query_type` defaults to **`vector_semantic_hybrid`**, `top_k` defaults to 5. **Limit: one index per tool.**
 - **Agent over several sources (indexes, Blob, SharePoint, OneLake, web) with planning and citations:** a **Foundry IQ knowledge base** exposed as an MCP endpoint `{search_endpoint}/knowledgebases/<kb>/mcp` and added with **`MCPTool`**. It exposes one tool, `knowledge_base_retrieve`.
 - **Citations need fields:** the index needs a retrievable content field and a retrievable **URL field** (plus title) for the AI Search tool to produce `url_citation` annotations. Ask for citations in the instructions.
-- **Keyless RBAC:** the AI Search tool needs **Search Index Data Contributor + Search Service Contributor** for the Foundry identity; the knowledge base MCP connection needs **Search Index Data Reader** for the **project managed identity**.
+- **Keyless RBAC:** the AI Search tool needs **Search Index Data Contributor + Search Service Contributor** for the Foundry identity (the docs name the account identity in one section and the project identity in another); the knowledge base MCP connection needs **Search Index Data Reader** for the **project managed identity**.
 - **Private network:** a private search service needs **managed identity (keys aren't supported over private VNet)** and the **standard agent setup with VNet injection**; the basic setup can't reach it. Search and agent must share a tenant.
 - **MCP approval:** set `require_approval="never"` for trusted knowledge tools, or handle `mcp_approval_request` items and reply with `mcp_approval_response` to keep a human in the loop.
 </Rules>
 
-D2.1.2 and D2.2.2 cover RAG prompting, File Search and the six Foundry IQ source types. This item covers the wiring.
+D2.1.2 and D2.2.2 cover RAG prompting, File Search and the Foundry IQ source types. Current list: search index, Azure Blob, Azure SQL, file, OneLake, indexed SharePoint and web; in preview, remote SharePoint, Fabric Data Agent, Fabric Ontology, MCP server and Work IQ. This item covers the wiring.
 
-### Wiring a knowledge base to an agent (course)
+### Wiring a knowledge base to an agent
 
 ```python
 from azure.ai.projects.models import PromptAgentDefinition, MCPTool
 
 knowledge_tool = MCPTool(
     server_label="product-docs",
-    server_url=f"{search_endpoint}/knowledgebases/product-documentation/mcp",
+    server_url=f"{search_endpoint}/knowledgebases/product-documentation/mcp"
+               "?api-version=2026-11-01-preview",
+    allowed_tools=["knowledge_base_retrieve"],     # the only tool it exposes
+    project_connection_id="my-kb-mcp-connection",  # RemoteTool connection
     require_approval="never",
 )
 agent = project_client.agents.create_version(
     agent_name="product-support-agent",
     definition=PromptAgentDefinition(
-        model="gpt-4o-mini",
+        model=chat_deployment,
         instructions="Always search the knowledge base first. Cite sources. If not found, say so.",
         tools=[knowledge_tool]))
 ```
 
-The lab version creates the knowledge base in the portal (Knowledge > Create a knowledge base > Add sources > Azure Blob Storage; content extraction mode **minimal**, an embedding model, a chat completions model for planning), attaches it to an agent (tool name prefix `kb-`), and runs **without approval by default**. The lab client then loops: while the response output contains `mcp_approval_request` items, ask the user, add `mcp_approval_response` items to the conversation, and call `responses.create` again.
+The course sample omits `api-version`, `allowed_tools` and `project_connection_id`; the docs include them. The lab version creates the knowledge base in the portal (Knowledge > Create a knowledge base > Add sources > Azure Blob Storage; content extraction mode **minimal**, an embedding model, a chat completions model for planning), attaches it to an agent (tool name prefix `kb-`), and runs **without approval by default**. The lab client then loops: while the response output contains `mcp_approval_request` items, ask the user, add `mcp_approval_response` items to the conversation, and call `responses.create` again.
 
 <Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/ai-search">
 
@@ -535,14 +538,14 @@ with AIProjectClient(endpoint=PROJECT_ENDPOINT, credential=DefaultAzureCredentia
     agent = project.agents.create_version(
         agent_name="docs-agent",
         definition=PromptAgentDefinition(
-            model="gpt-4.1-mini",
+            model=chat_deployment,
             instructions="Answer only from the search tool and cite sources.",
             tools=[AzureAISearchTool(azure_ai_search=AzureAISearchToolResource(indexes=[
                 AISearchIndexResource(project_connection_id=conn_id, index_name="docs-idx",
                     query_type=AzureAISearchQueryType.VECTOR_SEMANTIC_HYBRID)]))]))
     with project.get_openai_client() as client:
         r = client.responses.create(input="What is our refund window?",
-            extra_body={"agent": {"name": agent.name, "type": "agent_reference"}})
+            extra_body={"agent_reference": {"name": agent.name, "type": "agent_reference"}})
         print(r.output_text)
 ```
 
@@ -577,7 +580,7 @@ req = KnowledgeBaseRetrievalRequest(
 result = kb.retrieve(req)   # content + references + activity
 ```
 
-With `minimal` effort, pass `intents` (no LLM). With `low` or `medium`, pass `messages` (chat history) or `intents`, not both. Indexed sources return citation URLs; remote sources (web, remote SharePoint) don't. Responses can be **206** (partial results). For a classic single query from a workflow step, call `SearchClient.search` with the hybrid + semantic parameters from D5.1.2.
+With `minimal` effort, pass `intents` (no LLM). With `low` or `medium`, pass `messages` (chat history) or `intents`, not both. Indexed sources can return a `citationUrl` (preview), which points to the document in the backing index, not to the original file; remote sources don't. Responses can be **206** (partial results). For a classic single query from a workflow step, call `SearchClient.search` with the hybrid + semantic parameters from D5.1.2.
 
 </Outside>
 

@@ -43,7 +43,7 @@
     "options": [
       {"text": "A gpt-4o-mini-tts deployment with the instructions parameter", "correct": true, "why": "The tts models accept an instructions parameter that controls tone in natural language through audio.speech."},
       {"text": "A gpt-4o-mini-transcribe deployment with response_format=\"text\"", "correct": false, "why": "transcribe models convert speech to text, not text to speech."},
-      {"text": "A gpt-4o-mini deployment with temperature 0.9", "correct": false, "why": "gpt-4o-mini is a chat model; it does not synthesize speech through this API."},
+      {"text": "A GPT chat deployment with temperature 0.9", "correct": false, "why": "A plain chat model does not synthesize speech through this API."},
       {"text": "The Speech SDK with SpeechSynthesisOutputFormat.Riff24Khz16BitMonoPcm", "correct": false, "why": "Output format sets audio encoding, not tone; Speech SDK styles need SSML, not plain-English instructions."}
     ]
   },
@@ -127,7 +127,7 @@
     "options": [
       {"text": "Train a custom speech model on the audio and transcripts, compare word error rate, deploy it and use its endpoint ID", "correct": true, "why": "Custom speech adapts recognition to domain vocabulary and acoustics; audio plus human-labeled transcripts is the strongest training data."},
       {"text": "Create a custom neural voice", "correct": false, "why": "Custom voice changes text-to-speech output, not recognition accuracy."},
-      {"text": "Fine-tune the gpt-4.1 model behind the agent", "correct": false, "why": "The errors happen before the LLM sees the text; tuning the LLM does not fix recognition."},
+      {"text": "Fine-tune the chat model behind the agent", "correct": false, "why": "The errors happen before the LLM sees the text; tuning the LLM does not fix recognition."},
       {"text": "Add SSML phoneme tags", "correct": false, "why": "SSML controls synthesis pronunciation, not speech recognition."}
     ]
   },
@@ -149,7 +149,7 @@
     "kind": "single",
     "stem": "A call center needs, for each recorded call, a summary that attributes statements to the agent or the customer, plus a JSON list of follow-up actions. Which approach fits best?",
     "options": [
-      {"text": "Transcribe with gpt-4o-transcribe-diarize, then prompt an LLM with a JSON schema for the summary and actions", "correct": true, "why": "Diarization separates speakers, and the LLM reasons over the speaker-labeled transcript to produce structured output."},
+      {"text": "Transcribe with a diarization model such as gpt-4o-transcribe-diarize, then prompt an LLM with a JSON schema for the summary and actions", "correct": true, "why": "Diarization separates speakers, and the LLM reasons over the speaker-labeled transcript to produce structured output."},
       {"text": "Synthesize the call with gpt-4o-mini-tts and analyze the output", "correct": false, "why": "TTS produces audio from text; it does not analyze recordings."},
       {"text": "Run Azure Language sentiment analysis on the audio file", "correct": false, "why": "Language works on text, not audio, and returns only sentiment labels."},
       {"text": "Use gpt-4o-mini-transcribe and print the transcript", "correct": false, "why": "It does not separate speakers and produces no summary or actions."}
@@ -176,7 +176,7 @@
       {"text": "Define the fields to extract, because the template has no predefined fields", "correct": true, "why": "The Audio analysis template has no predefined fields; you add the ones you want before building the analyzer."},
       {"text": "Nothing; the template extracts caller name and phone number automatically", "correct": false, "why": "No fields are predefined in this template."},
       {"text": "Upload a JSONL fine-tuning dataset", "correct": false, "why": "Analyzers are built from a schema, not by fine-tuning."},
-      {"text": "Deploy gpt-4o-mini-tts to the project", "correct": false, "why": "TTS is unrelated; the service needs its default GPT-4.1, GPT-4.1-mini and embedding deployments."}
+      {"text": "Deploy gpt-4o-mini-tts to the project", "correct": false, "why": "TTS is unrelated; the service needs a default chat model and embedding model, not TTS."}
     ]
   },
   {
@@ -185,7 +185,7 @@
     "kind": "single",
     "stem": "A coaching app must judge whether a sales rep sounded hesitant or confident in short recorded pitches. The judgment depends on how things are said, not only the words. What should you use?",
     "options": [
-      {"text": "An audio-capable chat model such as gpt-audio that takes the audio as input_audio", "correct": true, "why": "Audio-input chat models reason over the audio itself, so delivery cues are available; a transcript would lose them."},
+      {"text": "An audio-capable chat model such as gpt-audio-1.5 that takes the audio as input_audio", "correct": true, "why": "Audio-input chat models reason over the audio itself, so delivery cues are available; a transcript would lose them."},
       {"text": "Transcribe with the Speech SDK, then run Azure Language sentiment", "correct": false, "why": "The transcript drops vocal delivery, and sentiment labels do not measure hesitation."},
       {"text": "gpt-4o-mini-tts with instructions=\"assess confidence\"", "correct": false, "why": "TTS models produce speech and cannot analyze input audio."},
       {"text": "Speech MCP server profanity filtering", "correct": false, "why": "Profanity filtering masks words in a transcript; it does not assess delivery."}
@@ -257,7 +257,7 @@
     "kind": "single",
     "stem": "A support center records Spanish calls and wants a short English summary of each call read aloud to supervisors, in a calm tone. Which flow fits best?",
     "options": [
-      {"text": "gpt-4o-transcribe → LLM prompt that translates and summarizes → gpt-4o-mini-tts with tone instructions", "correct": true, "why": "Translation is combined with summarization, which is an LLM task, and the tts model takes tone instructions."},
+      {"text": "A transcription model → LLM prompt that translates and summarizes → gpt-4o-mini-tts with tone instructions", "correct": true, "why": "Translation is combined with summarization, which is an LLM task, and the tts model takes tone instructions."},
       {"text": "TranslationRecognizer with event-based synthesis to English", "correct": false, "why": "It produces a full literal translation, not a summary."},
       {"text": "Azure Translator document translation on the audio files", "correct": false, "why": "Document translation handles documents, not audio."},
       {"text": "Voice Live with semantic VAD", "correct": false, "why": "Voice Live is for live conversations, not batch processing of recordings."}

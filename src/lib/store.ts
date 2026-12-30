@@ -1,4 +1,6 @@
 // Client-side progress store (localStorage). Shared by every island.
+import type { ExamResult, ExamRun } from './exam';
+
 export type ItemState = { read?: boolean; known?: boolean; flagged?: boolean; knownOn?: string };
 export type QuizRecord = { ok: boolean; at: number; misses: number };
 export type CardRecord = { box: number; due: number };
@@ -8,6 +10,9 @@ export type State = {
   quiz: Record<string, QuizRecord>;
   cards: Record<string, CardRecord>;
   examDate?: string;
+  /** Exam simulation in progress, so a reload does not lose it. */
+  exam?: ExamRun;
+  exams?: ExamResult[];
   stop?: { href: string; label: string; at: number };
 };
 

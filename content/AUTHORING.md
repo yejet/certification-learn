@@ -94,5 +94,13 @@ items: [D5.2.1, D3.2.5]
 ```
 Body: a one-line verdict, a markdown comparison table, then "Pick X when / Pick Y when" bullets.
 
+## Current docs vs the course (reviewed 2026-12-30)
+The course and the exam can lag behind the product. When they disagree:
+- **Current docs are the main answer.** Rules, tables, code, quiz keys and card backs teach what learn.microsoft.com says today.
+- **Retired material stays, labeled.** In skill pages, keep one short paragraph that starts `**Legacy, may still appear on the exam:**`, says what was retired and when, what replaces it, and what the course teaches. Say it once per item, next to the current answer, inside `<Outside source="…">` with the doc that announces the change.
+- **Quiz:** a question whose premise is retired but still worth drilling gets `"legacy": "One sentence: what was retired, when, and what replaces it."`. The app shows a "Legacy" label and that note after answering. Prefer rewriting a question to the current product; use `legacy` when the outline or course still tests the old one.
+- **Cards:** start the front with `Legacy:` when the fact is only true of a retired product.
+- Never state a conflict as settled. If two official pages disagree, say so in one line and give the safer exam answer.
+
 ## Validation
 Run `npm run check:content` from the repo root after writing. It must pass.

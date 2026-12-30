@@ -1,6 +1,6 @@
 # AI-103 Study guide — Skills measured (as of April 16, 2026)
 Source: https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-103
-Exam: 120 min, passing 700. Certification: Microsoft Certified: Azure AI Apps and Agents Developer Associate.
+Exam: 100 min, passing 700. Certification: Microsoft Certified: Azure AI Apps and Agents Developer Associate.
 
 ## D1. Plan and manage an Azure AI solution (25–30%)
 ### D1.1 Choose the appropriate Foundry services for generative AI and agents

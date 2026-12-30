@@ -1,4 +1,5 @@
 ---
+import '../styles/options.css';
 import Base from '../layouts/Base.astro';
 import { domains, domainShort } from '../lib/outline';
 import { questions } from '../lib/bank';
@@ -46,6 +47,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
         <button class="btn btn-primary start" type="submit">Start practice</button>
         <p class="note" data-note role="status"></p>
       </form>
+      <p class="to-exam"><a class="btn" href={`${base}exam/`}>Exam simulation</a> <span>50 questions, 100 minutes, no feedback until you submit.</span></p>
     </div>
 
     <div class="run" data-run hidden>
@@ -60,6 +62,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
         <p class="q-stem" data-stem></p>
         <p class="q-kind" data-kind></p>
         <ol class="opts" data-opts></ol>
+        <p class="legacy" data-legacy hidden></p>
         <div class="q-actions">
           <p class="verdict" data-verdict role="status" aria-live="polite"></p>
           <a class="study-link" data-study href="#" hidden>Study this item</a>
@@ -85,17 +88,13 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
 <script is:inline define:vars={{ base }}>window.__BASE = base;</script>
 <script>
   import { load, update } from '../lib/store';
-  type Option = { text: string; correct: boolean; why: string };
-  type Question = { id: string; item: string; kind: 'single' | 'multi'; stem: string; options: Option[] };
+  import type { Option, Question } from '../lib/bank';
+  import { fmt, shuffle } from '../lib/quiz';
   const base = (window as any).__BASE as string;
   const meta = (window as any).__AI103 as { cram: { id: string; href: string; title: string }[]; weights: Record<string, number> };
   // Scoped to the page: the layout's exam bar has its own [data-next] link.
   const root = document.querySelector<HTMLElement>('.quiz-page')!;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
-
-  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  const fmt = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
   let bank: Question[] = [];
   let run: Question[] = [];
@@ -158,6 +157,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
       (li as any)._o = o;
       return li;
     }));
+    $('[data-legacy]').hidden = true;
     $('[data-verdict]').textContent = '';
     $('[data-submit]').hidden = false;
     $('[data-next]').hidden = true;
@@ -187,6 +187,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
       li.querySelector<HTMLElement>('.why')!.hidden = false;
       li.querySelector('input')!.disabled = true;
     });
+    if (q.legacy) { $('[data-legacy]').innerHTML = `<strong>Legacy, may still appear.</strong> ${fmt(q.legacy)}`; $('[data-legacy]').hidden = false; }
     if (ok) right++; else misses.push(q);
     results[pos] = ok ? 'right' : 'wrong';
     update((s) => { const prev = s.quiz[q.id]; s.quiz[q.id] = { ok, at: Date.now(), misses: (prev?.misses ?? 0) + (ok ? 0 : 1) }; });
@@ -287,6 +288,7 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
   .seg label:last-child span { border-radius: 0 var(--r) var(--r) 0; }
   .seg input:checked + span { background: var(--nav); border-color: var(--nav); color: var(--surface); position: relative; }
   .seg input:focus-visible + span { outline: 2px solid var(--nav); outline-offset: 2px; }
+  .to-exam { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: var(--s5) 0 0; color: var(--ink-2); }
   .start { justify-self: start; }
   .note { margin: 0; color: var(--wrong); min-height: 1.2em; }
 
@@ -310,22 +312,6 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
   .q:not([data-answered='false']) .q-kind::after, .q:not([data-answered='false']) .q-kind { display: none; }
   @media (hover: none) { .q-kind::after { content: none; } kbd { display: none; } }
   .opts { list-style: none; padding: 0; margin: 0 0 var(--s5); display: grid; gap: var(--s2); }
-  :global(.opt) { border: 1px solid var(--seam-strong); border-radius: var(--r); }
-  :global(.opt label) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: start; padding: var(--s3) var(--s4); cursor: pointer; }
-  :global(.opt label:hover) { background: var(--chrome); }
-  :global(.opt input) { margin: 0.3rem 0 0; flex: none; inline-size: 1.05rem; block-size: 1.05rem; }
-  :global(.opt-letter) { font-weight: 700; color: var(--ink-2); flex: none; }
-  :global(.opt-tag) { justify-self: end; font-size: 0.8rem; font-weight: 700; padding: 0.05rem 0.4rem; border-radius: var(--r); border: 1px solid currentColor; }
-  :global(.opt:not([data-result]):has(input:checked)) { border-color: var(--nav); background: var(--nav-wash); }
-  :global(.opt .why) { margin: 0; padding: 0 var(--s4) var(--s3) calc(var(--s4) + 2.6rem); font-size: 0.94rem; color: var(--ink-2); }
-  :global(.opt[data-result='correct']) { border-color: var(--right); border-width: 2px; background: var(--right-wash); }
-  :global(.opt[data-result='wrong']) { border-color: var(--wrong); border-width: 2px; background: var(--wrong-wash); }
-  :global(.opt[data-result='correct'] :is(.opt-letter, .opt-tag)) { color: var(--right); }
-  :global(.opt[data-result='wrong'] :is(.opt-letter, .opt-tag)) { color: var(--wrong); }
-  :global(.opt[data-result='correct'] .why), :global(.opt[data-result='wrong'] .why) { color: var(--ink); }
-  :global(.opt[data-result='other']) { opacity: 0.8; }
-  :global(.opt[data-result] label) { cursor: default; }
-  :global(.opt[data-result] label:hover) { background: transparent; }
   /* Action bar sticks to the bottom of the viewport so Next is always reachable. */
   .q-actions { position: sticky; bottom: 0; display: flex; align-items: center; gap: var(--s2) var(--s4); flex-wrap: wrap; margin-inline: calc(var(--s5) * -1); padding: var(--s3) var(--s5); background: var(--chrome); border-top: 1px solid var(--seam-strong); border-radius: 0 0 var(--r) var(--r); }
   .verdict { margin: 0 auto 0 0; font-size: 1rem; min-height: 1.4em; }
@@ -341,9 +327,6 @@ const countBy = (prefix: string) => questions.filter((q) => q.item.startsWith(pr
     .q { padding: var(--s4) var(--s3) 0; }
     .q-actions { margin-inline: calc(var(--s3) * -1); padding: var(--s3); }
     .q-actions .btn { flex: 1 1 100%; justify-content: center; }
-    :global(.opt label) { padding: var(--s3); }
-    :global(.opt .why) { padding: 0 var(--s3) var(--s3) calc(var(--s3) + 2.6rem); }
-    :global(.opt-tag) { grid-column: 3; grid-row: 2; justify-self: start; }
     .run-item, .wide { display: none; }
     .narrow { display: inline; }
     .run-bar { gap: var(--s1) var(--s3); padding-inline: var(--s3); font-size: 0.86rem; }

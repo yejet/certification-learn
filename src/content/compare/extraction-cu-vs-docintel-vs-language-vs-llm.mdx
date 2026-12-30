@@ -12,11 +12,11 @@ items: [D5.2.1, D5.2.2, D5.2.3, D3.2.5, D3.2.7, D4.1.1, D1.1.2]
 
 | | Content Understanding | Document Intelligence | Azure Language | LLM prompt (structured outputs) |
 |---|---|---|---|---|
-| Input | Documents, images, audio, video | Documents and images (JPEG, PNG, BMP, PDF, TIFF, Office for Read) | Plain text (each document under 5,120 chars, max 1,000 per request) | Text or images in the prompt |
+| Input | Documents, images, audio, video | Documents and images (JPEG, PNG, BMP, PDF, TIFF; Office for Read, Layout and custom classification) | Plain text (each document under 5,120 chars; documents per request depend on the feature: language detection 1,000, NER and PII 5) | Text or images in the prompt |
 | How fields are produced | OCR, layout and transcription, then **your Foundry chat and embedding deployments** fill a field schema | Read, Layout, prebuilt models, or **custom template or neural** models trained on labeled samples | Fixed, non-generative categories | The model follows your JSON Schema (`strict`) |
-| Field methods | `extract`, `generate`, `classify` (with `enum`) | Labeled fields; **query fields** add-on | NER categories, PII categories | Whatever you describe |
+| Field methods | `extract` (documents only), `generate`, `classify` (with `enum`) | Labeled fields; **query fields** add-on | NER categories, PII categories | Whatever you describe |
 | Output | JSON fields plus **GitHub Flavored Markdown** (`contents[].markdown`) | `analyzeResult` (pages, tables, key-value pairs, fields) | Entities, `redacted_text`, detected language | JSON |
-| Confidence and grounding | Confidence 0–1 plus source polygon when `estimateFieldSourceAndConfidence` is on | Per-field confidence; neural adds table, row and cell confidence | Confidence scores | None built in |
+| Confidence and grounding | Documents only: confidence 0–1 plus source polygon when `estimateFieldSourceAndConfidence` is on | Per-field confidence; neural adds table, row and cell confidence | Confidence scores | None built in |
 | Training needed | No (zero-shot from the schema); optional labeled examples | Prebuilt: no. Custom: 5–6 labeled samples or more | No (custom NER and classification are separate trainable options) | No; few-shot examples in the prompt |
 | Python | `ContentUnderstandingClient.begin_analyze` | `DocumentIntelligenceClient.begin_analyze_document` | `TextAnalyticsClient.recognize_entities` / `recognize_pii_entities` | `client.beta.chat.completions.parse` or `responses.parse` |
 
@@ -33,8 +33,8 @@ items: [D5.2.1, D5.2.2, D5.2.3, D3.2.5, D3.2.7, D4.1.1, D1.1.2]
 
 ### Document Intelligence
 - The document type has a **prebuilt model** (invoice, receipt, ID, W-2, mortgage forms) and you want deterministic extraction.
-- Layouts are **fixed** (custom **template**: trains in minutes, cheaper, 100+ languages) or **vary** (custom **neural**: higher accuracy, longer training, overlapping fields).
-- Several form types arrive together: a **custom classifier** or a **composed model** routes each input to the right custom model.
+- Layouts are **fixed** (custom **template**: trains in minutes, cheaper, 100+ languages) or **vary, or you aren't sure** (custom **neural**: higher accuracy, longer training, overlapping fields).
+- Several form types arrive together: a **custom classifier** or a **composed model** (in v4.0, a classifier you train plus the extraction models) routes each input to the right custom model.
 - You need OCR or layout inside an AI Search skillset: the **Document Layout skill** uses the Document Intelligence layout model and emits Markdown ([skill reference](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-content-understanding)).
 
 ### Azure Language
@@ -53,8 +53,8 @@ items: [D5.2.1, D5.2.2, D5.2.3, D3.2.5, D3.2.7, D4.1.1, D1.1.2]
 ### Exam traps
 
 - **"Pro mode"** in the exam outline came from preview API `2025-05-01-preview` (reasoning across several input documents plus an external knowledge base). GA API `2025-11-01` has no pro mode; the closest current feature is **agentic mode** (`workflow: "agentic"`, preview `2026-06-01-preview`, one file per request). Map "pro mode" to cross-document reasoning and validation, and "standard / single-task" to schema extraction from one file ([Content Understanding what's new](https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/whats-new)).
-- Since GA, Content Understanding uses **your own** chat and embedding deployments (the course lab sets defaults to GPT-4.1, GPT-4.1-mini and text-embedding-3-large). `prebuilt-read`, `prebuilt-layout` and `prebuilt-digitalParse` need no LLM.
-- `method: extract` requires `estimateSourceAndConfidence: true` on that field. Custom analyzers can only derive from `prebuilt-document`, `prebuilt-image`, `prebuilt-audio` or `prebuilt-video`.
+- Since GA, Content Understanding uses **your own** chat and embedding deployments (docs recommend GPT-5.2; the course lab sets defaults to GPT-4.1, GPT-4.1-mini and text-embedding-3-large). `prebuilt-read`, `prebuilt-layout` and `prebuilt-digitalParse` need no LLM.
+- `method: extract` works only on **document** analyzers (images, audio and video support `generate` and `classify`) and requires `estimateSourceAndConfidence: true` on that field. Custom analyzers can only derive from `prebuilt-document`, `prebuilt-image`, `prebuilt-audio` or `prebuilt-video`.
 - Azure Language **summarization, key phrases and sentiment are legacy** (supported for existing implementations, retiring March 31, 2029); for new work, topics and summaries go to an LLM.
 - **NER** is for indexing and tagging; **PII** is for finding or removing personal data. Content filters block harmful content but never redact PII.
 - Document Intelligence's **general document model** was deprecated (`2023-10-31-preview`); key-value pairs moved into **Layout**.

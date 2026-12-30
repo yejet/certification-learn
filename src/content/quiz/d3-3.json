@@ -54,7 +54,7 @@
     "stem": "A gpt-image request fails with error code contentFilter and the message \"Your task failed as a result of our safety system\". What happened?",
     "options": [
       {"text": "The prompt or an input image was flagged by input moderation", "correct": true, "why": "contentFilter on the request means the input was blocked; a blocked output returns a different 'Generated image was filtered' message."},
-      {"text": "The deployment exceeded 5 images per minute", "correct": false, "why": "Quota errors return HTTP 429."},
+      {"text": "The deployment exceeded its image rate limit", "correct": false, "why": "Rate-limit errors return HTTP 429."},
       {"text": "The mask had different dimensions from the image", "correct": false, "why": "That is a validation error, not a safety block."},
       {"text": "Content credentials could not be attached", "correct": false, "why": "Content credentials don't cause request failures."}
     ]
@@ -111,9 +111,9 @@
     "id": "D3.3.2-q5",
     "item": "D3.3.2",
     "kind": "multi",
-    "stem": "An agent processes images and calls tools. Which controls reduce the risk of indirect prompt injection? Each correct answer presents part of the solution. Choose two.",
+    "stem": "An agent processes images and calls an OpenAPI tool. Which controls reduce the risk of indirect prompt injection? Each correct answer presents part of the solution. Choose two.",
     "options": [
-      {"text": "Guardrail controls at the tool response intervention point (preview)", "correct": true, "why": "Tool responses are a channel for injected content; agents support this intervention point."},
+      {"text": "Guardrail controls at the tool response intervention point (preview)", "correct": true, "why": "Tool responses are a channel for injected content; agents support this intervention point for listed tools, including OpenAPI."},
       {"text": "Require human approval for risky tools and apply least privilege", "correct": true, "why": "Limiting what a hijacked agent can do is part of the mitigation."},
       {"text": "Spotlighting on the agent", "correct": false, "why": "Spotlighting works on models through Chat Completions, not on agents."},
       {"text": "Put the image's OCR text in the system message", "correct": false, "why": "That raises untrusted content to the most trusted role."}
@@ -163,7 +163,7 @@
     "options": [
       {"text": "Content Safety Analyze Image with a severity threshold for inappropriate content", "correct": true, "why": "Analyze Image covers the harm categories."},
       {"text": "A CU analyzer with classify (compliant / noncompliant) and generate (reason) fields, routing violations to review", "correct": true, "why": "Custom brand rules need a schema-based classifier and a human-review path."},
-      {"text": "Sora 2 content restrictions", "correct": false, "why": "Those apply only to video generation requests."},
+      {"text": "Sora 2 content restrictions", "correct": false, "why": "Those applied only to video generation requests, and Sora 2 is retired."},
       {"text": "Prompt Shields user prompt attack detection", "correct": false, "why": "That detects jailbreak attempts in text."}
     ]
   }

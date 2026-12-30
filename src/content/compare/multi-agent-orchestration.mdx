@@ -1,5 +1,5 @@
 ---
-title: "Multi-agent orchestration: sequential, concurrent, group chat, handoff, Magentic; Foundry workflows vs Agent Framework; A2A"
+title: "Multi-agent orchestration: sequential, concurrent, group chat, handoff, Magentic; Agent Framework vs A2A vs agent as a tool"
 items: [D2.2.4, D2.1.3, D2.3.4, D2.2.5]
 ---
 
@@ -10,7 +10,8 @@ items: [D2.2.4, D2.1.3, D2.3.4, D2.2.5]
 - Discussion or maker-checker → **group chat**
 - Route to one specialist decided at runtime → **handoff**
 - Open-ended problem that needs a plan → **Magentic**
-- Low-code → **Foundry workflows**; code → **Agent Framework**
+- Building the orchestration → **Agent Framework** (code or declarative YAML), hosted in Foundry as a hosted agent
+- Low-code visual designer → **Azure Logic Apps** (Foundry workflows were retired December 1, 2026)
 - Agents on other platforms → **A2A**
 
 ## Patterns
@@ -19,18 +20,20 @@ items: [D2.2.4, D2.1.3, D2.3.4, D2.2.5]
 |---|---|---|---|---|
 | Sequential | Fixed pipeline, each output feeds the next | One at a time, predefined | `SequentialBuilder` | Steps could run in parallel or need backtracking |
 | Concurrent | Fan-out then aggregate | All at once | `ConcurrentBuilder` | Agents depend on each other's output; quota limits parallelism |
-| Group chat | **Chat manager** picks the next speaker in one shared thread | One speaker per round | `GroupChatBuilder` (custom `GroupChatManager`) | Simple linear tasks, tight latency; more than about 3 agents |
-| Handoff | Agents or rules transfer control by context | One at a time | `WorkflowBuilder` with switch-case edges | Order is fixed; risk of ping-pong loops |
+| Group chat | **Chat manager** picks the next speaker in one shared thread | One speaker per round | `GroupChatBuilder` (`selection_func` or `orchestrator_agent`) | Simple linear tasks, tight latency; more than about 3 agents |
+| Handoff | Agents or rules transfer control by context | One at a time | `HandoffBuilder`; `WorkflowBuilder` with switch-case edges for fixed rules | Order is fixed; risk of ping-pong loops |
 | Magentic | **Magentic manager** plans and re-plans with a **task ledger** | As delegated | `MagenticBuilder` | Deterministic path or speed matters |
 
 ## Where you build it
 
-| | Foundry workflows | Agent Framework workflows | A2A | Agent as a tool |
+| | Agent Framework workflows | A2A | Agent as a tool | Legacy: Foundry workflows (retired) |
 |---|---|---|---|---|
-| Style | Visual designer + YAML (low-code) | Code: executors, edges, events, checkpointing | Protocol between independent agents | One agent calls another inside the same app |
-| Logic | Nodes: Invoke agent, If/Else, Go To, For Each, Set Variable, Basic chat, End; **Power Fx** conditions | Edges: direct, conditional, switch-case, fan-out, fan-in | Agent Card at `/.well-known/agent-card.json`; `A2ACardResolver`, `A2AAgent`, `as_tool()` | `as_tool()` with name and description |
-| Human in the loop | Basic chat question node; If/Else on confidence | `RequestInfoEvent`; `should_request_user_input` in group chat | Up to each agent | Up to the caller |
-| Versioning | Each save is a new immutable version (not saved automatically) | Your source control | Agent Card version | Your code |
+| Style | Code (executors, edges, events, checkpointing) or declarative YAML | Protocol between independent agents | One agent calls another inside the same app | Visual designer + YAML (low-code) |
+| Logic | Edges: direct, conditional, switch-case, fan-out, fan-in; **Power Fx** conditions in YAML | Agent Card at `/.well-known/agent-card.json`; `A2ACardResolver`, `A2AAgent`, `as_tool()` | `as_tool()` with name and description | Nodes: Invoke agent, If/Else, Go To, For Each, Set Variable, Basic chat, End; **Power Fx** conditions |
+| Human in the loop | `ctx.request_info()` and the `request_info` event; tool approval | Up to each agent | Up to the caller | Basic chat question node; If/Else on confidence |
+| Versioning | Your source control | Agent Card version | Your code | Each save is a new immutable version (not saved automatically) |
+
+Foundry workflows were retired on December 1, 2026 ([announcement and migration guide](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow)). The course still teaches the designer, so the last column may still appear on the exam. Existing YAML runs only inside a hosted agent.
 
 ## When to pick each
 
@@ -63,11 +66,11 @@ items: [D2.2.4, D2.1.3, D2.3.4, D2.2.5]
 
 - Group chat for a fixed-order pipeline is wrong: use sequential.
 - Concurrent when "the reviewer must see the writer's draft" is wrong: concurrent agents don't share results.
-- Group chat manager order per round: `should_request_user_input` → `should_terminate` → `filter_results` (if ending) → `select_next_agent`.
+- **Legacy:** the course gives a group chat manager order per round: `should_request_user_input` → `should_terminate` → `filter_results` (if ending) → `select_next_agent`. That is the Semantic Kernel API; the current Python `GroupChatBuilder` has no such methods.
 - A2A has **no built-in auth**: the Agent Card declares standard web security schemes. A server needs a **Task Store** even for simple agents.
-- Structured output (JSON Schema, `strict`) on the triage agent is what lets an If/Else node route, for example `Local.TriageOutputJson.confidence > 0.6`.
+- Structured output (JSON Schema, `strict`) on the triage agent is what lets a switch-case edge (or a Power Fx condition) route on `confidence > 0.6`.
 - Reasoning summaries aren't supported with multi-agent orchestration ([reasoning](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)).
-- Agent red teaming doesn't support workflow agents yet ([AI Red Teaming Agent](https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent)).
+- Agent red teaming doesn't support workflow agents ([AI Red Teaming Agent](https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent)).
 - Old names: `.participants([...]).build()` and `run_stream` in unit text are now `SequentialBuilder(participants=[...])` and `run(...)`.
 
 

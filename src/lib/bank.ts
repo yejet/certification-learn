@@ -1,5 +1,6 @@
 export type Option = { text: string; correct: boolean; why: string };
-export type Question = { id: string; item: string; kind: 'single' | 'multi'; stem: string; options: Option[] };
+/** `legacy`: the premise is retired but may still be tested; the note says what replaced it. */
+export type Question = { id: string; item: string; kind: 'single' | 'multi'; stem: string; options: Option[]; legacy?: string };
 export type Card = { id: string; item: string; front: string; back: string };
 
 const q = import.meta.glob<Question[]>('../content/quiz/*.json', { eager: true, import: 'default' });

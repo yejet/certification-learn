@@ -36,6 +36,8 @@ The official course is organized by product and module. This is organized by wha
 - "Basics" content (AI/LLM concepts, Azure fundamentals, portal click-paths, lab setup) stays available but collapsed and labeled.
 - Content not in the course, filled in from official Microsoft docs, is labeled "outside the course" and cites its source.
 - Exam-style quizzes (~5 per sub-skill, scenario questions, an explanation for every option), flashcards for hard facts, comparison cheat-sheets ("when to use X vs Y").
+- Exam simulation: timed form drawn by domain weight, flag and review screen, results by domain. Feedback only after submitting.
+- Retired product features stay, labeled as legacy, because the exam can lag behind the docs.
 - Progress tracking: mark sub-skills as known or mastered, see coverage weighted by exam percentage; stored in localStorage only.
 - A cram path for the limited time: highest-weight and least-obvious material first.
 

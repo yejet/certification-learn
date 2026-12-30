@@ -15,7 +15,7 @@
     "id": "D5.2.1-c3",
     "item": "D5.2.1",
     "front": "Route several form types through one endpoint (Document Intelligence)",
-    "back": "Composed model, or a custom classifier in front of extraction models."
+    "back": "Composed model (v4.0: a classifier you train + the extraction models), or a custom classifier in front of extraction models."
   },
   {
     "id": "D5.2.1-c4",
@@ -27,7 +27,7 @@
     "id": "D5.2.1-c5",
     "item": "D5.2.1",
     "front": "Document Intelligence input limits",
-    "back": "JPEG/PNG/BMP/PDF/TIFF (read also Office); under 500 MB standard, 4 MB free; 50×50 to 10,000×10,000 px; PDF up to 17×17 in; no passwords."
+    "back": "JPEG/PNG/BMP/PDF/TIFF (read, layout and custom classification also Office); under 500 MB standard, 4 MB free; 50×50 to 10,000×10,000 px; PDF up to 17×17 in; no passwords."
   },
   {
     "id": "D5.2.1-c6",
@@ -75,7 +75,7 @@
     "id": "D5.2.2-c5",
     "item": "D5.2.2",
     "front": "Content extraction analyzers (no LLM)",
-    "back": "prebuilt-read, prebuilt-layout, prebuilt-layoutWithFigures, prebuilt-digitalParse (born-digital only)."
+    "back": "prebuilt-read, prebuilt-layout, prebuilt-digitalParse (born-digital only)."
   },
   {
     "id": "D5.2.2-c6",
@@ -93,7 +93,7 @@
     "id": "D5.2.3-c2",
     "item": "D5.2.3",
     "front": "Field methods extract / generate / classify",
-    "back": "extract: value printed in content; generate: inferred or summarized; classify: choose from an enum."
+    "back": "extract: value printed in content (document analyzers only); generate: inferred or summarized; classify: choose from an enum."
   },
   {
     "id": "D5.2.3-c3",
@@ -116,8 +116,8 @@
   {
     "id": "D5.2.3-c6",
     "item": "D5.2.3",
-    "front": "Default deployments Content Understanding needs (course)",
-    "back": "GPT-4.1, GPT-4.1-mini, text-embedding-3-large on the Foundry resource."
+    "front": "Default deployments Content Understanding needs",
+    "back": "A chat model and an embedding model on the Foundry resource, mapped as defaults. Docs recommend GPT-5.2; the course uses GPT-4.1, GPT-4.1-mini and text-embedding-3-large."
   },
   {
     "id": "D5.2.3-c7",

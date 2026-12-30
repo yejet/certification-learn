@@ -118,9 +118,9 @@
     "stem": "You must pick a model for an internal coding assistant that generates Python functions. You want objective evidence before deploying. What should you use in the Foundry model catalog?",
     "options": [
       {
-        "text": "The model leaderboard and Benchmarks tab, comparing HumanEval+ and MBPP+ results or the coding scenario leaderboard",
+        "text": "The model leaderboard and Benchmarks tab, comparing code benchmarks such as MBPP+ and the coding scenario leaderboard",
         "correct": true,
-        "why": "HumanEval+ and MBPP+ are the code-generation benchmark datasets; scenario leaderboards rank models for coding specifically."
+        "why": "The coding leaderboard ranks models on BigCodeBench, LiveBench, LiveCodeBench and MBPP+. The course also names HumanEval+."
       },
       {
         "text": "The ROUGE score from an evaluation run",
@@ -339,27 +339,27 @@
     "id": "D2.1.3-q3",
     "item": "D2.1.3",
     "kind": "single",
-    "stem": "In a Foundry workflow, a Triage agent returns JSON with category and confidence. Tickets with confidence of 0.6 or lower must ask the user for more detail; others continue. Which node and expression should you use?",
+    "stem": "In a Microsoft Agent Framework declarative workflow (YAML), a Triage agent returns JSON with category and confidence, saved to Local.TriageOutputJson. Tickets with confidence of 0.6 or lower must ask the user for more detail; others continue. Which action should you use?",
     "options": [
       {
-        "text": "An If/Else node with the Power Fx condition Local.TriageOutputJson.confidence > 0.6",
+        "text": "An `If` action with the Power Fx condition `=Local.TriageOutputJson.confidence > 0.6`",
         "correct": true,
-        "why": "If/Else nodes branch on Power Fx conditions, and the agent's structured output is stored in a local variable."
+        "why": "`If` runs its `then` or `else` actions based on a Power Fx condition, and the agent's structured output is in a local variable. The retired Foundry workflow designer used an If/Else node with the same expression."
       },
       {
-        "text": "A For Each node over Local.TriageOutputJson",
+        "text": "A `Foreach` action over Local.TriageOutputJson",
         "correct": false,
-        "why": "For Each loops over a list; it doesn't branch on a threshold."
+        "why": "`Foreach` loops over a list; it doesn't branch on a threshold."
       },
       {
-        "text": "A Go To node pointing at the End node",
+        "text": "A `GotoAction` that jumps to the last action",
         "correct": false,
-        "why": "Go To jumps unconditionally; it doesn't evaluate the confidence."
+        "why": "`GotoAction` jumps unconditionally; it doesn't evaluate the confidence."
       },
       {
-        "text": "A Reset Variable node on Local.TriageOutputJson",
+        "text": "A `ResetVariable` action on Local.TriageOutputJson",
         "correct": false,
-        "why": "Reset Variable clears a variable; it makes no decision."
+        "why": "`ResetVariable` clears a variable; it makes no decision."
       }
     ]
   },
@@ -395,7 +395,7 @@
     "id": "D2.1.3-q5",
     "item": "D2.1.3",
     "kind": "single",
-    "stem": "A support workflow must classify incoming tickets automatically but pause before any refund is issued so that a person can approve it. Which Foundry workflow pattern should you start from?",
+    "stem": "A support workflow must classify incoming tickets automatically but pause before any refund is issued so that a person can approve it. Which orchestration pattern do you need?",
     "options": [
       {
         "text": "Human-in-the-loop",
@@ -410,12 +410,12 @@
       {
         "text": "Group chat",
         "correct": false,
-        "why": "Group chat lets agents hand control between themselves dynamically; it isn't the approval pattern."
+        "why": "In a group chat, agents collaborate in one conversation run by a manager; it isn't the approval pattern."
       },
       {
         "text": "Concurrent",
         "correct": false,
-        "why": "Concurrent is an Agent Framework pattern for parallel independent work, not human approval."
+        "why": "Concurrent runs agents in parallel on independent work; it doesn't pause for a person."
       }
     ]
   },
@@ -606,7 +606,7 @@
       {
         "text": "The Assistants API",
         "correct": false,
-        "why": "The Responses API unifies ChatCompletions and Assistants; the course doesn't recommend Assistants for new work."
+        "why": "The Assistants API is retired; use the Responses API or Foundry Agent Service."
       },
       {
         "text": "The Embeddings API",
@@ -619,27 +619,27 @@
     "id": "D2.1.5-q2",
     "item": "D2.1.5",
     "kind": "single",
-    "stem": "You built a triage workflow in the Foundry portal named ContosoTriage. You need to run it from a Python backend. Which call completes the code after creating a conversation with openai_client.conversations.create()?",
+    "stem": "You created a triage agent in a Foundry project, named ContosoTriage. You need to run it from a Python backend that uses the project's OpenAI client. Which call completes the code after creating a conversation with openai_client.conversations.create()?",
     "options": [
       {
         "text": "openai_client.responses.create(conversation=conversation.id, extra_body={\"agent_reference\": {\"name\": \"ContosoTriage\", \"type\": \"agent_reference\"}}, input=\"Start\", stream=True)",
         "correct": true,
-        "why": "Workflows, like agents, are invoked by name through an agent_reference in extra_body on responses.create."
+        "why": "Agents are invoked by name through an agent_reference in extra_body on responses.create, and the conversation keeps the history."
       },
       {
-        "text": "project_client.workflows.run(name=\"ContosoTriage\")",
+        "text": "project_client.agents.run(name=\"ContosoTriage\")",
         "correct": false,
-        "why": "There is no workflows.run method in the course; workflows run through the Responses API."
+        "why": "project_client.agents manages agents and their versions; agents run through the Responses API."
       },
       {
         "text": "openai_client.chat.completions.create(model=\"ContosoTriage\", messages=[...])",
         "correct": false,
-        "why": "A workflow isn't a model deployment; ChatCompletions can't invoke it."
+        "why": "An agent isn't a model deployment; ChatCompletions can't invoke it by name."
       },
       {
         "text": "project_client.agents.create_version(agent_name=\"ContosoTriage\")",
         "correct": false,
-        "why": "create_version creates a new agent version; it doesn't run the workflow."
+        "why": "create_version creates a new agent version; it doesn't run the agent."
       }
     ]
   },
@@ -662,7 +662,7 @@
       {
         "text": "response.output_item.done, reading event.item.action_id",
         "correct": false,
-        "why": "That event reports a finished output item such as a workflow action, not the response ID for chaining."
+        "why": "That event reports a finished output item such as a tool call, not the response ID for chaining."
       },
       {
         "text": "The first event in the stream, reading event.id",
@@ -835,7 +835,7 @@
       {
         "text": "AsyncOpenAI with base_url set to the project endpoint",
         "correct": false,
-        "why": "AsyncOpenAI is about concurrency, not version pinning, and uses the v1 endpoint."
+        "why": "AsyncOpenAI is about concurrency, not version pinning, and the bare project endpoint isn't a valid base_url (it needs /openai/v1/)."
       }
     ]
   },

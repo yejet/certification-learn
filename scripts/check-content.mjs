@@ -77,6 +77,7 @@ for (const g of groups) {
       const nc = (q.options || []).filter((o) => o.correct === true).length;
       if (q.kind === 'single' && nc !== 1) err(qf, `single needs exactly 1 correct (has ${nc})`);
       if (q.kind === 'multi' && nc < 2) err(qf, `multi needs 2+ correct (has ${nc})`);
+      if ('legacy' in q && (typeof q.legacy !== 'string' || !q.legacy.trim())) err(qf, 'legacy must be a non-empty note');
       for (const o of q.options || []) if (!o.text || !o.why || typeof o.correct !== 'boolean') err(qf, 'option needs text, correct, why');
     }
     for (const id of itemIds) if ((per[id] || 0) < 3) err(`quiz/${g.slug}.json`, `${id} has ${per[id] || 0} questions (min 3)`);

@@ -538,9 +538,9 @@
     "stem": "PDF manuals contain multi-page tables and diagrams. Chunks must keep tables whole even when they cross pages, and diagrams need text descriptions. Which skill should do extraction and chunking?",
     "options": [
       {
-        "text": "Azure Content Understanding skill with semantic chunking",
+        "text": "Azure Content Understanding skill with semantic chunking and a chat model set for image descriptions",
         "correct": true,
-        "why": "It returns Markdown tables and figures, merges cross-page tables, creates chunks that can span pages, and adds AI image descriptions."
+        "why": "It returns Markdown tables and figures, merges cross-page tables, creates chunks that can span pages, and describes images when modelName and modelDeployment are set. Semantic chunking alone doesn't add descriptions."
       },
       {
         "text": "Document Layout skill in markdown mode",

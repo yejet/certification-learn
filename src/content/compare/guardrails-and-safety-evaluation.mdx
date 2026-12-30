@@ -67,7 +67,8 @@ Current name: "content filters" are now **guardrails** made of **controls** (ris
 - Blocking level naming: **Low blocks only High**; **High blocks Low, Medium and High**.
 - Never send your **system prompt** to Prompt Shields: send user text as `userPrompt` and third-party content as `documents`.
 - Prompt Shields only detect manipulation; they don't judge harm, accuracy or groundedness.
-- Blocked prompt → **HTTP 400** with code `content_filter`; blocked completion → `finish_reason: "content_filter"`. `detected: true, filtered: false` means annotate-only.
+- Blocked prompt → **HTTP 400** with code `content_filter`; blocked completion → `finish_reason: "content_filter"`. `detected: true, filtered: false` means annotate-only, which is available for models, not agents.
+- A prompt agent's own guardrail **fully overrides** the model deployment's; without one, the agent inherits it.
 - Content filters don't redact PII; use the PII control or Azure Language PII.
 - Fluency and coherence don't catch fabrication; groundedness does. BLEU and ROUGE need ground truth.
 - Override a deployment's guardrail per request with header `x-policy-id`. One guardrail on a model router deployment applies to every routed model.

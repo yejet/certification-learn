@@ -7,7 +7,7 @@
     "options": [
       {"text": "Azure Language named entity recognition (recognize_entities)", "correct": true, "why": "NER returns Person, Location, DateTime and other prebuilt categories with confidence scores, which is exactly the indexing need, with no prompt to maintain."},
       {"text": "Azure Language PII detection (recognize_pii_entities)", "correct": false, "why": "PII detection targets sensitive personal data for redaction. It is the wrong tool for building a search index of places and dates."},
-      {"text": "A gpt-4.1 agent with a function tool that matches names with a regular expression", "correct": false, "why": "Regex matching is brittle and an LLM can invent values. A prebuilt NER call does this job directly."},
+      {"text": "A GPT agent with a function tool that matches names with a regular expression", "correct": false, "why": "Regex matching is brittle and an LLM can invent values. A prebuilt NER call does this job directly."},
       {"text": "Azure Language language detection (detect_language)", "correct": false, "why": "Language detection only returns the language of the text, not the entities in it."}
     ]
   },
@@ -15,7 +15,7 @@
     "id": "D4.1.1-q2",
     "item": "D4.1.1",
     "kind": "single",
-    "stem": "A downstream service parses model output into a typed object. Occasionally the model returns valid JSON that omits a required field, and the parser fails. You use a gpt-4.1 deployment. What should you do?",
+    "stem": "A downstream service parses model output into a typed object. Occasionally the model returns valid JSON that omits a required field, and the parser fails. You use a GPT chat model that supports structured outputs. What should you do?",
     "options": [
       {"text": "Set response_format to a json_schema with strict set to true", "correct": true, "why": "Structured outputs constrain generation to the supplied schema, so required fields are always present."},
       {"text": "Set response_format to {\"type\": \"json_object\"}", "correct": false, "why": "JSON mode guarantees syntactically valid JSON but not a particular shape, which is the problem you already have."},
@@ -29,7 +29,7 @@
     "kind": "single",
     "stem": "You are building a new solution that must produce short abstractive summaries of support tickets and list the main topics in each. Which approach matches current Microsoft guidance?",
     "options": [
-      {"text": "Prompt a generative model such as gpt-4.1 with the ticket text and a format template", "correct": true, "why": "Azure Language summarization and key phrase extraction are legacy capabilities, supported for existing implementations and retiring March 31, 2029; open-ended summaries and topics go to an LLM."},
+      {"text": "Prompt a generative chat model with the ticket text and a format template", "correct": true, "why": "Azure Language summarization and key phrase extraction are legacy capabilities, supported for existing implementations and retiring March 31, 2029; open-ended summaries and topics go to an LLM."},
       {"text": "Call Azure Language key phrase extraction and summarization", "correct": false, "why": "These features still exist but are labeled legacy (existing implementations only), so they are not the choice for a new solution."},
       {"text": "Call Azure Language recognize_entities and treat the entities as topics", "correct": false, "why": "Entities are people, places, organizations and similar; they are not a summary or a list of themes."},
       {"text": "Use Text Analytics for Health through the Language MCP server", "correct": false, "why": "Text Analytics for Health extracts medical entities from clinical text, not general ticket summaries."}
@@ -53,7 +53,7 @@
     "kind": "single",
     "stem": "A batch job sends hotel reviews to Azure Language for language detection. Some requests fail validation. Each request holds 1,500 reviews and some reviews are about 3,000 characters. What is the cause?",
     "options": [
-      {"text": "A request can contain at most 1,000 documents", "correct": true, "why": "The limit is 1,000 documents (IDs) per collection; 3,000 characters is under the 5,120-character per-document limit."},
+      {"text": "A request can contain at most 1,000 documents", "correct": true, "why": "For language detection the limit is 1,000 documents per request (other features allow far fewer: 10 for sentiment, 5 for NER and PII); 3,000 characters is under the 5,120-character per-document limit."},
       {"text": "Each document must be under 2,048 characters", "correct": false, "why": "The per-document limit is 5,120 characters, so 3,000-character reviews are fine."},
       {"text": "Language detection accepts one document per call", "correct": false, "why": "The API accepts a collection of documents; one document per call is just a lab choice."},
       {"text": "The client was created with the project endpoint instead of the resource endpoint", "correct": false, "why": "A wrong endpoint fails every request, not only the large ones."}
@@ -80,7 +80,7 @@
       {"text": "Call recognize_pii_entities and publish the redacted_text property", "correct": true, "why": "The PII call returns both the detected entities and a redacted version of the text with personal details masked."},
       {"text": "Call detect_language and publish only English testimonials", "correct": false, "why": "Language filtering does nothing to remove personal data."},
       {"text": "Apply a Foundry guardrail with content filters set to block at low severity", "correct": false, "why": "Content filters classify harmful content (hate, sexual, violence, self-harm); they do not redact personal data."},
-      {"text": "Use gpt-4.1 to write new AI-generated testimonials", "correct": false, "why": "Inventing testimonials misrepresents customers and does not address the redaction requirement."}
+      {"text": "Use a GPT chat model to write new AI-generated testimonials", "correct": false, "why": "Inventing testimonials misrepresents customers and does not address the redaction requirement."}
     ]
   },
   {
@@ -101,7 +101,7 @@
     "kind": "single",
     "stem": "A support team wants each incoming email labeled with tone (calm, frustrated, angry, sarcastic) and urgency (low, medium, high) as JSON for routing. What is the best approach?",
     "options": [
-      {"text": "Prompt a gpt-4.1 deployment with the fixed label sets, a few examples and a strict JSON schema", "correct": true, "why": "Tone and urgency are custom labels that prebuilt sentiment does not cover; an LLM with a closed label set and structured output fits."},
+      {"text": "Prompt a GPT chat deployment with the fixed label sets, a few examples and a strict JSON schema", "correct": true, "why": "Tone and urgency are custom labels that prebuilt sentiment does not cover; an LLM with a closed label set and structured output fits."},
       {"text": "Azure Language sentiment analysis", "correct": false, "why": "It returns positive, negative, neutral or mixed only (and is legacy); it cannot label sarcasm or urgency."},
       {"text": "Azure AI Content Safety text analysis", "correct": false, "why": "Content Safety returns harm severities (hate, sexual, violence, self-harm), not tone or urgency."},
       {"text": "Azure Language named entity recognition", "correct": false, "why": "NER finds entities, not emotional tone or priority."}
@@ -171,12 +171,12 @@
     "id": "D4.1.3-q3",
     "item": "D4.1.3",
     "kind": "single",
-    "stem": "A manufacturer translates technical manuals into 40 languages, including several low-resource ones. Generic translation mistranslates product-specific terms. They have years of human-translated manuals. What should you do?",
+    "stem": "A manufacturer translates technical manuals from English into 12 languages, all supported by Custom Translator. Generic translation mistranslates product-specific terms. They have years of human-translated manuals. What should you do?",
     "options": [
-      {"text": "Train a Custom Translator model on the parallel documents and call Translator with its category ID", "correct": true, "why": "Custom translation models learn domain terminology from aligned source/target documents and keep Translator's broad language coverage."},
-      {"text": "Fine-tune a gpt-4.1 model with SFT on the manuals", "correct": false, "why": "Costly to train and host, and an LLM is weaker on low-resource languages; Translator has a purpose-built customization path."},
+      {"text": "Train a Custom Translator model on the parallel documents and call Translator with its category ID", "correct": true, "why": "Custom translation models learn domain terminology from aligned source/target documents, so years of human-translated manuals are the right training data."},
+      {"text": "Fine-tune a GPT chat model with SFT on the manuals", "correct": false, "why": "Costly to train and host for a translation-only need; Translator has a purpose-built customization path."},
       {"text": "Use transliterate for the product terms", "correct": false, "why": "Transliteration changes script only; it does not fix terminology."},
-      {"text": "Prompt gpt-4.1 with a few example sentences per language", "correct": false, "why": "Few-shot prompting across 40 languages is hard to keep consistent and does not use the existing translation memory as well as a custom model."}
+      {"text": "Prompt a GPT chat model with a few example sentences per language", "correct": false, "why": "Few-shot prompting across 12 languages is hard to keep consistent and does not use the existing translation memory as well as a custom model."}
     ]
   },
   {
@@ -207,7 +207,7 @@
     "id": "D4.1.4-q1",
     "item": "D4.1.4",
     "kind": "single",
-    "stem": "A legal team uses gpt-4.1 to summarize contracts into a fixed set of sections. Despite a detailed system message and five examples, the output format drifts on about 10% of documents, and prompts are getting long and expensive. A baseline evaluation exists. What should you do next?",
+    "stem": "A legal team uses a GPT chat model that supports fine-tuning to summarize contracts into a fixed set of sections. Despite a detailed system message and five examples, the output format drifts on about 10% of documents, and prompts are getting long and expensive. A baseline evaluation exists. What should you do next?",
     "options": [
       {"text": "Fine-tune the model with supervised fine-tuning on JSONL examples of the required format", "correct": true, "why": "Fine-tuning fits when prompt engineering cannot deliver consistent format and you want shorter prompts; a baseline already exists to compare against."},
       {"text": "Add RAG over the contract library", "correct": false, "why": "RAG adds facts and context; the problem is format consistency, not missing knowledge."},

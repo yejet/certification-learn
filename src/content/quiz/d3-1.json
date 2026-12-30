@@ -7,7 +7,7 @@
     "options": [
       {"text": "Text to image", "correct": true, "why": "Image-generation models such as the gpt-image series and FLUX are listed under the text to image inference task."},
       {"text": "Image to text", "correct": false, "why": "Image to text covers models that read images and describe them, not models that create images."},
-      {"text": "Chat completion", "correct": false, "why": "Chat completion models such as gpt-4.1 return text; they can read images but don't generate them."},
+      {"text": "Chat completion", "correct": false, "why": "Chat completion models return text; they can read images but don't generate them."},
       {"text": "Embeddings", "correct": false, "why": "Embedding models return vectors and neither chat nor generate images."}
     ]
   },
@@ -31,7 +31,7 @@
     "options": [
       {"text": "Deploy a gpt-image model, call images.generate, and remove the DALL-E 3 style and hd settings", "correct": true, "why": "DALL-E 3 was retired on 2026-03-04 and existing deployments are non-functional; gpt-image models replace it and don't use style or hd."},
       {"text": "Redeploy dall-e-3 in another region", "correct": false, "why": "The retirement applies everywhere; no new DALL-E 3 deployments can be created."},
-      {"text": "Switch the deployment to gpt-4.1 and keep the same parameters", "correct": false, "why": "gpt-4.1 is a multimodal chat model that reads images; it doesn't generate them."},
+      {"text": "Switch the deployment to gpt-5.2 and keep the same parameters", "correct": false, "why": "gpt-5.2 is a multimodal chat model that reads images; it doesn't generate them."},
       {"text": "Change response_format to b64_json on the dall-e-3 deployment", "correct": false, "why": "The output format isn't the problem; the model itself is retired."}
     ]
   },
@@ -43,7 +43,7 @@
     "options": [
       {"text": "Call the images edit endpoint with the product photos as image inputs and a prompt describing the kitchen scene", "correct": true, "why": "Generating from reference images uses the edits endpoint with up to 16 input images plus a prompt."},
       {"text": "Call images.generate with a long text description of the product", "correct": false, "why": "Text alone can't reproduce the exact product; reference images must be passed as inputs."},
-      {"text": "Send the photos to gpt-4.1 with the Responses API and ask it to draw the scene", "correct": false, "why": "gpt-4.1 returns text about images, not new images."},
+      {"text": "Send the photos to a chat model with the Responses API, without the image_generation tool, and ask it to draw the scene", "correct": false, "why": "Without the image_generation tool a chat model returns text about images, not new images."},
       {"text": "Use client.videos.create with input_reference set to a product photo", "correct": false, "why": "That creates a video whose first frame is the image, not a still lifestyle image."}
     ]
   },
@@ -53,9 +53,9 @@
     "kind": "single",
     "stem": "A designer needs 4K marketing banners at an unusual wide aspect ratio. Which model fits best?",
     "options": [
-      {"text": "GPT-Image-2", "correct": true, "why": "GPT-Image-2 supports high-resolution/4K output and custom sizes with ratios up to 3:1."},
+      {"text": "GPT-Image-2", "correct": true, "why": "GPT-Image-2 supports high-resolution/4K output and custom sizes with ratios up to 3:1. It retires 2027-03-01; the 2.5 models also take custom sizes."},
       {"text": "GPT-Image-1-Mini", "correct": false, "why": "Mini is for cheap, fast bulk work and only supports 1024x1024, 1024x1536 and 1536x1024."},
-      {"text": "GPT-Image-1", "correct": false, "why": "GPT-Image-1 is limited to the three fixed 1024/1536 sizes."},
+      {"text": "GPT-Image-1", "correct": false, "why": "GPT-Image-1 is retired and was limited to the three fixed 1024/1536 sizes."},
       {"text": "Phi-4-multimodal-instruct", "correct": false, "why": "Phi-4-multimodal-instruct takes image input but doesn't generate images."}
     ]
   },
@@ -64,6 +64,7 @@
     "item": "D3.1.2",
     "kind": "single",
     "stem": "You submit a Sora 2 job with client.videos.create. The returned object has status \"queued\". What should the app do next?",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
       {"text": "Poll client.videos.retrieve(video.id) until the status is completed, failed or cancelled, then call download_content", "correct": true, "why": "Video generation is asynchronous: create, poll retrieve, then download the MP4."},
       {"text": "Read the MP4 bytes from video.data[0].b64_json", "correct": false, "why": "That is the shape of an Images API result; video jobs don't return content inline."},
@@ -76,10 +77,11 @@
     "item": "D3.1.2",
     "kind": "single",
     "stem": "A team wants a 1280x720 Sora 2 video whose first frame is a 1024x1024 product render. The request fails. What should you do?",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
       {"text": "Resize the reference image to exactly 1280x720", "correct": true, "why": "input_reference must match the target video size exactly."},
       {"text": "Set seconds to 12", "correct": false, "why": "Duration doesn't affect the reference-image resolution rule."},
-      {"text": "Switch the model to sora-2-pro", "correct": false, "why": "Both models require the reference to match the output size."},
+      {"text": "Switch the model to sora-2-pro", "correct": false, "why": "The reference must match the output size whatever the model."},
       {"text": "Convert the image to GIF", "correct": false, "why": "Supported reference formats are JPEG, PNG and WebP; the problem is resolution."}
     ]
   },
@@ -88,6 +90,7 @@
     "item": "D3.1.2",
     "kind": "single",
     "stem": "You call client.videos.create with model=\"sora-2\" and must control the clip length. Which parameter completes the call?",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
       {"text": "seconds (a string such as \"8\")", "correct": true, "why": "The videos API sets duration with seconds; the documented parameter table lists 4, 8 or 12 with 4 as the default."},
       {"text": "n_seconds", "correct": false, "why": "n_seconds belongs to the older /video/generations/jobs REST shape, not client.videos."},
@@ -100,6 +103,7 @@
     "item": "D3.1.2",
     "kind": "multi",
     "stem": "Which Sora 2 requests will be rejected by the service? Each correct answer presents part of the solution. Choose two.",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
       {"text": "Image-to-video using a photo of the company CEO as input_reference", "correct": true, "why": "Input images with human faces are rejected, and real people can't be generated."},
       {"text": "A prompt asking for a well-known copyrighted cartoon character", "correct": true, "why": "Copyrighted characters and music are rejected."},
@@ -112,9 +116,10 @@
     "item": "D3.1.2",
     "kind": "single",
     "stem": "A batch app submits ten Sora 2 jobs at once and only some start. Completed videos also disappear after a day. Which limits explain this?",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
-      {"text": "Sora 2 accepts only two video jobs at a time by default, and jobs are available for 24 hours", "correct": true, "why": "The docs cap Sora 2 at two jobs (two running at once in the limitations section; 2 job requests per minute in the quota table) and keep jobs for 24 hours."},
-      {"text": "Five images per minute per deployment and 7-day retention", "correct": false, "why": "Five per minute is the gpt-image quota, and video retention is 24 hours."},
+      {"text": "Sora 2 accepts only two video jobs at a time by default, and jobs are available for 24 hours", "correct": true, "why": "The docs cap Sora 2 at two jobs (two running at once in the limitations section; 2 job requests per minute in the quota table) and keep jobs for 24 hours after creation."},
+      {"text": "Five images per minute per deployment and 7-day retention", "correct": false, "why": "An images-per-minute limit applies to gpt-image deployments, and video retention is 24 hours."},
       {"text": "One job per deployment and 1-hour retention", "correct": false, "why": "The documented limits are two jobs and 24-hour retention."},
       {"text": "Ten jobs per minute and no retention limit", "correct": false, "why": "Neither matches the documented Sora 2 limits."}
     ]
@@ -149,7 +154,7 @@
     "kind": "single",
     "stem": "A photo-retouching app makes several edits to portraits and must keep each person's face recognizable. Which setting should you use?",
     "options": [
-      {"text": "input_fidelity high on a full (non-mini) gpt-image model", "correct": true, "why": "High input fidelity preserves faces and style of the inputs for subtle edits."},
+      {"text": "GPT-Image-1.5 with input_fidelity high", "correct": true, "why": "High input fidelity preserves faces and style of the inputs for subtle edits. On GPT-Image-2 and later, omit the parameter."},
       {"text": "quality low", "correct": false, "why": "quality trades detail for speed; it doesn't preserve input features."},
       {"text": "GPT-Image-1-Mini with input_fidelity high", "correct": false, "why": "gpt-image-1-mini supports neither input_fidelity nor face preservation."},
       {"text": "background transparent", "correct": false, "why": "background controls transparency of the output, not face preservation."}
@@ -184,6 +189,7 @@
     "item": "D3.1.4",
     "kind": "single",
     "stem": "A Sora 2 video is approved except its color palette. You must change only the palette and keep the shot structure. What should you do?",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
       {"text": "Call client.videos.remix with the video ID and a prompt describing only the palette change", "correct": true, "why": "Remix makes targeted changes while keeping structure, motion and framing."},
       {"text": "Call client.videos.create again with the original prompt plus the new palette", "correct": false, "why": "Regenerating from scratch loses the approved shot structure."},
@@ -196,6 +202,7 @@
     "item": "D3.1.4",
     "kind": "single",
     "stem": "Which remix prompt follows the documented guidance for best fidelity?",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
       {"text": "\"Same shot, switch to an 85mm lens.\"", "correct": true, "why": "One clearly articulated change keeps the rest of the source."},
       {"text": "A full rewrite of the original scene description with five changes", "correct": false, "why": "Many changes at once reduce fidelity to the source video."},
@@ -208,10 +215,11 @@
     "item": "D3.1.4",
     "kind": "single",
     "stem": "A reviewer tries to remix a Sora 2 video two days after it was generated and the job can't find the source. Why?",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
-      {"text": "Completed videos are only available for 24 hours", "correct": true, "why": "Videos are kept for download for 24 hours; remix needs the source within that window."},
+      {"text": "Video jobs are only available for 24 hours after creation", "correct": true, "why": "After 24 hours the job is gone and you must generate the video again; remix needs the source within that window."},
       {"text": "Remix only works on videos shorter than 4 seconds", "correct": false, "why": "Remix supports any generated duration."},
-      {"text": "Remix requires sora-2-pro", "correct": false, "why": "Remix is available with Sora 2."},
+      {"text": "Remix requires sora-2-pro", "correct": false, "why": "Remix worked with sora-2."},
       {"text": "The remix prompt exceeded 32,000 characters", "correct": false, "why": "That is an image prompt limit and not the cause."}
     ]
   },
@@ -220,6 +228,7 @@
     "item": "D3.1.4",
     "kind": "single",
     "stem": "After calling client.videos.remix(video_id=\"video_abc123\", prompt=...), what does the app receive?",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
       {"text": "A new video job with its own ID that must be polled and downloaded", "correct": true, "why": "Remix starts a new job; poll it with retrieve and download it with download_content."},
       {"text": "The edited MP4 bytes inline", "correct": false, "why": "Video operations are asynchronous jobs."},
@@ -231,7 +240,7 @@
     "id": "D3.1.5-q1",
     "item": "D3.1.5",
     "kind": "single",
-    "stem": "A game studio needs sticker assets with transparent backgrounds from a gpt-image model. Which settings should you use?",
+    "stem": "A game studio needs sticker assets with transparent backgrounds from a gpt-image model that supports transparency. Which settings should you use?",
     "options": [
       {"text": "background=\"transparent\" and output_format=\"png\"", "correct": true, "why": "Transparency needs PNG output."},
       {"text": "background=\"transparent\" and output_format=\"jpeg\"", "correct": false, "why": "JPEG has no alpha channel, so transparency requires PNG."},
@@ -257,7 +266,7 @@
     "kind": "single",
     "stem": "A prototyping tool generates thousands of rough concept images per day and cost matters more than fidelity. Which combination fits?",
     "options": [
-      {"text": "GPT-Image-1-Mini or GPT-Image-2.5-Flare with quality=\"low\" and a square size", "correct": true, "why": "Low quality, square sizes and the fast/cheap models minimize latency and cost."},
+      {"text": "GPT-Image-2.5-Flare with quality=\"low\" and a square size", "correct": true, "why": "Low quality, square sizes and the fast model minimize latency and cost. GPT-Image-1-Mini was the older cheap option; it retires 2027-03-01."},
       {"text": "GPT-Image-2.5-Sunburst with quality=\"max\"", "correct": false, "why": "Sunburst at max quality is the most capable and slowest option."},
       {"text": "GPT-Image-2 at 3840x2160", "correct": false, "why": "4K output is the opposite of cheap drafts."},
       {"text": "dall-e-3 with quality=\"standard\"", "correct": false, "why": "DALL-E 3 is retired."}
@@ -268,6 +277,7 @@
     "item": "D3.1.5",
     "kind": "multi",
     "stem": "Which parameter values are valid for a Sora 2 client.videos.create request? Each correct answer presents part of the solution. Choose two.",
+    "legacy": "Sora 2 was retired in Foundry on November 2, 2026 with no listed replacement; the exam outline still covers generating and editing video.",
     "options": [
       {"text": "size=\"720x1280\"", "correct": true, "why": "Portrait 720x1280 is supported (and is the documented default)."},
       {"text": "seconds=\"12\"", "correct": true, "why": "The parameter table lists 4, 8 or 12 seconds."},
@@ -279,12 +289,12 @@
     "id": "D3.1.5-q5",
     "item": "D3.1.5",
     "kind": "single",
-    "stem": "Your image app hits HTTP 429 errors during a launch event. The deployment uses default settings. What is the most likely cause?",
+    "stem": "Your image app hits HTTP 429 errors during a launch event. What is the most likely cause?",
     "options": [
-      {"text": "The default quota of 5 images per minute per deployment was exceeded", "correct": true, "why": "gpt-image deployments default to 5 images per minute; retry with backoff or request more quota."},
+      {"text": "The deployment's image rate limit was exceeded", "correct": true, "why": "429 means a rate limit: retry with backoff or request more quota. The how-to lists 5 images per minute; the quotas page lists other values by model and tier."},
       {"text": "The prompts were blocked by the content filter", "correct": false, "why": "Content filter blocks return a contentFilter error, not 429."},
       {"text": "output_format was set to png", "correct": false, "why": "PNG is the default and valid."},
-      {"text": "The Sora 2 two-concurrent-job limit was reached", "correct": false, "why": "That limit applies to video jobs, not image generation."}
+      {"text": "The prompt exceeded 32,000 characters", "correct": false, "why": "An overlong prompt is an invalid request, not a rate-limit error, and it wouldn't depend on launch traffic."}
     ]
   }
 ]

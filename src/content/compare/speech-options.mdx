@@ -1,24 +1,24 @@
 ---
-title: "Speech: Speech SDK vs gpt-4o-transcribe/tts vs Voice Live vs Speech MCP server; Translator vs LLM translation"
+title: "Speech: Speech SDK vs OpenAI audio models vs Voice Live vs Speech MCP server; Translator vs LLM translation"
 items: [D4.2.1, D4.2.2, D4.2.3, D4.2.4, D4.1.3]
 ---
 
 ## Verdict
 
 - SSML, specific voices, live mic, continuous recognition, custom speech or speech translation → **Speech SDK**
-- Simple file transcription or TTS with natural-language style → **gpt-4o audio models**
+- Simple file transcription or TTS with natural-language style → **OpenAI audio models**
 - Real-time spoken conversation with an agent → **Voice Live**
 - An agent that transcribes or synthesizes files on request → **Speech MCP server**
 
 ## Speech routes
 
-| | Speech SDK | gpt-4o audio models | Voice Live API | Speech MCP server |
+| | Speech SDK | OpenAI audio models | Voice Live API | Speech MCP server |
 |---|---|---|---|---|
 | Interface | `azure-cognitiveservices-speech`: `SpeechConfig`, `SpeechRecognizer`, `SpeechSynthesizer`, `TranslationRecognizer` | OpenAI SDK: `audio.transcriptions.create`, `audio.speech...create` | WebSocket, JSON events; Python `azure-ai-voicelive` (async only) | Agent tool from the Foundry Tools catalog (`MCPTool`) |
-| Models / voices | Neural and HD voices (`en-US-Ava:DragonHDLatestNeural`), custom speech, custom voice | `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe-diarize`; `gpt-4o-tts`, `gpt-4o-mini-tts` | OpenAI voices and Azure voices, including custom; avatars over WebRTC | Neural voices; WAV or MP3 |
+| Models / voices | Neural and HD voices (`en-US-Ava:DragonHDLatestNeural`), custom speech, custom voice | `gpt-transcribe`, `gpt-live-transcribe`, `gpt-4o-mini-tts`. Course models `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe-diarize` retire during 2027 | OpenAI voices and Azure voices, including custom; avatars over WebRTC | Neural voices; WAV or MP3 |
 | Style control | **SSML** (`express-as`, `break`, `phoneme`, prosody, `say-as`) | `instructions="Speak in a serious tone."` | Session `instructions`, voice settings | In the prompt |
 | Live audio | Mic and speaker, continuous recognition | File in, file out | Speech in, speech out, **barge-in**, semantic VAD, noise suppression, echo cancellation | Files via public URL or blob SAS |
-| Version / status | SDK 1.48.2+ accepts `endpoint=` | Availability varies by region | WebSocket `api-version=2025-10-01`; SDK lab uses `2026-01-01-preview` | Public preview (`2025-11-15-preview`) |
+| Version / status | SDK 1.43+ accepts `endpoint=` (course: 1.48.2+) | Availability varies by region | GA `2026-04-10`, `2026-07-15` (course: `2025-10-01`; SDK lab `2026-01-01-preview`) | Public preview (`2025-11-15-preview`) |
 
 ## When to pick each
 
@@ -27,8 +27,8 @@ items: [D4.2.1, D4.2.2, D4.2.3, D4.2.4, D4.1.3]
 ### Speech SDK
 - You need SSML, a specific voice and output format (`set_speech_synthesis_output_format`), a microphone (`AudioConfig`), long dictation (`start_continuous_recognition_async`), a custom speech endpoint (`endpoint_id`), or speech translation to many languages.
 
-### Gpt-4o audio models
-- You want minimal code: transcribe a file, or speak text with tone set in plain language. Need speaker labels → `gpt-4o-transcribe-diarize`.
+### OpenAI audio models
+- You want minimal code: transcribe a file, or speak text with tone set in plain language. Need speaker labels → a diarization model (`gpt-4o-transcribe-diarize`, or Azure LLM Speech with diarization).
 
 ### Voice Live
 - Users talk to an agent in real time. Connect it to a **Foundry agent** (agent metadata `microsoft.voice-live.configuration`, or Voice mode in the playground) so instructions change without client changes.
@@ -45,8 +45,8 @@ items: [D4.2.1, D4.2.2, D4.2.3, D4.2.4, D4.1.3]
 |---|---|---|---|
 | Input | Live or recorded speech | Text and documents | Text (or a transcript) |
 | Key objects | `SpeechTranslationConfig` (`speech_recognition_language`, `add_target_language`), `TranslationRecognizer` | `TextTranslationClient.translate`, `transliterate` | Prompt |
-| Strength | Many targets at once; spoken output | 130+ languages, auto-detect, transliteration, document translation with layout, **Custom Translator** | Tone and register, translate + summarize in one call |
-| Weakness | Literal | No style rewriting | Weaker on rare languages, varies with prompt and temperature |
+| Strength | Many targets at once; spoken output | 100+ languages, auto-detect, transliteration, document translation with layout, **Custom Translator** | Tone and register, translate + summarize in one call |
+| Weakness | Literal | The default NMT model doesn't restyle; with an LLM deployment (API `2026-06-06`) you get only tone (formal, informal, neutral) and gender | Weaker on rare languages, varies with prompt and temperature |
 
 - Spoken output for **one** target → event-based synthesis (`voice_name` + `synthesizing` event). **Two or more** targets → manual synthesis with one `SpeechSynthesizer` per language.
 - Domain terms Translator gets wrong → **Custom Translator** (category ID), not fine-tuning a GPT model.

@@ -8,23 +8,24 @@ items: [D3.1.1, D3.1.2, D3.1.3, D3.1.4, D3.1.5]
 - Generate images → a **gpt-image** model through `images.generate`
 - Change an existing image → `images.edit`
 - Change one region of an image → `images.edit` with a **mask** (inpainting)
-- Generate video → **Sora 2** through `videos.create`
-- Change a finished video → **remix**
+- Generate video → **Sora 2** through `videos.create` (legacy: retired 2026-11-02, no replacement, still in the outline)
+- Change a finished video → **remix** (legacy, same reason)
 - DALL-E 3 → **retired**; never the answer
 
 ## Image models
 
 | Model | Status | Pick for | Notes |
 |---|---|---|---|
+| GPT-Image-2.6-Sunburst / Flare | GA | New deployments; replaces 2, 1.5 and 1-Mini | Listed in the retirement schedule, not in the how-to yet |
 | GPT-Image-2.5-Sunburst | GA | Highest editing precision | Custom sizes; quality up to `xhigh`, `max`, `auto`; inpainting |
 | GPT-Image-2.5-Flare | GA | Fastest high-quality everyday generation | Same sizes and qualities |
-| GPT-Image-2 | GA | 4K and unusual aspect ratios, improved editing; the course lab model | Custom sizes (multiples of 16, long edge up to 3,840 px, ratio up to 3:1) |
-| GPT-Image-1.5 | Limited access preview | Realism, faster and cheaper than 1 | 1024x1024, 1024x1536, 1536x1024 |
-| GPT-Image-1 | Limited access preview | Realism, instruction following, transparent backgrounds | Required by the agent image generation tool (preview) |
-| GPT-Image-1-Mini | Limited access preview | Cheap bulk drafts | **No `input_fidelity`, no face preservation** |
-| FLUX (Black Forest Labs, for example `FLUX.1-Kontext-pro`) | Catalog | Alternative text-to-image | Named in the course module |
+| GPT-Image-2 | GA, retires 2027-03-01 | 4K and unusual aspect ratios, improved editing; the course lab model | Custom sizes (multiples of 16, long edge up to 3,840 px, ratio up to 3:1) |
+| GPT-Image-1.5 | Limited access, retires 2027-03-01 | Realism; the model the agent image generation tool (preview) documents | 1024x1024, 1024x1536, 1536x1024 |
+| GPT-Image-1 | **Retired** 2026-10-28 | Nothing new | The course still teaches it |
+| GPT-Image-1-Mini | Limited access, retires 2027-03-01 | Cheap bulk drafts | **No `input_fidelity`, no face preservation** |
+| FLUX (Black Forest Labs, for example `FLUX.1-Kontext-pro`) | GA; FLUX.1-Kontext-pro and 1.1-pro retire 2027-01-05 | Alternative text-to-image | Named in the course module |
 
-Source: [image generation how-to](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e).
+Sources: [image generation how-to](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e), [retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule). They conflict: the how-to still lists GPT-Image-1 as limited access preview and calls 1.5 and 1-Mini preview, while the schedule calls them GA.
 
 ## Operations
 
@@ -39,9 +40,9 @@ Source: [image generation how-to](https://learn.microsoft.com/en-us/azure/foundr
 
 | Need | Control |
 |---|---|
-| Speed or low cost | `quality="low"`, square size, Flare or 1-Mini |
-| Transparent asset | `background="transparent"` + `output_format="png"` |
-| Keep a face or brand style across edits | `input_fidelity` high (not on 1-Mini) |
+| Speed or low cost | `quality="low"`, square size, a Flare model |
+| Transparent asset | `background="transparent"` + `output_format="png"` (model-dependent) |
+| Keep a face or brand style across edits | `input_fidelity` high on GPT-Image-1.5 (not on 1-Mini; omit on GPT-Image-2 and later) |
 | Show progress | `stream=True`, `partial_images` 1–3 |
 | Several options | `n` 1–10 |
 | Video orientation and length | `size` `720x1280` (default) or `1280x720`; `seconds` 4 (default), 8, 12 |
@@ -57,10 +58,10 @@ Source: [image generation how-to](https://learn.microsoft.com/en-us/azure/foundr
 ### Edit or inpaint
 - You change an existing image: whole-image restyle without a mask, one region with a mask, or composing products from several reference images.
 
-### Sora 2
-- You need video (with audio) from text, an image, or an earlier generated video. `sora-2-pro` is the higher-end variant in the course.
+### Sora 2 (legacy)
+- The scenario needs video (with audio) from text, an image, or an earlier generated video. You can't deploy it today. `sora-2-pro` appears only in the course.
 
-### Remix
+### Remix (legacy)
 - A generated video is close: keep its structure, motion and framing and change one aspect. Make one focused change per remix.
 
 
@@ -70,11 +71,12 @@ Source: [image generation how-to](https://learn.microsoft.com/en-us/azure/foundr
 
 ### Exam traps
 
-- **DALL-E 3 was retired on 2026-03-04**; its `style` (`vivid`/`natural`), `quality` (`standard`/`hd`) and URL responses are obsolete. gpt-image returns base64 only ([image generation](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)).
+- **DALL-E 3 was retired on 2026-03-04**; its `style` (`vivid`/`natural`), `quality` (`standard`/`hd`) and URL responses are obsolete. gpt-image returns base64 only. The Responses API can also generate images through its `image_generation` tool ([image generation](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e)).
 - `output_format` is PNG or JPEG; WEBP isn't supported in Azure (the v1 preview reference disagrees, so PNG/JPEG is the safe answer).
 - In the mask, **transparent** pixels are edited, everything else is preserved.
-- Default image quota is about **5 images per minute** per deployment; 429 means retry or request quota.
-- Sora 2 is **preview** and async: `queued` → `in_progress` → `completed` or `failed`; poll `videos.retrieve`, then `download_content(id, variant="video")`. Two jobs running at once (quota table: 2 job requests per minute); jobs kept 24 hours.
+- Image deployments have a rate limit; **429 means retry with backoff or request quota**. The how-to says 5 images per minute; the quotas page lists other values by model and tier.
+- **Sora 2 was retired on 2026-11-02 with no listed replacement** ([retired models](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/retired-models)); the video page still calls it preview. The outline still covers video, so know the pattern.
+- The Sora 2 pattern is async: `queued` → `in_progress` → `completed` or `failed`; poll `videos.retrieve`, then `download_content(id, variant="video")`. Two jobs running at once (quota table: 2 job requests per minute); jobs available for 24 hours after creation.
 - Sora rejects input images with **human faces**, real people, copyrighted characters and music; content must suit under-18 audiences.
 - Docs conflict: the Sora 2 page's parameter table says `seconds` 4/8/12 and two sizes, while its limitations section lists 1–20 s and sizes up to 1920x1080, and its REST samples use `/video/generations/jobs` with `width`, `height`, `n_seconds`. For `client.videos` questions use the parameter-table values ([video generation](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation)).
 - Default image guardrails add **content credentials (C2PA)** to outputs; prompts are blocked with `contentFilter`. Photorealistic images of minors are blocked by default.

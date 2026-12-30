@@ -111,10 +111,10 @@
     "id": "D1.2.2-q5",
     "item": "D1.2.2",
     "kind": "single",
-    "stem": "You publish an HR agent to Microsoft 365 Copilot. First, ten people in HR should try it without involving tenant admins. Later, everyone in the company should get it. Which publish scopes should you use?",
+    "stem": "You publish an HR agent to Microsoft 365 Copilot. First, ten people in HR should try it without involving tenant admins. Later, everyone in the company should get it. Which publish scopes should you use? (Portal labels: Just you and People in your organization.)",
     "options": [
-      {"text": "Shared for the pilot, then Organization for the rollout", "correct": true, "why": "Shared is immediate with no admin approval (Your agents); Organization lists it under Built by your org after admin approval."},
-      {"text": "Organization for the pilot, then Shared for the rollout", "correct": false, "why": "Reversed: Organization needs admin approval and targets the whole tenant."},
+      {"text": "Just you (Shared) for the pilot, then People in your organization for the rollout", "correct": true, "why": "Just you is immediate with no admin approval, and you share the agent link with the pilot group; People in your organization lists it under Built by your org after admin approval."},
+      {"text": "People in your organization for the pilot, then Just you (Shared) for the rollout", "correct": false, "why": "Reversed: the organization scope needs admin approval and targets the whole tenant."},
       {"text": "Web application preview for both", "correct": false, "why": "That's a browser demo channel, not distribution inside Microsoft 365 Copilot."},
       {"text": "Azure Bot Service Slack channel", "correct": false, "why": "Slack is outside Microsoft 365."}
     ]
@@ -135,10 +135,10 @@
     "id": "D1.2.3-q1",
     "item": "D1.2.3",
     "kind": "single",
-    "stem": "You deploy gpt-4.1 twice in one project, naming the deployments chat-prod and chat-test. Your code must send requests to the test deployment. What value should the model parameter contain?",
+    "stem": "You deploy gpt-5.1 twice in one project, naming the deployments chat-prod and chat-test. Your code must send requests to the test deployment. What value should the model parameter contain?",
     "options": [
       {"text": "chat-test", "correct": true, "why": "The model parameter takes the deployment name, which routes the request to that deployment."},
-      {"text": "gpt-4.1", "correct": false, "why": "The catalog model name doesn't identify which of the two deployments to use."},
+      {"text": "gpt-5.1", "correct": false, "why": "The catalog model name doesn't identify which of the two deployments to use."},
       {"text": "The deployment's resource ID", "correct": false, "why": "Inference calls use the deployment name, not an ARM ID."},
       {"text": "The project endpoint URL", "correct": false, "why": "The endpoint goes in the client configuration, not in the model parameter."}
     ]
@@ -147,10 +147,10 @@
     "id": "D1.2.3-q2",
     "item": "D1.2.3",
     "kind": "single",
-    "stem": "A Global Provisioned deployment of gpt-4o-mini (2024-07-18) occasionally gets more traffic than its PTUs allow. You want excess requests to go to pay-as-you-go capacity automatically for all requests. What should you configure?",
+    "stem": "A Global Provisioned deployment of gpt-5-mini (2025-08-07) occasionally gets more traffic than its PTUs allow. You want excess requests to go to pay-as-you-go capacity automatically for all requests. What should you configure?",
     "options": [
-      {"text": "Set spilloverDeploymentName on the provisioned deployment to a Standard deployment of gpt-4o-mini 2024-07-18 in the same resource", "correct": true, "why": "Spillover needs a pay-as-you-go deployment of the same model and version in the same resource; the deployment property applies to all requests."},
-      {"text": "Set spilloverDeploymentName to a gpt-4o Standard deployment", "correct": false, "why": "Spillover requires the same model and version."},
+      {"text": "Set spilloverDeploymentName on the provisioned deployment to a Standard deployment of gpt-5-mini 2025-08-07 in the same resource", "correct": true, "why": "Spillover needs a pay-as-you-go deployment of the same model and version in the same resource; the deployment property applies to all requests."},
+      {"text": "Set spilloverDeploymentName to a gpt-5.1 Standard deployment", "correct": false, "why": "Spillover requires the same model and version."},
       {"text": "Add the x-ms-spillover-deployment header pointing to a deployment in another region's resource", "correct": false, "why": "The target must be in the same resource, and the header is per request rather than for all requests."},
       {"text": "Switch the deployment type to Global Batch", "correct": false, "why": "Batch is asynchronous with a 24-hour target; it doesn't absorb interactive overflow."}
     ]
@@ -159,31 +159,31 @@
     "id": "D1.2.3-q3",
     "item": "D1.2.3",
     "kind": "single",
-    "stem": "An agent uses the Azure AI Search tool. It worked in the Foundry playground, but after publishing, every search call fails with an authorization error. What is the most likely fix?",
+    "stem": "A newly created agent calls an internal API through an MCP tool whose connection uses agent identity authentication. Your own account can call the API, but every tool call fails with an authorization error. What is the most likely fix?",
     "options": [
-      {"text": "Assign the search RBAC roles to the published agent's Entra agent identity", "correct": true, "why": "Each agent gets its own Entra identity; development permissions don't transfer, so tools fail until the agent identity has RBAC."},
-      {"text": "Regenerate the search admin key and paste it into the instructions", "correct": false, "why": "Secrets never go into instructions, and the problem is the agent identity's missing role."},
-      {"text": "Redeploy the model with a Provisioned deployment type", "correct": false, "why": "Deployment type affects throughput and billing, not authorization to search."},
-      {"text": "Grant the end users Foundry Project Manager", "correct": false, "why": "Users need Foundry User to invoke; the failing call is from the agent identity to Azure AI Search."}
+      {"text": "Assign the required role on the API's resource to the agent's Entra agent identity", "correct": true, "why": "Each agent gets its own Entra identity at creation, with no permissions; your access doesn't transfer, so tools fail until the agent identity has the role."},
+      {"text": "Generate an API key and paste it into the instructions", "correct": false, "why": "Secrets never go into instructions, and the problem is the agent identity's missing role."},
+      {"text": "Redeploy the model with a Provisioned deployment type", "correct": false, "why": "Deployment type affects throughput and billing, not authorization to the API."},
+      {"text": "Grant the end users Foundry Project Manager", "correct": false, "why": "Users only need Foundry Agent Consumer to invoke; the failing call is from the agent identity to the API."}
     ]
   },
   {
     "id": "D1.2.3-q4",
     "item": "D1.2.3",
     "kind": "single",
-    "stem": "A client app calls a published agent's stable endpoint with a valid Entra token and receives 403 Forbidden. What should you check first?",
+    "stem": "A client app calls an agent's stable endpoint with a valid Entra token and receives 403 Forbidden. What should you check first?",
     "options": [
-      {"text": "That the caller has the Foundry User (Azure AI User) role on the agent resource", "correct": true, "why": "Agent endpoints use Entra auth, and callers need Foundry User; a 403 points to that missing role."},
+      {"text": "That the caller has the Foundry Agent Consumer role (or Foundry User) at the project or agent scope", "correct": true, "why": "Agent endpoints use Entra auth, and Foundry Agent Consumer is the least-privilege role to invoke an agent; a 403 points to a missing role. Older material names only Foundry User (Azure AI User), which also works."},
       {"text": "That the app sends the project API key in an api-key header", "correct": false, "why": "Agent endpoints don't support API key authentication."},
       {"text": "That the endpoint URL changed after the latest version was saved", "correct": false, "why": "The stable endpoint keeps the same URL across versions."},
-      {"text": "That the Microsoft.BotService provider is registered", "correct": false, "why": "That's required to publish to Microsoft 365, not to call the REST endpoint."}
+      {"text": "That the Microsoft.BotService provider is registered", "correct": false, "why": "Azure Bot Service isn't involved in calling the REST endpoint."}
     ]
   },
   {
     "id": "D1.2.3-q5",
     "item": "D1.2.3",
     "kind": "single",
-    "stem": "You try to deploy a partner model from the catalog and the portal shows terms of use. Models like GPT-4o-mini didn't show this. Why, and what should you do?",
+    "stem": "You try to deploy a partner model from the catalog and the portal shows terms of use. Models like GPT-5-mini didn't show this. Why, and what should you do?",
     "options": [
       {"text": "Partner and community models require an Azure Marketplace subscription; review the terms and select Agree and Proceed", "correct": true, "why": "Partner models carry their own licensing through Marketplace; models sold directly by Azure don't."},
       {"text": "The model needs a Developer deployment type first", "correct": false, "why": "Developer is for fine-tuned model evaluation; it's unrelated to Marketplace terms."},
@@ -195,12 +195,12 @@
     "id": "D1.2.3-q6",
     "item": "D1.2.3",
     "kind": "single",
-    "stem": "A team publishes an agent to Teams. The publish wizard fails while creating resources. The user has Foundry Project Manager on the project. What is the most likely missing prerequisite?",
+    "stem": "A team publishes an agent to Teams from the Foundry portal with the scope People in your organization. Publishing finishes without errors, but coworkers can't find the agent under Built by your org. What is most likely missing?",
     "options": [
-      {"text": "The Microsoft.BotService resource provider isn't registered in the subscription", "correct": true, "why": "Publishing to Microsoft 365 creates an Azure Bot Service resource, which requires the Microsoft.BotService provider."},
-      {"text": "The model deployment isn't Global Provisioned", "correct": false, "why": "Publishing doesn't depend on the deployment type."},
-      {"text": "The agent has no Memory tool", "correct": false, "why": "Tools are optional for publishing."},
-      {"text": "The project isn't the resource's default project", "correct": false, "why": "Any Foundry project can publish agents."}
+      {"text": "Approval of the agent in the Microsoft 365 admin center", "correct": true, "why": "The organization scope submits the agent for admin approval; it appears under Built by your org only after an admin approves it."},
+      {"text": "An Azure Bot Service resource created by the team", "correct": false, "why": "Foundry registers the Teams bot during direct publishing, so no separate resource is needed. The course still describes the older flow that created one."},
+      {"text": "A second publish after the agent's latest version was saved", "correct": false, "why": "New versions reach Teams through the version selector; republishing isn't needed and doesn't make the agent discoverable."},
+      {"text": "A Global Provisioned model deployment", "correct": false, "why": "Publishing and discovery don't depend on the deployment type."}
     ]
   },
   {

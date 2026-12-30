@@ -35,7 +35,7 @@ items: [D2.3.1, D4.1.4, D2.1.2, D1.1.1]
 - Reviewers can say which of two answers is better but there's no single correct answer. DPO can run **after SFT** (pass the fine-tuned model ID, not a deployment name).
 
 ### RFT
-- The task is reasoning-heavy and a **grader** (string check, text similarity, model grader, Python grader) can score answers reliably. Supported on reasoning models such as o4-mini and gpt-5 ([RFT](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reinforcement-fine-tuning)).
+- The task is reasoning-heavy and a **grader** (string check, text similarity, model grader, Python grader) can score answers reliably. Supported on reasoning models such as gpt-5 (invitation only) and o4-mini (existing customers only) ([RFT](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reinforcement-fine-tuning)).
 
 ### Distillation
 - A large model already gives the right answers and you need the same quality at lower latency and cost from a smaller model.

@@ -20,7 +20,7 @@ items: [D1.2.2, D1.2.3, D1.3.1, D2.1.1]
 | Global / Data Zone / Regional Provisioned | `GlobalProvisionedManaged`, `DataZoneProvisionedManaged`, `ProvisionedManaged` | As above | Reserved **PTU**, hourly or Azure Reservation | Predictable throughput, low latency variance |
 | Global / Data Zone Batch | `GlobalBatch`, `DataZoneBatch` | As above | **50% off** Global Standard, 24-hour target | Large async jobs |
 | Developer | `DeveloperTier` | Any region, no residency guarantee | Per token, no hosting fee | **Fine-tuned model evaluation only**; 24-hour lifetime, no SLA |
-| Managed compute | n/a (VM SKU + instance count) | Dedicated GPUs | **Hourly per accelerator** | Open-source, partner or custom-weight models (Hugging Face, NVIDIA NIM) |
+| Managed compute | n/a (accelerator type + instance count) | Dedicated GPUs | **Hourly per accelerator** | Open-source, partner or custom-weight models (Hugging Face, NVIDIA NIM) |
 
 Source for the current names and rules: [deployment types](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types), [deployment overview](https://learn.microsoft.com/en-us/azure/foundry/concepts/deployments-overview).
 

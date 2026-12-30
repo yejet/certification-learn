@@ -28,7 +28,7 @@ items:
 - **Optimize in this order: prompt engineering → add RAG if the model lacks knowledge (accuracy) → add fine-tuning if behavior is inconsistent (style, tone, format) → combine.** RAG = *optimize for context*. Fine-tuning = *optimize the model*. Prompt engineering is the foundation of both.
 - **Adjust `temperature` or `top_p`, not both.** Low temperature (0.2) for factual, legal or extraction work; higher (0.7) for creative work. `temperature` range 0–2.
 - **Repetitive wording → `frequency_penalty`** (penalizes tokens by how often they appeared). **Stuck on one topic → `presence_penalty`** (penalizes any token that appeared at all). Both range −2.0 to 2.0. **Cap length → `max_output_tokens`** (Responses API) or **`max_completion_tokens`** (Chat Completions; replaces deprecated `max_tokens`). **End at a marker → `stop`**.
-- **Reasoning models reject `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `logprobs`, `top_logprobs` and `max_tokens`.** Tune them with **`reasoning_effort`** (`medium` is the balanced starting point) and cap output with `max_completion_tokens` / `max_output_tokens`. Reasoning tokens are billed as output tokens and count against that cap.
+- **Reasoning models (o-series, GPT-5) reject `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `logprobs`, `top_logprobs` and `max_tokens`.** Tune them with **`reasoning_effort`** (`medium` is the balanced starting point) and cap output with `max_completion_tokens` / `max_output_tokens`. Reasoning tokens are billed as output tokens and count against that cap.
 - **Model ignores an instruction → repeat it at the end of the prompt** (recency bias) and separate instructions from content with delimiters (`---`, Markdown headings, XML tags). A system message influences the model but **does not guarantee** compliance.
 - **Fine-tuning method:** **SFT** = labeled prompt/response pairs, one right way to answer. **DPO** = preferred vs non-preferred responses, preference with no single right answer. **RFT** = a **grader** scores many valid answers (reasoning tasks). **Distillation** = outputs of a large teacher model used to SFT a smaller, cheaper student.
 - **Fine-tuning never replaces RAG for current or private facts**, and it adds training cost plus an **hourly hosting** fee. Establish a **baseline** before you fine-tune.
@@ -67,7 +67,7 @@ System message checklist: **1. role and expected outcome → 2. boundaries (topi
 | `frequency_penalty` (−2 to 2) | Positive = less verbatim repetition | Repeated phrases |
 | `presence_penalty` (−2 to 2) | Positive = pushes toward new topics | Diverse ideas |
 | `stop` | Stop sequences | End output at a delimiter |
-| `seed` | Best-effort determinism (check `system_fingerprint`) | Reproducible tests |
+| `seed` | Best-effort determinism (check `system_fingerprint`); deprecated in the Chat Completions reference | Reproducible tests |
 | `n` | Number of choices; all are billed | Keep at 1 |
 | `logit_bias` (−100 to 100 per token ID) | Force or ban specific tokens | Rare |
 | `response_format` / `text.format` | JSON mode or Structured Outputs (`json_schema`, `strict`) | Guaranteed schema (D4.1) |
@@ -78,7 +78,7 @@ Agent guidance from the course (portal Designer and agent YAML `model.options`):
 
 ```python
 response = openai_client.responses.create(
-    model="gpt-4.1",                       # deployment name
+    model="gpt-4.1",                       # deployment name; a non-reasoning model, so temperature works
     instructions="You are a helpful AI assistant that answers clearly and concisely.",
     input="Write a creative story about AI.",
     temperature=0.8,                       # or top_p, not both
@@ -88,11 +88,11 @@ print(response.output_text, response.usage.total_tokens)
 ```
 
 <Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning">
-**Reasoning models** (o-series, GPT-5 family and newer):
+**Reasoning models** (GPT-5 family and newer; the course's o-series models reached their retirement date on November 19, 2026):
 
-- Not supported: `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`, `logprobs`, `top_logprobs`, `logit_bias`, `max_tokens`. Use `max_completion_tokens` (Chat Completions) or `max_output_tokens` (Responses). `max_tokens` is deprecated and not compatible with o1-series models.
+- Not supported: `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`, `logprobs`, `top_logprobs`, `logit_bias`, `max_tokens`. GPT-6 is an exception for some of these, and the docs page contradicts itself on which; for the exam, assume a reasoning model rejects them. Use `max_completion_tokens` (Chat Completions) or `max_output_tokens` (Responses). `max_tokens` is deprecated and not compatible with o1-series models.
 - Reasoning tokens are billed as **output tokens**. If the cap is too small you get a truncated or empty answer that you still pay for.
-- `reasoning_effort` values (model-dependent): `none` (latency-critical: voice, classification), `minimal`, `low` (tool use where speed matters), **`medium` (balanced default starting point)**, `high` (hard reasoning, debugging), `xhigh` (deep research, long agentic runs), `max`. Defaults vary by model (`gpt-5.1` defaults to `none`); `o1-mini` doesn't support it.
+- `reasoning_effort` values (model-dependent): `none` (latency-critical: voice, classification), `minimal`, `low` (tool use where speed matters), **`medium` (balanced default starting point)**, `high` (hard reasoning, debugging), `xhigh` (long agentic runs), `max`. Defaults vary by model (`gpt-5.1` defaults to `none`); `o1-mini` doesn't support it.
 - The `developer` role message is the system message for reasoning models.
 - Some newer models restrict `reasoning_effort` combined with function tools on Chat Completions; use the **Responses API** for tool calling.
 - GPT-5 adds `text={"verbosity": "low"}` style control of answer length.
@@ -138,7 +138,7 @@ Challenges: training cost + **hourly hosting**; poor data → overfitting, under
 <Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning">
 - Upload separate `training.jsonl` and `validation.jsonl`. Hyperparameters `n_epochs`, `batch_size`, `learning_rate_multiplier` all default to `auto`; start with the defaults. `suffix` names the model.
 - DPO: `method={"type": "dpo"}`; to run it after SFT, pass the **fine-tuned model ID**, not a deployment name. Supported on models such as gpt-4o (2024-08-06) and gpt-4.1 / -mini / -nano.
-- RFT: the **grader is the reward function**: string check (exact labels), text similarity, model grader (rubric), Python grader, or multi-grader. Supported on models such as **o4-mini** and **gpt-5**. The course lab notes gpt-5 supports only RFT, not SFT.
+- RFT: the **grader is the reward function**: string check (exact labels), text similarity, model grader (rubric), Python grader, or multi-grader. Supported on **gpt-5** (invitation only) and **o4-mini** (deprecated). The course lab notes gpt-5 supports only RFT, not SFT.
 - Training types: **Standard** (resource region, data residency), **Data zone** (US only today), **Global** (cheaper, faster queue, data copied to the training region), **Developer** (idle preemptible capacity, no SLA, no residency, cheapest).
 - Serving: Standard, Data Zone Standard, Global Standard, **Provisioned**, or **Developer** deployment (no hosting fee, 24 hours, evaluation only). Managed compute can host **LoRA adapters** (preview).
 - Cost: SFT/DPO = training tokens × epochs × price; **RFT = training hours × hourly rate + grader inference**. Standard and Global Standard fine-tuned deployments charge hourly hosting → delete idle deployments.
@@ -158,7 +158,7 @@ job = client.fine_tuning.jobs.create(
 
 <Trap>Fine-tuning on the product catalog so the bot "knows" current prices. Prices change; fine-tuning bakes in a snapshot. Current or private facts need RAG; fine-tuning is for consistent behavior.</Trap>
 
-<Trap>Setting `temperature=0` on an o-series or GPT-5 reasoning deployment to make answers deterministic. Reasoning models don't support `temperature`; tune `reasoning_effort` and the prompt instead.</Trap>
+<Trap>Setting `temperature=0` on a GPT-5 or o-series reasoning deployment to make answers deterministic. Reasoning models don't support `temperature`; tune `reasoning_effort` and the prompt instead.</Trap>
 
 <Trap>Raising both `temperature` and `top_p` together to get more variety. The guidance is to change one of them.</Trap>
 
@@ -171,7 +171,7 @@ Foundry portal → **Fine-tune** → Base model **gpt-4.1** (2025-04-14), Custom
 <Item id="D2.3.2">
 
 <Rules>
-- **Chain-of-thought prompting ("take a step-by-step approach") is for non-reasoning models.** Reasoning models (o-series, GPT-5) reason internally: raise `reasoning_effort` instead of adding step-by-step instructions.
+- **Chain-of-thought prompting ("take a step-by-step approach") is for non-reasoning models.** Reasoning models (GPT-5 family, o-series) reason internally: raise `reasoning_effort` instead of adding step-by-step instructions.
 - **To inspect how a reasoning model reasoned, request a reasoning summary:** `reasoning={"summary": "auto"}` (also `concise`, `detailed`) in the Responses API. Extracting the raw chain of thought any other way is unsupported and may violate the Acceptable Use Policy.
 - **Self-critique loop = generate → evaluate (judge model, evaluator or rubric) → revise if below threshold → re-evaluate, with a maximum number of iterations.** There is no single Foundry API called "reflection"; you compose it.
 - **Two-agent version = maker-checker loop** in group chat orchestration: the maker drafts, the checker critiques, a chat manager runs the turns until the result is acceptable. Keep group chat to **three or fewer agents**.
@@ -184,7 +184,7 @@ Foundry portal → **Fine-tune** → Base model **gpt-4.1** (2025-04-14), Custom
 | Model type | Make it reason better | Check its reasoning |
 |---|---|---|
 | Non-reasoning (gpt-4.1, gpt-4o, Phi) | Chain-of-thought prompt, task decomposition, few-shot examples of worked solutions | Ask for the steps in the output and evaluate them; second "critic" call |
-| Reasoning (o-series, GPT-5) | `reasoning_effort` (`low` → `high`), clear goal and definition of "done", ask it to self-verify against criteria | **Reasoning summary** (`summary: "auto"`); evaluators on the final output |
+| Reasoning (GPT-5 family, o-series) | `reasoning_effort` (`low` → `high`), clear goal and definition of "done", ask it to self-verify against criteria | **Reasoning summary** (`summary: "auto"`); evaluators on the final output |
 
 <Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning">
 Reasoning summary details: `reasoning={"summary": "auto" | "concise" | "detailed"}` on `responses.create`; GPT-5 series models don't support `concise`. A summary isn't guaranteed on every request, and it isn't supported with multi-agent orchestration. The summary is the only supported way to see the model's reasoning.
@@ -251,7 +251,7 @@ Multi-agent version: **maker-checker** inside group chat orchestration (Microsof
 AI-assisted evaluators return **reasons/explanations** with each score, which you can feed back into a revision step or cluster to find failure patterns. The same graders act as the reward function in RFT (D2.3.1).
 </Outside>
 
-<Trap>Adding "think step by step" to a prompt for an o-series model to improve accuracy. Reasoning models already reason internally; the lever is `reasoning_effort`.</Trap>
+<Trap>Adding "think step by step" to a prompt for a reasoning model to improve accuracy. Reasoning models already reason internally; the lever is `reasoning_effort`.</Trap>
 
 <Trap>Parsing hidden reasoning tokens out of a reasoning model's response to audit its logic. Only the reasoning summary is supported; extracting raw chain of thought is unsupported.</Trap>
 
@@ -279,7 +279,7 @@ AI-assisted evaluators return **reasons/explanations** with each score, which yo
 | Monitoring | Dashboards and alerts: tokens, latency, error rate, eval scores | Azure Monitor metrics + Application Insights |
 | Evaluation | Quality and safety scores on sampled live traffic or test sets | Foundry evaluators, judge model |
 
-Course facts: `response.usage` gives input, output and total tokens; the Foundry SDK (`AIProjectClient`) is the client for project features including **tracing**; everything in the context window (instructions, history, tool schemas, tool outputs, retrieved documents) is re-sent and re-billed on every request, so history and RAG grow token counts. Agent Framework workflows emit events for step-level visibility (`WorkflowStartedEvent`, `ExecutorInvokeEvent`, `ExecutorCompleteEvent`, `WorkflowOutputEvent`, `WorkflowErrorEvent`, `RequestInfoEvent`).
+Course facts: `response.usage` gives input, output and total tokens; the Foundry SDK (`AIProjectClient`) is the client for project features including **tracing**; everything in the context window (instructions, history, tool schemas, tool outputs, retrieved documents) is re-sent and re-billed on every request, so history and RAG grow token counts. Agent Framework workflows emit events for step-level visibility (Python `event.type`: `started`, `executor_invoked`, `executor_completed`, `executor_failed`, `output`, `failed`, `request_info`).
 
 ```python
 response = openai_client.responses.create(model="gpt-4.1", input="Explain ML simply.")
@@ -313,7 +313,7 @@ with trace.get_tracer(__name__).start_as_current_span("agent-scenario"):
 
 - Frameworks (Microsoft Agent Framework, LangChain/LangGraph, OpenAI Agents SDK): set `APPLICATIONINSIGHTS_CONNECTION_STRING`; for message content also `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=SPAN_AND_EVENT` and `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`.
 - Local debugging: export over OTLP (`opentelemetry-exporter-otlp`) to a local viewer such as the Aspire Dashboard.
-- Semantic conventions include Microsoft and Cisco Outshift multi-agent extensions. Sensitive attributes (`gen_ai.input.messages`, `gen_ai.output.messages`, tool arguments and results, system instructions) land in the protected `AppGenAIContent` table, readable with **Privileged Monitoring Data Reader**.
+- Semantic conventions include Microsoft and Cisco Outshift multi-agent extensions. Sensitive attributes (`gen_ai.input.messages`, `gen_ai.output.messages`, tool arguments and results, system instructions) land in the dedicated `AppGenAIContent` table. Until dedicated routing takes effect for your subscription (register `protectGenAISensitiveData` to opt in), they are **also** written to the existing telemetry tables. Then set the table's protection level to **Protected** so only **Privileged Monitoring Data Reader** can read it ([steps](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/traces-sensitive-content)).
 - External agents (not built in Foundry) can send OTel traces to the project's Application Insights to get the same trace views and trace-based evaluation.
 </Outside>
 
@@ -355,12 +355,12 @@ with trace.get_tracer(__name__).start_as_current_span("agent-scenario"):
 
 <Rules>
 - **One endpoint that picks the best model per prompt for cost and quality → model router** (`model="model-router"` deployment, or `model="auto"` without a deployment). Modes: **Balanced** (default), **Quality**, **Cost**. The response `model` field names the model that answered.
-- **Need a model subset, a custom content filter, Data Zone processing, dedicated rate limits or a non-default mode → deploy your own `model-router`.** **Auto** (preview) = no deployment, Balanced only, always Global Standard.
+- **Need a model subset, a custom content filter, Data Zone processing, dedicated rate limits or a non-default mode → deploy your own `model-router`.** **Auto** (preview) = no deployment, Balanced across the whole pool unless an admin configures Auto for the resource, always Global Standard.
 - **Router limits:** context window = the **smallest** model in the pool; routing uses **text only**; **no audio**; unsupported optional parameters (such as `temperature` on a reasoning model) are **dropped**; one rate limit and **one content filter** for all routed models.
-- **Hybrid LLM + rules:** the LLM turns unstructured input into **structured output** (JSON schema, Pydantic `response_format`), and **deterministic rules route or decide**: Power Fx If/Else in Foundry workflows (`Local.Confidence > 0.8`), switch-case edges with a **Default** case in Agent Framework `WorkflowBuilder`, or plain code.
+- **Hybrid LLM + rules:** the LLM turns unstructured input into **structured output** (JSON schema, Pydantic `response_format`), and **deterministic rules route or decide**: a Power Fx `If` in an Agent Framework declarative workflow (`=Local.Confidence > 0.8`), switch-case edges with a **Default** case in Agent Framework `WorkflowBuilder`, or plain code.
 - **Put hard business rules (thresholds, compliance, calculations, approvals) in rules or code, not in the prompt.** Prompts influence; rules guarantee.
 - **Cost tiering:** a small model (Phi, `-mini`) handles triage and classification, a large or reasoning model handles the hard cases; distill the large model into the small one when the small one isn't good enough.
-- **Low-code multi-step flow → Foundry workflows** (Invoke agent, If/Else, For Each, Power Fx). **Code-first → Microsoft Agent Framework workflows** (executors, edges, events, checkpointing).
+- **Multi-step flow → Microsoft Agent Framework workflows:** declarative YAML with Power Fx for low-code, or executors, edges, events and checkpointing in code. **Visual designer → Azure Logic Apps.** Foundry workflows were retired on December 1, 2026.
 </Rules>
 
 ### Need → mechanism
@@ -370,19 +370,23 @@ with trace.get_tracer(__name__).start_as_current_span("agent-scenario"):
 | Route each prompt to the cheapest adequate model automatically | Model router (Balanced or Cost mode) |
 | Always the best model regardless of cost | Model router, **Quality** mode |
 | Different models for fixed steps (classify, then generate) | Sequential flow: one call or agent per step, each with its own deployment |
-| Route by category or confidence | LLM classifier with structured output → If/Else (Power Fx) or switch-case edges |
-| Escalate to a human below a confidence threshold | If/Else on `Local.*.confidence` → Basic chat / human step (D2.2.5) |
+| Route by category or confidence | LLM classifier with structured output → `If` with Power Fx or switch-case edges |
+| Escalate to a human below a confidence threshold | `If` on `Local.*.confidence` → `Question` or `RequestExternalInput` (D2.2.5) |
 | Several models answer the same task, then vote | Concurrent orchestration (D2.2.4) |
 | Same answer quality at lower cost long term | Distillation (D2.3.1) |
 | Keep throughput when PTU is full | Spillover to a Standard deployment of the same model (D1.2) |
 
 ### Hybrid LLM + rules engines
 
-The course pattern (Foundry workflow triage): **For Each** ticket → **Invoke agent** returns JSON (`category`, `confidence`) defined under **Details → Parameters** (Text format = JSON Schema) → output saved to a `Local` variable via **Action settings** → **If/Else** with Power Fx (`Local.TriageOutputJson.confidence > 0.6`) → Billing escalates to a human, Technical/General go to a Resolution agent.
+The course's triage pattern, as an Agent Framework declarative workflow: `Foreach` ticket → `InvokeAzureAgent` returns JSON (`category`, `confidence`) saved to a `Local` variable → `If` with Power Fx (`=Local.TriageOutputJson.confidence > 0.6`) → Billing escalates to a human, Technical/General go to a Resolution agent.
 
-Power Fx is the low-code, Excel-like rules language of workflows: `If(Local.Confidence > 0.8, "Proceed", "Escalate")`, `IsBlank(Local.Input)`, `Count(Local.ItemList)`, `ForAll(...)`. **System** variables carry conversation context; **Local** variables hold workflow data.
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow">
+**Legacy, may still appear on the exam:** the course builds this triage in the Foundry workflow designer (**For Each**, **Invoke agent**, **If/Else** nodes), retired on December 1, 2026. The Power Fx logic is the same; run it in Microsoft Agent Framework. Node details are in D2.1.3.
+</Outside>
 
-Code-first handoff (Agent Framework): agents with `response_format` set to a Pydantic model return a classification → a transformation executor converts it to a typed routing object → **switch-case edge group** with one `Case` per value and a **Default** fallback → handler executors → terminal executor yields output. Build with `WorkflowBuilder`. Design and pattern details are in D2.1.3 and D2.2.4.
+Power Fx is the low-code, Excel-like rules language of declarative workflows: `If(Local.Confidence > 0.8, "Proceed", "Escalate")`, `IsBlank(Local.Input)`, `Count(Local.ItemList)`, `ForAll(...)`. **System** variables carry conversation context; **Local** variables hold workflow data.
+
+Code-first routing (Agent Framework): agents with `response_format` set to a Pydantic model return a classification → a transformation executor converts it to a typed routing object → **switch-case edge group** with one `Case` per value and a **Default** fallback → handler executors → terminal executor yields output. Build with `WorkflowBuilder`; use `HandoffBuilder` when the agents themselves decide who takes over. Design and pattern details are in D2.1.3 and D2.2.4.
 
 ```python
 from pydantic import BaseModel
@@ -391,7 +395,7 @@ class Triage(BaseModel):
     category: str        # "billing" | "technical" | "general"
     confidence: float
 
-t = client.responses.parse(model="gpt-4.1-mini", input=ticket, text_format=Triage).output_parsed
+t = client.responses.parse(model="gpt-5-mini", input=ticket, text_format=Triage).output_parsed
 
 # deterministic rules decide, not the model
 if t.confidence < 0.6:
@@ -414,7 +418,7 @@ else:
 - Deploy `model-router` as **Global Standard** or **Data Zone Standard**, or use **Auto** (`model="auto"` on the resource or project endpoint).
 - APIs: Responses (`/openai/v1/responses`), Chat Completions, and Messages API (preview, Claude only).
 - Automatic failover to the next-best model on retryable errors; session affinity (preview) keeps a conversation on one model for prompt-cache hits.
-- `routing_config.require_parameters` (preview) makes it fail instead of silently dropping unsupported parameters.
+- `routing_config.require_parameters` (preview) excludes models that don't support a parameter you sent, instead of dropping the parameter; if no model is left, the request fails with HTTP 400.
 - Pricing: a routing fee per 1M input tokens plus the chosen model's usage. Callers with Entra ID need **Foundry User**.
 - Monitor with Model Router Fallback Count and Model Router Input/Cached Tokens metrics.
 
