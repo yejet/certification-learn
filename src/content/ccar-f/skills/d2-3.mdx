@@ -1,0 +1,197 @@
+---
+id: D2.3
+domain: D2
+title: Distribute tools appropriately across agents and configure tool choice
+summary: Whether you can give each agent a small tool set that matches its role, replace broad tools with constrained ones, and use tool_choice to control a single call without breaking the loop or the model you run on.
+items:
+  - id: D2.3.1
+    title: Scope each agent's tools to its role
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.3.2
+    title: Pick auto, any or a forced tool with tool_choice
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.3.1">
+
+<Rules>
+- **Fewer, relevant tools select better.** The guide's contrast is 4–5 tools against 18. The point is decision complexity, not a hard limit.
+- **An agent uses the tools it has.** Give a synthesis agent web search and it will start researching instead of combining findings.
+- **Match tools to the role, then add an exception only for a frequent need.** The exception is a narrow tool, not the whole tool set of another agent.
+- **Rare or complex cross-role work goes back through the coordinator.**
+- **Replace a broad tool with a constrained one** when the agent needs one slice of it: `load_document` that accepts only your document store, instead of `fetch_url`.
+- **Restrict with configuration, not with a sentence.** "Don't use Write" in a prompt is a request; a tool that isn't in the list can't be called.
+</Rules>
+
+### Assign tools by role
+
+A research system with a coordinator and three subagents could look like this:
+
+| Agent | Gets | Doesn't get | Reason |
+|---|---|---|---|
+| Coordinator | The tool that spawns subagents | Search and document tools | It delegates; with search tools it would do the work itself |
+| Web researcher | `WebSearch`, `WebFetch` | `Write`, internal documents | Its output goes back as findings |
+| Document analyst | `load_document`, `extract_data_points` | `WebFetch` | Only approved sources |
+| Synthesizer | A narrow lookup such as `check_date` | `WebSearch` | Small checks stay local; real research returns to the coordinator |
+
+The cross-role tool is a trade: it removes round trips for a common, simple need. It works because the tool is **narrow**. The same need solved with full search access blurs the role again.
+
+### Constrain the tool itself
+
+`fetch_url(url)` accepts any address, so the agent can read a random blog or follow an address planted in a page. Move the limit into the tool:
+
+```python
+from urllib.parse import urlparse
+from claude_agent_sdk import tool
+
+ALLOWED_HOSTS = {"docs.example.com", "contracts.example.com"}
+
+
+@tool(
+    "load_document",
+    "Loads one document from the company document store. Input: an https URL on "
+    "docs.example.com or contracts.example.com. Returns title, date and text. "
+    "It can't open other websites.",
+    {"url": str},
+)
+async def load_document(args):
+    parts = urlparse(args["url"])
+    if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
+        return {
+            "content": [{"type": "text", "text": "validation: host not allowed. "
+                                                 "Use a URL returned by search_documents."}],
+            "is_error": True,
+        }
+    return {"content": [{"type": "text", "text": await store.read(args["url"])}]}
+```
+
+### Configure it in the Agent SDK
+
+```python
+from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions
+
+options = ClaudeAgentOptions(
+    allowed_tools=["Agent", "mcp__docs__*"],  # approval, not availability
+    disallowed_tools=["WebSearch", "WebFetch"],  # nobody in this run searches the web
+    mcp_servers={"docs": docs_server},
+    agents={
+        "document-analyst": AgentDefinition(
+            description="Extracts facts from company documents. Use for contracts and reports.",
+            prompt="Return each fact with its document name and page.",
+            tools=["mcp__docs__load_document", "mcp__docs__extract_data_points"],
+        ),
+        "synthesizer": AgentDefinition(
+            description="Combines findings that are already collected into a report.",
+            prompt="Work only from the findings in your prompt. List gaps; don't fill them.",
+            tools=["mcp__docs__check_date"],
+        ),
+    },
+)
+```
+
+- `AgentDefinition.tools` is the list the subagent can use. **Leave it out and the subagent inherits every tool available to subagents**, which is the usual cause of an agent that does another agent's job.
+- `tools` in a definition doesn't approve any call. The MCP tools of the subagents are therefore in `allowed_tools` too; in a run with nobody to approve them, they'd be denied ([permissions](https://code.claude.com/docs/en/agent-sdk/permissions#allow-and-deny-rules)).
+- `disallowedTools` removes tools from the inherited set. If a tool is in both, it's removed.
+- `allowed_tools` on `ClaudeAgentOptions` **pre-approves** calls. It doesn't hide the other tools. To remove a built-in tool from the context, use `disallowed_tools=["Bash"]` or pass a `tools` list.
+- **On the exam:** the guide calls the spawning tool `Task`. The current name is `Agent`.
+
+<Trap>
+Listing three tools in `allowed_tools` and assuming that the agent can use only those three. Unlisted tools still exist, and with `bypassPermissions` calls to them are approved. Use `tools` or `disallowed_tools` to limit availability.
+</Trap>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">
+
+**The docs give other numbers.** They say that selection accuracy degrades beyond **30–50 available tools**, and suggest tool search from about **10 tools** when most aren't needed on every turn. Tool search loads 3–5 relevant definitions on demand, so a large catalog no longer means a large prompt. It solves context and selection. It **doesn't** solve role confusion: a synthesizer that can search for a web tool can still find it. Read "18 instead of 4–5" as the guide's illustration of the principle.
+
+</Outside>
+
+</Item>
+
+<Item id="D2.3.2">
+
+<Rules>
+- **`auto`** (default when tools are present): Claude decides whether to call a tool. Use it for conversation and for every loop that must be able to finish.
+- **`any`**: Claude must call one of the tools and picks which. Use it when text instead of a call would break your code, and the right tool depends on the input.
+- **Forced, `{"type": "tool", "name": "..."}`**: Claude must call that tool. Use it for one known first step.
+- **Force one request, then go back to `auto`.** If every request forces a call, the model can't give a final answer.
+- **Forcing controls whether and which tool is called.** It says nothing about the arguments being correct.
+- **Check the model.** Several current models reject `any` and forced selection with a 400 error, and so does manual extended thinking.
+</Rules>
+
+### Compare the values
+
+| `tool_choice` | Can answer in text? | Who picks the tool? | Typical use |
+|---|---|---|---|
+| `{"type": "auto"}` | Yes | Claude | Support agent, research loop |
+| `{"type": "any"}` | No | Claude | One of several extraction schemas, document type unknown |
+| `{"type": "tool", "name": "extract_metadata"}` | No | You | Metadata must exist before enrichment |
+| `{"type": "none"}` | Yes, only text | Nobody | A turn that must not act |
+
+`none` isn't in the guide's list; it's in the API.
+
+### Force the first step, then release
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()
+messages = [{"role": "user", "content": f"<document>{text}</document>\nCatalog this document."}]
+
+first = client.messages.create(
+    model="claude-haiku-5-5",
+    max_tokens=2048,
+    tools=[extract_metadata, lookup_citations, tag_topics],
+    tool_choice={"type": "tool", "name": "extract_metadata"},
+    messages=messages,
+)
+messages.append({"role": "assistant", "content": first.content})
+messages.append({"role": "user", "content": run_tools(first.content)})
+
+second = client.messages.create(
+    model="claude-haiku-5-5",
+    max_tokens=2048,
+    tools=[extract_metadata, lookup_citations, tag_topics],
+    tool_choice={"type": "auto"},
+    messages=messages,
+)
+```
+
+The follow-up request uses `auto`, so Claude can enrich, call several tools or finish.
+
+### `any` or forced?
+
+- The input can be an invoice, a contract or a receipt, and each has its own schema: **`any`**. Claude classifies by choosing the tool.
+- Every input needs the same first call: **forced**.
+- A customer may just say "thanks": **`auto`**. With `any`, the agent would have to call a tool to answer a greeting.
+
+By default Claude can still make several calls in one response. Set `disable_parallel_tool_use: true` inside `tool_choice` for at most one call with `auto`, or exactly one with `any` or a forced tool.
+
+<Trap>
+Using a forced tool as a compliance control: "force `verify_identity` on the first turn, so refunds are safe". It guarantees one call on one request. It doesn't block `process_refund` later in the loop, or after a failed check. A prerequisite in code or a hook does that (D1.4, D1.5).
+</Trap>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use">
+
+**Limits today (checked 2026-12-30).**
+
+| Condition | `auto`, `none` | `any`, forced tool |
+|---|---|---|
+| Fable 5.2 and 5.1, Mythos 5.2 and 5.1, Opus 5.6 and 5.5, Sonnet 5.6 and 5.5 | Work | **400 error**, whatever the thinking setting |
+| Other models, thinking off or adaptive | Work | Work; the response starts with the call and has no thinking block |
+| Manual extended thinking (`thinking: {type: "enabled"}`) on models that still accept it, such as Opus 4.6 | Work | **400 error** |
+
+Manual extended thinking is deprecated. Claude 4.7 and later models [reject the setting itself](https://platform.claude.com/docs/en/build-with-claude/extended-thinking) with a 400 error, whatever `tool_choice` says; they use adaptive thinking.
+
+On the models that reject forcing, keep `auto` and combine three things:
+
+1. Ask for the tool in the user message, and check that the response contains the `tool_use` block. Send the request again if it doesn't.
+2. Add `strict: true` so that the inputs match the schema.
+3. If you only wanted JSON and not an action, use structured outputs.
+
+</Outside>
+
+**On the exam:** the guide presents `any` and forced selection as available options with no model restriction. If a question describes "guarantee a tool call instead of text", the expected answer is `any`, unless the stem names manual extended thinking or a model that rejects it.
+
+</Item>

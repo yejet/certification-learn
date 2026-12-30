@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D5.2.1-q1",
+    "item": "D5.2.1",
+    "kind": "single",
+    "stem": "The first message of a customer is: \"Please connect me with a person. My delivery address is wrong.\" The agent has a tool that changes the address in seconds. What should the agent do?",
+    "options": [
+      {"text": "Change the address, and then ask whether the customer still wants to talk to a person.", "correct": false, "why": "It ignores an explicit request. The customer asked for a person, not for a quick solution."},
+      {"text": "Look up the order first, so that the person receives a complete description of the case.", "correct": false, "why": "It delays the handoff with an investigation. The agent can pass on what it already knows."},
+      {"text": "Hand the conversation over at once, with the problem that the customer has described.", "correct": true, "why": "An explicit request for a person is honored immediately, even if the case is simple."},
+      {"text": "Explain that the agent can solve it faster, and ask the customer to confirm the request.", "correct": false, "why": "It makes the customer ask twice for something that was already clear."}
+    ]
+  },
+  {
+    "id": "D5.2.1-q2",
+    "item": "D5.2.1",
+    "kind": "single",
+    "stem": "A customer writes: \"This is the second broken blender. I'm really tired of this!\" The policy allows a replacement or a refund in this case. The customer hasn't asked for a person. What is the best reaction?",
+    "options": [
+      {"text": "Acknowledge the frustration, and offer the replacement or the refund right away.", "correct": true, "why": "The agent can solve it within policy. If the customer then asks for a person, it hands over."},
+      {"text": "Escalate at once, because the customer is upset about a repeated problem.", "correct": false, "why": "Being upset isn't a request for a person. The customer would wait for something the agent can do now."},
+      {"text": "Offer the two options without mentioning the frustration, to stay neutral.", "correct": false, "why": "It solves the case but ignores what the customer said, which can make the mood worse."},
+      {"text": "Ask for photos of both blenders, and wait for them before offering anything.", "correct": false, "why": "The policy already allows a solution. An extra condition delays it for no reason."}
+    ]
+  },
+  {
+    "id": "D5.2.1-q3",
+    "item": "D5.2.1",
+    "kind": "single",
+    "stem": "A customer asks to pause a subscription for a year because of military service. The policy describes pauses for travel (three months at most) and for illness (six months at most). It says nothing about other reasons. What should the agent do?",
+    "options": [
+      {"text": "Offer six months, because illness is the most similar case in the policy.", "correct": false, "why": "It invents a rule by analogy. The company never decided this case."},
+      {"text": "Refuse the pause, because the policy only allows the two reasons in the list.", "correct": false, "why": "The policy doesn't say that other reasons are excluded. Silence isn't a refusal."},
+      {"text": "Approve the year, because the reason is serious and the customer is loyal.", "correct": false, "why": "The agent doesn't have the authority to create an exception."},
+      {"text": "Escalate, and explain that the policy doesn't cover this reason for a pause.", "correct": true, "why": "A gap in the policy needs a decision by a person with the authority to make it."}
+    ]
+  },
+  {
+    "id": "D5.2.1-q4",
+    "item": "D5.2.1",
+    "kind": "single",
+    "stem": "The prompt of a support agent lists clear escalation criteria. The agent still hands over returns that have several items, although the policy covers them. You want to add examples to the prompt. Which example helps most?",
+    "options": [
+      {"text": "A customer asks for a person, and the agent hands the conversation over in its next message.", "correct": false, "why": "It's a correct example of a criterion that the agent already applies well."},
+      {"text": "A return with four items, solved by the agent, with the reason: many steps, but all inside the policy.", "correct": true, "why": "It shows the borderline case that goes wrong and explains why effort isn't a reason to escalate."},
+      {"text": "A return with one item, solved by the agent in two messages, without any further comment.", "correct": false, "why": "The simple case already works. It doesn't show the agent where the line is."},
+      {"text": "A return with four items, escalated by the agent, with a very complete summary for the colleague.", "correct": false, "why": "It teaches the behavior that you want to stop, however good the summary is."}
+    ]
+  },
+  {
+    "id": "D5.2.1-q5",
+    "item": "D5.2.1",
+    "kind": "multi",
+    "stem": "Which two cases should a support agent escalate? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "An account whose identity check gives contradictory results after three different attempts", "correct": true, "why": "The agent has tried the available ways and isn't making progress."},
+      {"text": "A return with five items from two orders, all of them inside the return period", "correct": false, "why": "It takes several steps, but the policy covers it and the agent can do each of them."},
+      {"text": "A refund after the deadline, where the policy says that a supervisor decides on exceptions", "correct": true, "why": "The policy gives the decision to a person, so the agent can't make it."},
+      {"text": "An angry message about a late parcel for which the policy provides a voucher", "correct": false, "why": "The agent can offer the voucher. The tone doesn't change who can solve it."}
+    ]
+  },
+  {
+    "id": "D5.2.2-q1",
+    "item": "D5.2.2",
+    "kind": "single",
+    "stem": "A customer gives the name \"J. Novak\" and asks for the status of a refund. The search tool returns four customers with this name. One of them had a refund yesterday. What should the agent do?",
+    "options": [
+      {"text": "Use the customer with yesterday's refund, because it fits the question.", "correct": false, "why": "It's a plausible guess, and it could reveal the data of another person."},
+      {"text": "Give the refund status of all four, so that the customer can find the right one.", "correct": false, "why": "It reveals the data of three other customers."},
+      {"text": "Escalate at once, because the agent can't identify the customer by itself.", "correct": false, "why": "One question may solve it. A person is needed only if the customer can't identify themselves."},
+      {"text": "Ask for another identifier, such as the email address or the order number.", "correct": true, "why": "Additional information resolves the ambiguity without a guess and at the cost of one message."}
+    ]
+  },
+  {
+    "id": "D5.2.2-q2",
+    "item": "D5.2.2",
+    "kind": "single",
+    "stem": "A support team escalates conversations automatically when a sentiment score falls below a limit. After a month, 70% of the escalated cases turn out to be simple, and several requests for policy exceptions in a polite tone were never escalated. What do you conclude?",
+    "options": [
+      {"text": "The limit is too strict; a lower one would keep the simple cases with the agent.", "correct": false, "why": "It would reduce the simple cases, but polite requests for exceptions would still not be found."},
+      {"text": "Sentiment doesn't show whether the agent can solve a case; use criteria about the case.", "correct": true, "why": "Both errors have the same cause. Mood and the need for a person are different things."},
+      {"text": "The score is measured too late; it should be calculated after the first message.", "correct": false, "why": "An earlier measurement of mood is still a measurement of mood."},
+      {"text": "The model that measures the sentiment is too small; a better one would find the exceptions.", "correct": false, "why": "Even a perfect sentiment score would rate a polite request for an exception as positive."}
+    ]
+  },
+  {
+    "id": "D5.2.2-q3",
+    "item": "D5.2.2",
+    "kind": "single",
+    "stem": "A developer wants the support agent to rate its confidence from 1 to 10 and to escalate below 6. In a test, the agent gave a 9 to several answers that were wrong because it had misread the policy. What does the test show?",
+    "options": [
+      {"text": "The self-rating isn't calibrated, so it fails exactly where help is needed.", "correct": true, "why": "A misunderstanding feels like certainty to the model. The rating can't show an error that the model doesn't notice."},
+      {"text": "The limit is too low; with an escalation below 9.5, the wrong answers would be found.", "correct": false, "why": "Almost every conversation would be escalated, because the rating doesn't separate right from wrong."},
+      {"text": "The scale is too coarse; a percentage would let the agent express its doubts better.", "correct": false, "why": "The problem isn't the scale. The agent had no doubts about its wrong answers."},
+      {"text": "The rating comes too early; the agent should give it after it has sent the answer.", "correct": false, "why": "The customer would already have the wrong answer, and the rating would still not be reliable."}
+    ]
+  },
+  {
+    "id": "D5.2.2-q4",
+    "item": "D5.2.2",
+    "kind": "single",
+    "stem": "You design the result of `find_customer` for the case that several records match. The agent should ask a good question, and private data should stay protected. What should the tool return?",
+    "options": [
+      {"text": "The complete records of all the matches, so that the agent can compare them", "correct": false, "why": "The agent gets private data of several people and may be tempted to choose or to read it out."},
+      {"text": "The most recently active record, with a flag that there were other matches", "correct": false, "why": "The tool makes the guess that the agent shouldn't make."},
+      {"text": "The number of matches, and the names of the fields that tell them apart", "correct": true, "why": "The agent knows what to ask for, and no private value is exposed."},
+      {"text": "An empty result, so that the agent asks the customer to spell the name again", "correct": false, "why": "The name was found. A correct spelling would give the same matches."}
+    ]
+  },
+  {
+    "id": "D5.2.2-q5",
+    "item": "D5.2.2",
+    "kind": "single",
+    "stem": "A customer writes \"please cancel my order\". The account has two open orders: a lamp from Monday and a desk from yesterday. The policy allows the cancellation of both. What should the agent do?",
+    "options": [
+      {"text": "Cancel the desk, because people usually cancel the most recent order.", "correct": false, "why": "It's a guess with consequences. The other order may be the right one."},
+      {"text": "Ask which of the two is meant, and name the lamp and the desk in the question.", "correct": true, "why": "One precise question resolves the ambiguity before an action that is hard to undo."},
+      {"text": "Escalate the case, because the request can be understood in two ways.", "correct": false, "why": "The ambiguity is in the request and not in the policy. The customer can resolve it."},
+      {"text": "Cancel both, and tell the customer that a new order can be placed at any time.", "correct": false, "why": "It may cancel something that the customer wants to keep."}
+    ]
+  }
+]

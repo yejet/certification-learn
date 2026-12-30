@@ -1,0 +1,11 @@
+[
+  {"id": "D2.5.1-c1", "item": "D2.5.1", "front": "Grep", "back": "Searches the contents of files: function names, error messages, imports."},
+  {"id": "D2.5.1-c2", "item": "D2.5.1", "front": "Glob", "back": "Finds files by path, name or extension, such as `**/*.test.tsx`."},
+  {"id": "D2.5.1-c3", "item": "D2.5.1", "front": "Read, Write and Edit", "back": "Read loads a file, Write saves a complete file, and Edit replaces an exact text in a file."},
+  {"id": "D2.5.1-c4", "item": "D2.5.1", "front": "Is an agent with `Bash` but without `Edit` and `Write` read-only?", "back": "No. Shell commands can create, change and delete files."},
+  {"id": "D2.5.1-c5", "item": "D2.5.1", "front": "Which test files mention a class? One call", "back": "Grep for the name of the class, with a filter such as `**/*.test.ts`. Its default output is the list of paths."},
+  {"id": "D2.5.2-c1", "item": "D2.5.2", "front": "How do you explore an unknown codebase?", "back": "Step by step: Grep for an entry point, Read the match, and follow its imports and callers. Don't read everything first."},
+  {"id": "D2.5.2-c2", "item": "D2.5.2", "front": "Edit fails because the text isn't unique. Options, in order", "back": "Include more surrounding text. If all the matches must change, use `replace_all`. Without a unique anchor, use Read and then Write."},
+  {"id": "D2.5.2-c3", "item": "D2.5.2", "front": "How do you find the users of a function behind a wrapper?", "back": "List all the names that the wrapper exports, and search the codebase for each one."},
+  {"id": "D2.5.2-c4", "item": "D2.5.2", "front": "Risk of rewriting a whole file with Write", "back": "More output, and unwanted changes elsewhere in the file. Use it when Edit has no unique anchor."}
+]

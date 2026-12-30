@@ -1,0 +1,307 @@
+---
+id: D1.3
+domain: D1
+title: Configure subagent invocation, context passing, and spawning
+summary: Whether you can define subagents that Claude picks correctly, give them all the context they need with its sources intact, and launch independent ones in the same response.
+items:
+  - id: D1.3.1
+    title: Define subagents and allow the tool that spawns them
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.3.2
+    title: Pass context and attribution explicitly
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.3.3
+    title: Spawn in parallel and prompt with goals, not steps
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.3.1">
+
+<Rules>
+- **Subagents are spawned by a tool.** Its current name is **`Agent`**. The coordinator needs that tool: put it in `allowed_tools`.
+- **`AgentDefinition` has two required fields.** `description` tells the coordinator **when to use** the subagent. `prompt` is the subagent's **system prompt**.
+- **`tools` limits what the subagent can use.** Leave it out and the subagent gets every tool available to subagents.
+- **Match tools to the role.** A reviewer gets `Read`, `Grep` and `Glob`. It doesn't get `Edit` or `Bash`.
+- **Claude never delegates?** Check the tool first, then the `description`, then ask for the subagent by name.
+- **An agent whose `tools` list doesn't include `Agent` can't spawn subagents.**
+</Rules>
+
+**On the exam:** the guide calls this tool **`Task`** and says that `allowedTools` must include `"Task"`. It was renamed to `Agent` in Claude Code v2.1.63. Read `Task` and `Agent` as the same tool.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/subagents#detect-subagent-invocation">
+
+Existing `Task(...)` references in settings and agent definitions still work as aliases. In messages, `tool_use` blocks now say `Agent`, but the tools list in the `system:init` message still says `Task`. Code that detects subagent calls should accept both names.
+
+</Outside>
+
+### Define them
+
+```python
+from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions, query
+
+options = ClaudeAgentOptions(
+    allowed_tools=["Agent", "Read", "Grep", "Glob"],
+    agents={
+        "dependency-mapper": AgentDefinition(
+            description="Maps which modules import a given module. Use before changing shared code.",
+            prompt=(
+                "You map code dependencies. For the module you are given, list every importer "
+                "with file path and line. Report only what you verified in the code."
+            ),
+            tools=["Read", "Grep", "Glob"],
+            model="haiku",
+            maxTurns=20,
+        ),
+    },
+)
+```
+
+| Field | What it does |
+|---|---|
+| `description` (required) | The coordinator reads it to decide when to delegate |
+| `prompt` (required) | System prompt: role, limits, output format |
+| `tools` | List of allowed tools. Omitted = all that subagents can use |
+| `disallowedTools` | Removes tools. It wins if a tool is in both lists |
+| `model` | A cheaper or stronger model for this role; `inherit` uses the model of the agent that spawned it |
+| `maxTurns` | Turn limit. At the limit, the output comes back marked as partial |
+| `skills`, `mcpServers`, `memory`, `effort`, `permissionMode`, `background` | Optional extras |
+
+In Python, these fields are in **camelCase** (`maxTurns`, `disallowedTools`), unlike `ClaudeAgentOptions` (`allowed_tools`, `max_turns`). A snake_case name raises a `TypeError`.
+
+The same agent can be a Markdown file in `.claude/agents/`, shared through the repository. If both exist with the same name, the one in code wins.
+
+```markdown
+---
+name: dependency-mapper
+description: Maps which modules import a given module. Use before changing shared code.
+tools: Read, Grep, Glob
+model: haiku
+---
+
+You map code dependencies. For the module you are given, list every importer
+with file path and line. Report only what you verified in the code.
+```
+
+### A description that works
+
+| Weak | Better |
+|---|---|
+| "Helps with documents" | "Extracts figures and quotes from PDF contracts. Use when the user provides contract files. Not for web pages" |
+| "Research agent" | "Finds current public sources on one subtopic and returns claims with URL and date" |
+
+If two descriptions overlap, the coordinator chooses between them almost at random. The rules for tool descriptions (D2.1) apply here too.
+
+<Outside source="https://academy.claude.com/courses/introduction-to-subagents/designing-effective-subagents">
+
+**The description also shapes the brief.** The coordinator has it in view when it writes the prompt for the call. If the description says "Needs the exact list of files to review", the brief usually names them. If it says only "Reviews code", the subagent often has to find out what to review. A title such as "expert in Python" adds little: Claude already has that knowledge.
+
+</Outside>
+
+### What `allowed_tools` really controls
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/permissions#allow-and-deny-rules">
+
+The guide presents `allowedTools` as a requirement. In the current SDK, `allowed_tools` is a **pre-approval** list: an unlisted tool stays available, and its calls go through the permission mode. Launching a subagent [doesn't ask for permission](https://code.claude.com/docs/en/tools-reference#agent-tool-behavior) at all. Every docs example still lists `Agent`, so do the same.
+
+What really takes the tool away:
+
+- A `tools` list, in an agent definition or in the options, that leaves out `Agent`.
+- `disallowed_tools=["Agent"]`, or `["Agent(name)"]` to block only one type.
+- The nesting limit, for subagents that are already at the deepest layer.
+
+</Outside>
+
+The same difference applies to the subagent: `tools` in its definition decides what **exists** for it, and it doesn't pre-approve anything. Permission rules are still checked when it calls a tool.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/permissions#available-modes">
+
+**Permission mode.** If the main session runs in `bypassPermissions`, `acceptEdits`, `auto` or `plan`, its subagents run in that mode, whatever `permissionMode` their definition sets. A "read-only" subagent should therefore get a short `tools` list. Don't rely on its permission mode.
+
+**`memory` weakens a read-only list.** With `memory` set, the subagent also gets `Read`, `Write` and `Edit`, and they [work outside its memory folder](https://code.claude.com/docs/en/sub-agents#enable-persistent-memory). Leave `memory` out, or remove `Write` and `Edit` with `disallowedTools`.
+
+</Outside>
+
+<Trap>
+"The subagent edits files although its prompt says that it's read-only." A prompt is guidance. Remove `Edit`, `Write` and `Bash` from its `tools`. A tool that the subagent doesn't have can't be misused.
+</Trap>
+
+</Item>
+
+<Item id="D1.3.2">
+
+<Rules>
+- **A subagent knows its system prompt and the prompt that you send.** It doesn't see the coordinator's conversation, earlier tool results or what other subagents found.
+- **Put complete findings in the prompt.** "Synthesize the research above" fails, because there's no "above" for the subagent.
+- **Nothing carries over between invocations.** A second call to the same subagent starts from zero.
+- **Keep content and metadata in separate fields:** claim, quote, URL, document, page, date.
+- **Attribution lost in one step can't be recovered later.** Require it in every subagent's output format.
+- **Too long to paste? Send a path.** Write the findings to a file and tell the subagent to read it.
+</Rules>
+
+### What crosses the boundary
+
+| The subagent has | The subagent doesn't have |
+|---|---|
+| Its own system prompt (`AgentDefinition.prompt`) | The coordinator's conversation |
+| The prompt in the `Agent` call | The coordinator's system prompt |
+| The tools in its definition | Tool results that the coordinator or other subagents received |
+| Project `CLAUDE.md`, when the SDK loads it | Skills already used in the main conversation |
+
+On the way back, only the **final message** reaches the coordinator. The files that the subagent read and its intermediate steps stay with it. That saves context, but it also means that a detail left out of the report is gone.
+
+<Outside source="https://code.claude.com/docs/en/sub-agents#fork-the-current-conversation">
+
+**Exceptions in the current product.** A **fork** is a special subagent that inherits the whole conversation, with the same system prompt, tools and model. Claude can start one with `subagent_type: "fork"`. Also, a finished subagent can be [resumed](https://code.claude.com/docs/en/agent-sdk/subagents#resume-subagents) with its own history, and `memory` gives an agent persistent notes. For the exam, a normal subagent inherits nothing from the conversation and shares no memory between calls.
+
+</Outside>
+
+### New subagent, or a fork of the session?
+
+Sometimes the problem isn't one missing fact. The next step needs **everything** that has been analyzed so far, and you want to try two directions from there. Writing that context into two briefs is slow and loses detail. Fork the session instead: each branch starts with a copy of the full history, and the branches don't affect each other.
+
+| | Fresh subagent | Forked session (`fork_session`) |
+|---|---|---|
+| Starts with | Only the brief | The whole conversation up to that point |
+| Result | A final message to the coordinator | A separate session with its own id, which you can continue |
+| Fits | Independent, self-contained tasks | Different approaches to the same analyzed problem |
+| Weak point | Forgets whatever you leave out | Carries the old mistakes and noise too |
+
+Example: the agent has spent 30 turns on how the payment module works. To compare "extract a service" with "clean it up in place", fork twice from that point. To look up the license of three libraries, use fresh subagents: they don't need those 30 turns. D1.7.2 has the options and the code.
+
+### Pass findings with structure
+
+Weak prompt: "Write a synthesis on grid storage from what we found."
+
+Better:
+
+```text
+Write a synthesis of the findings below for a policy audience (about 600 words).
+Cite the id of the finding after each claim. If two findings conflict, report both.
+Use only these findings. List what they don't cover.
+
+<findings>
+[
+  {"id": "F1",
+   "claim": "Battery storage capacity in the region doubled in 2025",
+   "evidence": "installed capacity went from 4.1 GW to 8.3 GW",
+   "source": {"type": "web", "url": "https://example.org/storage-2025", "published": "2026-02-11"}},
+  {"id": "F2",
+   "claim": "Permits are the main cause of delay",
+   "evidence": "61% of delayed projects cite permitting",
+   "source": {"type": "document", "name": "grid-survey.pdf", "page": 14, "published": "2025-10-03"}}
+]
+</findings>
+```
+
+Why this format works:
+
+- **The claim and its source are linked by an id,** so they stay together when the text is rewritten. If you put sources in one list at the end, the synthesis agent has to guess which one supports each sentence.
+- **Dates are explicit,** so an old number isn't mistaken for a contradiction with a new one.
+- **The evidence is a short quote,** so a later check doesn't need to open the source again.
+
+Ask for the same format in each researcher's `prompt`. The coordinator can only pass on what it receives.
+
+### What to include in a brief
+
+| Include | Example |
+|---|---|
+| Goal and why it matters | "Decide if we can remove the v1 endpoint" |
+| Facts already known | "Mobile clients older than 4.2 still call it" |
+| Exact paths, ids, error text | `services/api/v1/routes.py`, the full stack trace |
+| Limits | "Only the EU. Another agent covers the US" |
+| Output format | Fields, length, what to do when there's no result |
+
+<Outside source="https://academy.claude.com/courses/introduction-to-subagents/designing-effective-subagents">
+
+An output format is also a finish line: when every field is filled in, the subagent can stop. Add a field for **obstacles**, such as a command that needed a special flag or a source that didn't open. Without it, the coordinator has to discover the same problem again.
+
+</Outside>
+
+### Full findings or a summary?
+
+Pass **complete findings** when the subagent's job is to combine or check them. Pass a **summary** when it only needs background. Don't send everything "just in case": 40 pages of raw search results hide the ten facts that matter. Clean the findings first, and keep their metadata.
+
+<Trap>
+"The synthesis agent writes generic text and invents citations, so use a stronger model." Look at its prompt first. If it only says "use the previous results", the agent received no results, and any model would have to make something up.
+</Trap>
+
+</Item>
+
+<Item id="D1.3.3">
+
+<Rules>
+- **Parallel = several `Agent` calls in the same response.** One call per turn, waiting for each result, is sequential.
+- **Only independent work goes in parallel.** If B needs A's output, start B in a later turn.
+- **Say it in the coordinator's prompt:** "launch the independent subagents together, in one response".
+- **Total time is the slowest branch, not the sum.** Token cost doesn't go down.
+- **Give goals and quality criteria, not a script.** Steps written in advance fail with the first surprise.
+- **Be exact about the result:** scope, output format, when to stop. Be flexible about the method.
+</Rules>
+
+### Sequential by accident
+
+Three searches of 40 seconds each:
+
+| Coordinator's behavior | Time |
+|---|---|
+| Turn 1: call A and wait. Turn 2: call B and wait. Turn 3: call C and wait | About 120 s |
+| Turn 1: call A, B and C in one response | About 40 s |
+
+The coordinator's prompt often causes this without anyone noticing: "First research A. Then research B. Finally, research C." Write instead: "A, B and C are independent. Launch the three subagents in the same response."
+
+In the message, parallel calls look like this:
+
+```json
+{
+  "role": "assistant",
+  "content": [
+    {"type": "tool_use", "id": "toolu_1", "name": "Agent",
+     "input": {"subagent_type": "web-researcher", "description": "EU policy", "prompt": "…"}},
+    {"type": "tool_use", "id": "toolu_2", "name": "Agent",
+     "input": {"subagent_type": "web-researcher", "description": "US policy", "prompt": "…"}},
+    {"type": "tool_use", "id": "toolu_3", "name": "Agent",
+     "input": {"subagent_type": "document-analyst", "description": "Internal reports", "prompt": "…"}}
+  ]
+}
+```
+
+A usual shape is **parallel, then sequential**: research branches together, then synthesis with all the findings, then the report.
+
+<Outside source="https://code.claude.com/docs/en/sub-agents#run-subagents-in-foreground-or-background">
+
+**Background by default.** In current versions, a subagent spawned from the main conversation starts in the background: the call returns at once and the report arrives in a later turn. With the Agent SDK and `claude -p`, Claude can also wait for it when its next step needs the result. Independent work can therefore overlap even across turns. One response with several calls is still the clear way to ask for parallel work, and it's the answer that the exam expects. By default, up to 64 subagents can run at once (32 on machines with 4 GB of memory or less).
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use">
+
+With the plain Messages API, the same idea applies to any tool. Claude can put several `tool_use` blocks in one response, **your code** decides whether to run them at the same time, and all the results go back together in one user message. `disable_parallel_tool_use: true` inside `tool_choice` turns it off.
+
+</Outside>
+
+### Goals, not steps
+
+| Procedure (fragile) | Goal and criteria (adaptable) |
+|---|---|
+| "Search for 'heat pump subsidy'. Open the first 5 results. Copy the amounts. Search for…" | "Find the current heat pump subsidy in each of the 5 countries. Prefer government sources from 2025 or later. Give amount, conditions, URL and date. If a country has no program, say so and cite where you checked." |
+
+The procedure breaks when the first five results are advertisements. With the goal, the subagent can try another query, go to the ministry's site or report that there's no program. The coordinator can also check the result, because the criteria say what "good" means.
+
+Goals don't mean vague. "Research heat pumps" leaves the subagent to guess the scope, the depth and the format. A good brief is strict about the **what** and open about the **how**.
+
+Keep exact steps for the cases that need them: a fixed command, a legal procedure, a migration order. If a step is mandatory, enforce it in code (D1.4) and don't rely on the brief.
+
+### Before you delegate
+
+Delegation has a cost. Each subagent starts without context and has to read its way in. For a small fix, or for steps that share a lot of context, the coordinator should do the work itself.
+
+Ask whether the coordinator needs to see the intermediate steps. If only the answer matters, as in a search through many files, delegate. If each step depends on the details of the one before, as in debugging, keep the work in one context: every handoff loses part of the detail.
+
+<Trap>
+"Research takes too long, so raise the turn limit or use a faster model." If the transcript shows one `Agent` call per turn and the topics are independent, the delay comes from the sequence. Ask for all the calls in a single response.
+</Trap>
+
+</Item>

@@ -1,0 +1,151 @@
+---
+id: D3.5
+domain: D3
+title: Apply iterative refinement techniques for progressive improvement
+summary: Whether you can pick the feedback that moves Claude closer to what you want (examples, tests or questions) and decide which problems to report together.
+items:
+  - id: D3.5.1
+    title: Clarify with examples, tests and interviews
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.5.2
+    title: Batch related fixes and sequence independent ones
+    priority: medium
+    sources: [gaps/D3]
+---
+
+<Item id="D3.5.1">
+
+<Rules>
+- **Claude interprets your description in different ways → give 2–3 input/output examples.** Don't write a longer description.
+- **Behavior can be checked by code → write the tests first**, then iterate on the failures.
+- **You don't know the domain, or what you've forgotten → have Claude interview you** before it implements.
+- **One edge case is wrong → give that exact input and its expected output.** "Handle nulls properly" isn't a specification.
+- **Feedback must contain new information.** "It's still wrong, try again" has none.
+</Rules>
+
+### Choose the technique
+
+| Symptom | Technique | Why it works |
+|---|---|---|
+| Each attempt formats the output in another way | Input/output examples | They show the transformation without words that can be read in two ways |
+| Code looks right and fails in some cases | Tests first, then share failures | A failure states the exact gap |
+| New domain, vague requirements | Interview | It brings up decisions that you haven't made |
+| Result is right except for one kind of input | A specific test case | It targets the gap without disturbing the rest |
+
+### Input/output examples
+
+Prose: *"Normalize the product titles and keep the important attributes."* What counts as important? Examples answer that:
+
+```text
+Input:  "NEW!! Trail Shoe - mens - sz 10.5 (BLUE)"
+Output: {"name": "Trail Shoe", "size": "10.5", "color": "blue", "audience": "men"}
+
+Input:  "trail shoe, wmn, 8"
+Output: {"name": "Trail Shoe", "size": "8", "color": null, "audience": "women"}
+```
+
+Two examples settle four questions: promotional words go away, case is normalized, abbreviations are expanded, and a missing color is `null`. Choose examples that **differ** in the points that Claude got wrong. Three examples of the easy case teach nothing.
+
+### Tests first
+
+1. Write a test suite, or have Claude write it from your specification. Cover **expected behavior**, **edge cases** and **performance requirements**.
+2. Review the tests. They're now the definition of correct.
+3. Have Claude implement until they pass. Share the failing output: test name, expected value, actual value.
+4. Tell Claude not to change the tests to make them pass.
+
+```text
+FAILED test_dedupe_keeps_latest
+  input:    [("a", 1), ("b", 2), ("a", 3)]
+  expected: [("b", 2), ("a", 3)]
+  actual:   [("a", 1), ("b", 2)]
+```
+
+This is better feedback than "deduplication is wrong". It shows that the function keeps the first record and should keep the last.
+
+A performance requirement also needs a number: "10,000 records in less than 2 seconds" can fail a test, and "fast" can't.
+
+### Edge cases with a specific case
+
+A migration script turns empty strings into `0`. Write the case, not the principle:
+
+```text
+Row:      {"id": 41, "discount": null, "notes": ""}
+Expected: {"id": 41, "discount": null, "notes": null}
+Now:      {"id": 41, "discount": 0,    "notes": ""}
+```
+
+It says that null stays null and that an empty note becomes null. "Fix null handling" leaves both open. Add the case to the test suite so that it doesn't return.
+
+### The interview
+
+When you ask for a cache in an area you don't know, Claude can write a plausible one. It will also choose silently when entries expire and what happens if the cache is down. Reverse the roles:
+
+> I want to cache exchange rates for the checkout. Before you write code, interview me about anything that affects the design: how stale a rate can be, what invalidates it, what happens when the provider is down, and what I haven't thought of. Ask one topic at a time. Then summarize the decisions.
+
+The value is in the questions that you wouldn't have asked, such as failure modes, invalidation, concurrency and limits. For a small, clear change, an interview only delays the work.
+
+<Outside source="https://code.claude.com/docs/en/best-practices">
+
+For larger features, the docs suggest that the interview ends with a written specification, for example `SPEC.md`, and that you implement it in a **fresh session**. The new session starts with the decisions, without the discussion.
+
+More generally, give Claude a check that it can run by itself, such as a test, a build or a script that compares output. Without one, you're the only feedback loop.
+
+</Outside>
+
+<Trap>
+"The results vary, so describe the requirement in more detail." When prose has been read in different ways, more prose adds more to interpret. The strongest answer shows the transformation with concrete examples.
+</Trap>
+
+</Item>
+
+<Item id="D3.5.2">
+
+<Rules>
+- **Fixes that affect each other → one message with all of them.** Claude needs the full set of constraints to find one consistent solution.
+- **Independent problems → one at a time.** Fix, verify, continue.
+- **Test for interaction: could the fix for A change, break or remove the need for the fix for B?**
+- **Same file doesn't mean related, and different files don't mean independent.** Look at the shared behavior.
+- **In a combined message, state how the problems relate**, not just a list.
+</Rules>
+
+### Why it matters
+
+**Interacting problems in sequence** make Claude go in circles. Suppose an import job has these three problems:
+
+1. It loads the complete file in memory.
+2. It retries the whole file after one bad row.
+3. It writes duplicate rows after a retry.
+
+If you report only the first, Claude may process the file in chunks. The second fix then has to decide what to retry: a chunk or a row. The third depends on that answer. Solved one by one, each fix reworks the previous one. Solved together, they lead to one design: chunks, row-level error records and a unique key for writes.
+
+**Independent problems in one message** cause another failure. If a long list has a typo in a label, a wrong tax rate and a slow query, one review must cover three unrelated changes. When something breaks, you don't know which change did it.
+
+| Situation | Send |
+|---|---|
+| Changing the data model affects the API and the validation | Together |
+| Two race conditions around the same lock | Together |
+| A date format in the report, and a missing index | Separately |
+| Three failing tests with the same root cause | Together |
+| Three failing tests in unrelated modules | Separately |
+
+### A good combined message
+
+> These three problems in `import_orders.py` are connected, so design one solution for all of them.
+> 1. A 2 GB file runs out of memory. It must work with 512 MB.
+> 2. One invalid row makes the whole file retry. Only that row should be rejected, with a reason.
+> 3. A retry creates duplicate orders. `order_ref` is unique per supplier.
+>
+> The chunk size affects the retry unit, and the retry unit affects how you prevent duplicates. Explain the design first.
+
+It has the problems, a verifiable target for each, and the relation between them.
+
+For independent problems, order them by impact. Verify each one with its own test before you go on.
+
+If you don't know whether two problems interact, ask Claude to analyze that before it changes anything.
+
+<Trap>
+"Always give one problem at a time, so that Claude stays focused." It's good advice for independent problems. For interacting ones, it creates a series of partial fixes that undo each other. Look for the words in the scenario that show a dependency, for example "after we fixed X, Y came back".
+</Trap>
+
+</Item>

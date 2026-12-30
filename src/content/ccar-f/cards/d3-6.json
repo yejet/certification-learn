@@ -1,0 +1,16 @@
+[
+  {"id": "D3.6.1-c1", "item": "D3.6.1", "front": "A pipeline step with Claude Code hangs. What's missing?", "back": "`-p` (`--print`), which runs without interaction and exits when it's done."},
+  {"id": "D3.6.1-c2", "item": "D3.6.1", "front": "What do you get from `--output-format json` without a schema?", "back": "An envelope with metadata, and the answer as free text in `result`."},
+  {"id": "D3.6.1-c3", "item": "D3.6.1", "front": "Which flags give a script findings with fixed fields, and where are they?", "back": "`--output-format json` with `--json-schema`. The data is in `structured_output`."},
+  {"id": "D3.6.1-c4", "item": "D3.6.1", "front": "How does a CI run learn your testing standards and fixtures?", "back": "From CLAUDE.md. Document what makes a test valuable, which fixtures exist and what to avoid."},
+  {"id": "D3.6.1-c5", "item": "D3.6.1", "front": "Generated tests duplicate existing scenarios. What do you add?", "back": "The existing test files, in the context, with a request for scenarios that they don't cover."},
+  {"id": "D3.6.1-c6", "item": "D3.6.1", "front": "What does `--bare` skip, and why does that matter in CI?", "back": "CLAUDE.md, hooks, skills, subagents and MCP servers. A job that relies on CLAUDE.md loses its context."},
+  {"id": "D3.6.2-c1", "item": "D3.6.2", "front": "`--max-turns` and `--max-budget-usd`: what does each one limit?", "back": "The number of agentic turns, and the estimated API spend. Both work only in print mode."},
+  {"id": "D3.6.2-c2", "item": "D3.6.2", "front": "A run ended because of a turn or budget limit. How do you treat the result?", "back": "As incomplete. It isn't the same as \"no problems found\"."},
+  {"id": "D3.6.2-c3", "item": "D3.6.2", "front": "`--system-prompt` or `--append-system-prompt`?", "back": "The first replaces the default prompt. The second keeps it and adds your text. Append is the normal choice for coding jobs."},
+  {"id": "D3.6.2-c4", "item": "D3.6.2", "front": "Instruction for one CI job, or for all work in the repository: where does each go?", "back": "One job: the append flag. All work: CLAUDE.md."},
+  {"id": "D3.6.3-c1", "item": "D3.6.3", "front": "Why does the session that wrote the code review it badly?", "back": "It keeps its own reasoning and tends to accept its assumptions. Use an independent instance."},
+  {"id": "D3.6.3-c2", "item": "D3.6.3", "front": "How do you prevent duplicate comments after new commits?", "back": "Pass the prior findings, and ask only for new or still unresolved problems."},
+  {"id": "D3.6.3-c3", "item": "D3.6.3", "front": "What is `REVIEW.md` for?", "back": "Repository instructions that apply only to code review: what to flag, what to skip, severity and limits."},
+  {"id": "D3.6.3-c4", "item": "D3.6.3", "front": "What should an automated review normally skip?", "back": "What CI already enforces, such as format and lint, and files such as generated code and lockfiles."}
+]

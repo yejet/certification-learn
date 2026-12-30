@@ -1,0 +1,195 @@
+---
+id: D1.4
+domain: D1
+title: Implement multi-step workflows with enforcement and handoff patterns
+summary: Whether you put a gate in code when a step can't be skipped, treat a message with several problems as several cases that share context, and give a person a handoff that they can act on without the transcript.
+items:
+  - id: D1.4.1
+    title: Enforce prerequisites in code when compliance must be guaranteed
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.4.2
+    title: Split requests with several concerns, and hand off to a person with a full summary
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.4.1">
+
+<Rules>
+- **A prompt makes a step likely. Code makes it certain.** Prompt instructions always have a failure rate above zero.
+- **If one failure costs money, breaks the law or exposes data, use a gate in code.** An identity check before a refund is the standard example.
+- **A gate checks state, not intention:** "has `get_customer` returned a verified id in this session?" and not "did Claude say that it verified the customer?".
+- **Block the call and say how to continue.** The denial reason goes back to Claude, which can then take the missing step.
+- **Fail closed.** If the check can't run, the action doesn't run.
+- **Don't gate everything.** Tone, order of questions and preferred wording belong in the prompt.
+- **Examples and stronger wording are still prompts.** "MUST", capital letters and few-shot examples reduce the failure rate. They don't remove it.
+</Rules>
+
+### Guidance or enforcement
+
+| | Prompt-based guidance | Enforcement in code |
+|---|---|---|
+| Mechanism | System prompt, examples, tool descriptions | Hook, prerequisite check, validation inside the tool |
+| Who decides | The model | Your code |
+| Result | Followed almost always | Followed every time that the check runs |
+| Good for | Style, preferences, rules with exceptions | Money, identity, permissions, legal order of steps |
+| Cost | Cheap to change | Must be written, tested and maintained |
+
+An agent that follows a rule 98% of the time looks excellent in a demo. With 4,000 refunds per month, it means 80 unverified refunds.
+
+### A prerequisite gate
+
+Two hooks work together. One records a **fact** when the prerequisite succeeds. The other checks that fact before the sensitive call.
+
+```python
+import json
+from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
+
+verified: dict[str, set[str]] = {}      # session id -> verified customer ids
+
+def tool_json(response) -> dict:
+    """This support server returns one text block that contains JSON."""
+    blocks = response["content"] if isinstance(response, dict) else response
+    return json.loads(blocks if isinstance(blocks, str) else blocks[0]["text"])
+
+async def record_verification(input_data, tool_use_id, context):
+    customer = tool_json(input_data["tool_response"])
+    if customer.get("identity_verified") is True:
+        verified.setdefault(input_data["session_id"], set()).add(customer["customer_id"])
+    return {}
+
+async def require_verification(input_data, tool_use_id, context):
+    customer_id = input_data["tool_input"].get("customer_id")
+    if customer_id in verified.get(input_data["session_id"], set()):
+        return {}                        # no opinion: the normal permission flow continues
+    return {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": (
+            "This customer isn't verified in this session. "
+            "Call get_customer first, and then use the customer_id that it returns."
+        ),
+    }}
+
+options = ClaudeAgentOptions(hooks={
+    "PostToolUse": [HookMatcher(matcher="mcp__support__get_customer",
+                                hooks=[record_verification])],
+    "PreToolUse": [HookMatcher(matcher="mcp__support__process_refund",
+                               hooks=[require_verification], on_failure="block")],
+})
+```
+
+What makes this gate solid:
+
+- **It compares ids.** "Some customer was verified" isn't enough. Claude could verify one customer and refund another.
+- **The state comes from the tool result,** not from the text that Claude writes.
+- **It's per session.** A verification from another conversation doesn't count.
+- **The order of the calls doesn't matter.** If Claude asks for the refund before the verification is recorded, the refund is denied. Claude can ask again on the next turn.
+
+In production, keep the state in a store that survives a restart, and repeat the check in the backend. The hook protects this agent. The backend protects the refund from every caller.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/hooks#block-the-action-when-a-callback-fails">
+
+**A crash doesn't fail closed by default.** If an SDK hook callback throws, or returns nothing at all, the tool call normally **goes ahead** to the permission flow. `on_failure="block"` on the `HookMatcher` (`onFailure` in TypeScript) changes that. It needs Python Agent SDK 0.2.177 or later. A `PreToolUse` callback that exceeds its timeout blocks the call in any case.
+
+</Outside>
+
+### Other places for the gate
+
+| Place | Strength | Limit |
+|---|---|---|
+| Hook on the tool call | Works for any tool, also from a server that you don't own | Protects only agents that load the hook |
+| Validation inside the tool or API | Protects against every caller | You need to own the tool |
+| Not offering the tool until the step is done | Claude can't even try | You must manage the tool list between turns |
+| Fixed pipeline in code | Guarantees the whole order | No freedom for the model |
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/permissions">
+
+**`can_use_tool` isn't a gate.** That callback runs only when nothing before it has decided. If `process_refund` is in `allowed_tools`, or the permission mode approves it, your callback isn't called. For a check on every call, the docs point to a `PreToolUse` hook.
+
+</Outside>
+
+<Trap>
+Three of the four options improve the prompt: stronger wording, more examples, a reminder at the end. If the scenario says "must never" or "financial loss", all of them are the same wrong answer. Pick the option in which code stops the call.
+</Trap>
+
+</Item>
+
+<Item id="D1.4.2">
+
+<Rules>
+- **One message can hold several cases.** List the concerns first, then investigate each one.
+- **Investigate in parallel, with shared context.** Customer, account and order history are fetched once and used by all.
+- **Write one answer.** The customer gets a single resolution that covers every point, not three replies.
+- **Escalate the part that needs it,** and resolve the rest.
+- **The person who takes over doesn't see the transcript.** The handoff must be complete on its own.
+- **A handoff has fixed fields:** customer id, problem, root cause, actions already taken, amount, recommended action.
+- **Require the fields in the tool's schema,** so that a one-line escalation isn't possible.
+</Rules>
+
+### Several concerns in one message
+
+"My March invoice is wrong, the replacement router never arrived, and I want to change the email on my account."
+
+1. **Separate:** billing dispute, missing delivery, account change.
+2. **Fetch the shared context once:** `get_customer` returns the verified id that all three need.
+3. **Investigate in parallel:** invoice lines, shipment tracking and the email-change policy don't depend on each other. Claude can request these lookups in the same response.
+4. **Look for links:** the wrong invoice may be the charge for the router that never arrived. Then it's one cause with two symptoms.
+5. **Answer once,** point by point: what was done, what's pending, and what the customer has to do.
+
+| Mistake | Effect |
+|---|---|
+| Answer only the first concern | The customer writes again, and first-contact resolution drops |
+| Handle each concern in isolation | Two refunds for the same root cause, or answers that contradict each other |
+| Ask the customer to open three tickets | The work moves to the customer |
+| Escalate everything because one part needs a person | The person receives two problems that the agent could have solved |
+
+For most support messages, one agent with parallel tool calls is enough. Use subagents only when each concern needs a long investigation, and then put the shared facts in each brief.
+
+### A handoff that a person can use
+
+The agent on the other side opens a ticket. They see what you wrote and nothing else.
+
+Weak: "Customer is upset about a refund. Please help."
+
+```json
+{
+  "customer_id": "C-20931",
+  "identity_verified": true,
+  "summary": "Billed twice for order A-7741. Asks for a refund of the second charge.",
+  "root_cause": "Payment retried after a gateway timeout. Both captures settled.",
+  "evidence": ["charge ch_01 on 2026-11-03", "charge ch_02 on 2026-11-03", "one shipment"],
+  "actions_taken": ["verified identity", "confirmed the duplicate", "no refund issued"],
+  "refund_amount": 640.00,
+  "currency": "USD",
+  "escalation_reason": "Amount is above the agent's limit",
+  "recommended_action": "Refund ch_02 in full",
+  "customer_was_told": "A person will answer within one business day"
+}
+```
+
+| Field | Question it answers |
+|---|---|
+| Customer id, verified or not | Who is it, and do I have to verify again? |
+| Root cause and evidence | What happened, and how do we know? |
+| Actions taken | What must I not repeat? |
+| Amount and recommended action | What decision do I have to make? |
+| Escalation reason | Why did this come to me? |
+| What the customer was told | What promise do I have to keep? |
+
+If something is unknown, write that it's unknown. "Root cause: not determined; carrier data unavailable" is useful. A guess written as a fact makes the person act on it.
+
+### Make the handoff reliable
+
+Define `escalate_to_human` with a schema in which these fields are required. Check the values as well: a schema can require `root_cause`, but it doesn't notice that the text says "n/a".
+
+Escalating in the middle of a process has one more risk: half-finished actions. If the agent has already cancelled the order but hasn't refunded it, `actions_taken` must say so. Otherwise the person can cancel twice, or assume that nothing was done.
+
+When to escalate is part of D5.2. Here, the question is **what goes in the handoff**.
+
+<Trap>
+"Attach the full conversation so that the person has all the context." The scenario usually says that they have no access to it, and a 60-message transcript isn't a summary anyway. The answer is a structured summary with the cause, the amount and a recommendation.
+</Trap>
+
+</Item>

@@ -1,0 +1,13 @@
+[
+  {"id": "D1.6.1-c1", "item": "D1.6.1", "front": "When do you use prompt chaining?", "back": "When the steps are known in advance and are the same each time, such as a review with fixed aspects."},
+  {"id": "D1.6.1-c2", "item": "D1.6.1", "front": "When do you use dynamic decomposition?", "back": "When each finding decides the next step, such as an unknown bug or an unfamiliar codebase."},
+  {"id": "D1.6.1-c3", "item": "D1.6.1", "front": "What is the main advantage of checks between the steps of a chain?", "back": "They stop a bad output before the next step builds on it, and show which step failed."},
+  {"id": "D1.6.1-c4", "item": "D1.6.1", "front": "How do you keep an adaptive investigation under control?", "back": "Ask for evidence for each new subtask, and set a budget and a stopping rule."},
+  {"id": "D1.6.1-c5", "item": "D1.6.1", "front": "When is neither pattern needed?", "back": "When one call already does the job. Splitting it only adds cost."},
+  {"id": "D1.6.1-c6", "item": "D1.6.1", "front": "When does a routing step fit?", "back": "When requests fall into a few clear types and each type needs its own prompt. Mixed requests fit a model-driven loop better."},
+  {"id": "D1.6.2-c1", "item": "D1.6.2", "front": "How do you review a large pull request?", "back": "One local pass for each file with the same criteria, and then an integration pass across files."},
+  {"id": "D1.6.2-c2", "item": "D1.6.2", "front": "Why doesn't a larger context window fix an uneven review?", "back": "The files already fit. Too much material competes for attention in one pass."},
+  {"id": "D1.6.2-c3", "item": "D1.6.2", "front": "What does the integration pass receive?", "back": "Changed interfaces, data flow and the local findings, not all the files again."},
+  {"id": "D1.6.2-c4", "item": "D1.6.2", "front": "\"Add tests to this legacy system\": what are the first steps?", "back": "Map the structure, find the high-impact areas, and write a prioritized plan. Tests come after that."},
+  {"id": "D1.6.2-c5", "item": "D1.6.2", "front": "The agent discovers a dependency in the middle of its plan. What does it do?", "back": "It adds or reorders tasks and continues. The plan is a living document, best kept in a file."}
+]

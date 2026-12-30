@@ -1,0 +1,265 @@
+---
+id: D1.1
+domain: D1
+title: Design and implement agentic loops for autonomous task execution
+summary: Whether you can drive a tool loop from stop_reason, return every tool result so that the model can reason about it, and tell a real completion signal from a guess such as text matching or a turn cap.
+items:
+  - id: D1.1.1
+    title: Drive the loop with stop_reason and tool results
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.1.2
+    title: Tell model-driven decisions from fixed tool sequences
+    priority: medium
+    sources: [gaps/D1]
+  - id: D1.1.3
+    title: Avoid the wrong ways to end a loop
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.1.1">
+
+<Rules>
+- **`stop_reason` decides, nothing else.** `tool_use` → run the tools and send the results. `end_turn` → Claude has finished.
+- **The API is stateless.** Each request carries the whole history: the user message, Claude's response and your tool results. If a result isn't in `messages`, Claude never saw it.
+- **Append the assistant response unchanged,** including its `tool_use` blocks, and then a `user` message with the results.
+- **One `tool_result` per `tool_use`,** matched by `tool_use_id`, all in the same user message. This includes calls that failed or that you chose not to run.
+- **A failed tool isn't a failed loop.** Return the error with `is_error: true` and let Claude decide what to do.
+- **Neither `tool_use` nor `end_turn`? The task isn't confirmed as done.** Handle `max_tokens`, `pause_turn`, `refusal` and the others explicitly.
+</Rules>
+
+### The cycle
+
+1. Send `messages`, `tools` and the system prompt.
+2. Read `stop_reason`.
+3. On `tool_use`, append Claude's response, run every tool that it asked for, and append the results as one `user` message.
+4. Go to step 1. On `end_turn`, return the text.
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()
+
+def run_agent(task: str, tools: list, handlers: dict, max_rounds: int = 25) -> str:
+    messages = [{"role": "user", "content": task}]
+    for _ in range(max_rounds):                       # safety net, not the exit
+        response = client.messages.create(
+            model="claude-opus-5-6", max_tokens=4096, tools=tools, messages=messages,
+        )
+        messages.append({"role": "assistant", "content": response.content})
+
+        if response.stop_reason == "tool_use":
+            messages.append({"role": "user", "content": [
+                run_tool(block, handlers)
+                for block in response.content if block.type == "tool_use"
+            ]})
+            continue
+        if response.stop_reason == "pause_turn":      # server tool loop paused: just resend
+            continue
+        if response.stop_reason == "end_turn":
+            return "".join(b.text for b in response.content if b.type == "text")
+        raise RuntimeError(f"incomplete run: {response.stop_reason}")
+    raise RuntimeError("safety limit reached before end_turn")
+
+def run_tool(block, handlers) -> dict:
+    try:
+        return {"type": "tool_result", "tool_use_id": block.id,
+                "content": handlers[block.name](**block.input)}
+    except Exception as exc:
+        return {"type": "tool_result", "tool_use_id": block.id,
+                "content": f"{block.name} failed: {exc}", "is_error": True}
+```
+
+Three details in this code are typical exam material:
+
+- **The assistant message goes in before the results.** Without it, the `tool_result` blocks point to calls that don't exist in the history, and the API rejects the request.
+- **The loop visits all the blocks.** One response can hold text and several `tool_use` blocks. Code that reads only `content[0]` misses calls.
+- **The exit is `end_turn`.** The `for` limit only catches a run that has gone wrong, and it raises an error instead of returning a partial answer as if it were final.
+
+### Why results go back into the history
+
+Claude chooses the next action from what it can see. Suppose that `lookup_order` returns "delivered 41 days ago, return window 30 days". With that result in context, the next step can be a policy check or an escalation. Without it, Claude calls the same tool again or invents the date.
+
+| Symptom | Likely cause |
+|---|---|
+| Claude repeats the same call | The result wasn't appended, or it went back without useful content |
+| 400 error: `tool_use` ids without `tool_result` blocks | A result is missing, or another message sits between the call and its results |
+| Claude stops making parallel calls | Each result went back in its own user message, instead of all together |
+| Claude answers with invented data after a failure | The error was swallowed and an empty string was returned |
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls">
+
+**Format rules.** In the user message, `tool_result` blocks come **first**; text before them causes a 400 error. Text after them is allowed when only client tools were called, but avoid it as a habit: Claude can learn to expect user text after every tool call and end its turn early, sometimes with an [empty `end_turn` response](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons).
+
+If you skip a call, for example because an earlier one failed, still return a `tool_result` for it with `is_error: true` and a short explanation. Error text should say what went wrong and what to try next, not only "failed".
+
+</Outside>
+
+### All the stop reasons
+
+The guide names `tool_use` and `end_turn`. The API has more, and a production loop needs a branch for them.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">
+
+| `stop_reason` | Meaning | What the loop does |
+|---|---|---|
+| `tool_use` | Claude is calling a tool that you run | Run it, append results, continue |
+| `end_turn` | Claude finished its response | Return the answer |
+| `max_tokens` | Output hit your `max_tokens` | Truncated. Raise the limit or continue. Don't run a cut-off `tool_use` block |
+| `stop_sequence` | One of your `stop_sequences` appeared | Read the `stop_sequence` field |
+| `pause_turn` | The loop of a **server** tool, such as web search, reached its iteration limit (10 by default) | Append the response and resend with the same tools and **no** new user message |
+| `refusal` | Claude declined. It's an HTTP 200, not an error | Read `stop_details`. Don't resend the same request in a loop |
+| `model_context_window_exceeded` | The context window is full | Treat as truncated. Reduce the context |
+| `schema_enforcement_failed` | Rare: output doesn't match a strict schema | Discard the response and don't run its tool calls |
+
+`server_timeout` also exists, only for a beta feature (Resumable Messages). A stop reason is part of a **successful** response. HTTP 4xx and 5xx errors are a different path, with their own handling.
+
+</Outside>
+
+### Who runs the loop
+
+| Option | You write | Use it when |
+|---|---|---|
+| Messages API, manual loop | The whole cycle above | You need control over how each call runs |
+| Tool runner in the client SDK | Tool functions | You want a standard loop over your own tools |
+| **Claude Agent SDK** | Options, tools, hooks | You want the Claude Code loop, with built-in tools, permissions, subagents and sessions |
+
+With the Agent SDK, you don't check `stop_reason` to continue: the SDK runs tools and feeds results back by itself. You read the end of the run from the `ResultMessage`.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/agent-loop">
+
+```python
+from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
+
+async def investigate(prompt: str) -> str | None:
+    options = ClaudeAgentOptions(allowed_tools=["Read", "Grep", "Glob"], max_turns=30)
+    async for message in query(prompt=prompt, options=options):
+        if isinstance(message, ResultMessage):
+            if message.subtype == "success" and not message.is_error:
+                return message.result
+            print(message.subtype, message.stop_reason, message.session_id)
+    return None
+```
+
+`subtype` is `success`, `error_max_turns`, `error_max_budget_usd`, `error_during_execution` or `error_max_structured_output_retries`. Only `success` has a `result`, and even then you must check `is_error`: a failed API request can end with the subtype `success`. A single-shot `query()` also **raises** after it yields an error result, so wrap it in `try` if the program must go on.
+
+</Outside>
+
+<Trap>
+"The response contains text, so Claude has finished." Claude often writes a sentence such as "I'll check the order first" in the same response as a `tool_use` block. The `stop_reason` of that response is `tool_use`. Return at that point and the user gets a promise instead of a result.
+</Trap>
+
+</Item>
+
+<Item id="D1.1.2">
+
+<Rules>
+- **Model-driven:** Claude reads the context and picks the next tool. Use it when the right path depends on what each result says.
+- **Pre-configured:** your code fixes the order or the branches. Use it when the path is known and must be the same every time.
+- **Test with one question:** can you draw the flowchart before the request arrives? If you can, code it. If the branches depend on findings, let the model choose.
+- **They combine.** A usual design is a model-driven loop with a few hard gates in code for the steps that can't fail.
+- **Improve choices with better tool descriptions and context,** not with a keyword router in front of the model.
+</Rules>
+
+### The two styles
+
+| | Model-driven loop | Fixed sequence or decision tree |
+|---|---|---|
+| Who picks the next step | Claude, from the conversation and the results | Your code |
+| Handles unforeseen cases | Yes, within its tools | Only the branches that you wrote |
+| Path | Can differ between runs | The same every time |
+| Cost and latency | Variable | Predictable |
+| Audit | Read the transcript | Read the code |
+| Typical failure | Skips a step or takes a detour | Breaks on a case that nobody planned |
+| Fits | Support cases, debugging, research | Nightly report, extraction → validation → storage |
+
+A customer writes: "I was charged twice and one of the parcels never came." A decision tree needs a branch for "double charge plus missing parcel". A model-driven agent calls `get_customer`, looks up both orders, sees that one charge is only an authorization hold, and concentrates on the parcel. Nobody had to plan that combination.
+
+The opposite case: every invoice goes through extract, validate and save. No result changes the order, so an agent that "decides" the next step only adds cost and a chance to skip validation.
+
+### Where to put the boundary
+
+Give the model freedom over **investigation** and keep control in code over **consequences**:
+
+- Claude decides which lookups to make, in which order, and when it has enough evidence.
+- Code decides whether `process_refund` may run at all (D1.4.1 covers gates, and D1.5 covers hooks).
+
+A gate isn't a decision tree. It blocks one unsafe transition and leaves all the other choices to the model.
+
+### Signs that you chose the wrong style
+
+| You see | It means |
+|---|---|
+| The `if` tree gets a new branch every week | The problem is open-ended. Move to a model-driven loop |
+| A regular expression on the user's message chooses the tool | You replaced language understanding with keywords. Give Claude the tools and good descriptions |
+| The prompt has 14 numbered steps that must run in order | The sequence is fixed. Put it in code, one focused call per step |
+| Two runs on the same input take different paths, and auditors object | You need a fixed pipeline, or at least gates on the audited steps |
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">
+
+The docs describe tool use as a contract. You define the operations and their shapes. Claude decides **when and how** to call them, but it never runs anything by itself: it emits a structured request, and your code (or Anthropic's servers, for server tools) executes it. That's why code can always refuse a call, however confident the model is.
+
+</Outside>
+
+<Trap>
+"The agent sometimes picks the wrong lookup, so force the order with a classifier that selects the tool before each turn." This throws away the reason for using an agent. First check the tool descriptions and what the model can see. Fix the order in code only for a step that must always come first.
+</Trap>
+
+</Item>
+
+<Item id="D1.1.3">
+
+<Rules>
+- **Don't parse text to detect the end.** "Done", "task complete" or a missing question mark aren't signals. `stop_reason` is.
+- **Don't treat the presence of text as completion.** Text and `tool_use` can arrive in the same response.
+- **Don't use an iteration cap as the main exit.** It cuts long tasks that are going well, and it doesn't make short ones finish.
+- **Do keep a cap as a safety net,** set well above normal use, and report it as an incomplete run.
+- **Reaching a cap isn't success.** Return the partial state, resume with a higher limit, or escalate.
+- **Fix the cause of endless loops:** missing results, vague errors, unlimited retries.
+</Rules>
+
+### Three anti-patterns
+
+| Anti-pattern | How it fails | Do this |
+|---|---|---|
+| `if "task complete" in text: break` | Claude words the ending in another way and the loop goes on. Or it writes "the first task is complete" in the middle and the loop stops | Check `stop_reason == "end_turn"` |
+| `for i in range(5)` as the normal exit | A 9-step case is cut at step 5, usually after some side effects | Loop on `stop_reason`, with a high limit that raises |
+| `if response.content[0].type == "text": return` | Claude explains and then calls a tool. The call is lost | Look for `tool_use` through `stop_reason` |
+
+The third one has a variant: a tool called `finish` that the model must call. It can be useful to get a structured final answer, but it doesn't replace `stop_reason`. Claude can still end its turn without calling it, so the loop needs the `end_turn` branch in any case.
+
+### What a cap is for
+
+A cap answers "how much am I willing to lose if something goes wrong?", not "how long does this task take?". Measure the distribution of real runs. If 95% end within 12 rounds, a cap of 40 never touches healthy work and still stops a runaway.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/agent-loop">
+
+The Agent SDK has two limits, and both are **off by default**: `max_turns` and `max_budget_usd`. The docs recommend a budget as a good default for production agents. That agrees with the guide: limits protect you, and the normal end is still a response without tool calls.
+
+- `max_turns` counts each turn with tool calls, plus one for the final text. Set it to the exact number of tool turns and you lose the final answer.
+- At the limit, the `ResultMessage` has the subtype `error_max_turns` or `error_max_budget_usd`, and there's no `result` field. `session_id` is present, so you can resume with a higher limit.
+- Spend can pass the budget by about one response, so leave some headroom.
+
+</Outside>
+
+### When the loop really doesn't end
+
+| Cause | Fix |
+|---|---|
+| Results aren't appended, so Claude asks again | Append them |
+| The tool returns "Operation failed" and Claude retries forever | Return the type of error and whether a retry can help, and limit retries per tool |
+| The task has no finish line ("improve this codebase") | State what "done" means in the prompt |
+| Claude stops too early, before a check has run | A `Stop` hook that runs the check and sends the failure back |
+
+<Outside source="https://code.claude.com/docs/en/hooks#stop-decision-control">
+
+A `Stop` hook can return `decision: "block"` with a `reason`, and Claude continues with that reason as feedback. It suits checks that code can decide, such as "the tests pass". Claude Code overrides the block after eight in a row without a tool call between them, so the hook can't trap the session forever.
+
+</Outside>
+
+<Trap>
+"Lower the maximum number of iterations so that the agent stops on time." The cap doesn't know whether the work is finished. If runs end too early or too late, the bug is in the completion check or in what the tools return, not in the number.
+</Trap>
+
+</Item>

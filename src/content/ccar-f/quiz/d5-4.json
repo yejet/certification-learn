@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D5.4.1-q1",
+    "item": "D5.4.1",
+    "kind": "single",
+    "stem": "For three hours, Claude has been exploring a legacy system with you. At first it named the class `OrderGateway` and its methods. Now it says that \"systems like this usually have a repository layer\". What is the best measure for the rest of the work?",
+    "options": [
+      {"text": "Ask the last question again, and add that the answer should be more precise.", "correct": false, "why": "The earlier findings are buried in the context. A repeated question doesn't bring them back reliably."},
+      {"text": "Change to a model with a larger context window, and continue the same session.", "correct": false, "why": "The old output is still there and still competes for attention."},
+      {"text": "Let Claude write findings to a file, and read it before each new question.", "correct": true, "why": "The concrete facts live outside the context and come back when they're needed."},
+      {"text": "Let Claude read all the files again that it has read since the start of the session.", "correct": false, "why": "It adds even more content to a context that already has too much."}
+    ]
+  },
+  {
+    "id": "D5.4.1-q2",
+    "item": "D5.4.1",
+    "kind": "single",
+    "stem": "You're planning a refactoring with Claude. To continue, you need to know which of 140 test files use the scheduler. The names don't show it, so the files have to be searched and partly read. What should you do?",
+    "options": [
+      {"text": "Let the main session read the 140 files, so that it knows all the details later.", "correct": false, "why": "The plan would be pushed aside by content that you need only once."},
+      {"text": "Let a subagent do the search and return only the list of paths.", "correct": true, "why": "The reading stays in its context, and the main session gets the answer and keeps the overview."},
+      {"text": "Run `/clear`, search the files, and then explain the refactoring again.", "correct": false, "why": "You'd lose the plan that you're working on."},
+      {"text": "Skip the search, and let the failing tests show the affected files later.", "correct": false, "why": "It postpones information that you need for the plan."}
+    ]
+  },
+  {
+    "id": "D5.4.1-q3",
+    "item": "D5.4.1",
+    "kind": "single",
+    "stem": "In phase 1, subagents have mapped the modules of a payment system. In phase 2, four new subagents should look for missing approvals. In a test, each of them first explored the same modules again. What should you change?",
+    "options": [
+      {"text": "Use one subagent for phase 2, so that the modules are explored only once more.", "correct": false, "why": "It gives up the parallel work and still repeats part of phase 1."},
+      {"text": "Give the four subagents the complete output of all the searches of phase 1.", "correct": false, "why": "It fills their context with raw material. They need the conclusions."},
+      {"text": "Tell the four subagents that the modules are already known and needn't be explored.", "correct": false, "why": "They don't have this knowledge. The instruction doesn't tell them what was found."},
+      {"text": "Put a summary of the findings of phase 1 into the prompt of each new subagent.", "correct": true, "why": "New subagents start without the earlier context. The summary gives them the relevant names and paths."}
+    ]
+  },
+  {
+    "id": "D5.4.1-q4",
+    "item": "D5.4.1",
+    "kind": "single",
+    "stem": "After a long discovery phase, your Claude Code session is full of search results. The important conclusions are clear, and you now want to implement the change in the same session. What is the best next step?",
+    "options": [
+      {"text": "Run `/compact` with a note on what to keep, such as the decisions and the file paths.", "correct": true, "why": "It removes the raw output and keeps what the implementation needs."},
+      {"text": "Run `/clear`, because the search results aren't needed for the implementation.", "correct": false, "why": "It also removes the conclusions. It fits when the next task is unrelated."},
+      {"text": "Continue without a change, because the earlier results could still be useful.", "correct": false, "why": "The noise makes the answers worse, and an automatic compaction may come in the middle of the work."},
+      {"text": "Write all the search results to `CLAUDE.md`, so that they're loaded again when needed.", "correct": false, "why": "The file loads in every session. It would bring the noise into all future work."}
+    ]
+  },
+  {
+    "id": "D5.4.1-q5",
+    "item": "D5.4.1",
+    "kind": "multi",
+    "stem": "You run `/compact` in a long Claude Code session. Which two pieces of information can you still rely on in full afterward? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "An instruction that you gave only in the chat two hours ago", "correct": false, "why": "It becomes part of the summary and can be shortened or lost."},
+      {"text": "The exact text of the source files that were read at the start", "correct": false, "why": "The content was in the conversation. After compaction, a file has to be read again."},
+      {"text": "The rules in the `CLAUDE.md` file in the root of the project", "correct": true, "why": "Claude Code loads this file from disk again after compaction."},
+      {"text": "The findings that Claude saved in a notes file in the repository", "correct": true, "why": "The file isn't part of the conversation. Claude can read it again at any time."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q1",
+    "item": "D5.4.2",
+    "kind": "single",
+    "stem": "A coordinator and eight subagents analyze a large codebase for several hours. After five modules, the process crashes, and everything starts again from zero. Which design avoids this?",
+    "options": [
+      {"text": "The coordinator writes a complete report to a file when all eight modules are finished.", "correct": false, "why": "A crash before the end leaves nothing, which is the case that you want to cover."},
+      {"text": "The coordinator keeps the results of the modules in its context and repeats them in each turn.", "correct": false, "why": "The context is lost with the process, and the repetition uses more and more space."},
+      {"text": "Each agent saves its result to a known path, and a manifest lists the status of each module.", "correct": true, "why": "Finished work is on disk, and the manifest shows what is still missing."},
+      {"text": "Each agent starts again after a crash and checks by itself whether its module looks finished.", "correct": false, "why": "Without a record of the status, every agent has to guess, and results can be lost or repeated."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q2",
+    "item": "D5.4.2",
+    "kind": "single",
+    "stem": "After a crash, a manifest says that the module `orders` is `done`, but its result file is empty. The agent had updated the manifest just before it saved the result. How should you prevent this?",
+    "options": [
+      {"text": "Let the agent update the manifest twice, once before and once after it saves the result.", "correct": false, "why": "The first update can still say `done` when the result doesn't exist."},
+      {"text": "Save the result first, and set the status to `done` only after the file is complete.", "correct": true, "why": "If a crash comes between the two steps, the module counts as unfinished and is repeated."},
+      {"text": "Save the results of all the modules in the manifest, so that there's only one file.", "correct": false, "why": "The file becomes large, and parallel agents would overwrite each other's data."},
+      {"text": "Remove the status from the manifest, and run each module again after a crash.", "correct": false, "why": "It avoids the contradiction by giving up the benefit of the saved work."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q3",
+    "item": "D5.4.2",
+    "kind": "single",
+    "stem": "A coordinator restarts after a crash and reads the manifest. It starts new subagents for the three open modules with their standard prompts. They include generated code, although the run had decided to exclude it. The decision is in the manifest. What is missing?",
+    "options": [
+      {"text": "The coordinator has to put the saved decisions into the prompts of the subagents.", "correct": true, "why": "New subagents don't know the manifest or the earlier run. They only know their prompt."},
+      {"text": "The subagents have to be started in the same order as in the run before the crash.", "correct": false, "why": "The order doesn't pass on any decision."},
+      {"text": "The coordinator has to resume its old session instead of reading the manifest.", "correct": false, "why": "The old messages wouldn't reach the new subagents either."},
+      {"text": "The three modules have to be analyzed by the coordinator, which knows the decision.", "correct": false, "why": "It would fill the coordinator's context with work that the subagents can do."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q4",
+    "item": "D5.4.2",
+    "kind": "single",
+    "stem": "Six agents work in parallel, and each one adds its results to the same `state.json`. After the run, the results of two agents are missing, although neither reported an error. What is the best fix?",
+    "options": [
+      {"text": "Let the agents read the file again after writing, and repeat the write if needed.", "correct": false, "why": "Another agent can overwrite the file right after the check."},
+      {"text": "Run the six agents one after the other, so that only one of them writes at a time.", "correct": false, "why": "It solves the conflict by giving up the parallel work."},
+      {"text": "Ask the agents in the prompt not to delete the results of the other agents.", "correct": false, "why": "They don't do it on purpose. Each one saves an older version of the shared file."},
+      {"text": "Give each agent its own file, and let only the coordinator update the manifest.", "correct": true, "why": "Without shared writes, no agent can overwrite the work of another one."}
+    ]
+  },
+  {
+    "id": "D5.4.2-q5",
+    "item": "D5.4.2",
+    "kind": "multi",
+    "stem": "You define the manifest for a long multi-agent run. Which two fields per unit does the coordinator need to continue after a crash? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The status of the unit, such as `done` or `pending`", "correct": true, "why": "It decides which units have to be started again."},
+      {"text": "The complete list of the tool calls of the agent", "correct": false, "why": "It makes the manifest large, and the coordinator doesn't need it to continue."},
+      {"text": "The reasoning that led the agent to its conclusions", "correct": false, "why": "It isn't state. Relevant conclusions belong in the result file."},
+      {"text": "The path of the file with the result of the unit", "correct": true, "why": "The coordinator can check the finished work and use it in the synthesis."}
+    ]
+  }
+]

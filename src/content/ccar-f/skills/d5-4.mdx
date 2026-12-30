@@ -1,0 +1,174 @@
+---
+id: D5.4
+domain: D5
+title: Manage context effectively in large codebase exploration
+summary: Whether you can recognize a session whose context has degraded, choose between a scratchpad, a subagent, /compact and a fresh start, and design a long multi-agent run that can continue after a crash.
+items:
+  - id: D5.4.1
+    title: Counter context degradation with scratchpads, subagents and /compact
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.4.2
+    title: Persist state so work survives a crash
+    priority: medium
+    sources: [gaps/D5]
+---
+
+<Item id="D5.4.1">
+
+<Rules>
+- **The symptom:** answers stop naming the classes found earlier and start to describe "typical patterns", or contradict what was said an hour ago.
+- **Findings must outlive the context → scratchpad file.** Write class names, paths and decisions; read it before the next question.
+- **Verbose search, short answer → subagent.** The file contents stay in its context, and only the conclusion returns.
+- **Session full of old discovery output, same task → `/compact`**, with a focus.
+- **New, unrelated task → `/clear`.** Compacting keeps a summary that you don't need.
+- **Between phases, summarize first**, then put that summary into the prompts of the next subagents.
+</Rules>
+
+### Pick the technique
+
+| Problem | Technique | Limit |
+|---|---|---|
+| Key findings fade in a long session | Scratchpad file | Useful only if the agent reads it again |
+| The next question needs 50 file reads | Subagent | Starts without your conversation; give it what it needs |
+| The window is full of old output | `/compact` | A summary: exact details may go |
+| A phase ends and another begins | Phase summary injected into the new agents | You choose what goes in |
+| The topic changes | `/clear` | Nothing stays, except files and `CLAUDE.md` |
+
+They combine well: subagents explore, the main agent writes the conclusions to the scratchpad, and `/compact` removes the rest.
+
+### Scratchpad
+
+```text
+# notes/refund-flow.md
+## Confirmed
+- Entry point: api/refunds.py: create_refund()
+- Approval check: policy/approval.py: ApprovalGate.check(), limit in settings.REFUND_LIMIT
+- jobs/nightly_refunds.py builds RefundService directly and skips ApprovalGate
+## Open
+- Who sets REFUND_LIMIT in staging?
+## Ruled out
+- The webhook handler only reads
+```
+
+Write **specific** names, not impressions. "The approval logic is complex" helps nobody after compaction. "Ruled out" saves a second search. Ask for it explicitly: "Update notes/refund-flow.md after each finding, and read it before you answer."
+
+### Subagents
+
+Give each one a **bounded question**:
+
+- "List the test files that touch `RefundService`. Return paths only."
+- "Which modules depend on `create_refund()`? Return file and reason."
+
+The main agent keeps the overall picture. A subagent doesn't see your conversation, so include names that are already known: "The entry point is `create_refund()` in `api/refunds.py`."
+
+### From one phase to the next
+
+Phase 1 maps the payment modules; phase 2 checks each one for missing approval. If phase 2 agents start with only "check the module", each one repeats phase 1.
+
+1. Close phase 1 with a short summary: entry points, relevant classes, exclusions.
+2. Put that summary in the prompt of every phase 2 agent, plus its own question.
+3. Leave out the raw search output. It's what you wanted to get rid of.
+
+<Outside source="https://code.claude.com/docs/en/sub-agents">
+
+Claude Code has a built-in read-only `Explore` subagent for this. A **fork** is the exception to isolation: it inherits the whole conversation. Results also cost context. Ten subagents that return long reports fill the main window again, so ask for short answers.
+
+</Outside>
+
+### /compact
+
+`/compact` replaces the conversation with a summary. Add what must stay: `/compact keep the refund flow, file paths and open questions`. Run it at a natural break, such as the end of discovery, rather than in the middle of an edit.
+
+<Outside source="https://code.claude.com/docs/en/context-window#what-survives-compaction">
+
+**Compaction also runs automatically** near the auto-compact window. It works the same way, but Claude guesses what matters. The threshold depends on the model and the configuration.
+
+| After compaction | What happens |
+|---|---|
+| Project-root `CLAUDE.md`, rules without `paths`, auto memory | Reloaded from disk |
+| The plan from plan mode | Reloaded from disk |
+| Rules with `paths` and `CLAUDE.md` in subdirectories | Loaded again on demand |
+| An instruction given only in the chat | May be lost in the summary |
+
+To guide every compaction, add a "Compact Instructions" section to `CLAUDE.md`. `/context` shows what fills the window.
+
+</Outside>
+
+<Trap>
+"Switch to a model with a larger window" for an agent that has begun to generalize. The old output still competes for attention. Remove the noise and bring back the facts.
+</Trap>
+
+<Trap>
+Writing the findings to the project's `CLAUDE.md`. It loads in every session for every teammate. Temporary notes belong in a scratchpad file; only lasting rules belong in `CLAUDE.md`.
+</Trap>
+
+</Item>
+
+<Item id="D5.4.2">
+
+<Rules>
+- **State lives in files, not only in the conversation.** A crash takes the process, not the disk.
+- **Each agent exports its state to a known location** when it finishes a unit of work, not at the end of the run.
+- **A manifest lists all the units:** status, owner, output file. The coordinator reads it first on resume.
+- **On resume, inject the state into the agents' prompts.** New subagents don't know about earlier runs.
+- **Repeat only what isn't complete.** Mark a unit as done only after its output is saved.
+- **Structured data for status, prose for notes.**
+</Rules>
+
+### The manifest
+
+```json
+{
+  "run_id": "audit-2026-12-30",
+  "goal": "Map every caller of the legacy auth module",
+  "updated_at": "2026-12-30T14:20:00Z",
+  "units": [
+    { "id": "billing", "status": "done", "output": "state/billing.json" },
+    { "id": "orders", "status": "in_progress", "output": "state/orders.json", "last_step": "listed exports" },
+    { "id": "admin", "status": "pending" }
+  ],
+  "decisions": ["Generated clients in gen/ are out of scope"]
+}
+```
+
+What happens after a crash:
+
+1. The coordinator loads the manifest from the known path.
+2. It checks that the output of each `done` unit exists and is readable.
+3. It starts agents for `in_progress` and `pending` units, and puts the saved state, the decisions and the goal in their prompts.
+4. It adds the finished outputs to the synthesis without running them again.
+
+### Order of writes
+
+Save the output first, then change the status. In the other order, a crash between the two leaves a unit marked `done` with no data, and nobody goes back to it.
+
+With several agents in parallel, let each one write **its own file**, and only the coordinator write the manifest. Shared writes lose updates.
+
+### Manifest or session resume?
+
+| Need | Use |
+|---|---|
+| Continue one conversation where it stopped | `--resume` (D1.7) |
+| Continue a run with many agents and units | Manifest and state files |
+| The code changed a lot since the last session | Fresh session, with the saved state as a summary |
+
+Resuming the coordinator's session brings back its messages. It isn't a reliable list of which units are complete, or proof that their outputs were saved.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#state-management-best-practices">
+
+**The docs recommend the same split:** JSON for status, such as test results, free text for progress notes, and git as a log with restore points. They also suggest considering a **fresh context window that reads the state files** instead of compaction, because current models recover state well from the file system.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">
+
+**In your own API application**, the memory tool gives Claude file operations under `/memories`. Your code runs them and stores the data. When the tool is present, the API adds an instruction to check memory first and to assume that an interruption can happen at any time.
+
+</Outside>
+
+<Trap>
+A checkpoint written by the coordinator only when all the subagents have finished. A crash at 90% loses everything. Save after every unit.
+</Trap>
+
+</Item>

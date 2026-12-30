@@ -1,0 +1,146 @@
+[
+  {
+    "id": "D3.1.1-q1",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "A platform team uses Claude Code for code generation. Four senior engineers get code that wraps errors in the team's `AppError` class. A contractor who joined on Monday cloned the same repository and gets plain exceptions. All of them run the same version and model. What is the most likely cause and fix?",
+    "options": [
+      {"text": "The contractor needs a subdirectory CLAUDE.md. Copy the rule into each folder where errors are thrown.", "correct": false, "why": "Copies in many folders drift apart. One rule for the whole repository belongs in the project file."},
+      {"text": "The rule is too weak in the project CLAUDE.md. Reword it with strong emphasis and repeat it in each section.", "correct": false, "why": "The other four get the behavior, and a weak project rule would affect everybody. Emphasis doesn't help a person whose session never receives the rule."},
+      {"text": "The contractor's session has little history. Resume a senior engineer's session so that the pattern carries over.", "correct": false, "why": "History isn't a way to share standards, and the next new hire would have the same problem. The instruction is missing from the shared configuration."},
+      {"text": "The rule is in the senior engineers' user-level files. Move it to the project CLAUDE.md and commit it.", "correct": true, "why": "User-level instructions stay on each person's machine. A committed project file reaches everyone who clones the repository."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q2",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "You maintain a monorepo. The payments directory uses its own idempotency conventions, and the other 14 services don't. Engineers start Claude Code at the repository root. You want the conventions in version control, but absent from sessions that never touch payments. Where do you put them?",
+    "options": [
+      {"text": "In `~/.claude/CLAUDE.md` on each payments engineer's laptop", "correct": false, "why": "This isn't in version control, and it loads in every project those engineers open."},
+      {"text": "In the root `CLAUDE.md`, under a heading named Payments", "correct": false, "why": "The root file loads in every session that starts there, so all 14 other services pay for text they don't need."},
+      {"text": "In `services/payments/CLAUDE.md`, committed with the payments code", "correct": true, "why": "A subdirectory file loads when Claude works with files there. It's shared through version control and doesn't load in the other sessions."},
+      {"text": "In a payments file that the root `CLAUDE.md` imports with `@`", "correct": false, "why": "An import loads together with the file that contains it. The conventions would be present in every session."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q3",
+    "item": "D3.1.1",
+    "kind": "single",
+    "stem": "An engineer reports that Claude Code follows the logging convention in some sessions and ignores it in others. The convention is in one of several CLAUDE.md files in a large repository, and the engineer starts sessions from different directories. What should you do first?",
+    "options": [
+      {"text": "Raise the effort level for the repository, because inconsistent behavior shows a lack of reasoning.", "correct": false, "why": "More reasoning can't recover an instruction that isn't in the context."},
+      {"text": "Inspect which memory files are loaded in a session that fails, and compare it with one that works.", "correct": true, "why": "Which files load at launch depends on the start directory. The listing separates a file that never loaded from an instruction that loaded and was ignored."},
+      {"text": "Rewrite the convention with a short code example, and ask the engineer to observe the next ten sessions.", "correct": false, "why": "Better wording can help adherence, but it's a guess here. The pattern across directories suggests that the file is sometimes absent."},
+      {"text": "Copy the convention into the CLAUDE.md of every directory, so that no start location can miss it.", "correct": false, "why": "This hides the cause and creates many copies to maintain. Diagnose which file loads before you change the layout."}
+    ]
+  },
+  {
+    "id": "D3.1.1-q4",
+    "item": "D3.1.1",
+    "kind": "multi",
+    "stem": "A developer productivity team wants every engineer to follow the same review checklist in one repository. One engineer also wants short answers in every repository they open. Which two placements are correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The answer style in that engineer's `~/.claude/CLAUDE.md`", "correct": true, "why": "The user-level file applies to one person in all their projects, which is what this preference needs."},
+      {"text": "The checklist in the repository's `.claude/CLAUDE.md`, committed", "correct": true, "why": "`.claude/CLAUDE.md` is one of the two valid project locations. The whole team receives it through version control."},
+      {"text": "The checklist in the user-level file of the team lead", "correct": false, "why": "That file exists only on the lead's machine. Nobody else would receive the checklist."},
+      {"text": "The answer style in the repository's root `CLAUDE.md`", "correct": false, "why": "That would impose one person's preference on the team, and it wouldn't follow the engineer to other repositories."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q1",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "A repository's CLAUDE.md has 740 lines: general conventions, 200 lines about React components, 180 about SQL migrations and a 90-line release procedure. Most sessions touch none of those three areas. You must reduce what a typical session loads without losing guidance. Which change achieves this?",
+    "options": [
+      {"text": "Move the three parts to separate files, and import each one from CLAUDE.md with an `@` reference.", "correct": false, "why": "Imported files load together with the file that imports them. The layout improves, but the context cost stays the same."},
+      {"text": "Move the three parts to topic files in `.claude/rules/` that have descriptive names and no frontmatter.", "correct": false, "why": "Rules without `paths` load at launch, like CLAUDE.md. This gives you modularity, not a smaller session."},
+      {"text": "Move the three parts to the user-level file, so that the project file stays below 200 lines.", "correct": false, "why": "The text would still load in every session, for one person only, and the team would lose it."},
+      {"text": "Move the React and SQL parts to rules files with `paths`, and the release procedure to a skill.", "correct": true, "why": "Path-scoped rules load only with matching files, and a skill's body loads only when it's used. A typical session then carries the general conventions alone."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q2",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "Your monorepo has 9 packages and a `standards/` folder with 11 files. Each package follows its own mix of two to four standards, which its maintainers know well. The standards change often and must have one source. How should you connect them?",
+    "options": [
+      {"text": "Each package's CLAUDE.md contains a copy of the relevant sections of the standards.", "correct": false, "why": "Copies diverge when the standards change. The requirement is one source."},
+      {"text": "The root CLAUDE.md imports all 11 files, so that no package can miss a standard.", "correct": false, "why": "Every session would load 11 standards, and most of them don't apply to the package at hand."},
+      {"text": "The root CLAUDE.md lists the 11 file names and asks Claude to open the relevant ones.", "correct": false, "why": "Claude then decides whether to open them, so loading isn't reliable. An import is expanded for you."},
+      {"text": "Each package's CLAUDE.md imports only the standards that its maintainers select.", "correct": true, "why": "Imports keep one source per standard, and each package loads only its own selection when Claude works there."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q3",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "After you split a long CLAUDE.md into `testing.md`, `api-conventions.md` and `deployment.md` under `.claude/rules/`, a colleague measures the context at launch and finds it almost unchanged. None of the files has frontmatter. How do you explain this?",
+    "options": [
+      {"text": "The files must be imported from CLAUDE.md, and without that they load twice at launch.", "correct": false, "why": "Rules files are discovered automatically. No import is needed, and they don't load twice."},
+      {"text": "Claude Code ignores rules files that have no frontmatter, so the old text is still cached.", "correct": false, "why": "Files without frontmatter are valid and load at launch. Nothing keeps the old text."},
+      {"text": "The rules folder loads in full until its files are listed in the project settings file.", "correct": false, "why": "No setting has to list rules files. The `paths` frontmatter decides when each one loads."},
+      {"text": "Rules without `paths` load at launch, so the split changed the layout only.", "correct": true, "why": "Unscoped rules behave like the project CLAUDE.md. Conditional loading starts when you add path patterns."}
+    ]
+  },
+  {
+    "id": "D3.1.2-q4",
+    "item": "D3.1.2",
+    "kind": "single",
+    "stem": "In `packages/search/CLAUDE.md` you want to load `standards/logging.md`, which is at the repository root. Engineers start Claude Code from the root and from inside the package. Which line works in both cases?",
+    "options": [
+      {"text": "`` `@../../standards/logging.md` ``", "correct": false, "why": "Inside backticks the text is a literal mention, and nothing is imported."},
+      {"text": "`@standards/logging.md`", "correct": false, "why": "This resolves to `packages/search/standards/logging.md`, because the path starts at the importing file."},
+      {"text": "`include: ../../standards/logging.md`", "correct": false, "why": "CLAUDE.md has no `include:` directive. This line would be read as plain text."},
+      {"text": "`@../../standards/logging.md`", "correct": true, "why": "A relative import resolves from the file that contains it, so the start directory doesn't matter."}
+    ]
+  },
+  {
+    "id": "D3.1.3-q1",
+    "item": "D3.1.3",
+    "kind": "single",
+    "stem": "A security review finds that Claude Code once read `config/secrets/stripe.json` during debugging. The project CLAUDE.md already says never to open that folder. The team needs Claude's file tools to be blocked from it for everyone who uses the repository. What should you configure?",
+    "options": [
+      {"text": "A rule at the top of CLAUDE.md that names the folder and explains the incident", "correct": false, "why": "The instruction already existed and failed once. Better wording lowers the rate, but it doesn't block the tool."},
+      {"text": "A `PostToolUse` hook on `Read` that records each access to the secrets folder", "correct": false, "why": "`PostToolUse` runs after the file was read. It gives you a record, not a block."},
+      {"text": "A `deny` rule for `Read(./config/secrets/**)` in the committed `.claude/settings.json`", "correct": true, "why": "Claude Code applies deny rules itself, whatever the model decides. The committed settings file applies them to the whole team."},
+      {"text": "A `deny` rule for the same path in your own `.claude/settings.local.json` file", "correct": false, "why": "The mechanism is right, but the local settings file is personal. Teammates wouldn't get the protection."}
+    ]
+  },
+  {
+    "id": "D3.1.3-q2",
+    "item": "D3.1.3",
+    "kind": "single",
+    "stem": "You use Claude Code to accelerate development and must place three requirements: every edited Python file must be formatted, new modules should prefer composition over inheritance, and `terraform apply` must never run. Which assignment fits?",
+    "options": [
+      {"text": "All three in CLAUDE.md, with the last one repeated at the end of the file for extra weight", "correct": false, "why": "Only the preference belongs there. The other two need a guarantee that an instruction can't give."},
+      {"text": "Formatting in CLAUDE.md, composition in a `PreToolUse` hook, `terraform apply` in a deny rule", "correct": false, "why": "Prose doesn't guarantee formatting after every edit, and a script can't judge when inheritance is reasonable."},
+      {"text": "Formatting in a `PostToolUse` hook, composition in CLAUDE.md, `terraform apply` in a deny rule", "correct": true, "why": "An action for every edit needs a hook, a preference with exceptions belongs in prose, and a prohibited command fits a permission rule."},
+      {"text": "All three in `PreToolUse` hooks, because hooks are the only mechanism that Claude Code enforces", "correct": false, "why": "Permission rules are enforced too. Formatting before the edit is too early, and composition needs judgment."}
+    ]
+  },
+  {
+    "id": "D3.1.3-q3",
+    "item": "D3.1.3",
+    "kind": "single",
+    "stem": "Your team keeps adding emphasis to a CLAUDE.md line that asks Claude to run the license-header script after it creates a file. Claude still forgets it about once in 40 files, and the legal department accepts no misses. What should you do?",
+    "options": [
+      {"text": "Use the most capable model for this repository, because it follows instructions better.", "correct": false, "why": "The miss rate may drop, but it stays above zero. The requirement is a guarantee."},
+      {"text": "Run the script from a `PostToolUse` hook that matches the tool that creates files.", "correct": true, "why": "The hook runs on each matching tool call without a decision by the model, so remembering no longer matters."},
+      {"text": "Ask Claude to verify at the end of each session that every new file has a header.", "correct": false, "why": "This adds a second instruction that can also be missed. It isn't enforcement."},
+      {"text": "Move the line to a skill that Claude loads when it creates a new source file.", "correct": false, "why": "A skill is still text that the model reads and applies. It has the same type of failure."}
+    ]
+  },
+  {
+    "id": "D3.1.3-q4",
+    "item": "D3.1.3",
+    "kind": "single",
+    "stem": "A project's settings deny `Bash(terraform *)`. An engineer adds `Bash(terraform plan *)` to `allow` so that Claude can show plans, but the command stays blocked. What explains this, and what is the correct change?",
+    "options": [
+      {"text": "The allow rule is in the wrong file. Move it to user settings, which override the project's settings.", "correct": false, "why": "User settings rank below project settings, permission lists merge, and a deny from any of them still applies."},
+      {"text": "Allow rules take effect after a restart. Restart Claude Code, and the narrower rule then takes priority.", "correct": false, "why": "A restart changes nothing here. A matching deny wins over any allow, however specific it is."},
+      {"text": "Deny is evaluated before allow. Replace the broad deny with rules for the specific commands to block.", "correct": true, "why": "The first match in the order deny, ask, allow decides, and a more specific allow doesn't change that. A narrower deny leaves `plan` available."},
+      {"text": "Claude is unsure about the command. State in CLAUDE.md that `terraform plan` is approved and safe.", "correct": false, "why": "Claude Code enforces the rule, not the model. Text in CLAUDE.md can't change a permission decision."}
+    ]
+  }
+]

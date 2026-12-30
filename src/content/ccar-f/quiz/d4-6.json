@@ -1,0 +1,110 @@
+[
+  {
+    "id": "D4.6.1-q1",
+    "item": "D4.6.1",
+    "kind": "single",
+    "stem": "A code generation tool writes a function and then asks in the same conversation: \"Check your code for errors.\" It almost always answers that everything is correct. Human reviewers find wrong assumptions about the input. What is the best change?",
+    "options": [
+      {"text": "Keep the conversation, and ask for a list of at least five errors in each of the functions.", "correct": false, "why": "A quota produces invented problems. The wrong assumptions remain part of the context."},
+      {"text": "Keep the conversation, and enable more thinking for the message that requests the review.", "correct": false, "why": "The model thinks longer, but it starts from the same reasoning that led to the error."},
+      {"text": "Send the complete conversation to a second instance, so that it knows each of the decisions.", "correct": false, "why": "This also transfers the assumptions. The second instance would no longer be independent."},
+      {"text": "Send the code and the requirements to a second instance that doesn't have the conversation.", "correct": true, "why": "The new instance doesn't know the assumptions as facts, so it can question them."}
+    ]
+  },
+  {
+    "id": "D4.6.1-q2",
+    "item": "D4.6.1",
+    "kind": "single",
+    "stem": "You're preparing the input for an independent review instance. The generator produced the code from a ticket. What do you give the reviewer?",
+    "options": [
+      {"text": "The ticket and the generator's summary of what it has implemented", "correct": false, "why": "The reviewer would check a description. The errors are in the code."},
+      {"text": "The diff alone, so that nothing at all can influence its opinion", "correct": false, "why": "Independent doesn't mean uninformed. Without the ticket, it can't recognize missing or intended behavior."},
+      {"text": "The diff and the generator's explanation of each design decision", "correct": false, "why": "The explanation presents the assumptions as facts and leads the reviewer to accept them."},
+      {"text": "The ticket, the diff, the related code and the review criteria", "correct": true, "why": "The reviewer can compare the result with the requirement, without the author's justifications."}
+    ]
+  },
+  {
+    "id": "D4.6.1-q3",
+    "item": "D4.6.1",
+    "kind": "single",
+    "stem": "An agent in Claude Code has implemented a change to the authorization logic. You want a review that isn't influenced by the reasoning of this session. Which option does NOT provide this?",
+    "options": [
+      {"text": "A fork of the current session that starts with the request to review the change", "correct": true, "why": "A fork copies the history, so it contains the same reasoning as the original session."},
+      {"text": "A review subagent that receives the diff and the authorization requirements", "correct": false, "why": "A subagent has its own context. It knows only what you give it."},
+      {"text": "A new `claude -p` run that receives the diff and the authorization requirements", "correct": false, "why": "Each new run starts without the earlier conversation."},
+      {"text": "A separate CI job that calls the API with the diff and the review criteria", "correct": false, "why": "The request contains only the content that the job sends."}
+    ]
+  },
+  {
+    "id": "D4.6.1-q4",
+    "item": "D4.6.1",
+    "kind": "multi",
+    "stem": "A team wants to add an independent review instance to all changes that Claude generates. The budget covers about a third of them. Which two types of change should have priority? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Changes to the check that decides who can read a document", "correct": true, "why": "Authorization errors have serious consequences and can pass functional tests."},
+      {"text": "Changes to the calculation and the payment of refunds", "correct": true, "why": "An error costs money, and wrong assumptions are often not visible in the tests."},
+      {"text": "Changes that rename local variables in a single function", "correct": false, "why": "The compiler or the tests show an error. The change contains hardly any assumptions."},
+      {"text": "Changes to the text of the help pages in the application", "correct": false, "why": "An error is visible and easy to correct. A person can check the text quickly."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q1",
+    "item": "D4.6.2",
+    "kind": "single",
+    "stem": "A tool reviews 35 changed API handlers in one request. You test it: one handler lacks an authorization check. If you send this handler alone, Claude reports the problem each time. Within the full request, Claude usually misses it. All files fit in the context window. What do you change?",
+    "options": [
+      {"text": "Add to the prompt that each of the handlers is equally important and must be read completely.", "correct": false, "why": "All files are in the context already. An instruction doesn't make the attention for each of them larger."},
+      {"text": "Review each handler in its own request, and check the connections between them in a separate pass.", "correct": true, "why": "The test shows that the model can find the error, but not when its attention is spread over 35 files."},
+      {"text": "Raise `max_tokens` for the request, so that Claude has enough space for a comment on every handler.", "correct": false, "why": "The output isn't cut. The problem isn't found, so there's nothing more to write."},
+      {"text": "Put the handlers with the highest risk at the beginning of the request, and keep the single pass.", "correct": false, "why": "This helps a few files at the cost of the others, and you'd have to know the risk in advance."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q2",
+    "item": "D4.6.2",
+    "kind": "single",
+    "stem": "In a multi-pass review, the per-file passes work well. The integration pass receives the complete content of 30 files again. It takes long and returns general comments. What should it receive instead?",
+    "options": [
+      {"text": "The complete content of the ten files that contain the most changed lines", "correct": false, "why": "A broken contract can be in a file with one changed line. The size of the change doesn't show it."},
+      {"text": "The complete content of all 30 files, with an instruction to be more specific", "correct": false, "why": "The attention is still divided over the same amount of text."},
+      {"text": "The list of comments from the per-file passes, without any code or interfaces", "correct": false, "why": "The comments describe local problems. A mismatch between two files doesn't appear there."},
+      {"text": "The changed interfaces, types and data fields, with a short summary of each file", "correct": true, "why": "These are the elements that connect the files. The pass can concentrate on contracts and data flow."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q3",
+    "item": "D4.6.2",
+    "kind": "single",
+    "stem": "A review system finds many candidates, and some are wrong. You add a verification pass that checks each finding against the code and reports a confidence. How do you use this value in a sensible way?",
+    "options": [
+      {"text": "Compare it with known results, set limits from that, and send uncertain serious findings to a person.", "correct": true, "why": "The calibration shows what a value really means. The routing then uses the time of people where it matters."},
+      {"text": "Discard each finding with a confidence below 0.9, because developers want only certain results.", "correct": false, "why": "Serious problems that are difficult to prove, such as race conditions, would disappear without a check."},
+      {"text": "Replace the severity with the confidence, because a certain finding is also an important finding.", "correct": false, "why": "A certain finding can be trivial, and an uncertain one can be critical. You need both values."},
+      {"text": "Publish each finding with a confidence above 0.5, because it's then more likely right than wrong.", "correct": false, "why": "This assumes that the model's estimate is accurate. Without calibration, 0.5 has no known meaning."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q4",
+    "item": "D4.6.2",
+    "kind": "single",
+    "stem": "A pull request changes a database column, the service that writes it and two clients that read it. The per-file passes found no errors. In production, one client shows wrong values, because it expects cents and now receives dollars. Which part of the review was missing?",
+    "options": [
+      {"text": "A second per-file pass with another model that has more experience with database code", "correct": false, "why": "Another look at isolated files still doesn't compare the units on the two sides."},
+      {"text": "A verification pass that checks the findings of the per-file passes against the code", "correct": false, "why": "Verification checks existing findings. Here no pass had created one."},
+      {"text": "An integration pass that follows the value from the column to the clients", "correct": true, "why": "Each file is correct in isolation. The error is in the agreement between them."},
+      {"text": "A lower limit for the confidence, so that the per-file passes report more of their doubts", "correct": false, "why": "There was no doubt to report. In each file, the code looks right."}
+    ]
+  },
+  {
+    "id": "D4.6.2-q5",
+    "item": "D4.6.2",
+    "kind": "multi",
+    "stem": "Which two problems does the split into per-file passes and an integration pass address? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Comments on topics that the team has decided not to care about", "correct": false, "why": "This needs explicit criteria with exclusions. Each focused pass could still report them."},
+      {"text": "The influence of the author's reasoning on a review in the same session", "correct": false, "why": "This needs an independent instance. A split within the same session keeps the reasoning."},
+      {"text": "Uneven depth when a single request has to cover all the changed files", "correct": true, "why": "Each file gets a focused pass with the same criteria."},
+      {"text": "Undetected errors in the way that the changed files exchange data", "correct": true, "why": "The integration pass is dedicated to the connections."}
+    ]
+  }
+]

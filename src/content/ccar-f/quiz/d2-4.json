@@ -1,0 +1,134 @@
+[
+  {
+    "id": "D2.4.1-q1",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "All 14 developers of a team should use the same issue tracker MCP server in Claude Code. Each one has a personal access token. New colleagues should get the server when they clone the repository. What should you do?",
+    "options": [
+      {"text": "Commit `.mcp.json` with one shared token, because only employees can read the repository.", "correct": false, "why": "The token stays in the git history, and all actions appear under one identity."},
+      {"text": "Ask each developer to add the server with `--scope user` and to enter their own token.", "correct": false, "why": "No secret is shared, but new colleagues don't get the server, and the configurations drift apart."},
+      {"text": "Describe the server in `CLAUDE.md`, so that Claude can configure it in each new session.", "correct": false, "why": "`CLAUDE.md` holds instructions. It doesn't configure MCP servers."},
+      {"text": "Commit `.mcp.json` with `${TRACKER_TOKEN}`, and let each developer set the variable.", "correct": true, "why": "The configuration is shared through git, and each token stays in its owner's environment."}
+    ]
+  },
+  {
+    "id": "D2.4.1-q2",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "You're testing an experimental MCP server that formats your personal notes. You want it in all your repositories, and your team shouldn't see it. Where does it belong?",
+    "options": [
+      {"text": "In a `.mcp.json` file in each repository that you leave out of your commits", "correct": false, "why": "You'd repeat the setup in every project, and one careless commit would share it."},
+      {"text": "In `~/.claude.json`, added with `claude mcp add --scope user`", "correct": true, "why": "User scope loads the server in all your projects and keeps it private."},
+      {"text": "In `.claude/settings.local.json` of the repository that you use the most", "correct": false, "why": "This file holds personal project settings. MCP servers aren't defined there."},
+      {"text": "In the `.mcp.json` of the team, with a comment that it's only for you", "correct": false, "why": "Project scope shares the server with everyone who works in the repository."}
+    ]
+  },
+  {
+    "id": "D2.4.1-q3",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "A repository has a committed `.mcp.json` with the header `\"Authorization\": \"Bearer ${DOCS_TOKEN}\"`. The server works for the whole team except for one developer, who gets a 401. They approved the server. What is the most likely cause?",
+    "options": [
+      {"text": "`DOCS_TOKEN` isn't set in their environment, so the server receives the text `${DOCS_TOKEN}`.", "correct": true, "why": "Claude Code expands the variable from the local environment. Without a value or a default, it passes the literal text and shows a warning."},
+      {"text": "Variables are expanded only in `command` and `args`, so the header needs the real token.", "correct": false, "why": "Expansion also works in `env`, `url` and `headers`. The header works for the rest of the team."},
+      {"text": "Project servers use the token of the person who committed the file, and that token expired.", "correct": false, "why": "The file has no token, only a reference. If it had expired for all, the whole team would be affected."},
+      {"text": "They also need the server at user scope, because project scope doesn't read variables.", "correct": false, "why": "Expansion is a feature of `.mcp.json`. No second definition is needed."}
+    ]
+  },
+  {
+    "id": "D2.4.1-q4",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "In Claude Code, a developer has an issue tracker server at project scope, a database server at user scope and a documentation server at local scope. The names are all different, and all three are connected. What can Claude do in one session?",
+    "options": [
+      {"text": "Use only the documentation server, because local scope has precedence over the others", "correct": false, "why": "Precedence matters only when the same name is defined more than once."},
+      {"text": "Use one server at a time, after the developer selects it in the `/mcp` panel", "correct": false, "why": "The panel shows status and sign-in. It isn't a switch between servers."},
+      {"text": "Use the tools of the three servers, and combine them in the same task", "correct": true, "why": "Tools from all connected servers are available at the same time, each with its server's prefix."},
+      {"text": "Use the project server, and the others only after it has finished its calls", "correct": false, "why": "Scopes don't define an order of use. Claude calls the tools that the task needs."}
+    ]
+  },
+  {
+    "id": "D2.4.1-q5",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "The team's `.mcp.json` defines the server `search` with a URL and an authorization header. To test a new version, you add a server that is also called `search` at local scope, with only the new URL. Your requests now fail with a 401. Why?",
+    "options": [
+      {"text": "The project definition wins, and its header isn't valid for the new URL.", "correct": false, "why": "Local scope has precedence over project scope, so the project entry isn't used."},
+      {"text": "Your local definition replaces the whole entry, so the header isn't sent.", "correct": true, "why": "The definition with the highest precedence is used complete. Fields aren't merged between scopes."},
+      {"text": "Claude Code connects to both servers and shows the error of the slower one.", "correct": false, "why": "When the name is the same, Claude Code connects once, with one definition."},
+      {"text": "Local servers can't use headers, so they only work without authentication.", "correct": false, "why": "Headers work at each scope. You only have to include them in your entry."}
+    ]
+  },
+  {
+    "id": "D2.4.1-q6",
+    "item": "D2.4.1",
+    "kind": "multi",
+    "stem": "Your CI job runs `claude -p` in a repository whose `.mcp.json` includes a server that isn't needed there and that nobody has approved for the job. You want to be sure that it doesn't load. Which two options work? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Leave the server without approval, because an unapproved server never loads", "correct": false, "why": "There's no approval prompt with `-p`. Project servers load without asking."},
+      {"text": "Name the server in the `disabledMcpjsonServers` setting", "correct": true, "why": "It rejects this project server in every permission mode."},
+      {"text": "Remove the server's environment variables from the CI job", "correct": false, "why": "The entry still loads, with the literal text of the variables."},
+      {"text": "Start with `--strict-mcp-config` and pass the wanted servers with `--mcp-config`", "correct": true, "why": "Only the servers that you pass are loaded, and `.mcp.json` is skipped."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q1",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "A developer productivity agent answers questions about a data warehouse with 300 tables. Before each query it makes six to nine calls to list schemas and describe tables. The structure changes about once a month. What is the best improvement to your MCP server?",
+    "options": [
+      {"text": "Add a tool that returns the first 100 rows of each table, so that one call shows all the content.", "correct": false, "why": "Rows from 300 tables would flood the context, and they don't explain the purpose of a table."},
+      {"text": "Raise the turn limit of the agent, so that the exploration always has room before the query.", "correct": false, "why": "The exploration would remain just as long. The limit isn't what makes it slow."},
+      {"text": "Expose a catalog of the tables, with purpose and key columns, as a resource to read first.", "correct": true, "why": "The agent sees what exists without exploring. A list of available data is a typical use of a resource."},
+      {"text": "Copy the complete definition of the 300 tables into the system prompt and update it every month.", "correct": false, "why": "Every request would carry all the definitions, also when the question needs only one table."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q2",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "Your MCP server has a tool that finds all callers of a function across 40 repositories, including indirect ones. Its description is \"Searches code\". In Claude Code, Claude uses text search instead and misses callers. What should you do first?",
+    "options": [
+      {"text": "Remove the built-in search tools from the project, so that only your tool is left for code questions.", "correct": false, "why": "Simple text searches would become slower or impossible. The tool isn't meant to replace them all."},
+      {"text": "Describe what the tool returns, that it covers indirect callers, and when to prefer it to a text search.", "correct": true, "why": "Claude has no reason to prefer a tool that sounds the same as the built-in one. The description has to show the difference."},
+      {"text": "Write \"always use the code server\" in `CLAUDE.md`, so that Claude prefers it for any search.", "correct": false, "why": "It would also be used for trivial searches, and Claude still wouldn't know what makes it better."},
+      {"text": "Rename the tool to `grep_all`, so that Claude recognizes it as an improved version of its search.", "correct": false, "why": "The name suggests a text search again and hides the fact that it follows indirect calls."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q3",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "Your team wants Claude Code to create and update Jira tickets. It should also check a release against 12 rules that exist only in your company. Several maintained MCP servers for Jira exist. What do you recommend?",
+    "options": [
+      {"text": "One custom server for both, so that the team controls all the descriptions and errors", "correct": false, "why": "You'd have to build and maintain a standard integration that already exists."},
+      {"text": "A copy of an existing Jira server with the 12 rules added to its source code", "correct": false, "why": "Each update of the original would have to be merged by hand."},
+      {"text": "An existing Jira server, with the 12 rules checked by hand outside Claude Code", "correct": false, "why": "It gives up the part that is really specific to the team, and that part is worth building."},
+      {"text": "An existing server for Jira, and a small custom server only for the release rules", "correct": true, "why": "The standard part is reused, and your own effort goes into what nobody else offers."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q4",
+    "item": "D2.4.2",
+    "kind": "multi",
+    "stem": "You design an MCP server for the operations team. Which two capabilities should be resources instead of tools? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "An index of all the runbooks, with title, service and identifier", "correct": true, "why": "It's read-only context that shows the agent what exists before it acts."},
+      {"text": "A summary of the monitored systems and how they depend on each other", "correct": true, "why": "It's reference information that doesn't need parameters or change anything."},
+      {"text": "Restarting a service in a given environment", "correct": false, "why": "This is an action with an effect, so it's a tool."},
+      {"text": "Searching the logs of a service for a pattern in a time range", "correct": false, "why": "It's a search that Claude starts with its own pattern and time range, and the result is computed on each call, so it fits a tool."}
+    ]
+  },
+  {
+    "id": "D2.4.2-q5",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "An MCP server for a support agent offers a resource called `send_apology_email`. Reading it sends an email to the customer. What is wrong with this design?",
+    "options": [
+      {"text": "Nothing, if the description of the resource says clearly that an email is sent.", "correct": false, "why": "A client may read resources to offer context. A description doesn't make a hidden effect safe."},
+      {"text": "Resources can only contain files, so the email should be stored as a document.", "correct": false, "why": "Resources can hold different kinds of text or binary data. The effect is the problem."},
+      {"text": "Reading a resource shouldn't change anything; an action like this belongs in a tool.", "correct": true, "why": "Resources provide context. A tool makes the action visible as a call that can be approved or blocked."},
+      {"text": "It should be a prompt, so that Claude decides alone when the email is sent.", "correct": false, "why": "Prompts are started by the user, and they're templates. Actions that Claude chooses are tools."}
+    ]
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {"id": "D3.5.1-c1", "item": "D3.5.1", "front": "Prose descriptions are interpreted inconsistently. What do you give Claude?", "back": "2–3 concrete input/output examples that differ in the points that go wrong."},
+  {"id": "D3.5.1-c2", "item": "D3.5.1", "front": "What should a test suite cover before the implementation starts?", "back": "Expected behavior, edge cases and performance requirements. Then you iterate by sharing the failures."},
+  {"id": "D3.5.1-c3", "item": "D3.5.1", "front": "What is the interview pattern, and when do you use it?", "back": "Claude asks you questions before it implements. Use it in unfamiliar domains, to find decisions about invalidation, failure modes and similar points."},
+  {"id": "D3.5.1-c4", "item": "D3.5.1", "front": "A migration script handles nulls wrong. What is good feedback?", "back": "One row as input, the expected output and the current output, added as a test case."},
+  {"id": "D3.5.1-c5", "item": "D3.5.1", "front": "Why is \"try again, it's still wrong\" weak feedback?", "back": "It contains no new information. A failing case shows what differs from the expected result."},
+  {"id": "D3.5.2-c1", "item": "D3.5.2", "front": "When do you report several problems in one message?", "back": "When their fixes interact, so that Claude can design one solution for all the constraints."},
+  {"id": "D3.5.2-c2", "item": "D3.5.2", "front": "When do you fix problems one by one?", "back": "When they're independent. Each change stays small, verified and easy to revert."},
+  {"id": "D3.5.2-c3", "item": "D3.5.2", "front": "\"After we fixed X, Y came back.\" What does this tell you?", "back": "The problems interact. Describe them together, with the relation between them."},
+  {"id": "D3.5.2-c4", "item": "D3.5.2", "front": "What does a good combined message contain?", "back": "Each problem with a verifiable target, plus an explanation of how the problems affect each other."}
+]

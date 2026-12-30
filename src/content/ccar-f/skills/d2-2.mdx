@@ -1,0 +1,186 @@
+---
+id: D2.2
+domain: D2
+title: Implement structured error responses for MCP tools
+summary: Whether a failed tool call gives the agent enough information to choose between retrying, correcting the input, explaining a rule or escalating, and whether a query with no matches is ever mistaken for a failure.
+items:
+  - id: D2.2.1
+    title: Report failures with isError and structured metadata
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.2.2
+    title: Separate error categories, retries and valid empty results
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.2.1">
+
+<Rules>
+- **The tool ran and failed → return a normal result with `isError: true`.** The model reads it and can adapt. A protocol error is for a broken request, such as an unknown tool.
+- **`isError` says that it failed. The content must say why and what to do next.** "Operation failed" forces the agent to guess.
+- **Return a category, a retry flag and a readable message.** `errorCategory` and `isRetryable` are a **design convention** that you define. They aren't fields of the MCP specification.
+- **Write the message for its reader.** Give the model the cause and the next step. Give a customer-safe sentence when the agent will have to explain the refusal.
+- **Never return a failure as success.** An empty list with no flag makes the agent report "no orders" when the database was down.
+- **Leave out stack traces, credentials and internal hosts.** They cost tokens and can leak to the user.
+</Rules>
+
+### Two channels for errors
+
+The [MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) separates them:
+
+| | Protocol error | Tool execution error |
+|---|---|---|
+| Form | JSON-RPC `error` with a code | A normal `result` with `isError: true` |
+| Used for | Unknown tool, malformed request, server fault | API failure, invalid value, business rule |
+| Who can fix it | Usually the developer | Often the model, by changing the call |
+| Reaches the model? | The client **may** pass it on | The client **should** pass it on |
+
+A date in the wrong format is a **tool execution error**, even though it sounds like a bad request. The model can correct the date, so it needs to read the message.
+
+### Add structure to the content
+
+The specification gives you `isError`, `content` and `structuredContent`. The shape of the metadata is up to you. The guide uses this pattern:
+
+```json
+{
+  "isError": true,
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"errorCategory\": \"business\", \"isRetryable\": false, \"message\": \"Refund of 640 USD is above the 500 USD limit for agents.\", \"customerMessage\": \"This refund needs a specialist to approve it.\", \"nextStep\": \"Call escalate_to_human with the order ID and amount.\"}"
+    }
+  ]
+}
+```
+
+| Field (our convention) | Purpose | Without it |
+|---|---|---|
+| `errorCategory` | Selects the recovery path | Every failure gets the same reaction |
+| `isRetryable` | Stops useless retries | The agent repeats a refund that policy forbids |
+| `message` | Explains the cause to the model | The agent invents a reason |
+| `customerMessage` | Safe wording for the user | Internal text reaches the customer |
+| `nextStep` or `retryAfterSeconds` | Points to the way out | More turns spent on exploring |
+
+The guide writes the flag both as `isRetryable` and as `retriable`. The spelling is irrelevant to the protocol; use one name across all your tools so that the prompt can explain it once.
+
+### In a Python tool
+
+```python
+import json
+from claude_agent_sdk import tool
+
+
+def failure(category: str, retryable: bool, message: str, **extra):
+    body = {"errorCategory": category, "isRetryable": retryable, "message": message, **extra}
+    return {"content": [{"type": "text", "text": json.dumps(body)}], "is_error": True}
+
+
+@tool("process_refund", "Refunds one order. Amount in USD.", {"order_id": str, "amount": float})
+async def process_refund(args):
+    if args["amount"] > 500:
+        return failure("business", False, "Above the 500 USD agent limit.",
+                       nextStep="escalate_to_human")
+    try:
+        receipt = await payments.refund(args["order_id"], args["amount"])
+    except TimeoutError:
+        return failure("transient", False, "No answer from payments. The refund may have run.",
+                       nextStep="Check get_refund_status before any new attempt.")
+    return {"content": [{"type": "text", "text": json.dumps(receipt)}]}
+```
+
+Two details matter here:
+
+- The flag has three spellings: `isError` in MCP and the TypeScript SDK, `is_error` in the Python Agent SDK, and `is_error` on a `tool_result` block in the Messages API.
+- A timeout on a **write** isn't automatically safe to retry. The refund may have gone through. Check the state first, or make the operation idempotent.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/custom-tools">
+
+An uncaught exception in a custom tool **doesn't stop the agent loop**. The in-process server turns it into an error result with the raw exception text. Catch it yourself when that text doesn't tell Claude what to do. The Python `@tool` decorator forwards only `content` and `is_error`, so put the metadata inside `content`: a `structuredContent` key would be dropped.
+
+</Outside>
+
+<Trap>
+Throwing a protocol error for a rule violation looks "correct" to an API designer. The model may never see it, so it can't explain the refusal or escalate. Business and validation failures belong in the result, with `isError: true`.
+</Trap>
+
+</Item>
+
+<Item id="D2.2.2">
+
+<Rules>
+- **Transient** (timeout, service unavailable) → retry a limited number of times, close to the failure.
+- **Validation** (bad input) → don't repeat the same call. Correct the argument, then call again.
+- **Business** (policy violation) → don't retry. Explain it and offer the allowed path.
+- **Permission** (no access) → don't retry. Escalate or use a source the agent may read.
+- **No matches is a success.** Return it without `isError` and say what was searched.
+- **Recover at the lowest level that can.** A subagent retries its own timeouts and passes up only what it can't solve, with partial results and what it tried.
+</Rules>
+
+### Categories and reactions
+
+| Category | Example | Same call again? | Who acts next |
+|---|---|---|---|
+| Transient | The order service timed out | Yes, with a limit and a delay | Tool or subagent, then the coordinator |
+| Validation | `order_id` has 6 digits, 8 expected | No; only with a corrected value | The model, or the user if the value is unknown |
+| Business | Return window closed 12 days ago | No | The agent explains, or a person decides on an exception |
+| Permission | The token can't read payroll | No | An administrator, or another source |
+| **Empty result** | No orders in the last 30 days | Not needed; nothing failed | The agent answers, or widens the search on purpose |
+
+`isRetryable` means "the **same** call may work later". A validation error is therefore `false`, although a corrected call is welcome. State that in the message: "Not retryable as sent. Use the 8-digit order number."
+
+### Empty is not failed
+
+These two results look alike to a person in a hurry and lead to opposite answers:
+
+```json
+{ "status": "ok", "matches": [], "searched": { "customer_id": "C-2291", "from": "2026-11-30" } }
+```
+
+```json
+{ "errorCategory": "transient", "isRetryable": true, "message": "Order database timed out after 10 s. No data was read." }
+```
+
+- The first supports "you have no orders since 30 November".
+- The second supports only "I couldn't check". It carries `isError: true`.
+
+The reverse mistake is just as costly. If "no matches" is flagged as an error, the agent retries a query that worked, or tells the customer that the system is down.
+
+### Put the retry in the right place
+
+1. **Inside the tool or subagent:** two or three attempts with a delay for transient faults on **safe** operations. The model doesn't spend a turn on each attempt.
+2. **At the model:** corrections that need judgment, such as another date format or a broader query.
+3. **At the coordinator:** a different source, another subagent, or a decision to continue with a gap.
+4. **At a person:** policy exceptions, missing permissions, or no progress.
+
+What goes up from a subagent is a report, not a bare status:
+
+```json
+{
+  "status": "partial",
+  "failure": { "errorCategory": "transient", "source": "court-records API", "attempts": 3 },
+  "attempted": ["case number 24-118", "party name 'Orion Freight'"],
+  "partialResults": [{ "claim": "Two filings in 2025", "source": "docket mirror" }],
+  "alternatives": ["Search the regional registry", "Continue and mark filings after June as unverified"]
+}
+```
+
+D5.3 covers what the coordinator does with this report.
+
+<Trap>
+"Retry every error three times with exponential backoff" is a sensible network policy and a poor agent policy. It delays the answer on permission and business errors, which can't change on their own, and it can duplicate a write that timed out after it had succeeded.
+</Trap>
+
+<Outside source="https://code.claude.com/docs/en/mcp">
+
+**Annotations help the client, not the category.** An MCP tool can declare `readOnlyHint` or `idempotentHint`. Claude Code can repeat a pending call once on a new connection for an HTTP server or claude.ai connector when one of them is `true`. They're hints from the server, so the specification tells clients not to trust them from an untrusted server.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls">
+
+In a loop you write yourself, Claude may call a failed tool again after an `is_error` result. The docs advise limiting how many retries your loop allows. Instructive text ("Retry after 60 seconds") works better than "failed".
+
+</Outside>
+
+</Item>

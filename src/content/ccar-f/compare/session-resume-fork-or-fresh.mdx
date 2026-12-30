@@ -1,0 +1,64 @@
+---
+title: "Sessions: resume vs fork vs fresh session with a summary"
+items: [D1.7.1, D1.7.2, D1.3.2]
+---
+
+## Verdict
+
+- Same line of work, and the context is still mostly true → **resume**, and say what has changed
+- Several approaches from one shared analysis → **fork**, once per approach
+- The old tool results are stale, or the session went the wrong way → **fresh session with a structured summary**
+
+| | Resume | Fork | Fresh with a summary |
+|---|---|---|---|
+| Session id | The same | **New** | New |
+| Starts with | The full history | A **copy** of the full history | Only what you wrote |
+| Original session | Grows | Unchanged | Unchanged |
+| Stale tool results | Stay in context | Copied to every branch | **Left behind** |
+| Main risk | Claude trusts old file contents | The branches share the errors of the baseline, and the files | You forget something in the summary |
+| Prepare | List of changed files | A checked, neutral baseline | Goal, facts, decisions, rejected ideas, open questions |
+| CLI | `claude --resume auth-refactor` | `claude --resume auth-refactor --fork-session` | `claude "$(cat handoff.md)"` |
+| Agent SDK (Python) | `resume=session_id` | `resume=session_id, fork_session=True` | `query()` without `resume` |
+
+None of the three restores files. A session is the conversation. Use git or [file checkpointing](https://code.claude.com/docs/en/agent-sdk/file-checkpointing) for code.
+
+## How much has changed?
+
+| Since the last session | Do this |
+|---|---|
+| Nothing | Resume |
+| A few files that you can name | Resume. Name them, say what changed, and ask Claude to read only those again |
+| Most of what was analyzed | Fresh, with a summary |
+| Code is the same, but the reasoning followed a wrong theory | Fresh, with the theory listed under "rejected" |
+
+## When to pick each
+
+<div className="picks">
+
+### Resume
+- "Continue tomorrow", "follow-up question", "stopped at the turn limit".
+- Name sessions with `claude -n`. `--continue` only finds the most recent one.
+
+### Fork
+- "Compare two strategies", "without losing the current thread", "same starting point".
+- Ask every branch for the same output. Use a worktree for each branch that edits code.
+
+### Fresh with a summary
+- "Large merge in between", "old results", "live data", "another machine".
+- Record the commit or date that the facts describe. Leave out raw tool output.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- Resuming doesn't refresh anything. File contents read on Monday are still Monday's.
+- "Re-explore the whole codebase" after two files changed is a waste. Point to the two files.
+- "Start over" without a summary loses decisions that are still valid.
+- Two approaches one after the other in the same session aren't independent. The second one sees the first.
+- `fork_session` without `resume` has nothing to copy.
+- In the SDK, `resume` is documented for the session **id**. Names are documented for `claude --resume` ([docs](https://code.claude.com/docs/en/sessions#resume-by-session-id-or-name)).
+- `/compact` shortens the same session. It isn't a fresh start and it doesn't correct stale facts.
+
+</div>

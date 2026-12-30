@@ -1,0 +1,11 @@
+[
+  {"id": "D5.3.1-c1", "item": "D5.3.1", "front": "Four parts of a useful error report to a coordinator", "back": "The type of failure, what was tried, partial results, and possible alternatives."},
+  {"id": "D5.3.1-c2", "item": "D5.3.1", "front": "Two anti-patterns when a subagent fails", "back": "Hiding the failure as an empty success, and stopping the complete workflow for one failure."},
+  {"id": "D5.3.1-c3", "item": "D5.3.1", "front": "Why is \"search unavailable\" not enough for a coordinator?", "back": "It can't decide between a retry, another query, another source and continuing with a gap."},
+  {"id": "D5.3.1-c4", "item": "D5.3.1", "front": "`no_results` or `access_failure`?", "back": "`no_results`: the search worked and found nothing. `access_failure`: the source couldn't be read, so nothing is known."},
+  {"id": "D5.3.1-c5", "item": "D5.3.1", "front": "What does a coordinator see of a failed tool call in a subagent?", "back": "Only what the final message of the subagent says about it."},
+  {"id": "D5.3.2-c1", "item": "D5.3.2", "front": "Which failures should a subagent solve by itself?", "back": "Transient ones, with a small number of retries. It reports only what it can't solve."},
+  {"id": "D5.3.2-c2", "item": "D5.3.2", "front": "What is a coverage annotation?", "back": "A note in the synthesis that shows which findings are well supported and which topics have gaps, with the reason."},
+  {"id": "D5.3.2-c3", "item": "D5.3.2", "front": "A source answers 403. What does the subagent do?", "back": "It doesn't retry. It uses the alternatives in its task and reports the missing access."},
+  {"id": "D5.3.2-c4", "item": "D5.3.2", "front": "When is it right to stop a run after one failure?", "back": "When all the later work depends on the missing result and there's no other source."}
+]

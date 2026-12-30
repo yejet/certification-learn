@@ -1,0 +1,12 @@
+[
+  {"id": "D1.4.1-c1", "item": "D1.4.1", "front": "When isn't a prompt instruction enough?", "back": "When one failure has a serious cost, such as money, identity or law. Instructions always have some rate of failure."},
+  {"id": "D1.4.1-c2", "item": "D1.4.1", "front": "What is a prerequisite gate?", "back": "Code that blocks a tool until an earlier step has succeeded, for example no `process_refund` before a verified customer."},
+  {"id": "D1.4.1-c3", "item": "D1.4.1", "front": "What must a good gate compare?", "back": "The verified id with the id in the call. \"Some customer was verified\" isn't enough."},
+  {"id": "D1.4.1-c4", "item": "D1.4.1", "front": "A gate denies a call. What should the message say?", "back": "Which step is missing and which tool completes it, so that Claude can recover."},
+  {"id": "D1.4.1-c5", "item": "D1.4.1", "front": "Where can you put a gate if the tool belongs to another company's MCP server?", "back": "In a hook in your application. It checks the call before it leaves."},
+  {"id": "D1.4.2-c1", "item": "D1.4.2", "front": "One message has three concerns. What is the flow?", "back": "List them, fetch the shared data once, investigate each one (in parallel if independent), and give one resolution."},
+  {"id": "D1.4.2-c2", "item": "D1.4.2", "front": "Why share the same case data between the investigations?", "back": "It avoids repeated lookups, and two symptoms can have one cause."},
+  {"id": "D1.4.2-c3", "item": "D1.4.2", "front": "What does a structured handoff include?", "back": "Customer id, root cause with evidence, amount, actions already taken, open points and recommended action."},
+  {"id": "D1.4.2-c4", "item": "D1.4.2", "front": "Why not just send the transcript to the human agent?", "back": "They may have no access to it, and they'd have to repeat the analysis. Send conclusions with evidence."},
+  {"id": "D1.4.2-c5", "item": "D1.4.2", "front": "How do you make sure that no handoff field is missing?", "back": "Make the fields required in the input schema of the escalation tool, and check them in code."}
+]

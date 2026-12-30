@@ -1,0 +1,134 @@
+[
+  {
+    "id": "D1.7.1-q1",
+    "item": "D1.7.1",
+    "kind": "single",
+    "stem": "On Monday, Claude Code analyzed 30 files of your payments service in a session named `payments-audit`. On Tuesday, a colleague changed two of these files. On Wednesday you want to continue. What is the best way?",
+    "options": [
+      { "text": "Resume `payments-audit` and write \"continue\", because Claude will notice the changes by itself.", "correct": false, "why": "The history has the old contents, and nothing tells Claude that they're out of date." },
+      { "text": "Resume `payments-audit`, name the two files that changed, and ask Claude to read them again.", "correct": true, "why": "Most of the context is valid. A precise notice limits the new work to what changed." },
+      { "text": "Start a new session and ask Claude to analyze the 30 files again, so that nothing is out of date.", "correct": false, "why": "28 files haven't changed. You'd pay again for an analysis that is still valid." },
+      { "text": "Resume `payments-audit` and run `/compact` first, so that the old file contents are removed.", "correct": false, "why": "It summarizes the history, including conclusions based on the old files. It doesn't update them." }
+    ]
+  },
+  {
+    "id": "D1.7.1-q2",
+    "item": "D1.7.1",
+    "kind": "single",
+    "stem": "You used Claude Code for a long investigation of a reporting module. Since then, a large merge has rewritten most of it. The conclusions about business rules are still valid, but the file contents aren't. How should you continue?",
+    "options": [
+      { "text": "Start a new session without any information, so that the old analysis has no influence at all.", "correct": false, "why": "You lose rules and decisions that are still valid, and somebody has to find them again." },
+      { "text": "Resume the session, because the analysis of the module is too valuable to lose any of it.", "correct": false, "why": "The valuable part fits in a summary. The rest would mislead Claude in many places." },
+      { "text": "Start a new session with a summary of goal, confirmed rules, decisions and open questions.", "correct": true, "why": "What's still true goes in, and the old tool results stay out. Claude reads the current code." },
+      { "text": "Resume the session and ask Claude to ignore everything that it read before the merge.", "correct": false, "why": "The old contents stay in the context, mixed with the conclusions that you want to keep." }
+    ]
+  },
+  {
+    "id": "D1.7.1-q3",
+    "item": "D1.7.1",
+    "kind": "single",
+    "stem": "You work on three investigations in the same repository and return to each one on different days. With `claude --continue`, you often end up in the wrong one. What should you do?",
+    "options": [
+      { "text": "Keep everything in one session, and tell Claude which investigation you want to talk about today.", "correct": false, "why": "The three contexts get mixed and compete for attention and space." },
+      { "text": "Give each session a name when you start it, and return to it with `claude --resume` and the name.", "correct": true, "why": "`--continue` opens the most recent one. A name takes you to the exact session." },
+      { "text": "Work in three copies of the repository in different folders, so that each has one last session.", "correct": false, "why": "It works, but you have to maintain three copies to solve a naming problem." },
+      { "text": "Write down what you did at the end of each day, and paste the notes into a new session next time.", "correct": false, "why": "It helps when the context is stale. Here the sessions are valid and can be resumed." }
+    ]
+  },
+  {
+    "id": "D1.7.1-q4",
+    "item": "D1.7.1",
+    "kind": "single",
+    "stem": "After you resume a session from last week, Claude says that the validation is on line 212 of `orders.py`. That function was moved to another file two days ago. Why did Claude say it with such confidence?",
+    "options": [
+      { "text": "The history still has the old `Read` result, and nothing in it shows the later change.", "correct": true, "why": "To Claude, old and new results look the same. You have to say what has changed." },
+      { "text": "The model has a tendency to invent line numbers, and that isn't related to the resumed session.", "correct": false, "why": "The number was right last week. It comes from the history, not from imagination." },
+      { "text": "Resuming loads the current files, but Claude Code needs some minutes to index the changes.", "correct": false, "why": "Resuming restores the conversation only. It doesn't read the files again." },
+      { "text": "The session was damaged when it was saved, so that some file names and lines got mixed up.", "correct": false, "why": "The saved conversation is correct. It describes a state of the code that no longer exists." }
+    ]
+  },
+  {
+    "id": "D1.7.1-q5",
+    "item": "D1.7.1",
+    "kind": "single",
+    "stem": "A research agent built on the Agent SDK stops with the result subtype `error_max_turns` in the middle of a good analysis. Nothing has changed in its sources. What is the most efficient way to finish?",
+    "options": [
+      { "text": "Resume the session by its id with a higher limit, so that the agent continues with its full context.", "correct": true, "why": "The context is recent and valid, and the id is in the result even when the run ends in an error." },
+      { "text": "Start again from the beginning with a higher limit, because an interrupted session isn't reliable.", "correct": false, "why": "The session is complete up to the last turn. You'd repeat work that was good." },
+      { "text": "Write a summary of the partial work, and pass it to a new session that has a higher limit.", "correct": false, "why": "It's useful when the context is stale. Here it only loses details that are still valid." },
+      { "text": "Accept the partial result, because the limit shows that the task was too long for one agent.", "correct": false, "why": "The analysis was going well. The limit was only too low for this case." }
+    ]
+  },
+  {
+    "id": "D1.7.1-q6",
+    "item": "D1.7.1",
+    "kind": "multi",
+    "stem": "You write a summary to continue an investigation in a fresh session. Which two elements should it include? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "The hypotheses that were rejected, each with the reason for which it was rejected.", "correct": true, "why": "Without them, the new session can lose time on the same wrong ideas." },
+      { "text": "The complete output of each search, so that the new session can check the original data.", "correct": false, "why": "Raw output is what goes stale, and it fills the new context. Claude can search again." },
+      { "text": "The list of all the tool calls in order, so that the new session can reproduce the path.", "correct": false, "why": "The path isn't needed. The conclusions and open questions are." },
+      { "text": "The commit or date that the facts describe, so that the new session knows how old they are.", "correct": true, "why": "It shows what may be out of date and must be verified before it's used." }
+    ]
+  },
+  {
+    "id": "D1.7.2-q1",
+    "item": "D1.7.2",
+    "kind": "single",
+    "stem": "Claude has analyzed a checkout module for an hour. You want to compare a unit-test strategy with an integration-test strategy. Both must start from this analysis, and neither should influence the other. What should you do?",
+    "options": [
+      { "text": "Ask for the unit-test strategy, then for the integration-test strategy, in the same session.", "correct": false, "why": "The second answer has the first in context, so that it isn't an independent proposal." },
+      { "text": "Fork the session twice from here, and develop one of the two strategies in each of the forks.", "correct": true, "why": "Each branch gets a copy of the analysis and its own id. The original stays as it was." },
+      { "text": "Open two new sessions, and ask each one to analyze the module and propose its own strategy.", "correct": false, "why": "The analysis is paid for twice, and the two can start from different conclusions." },
+      { "text": "Resume the session in two terminals at the same time, and use one terminal for each strategy.", "correct": false, "why": "Both write to the same transcript, so that the conversations mix and messages can get lost." }
+    ]
+  },
+  {
+    "id": "D1.7.2-q2",
+    "item": "D1.7.2",
+    "kind": "single",
+    "stem": "With the Agent SDK, you want to explore an alternative without touching the original session, whose id is in `session_id`. Which options do you pass?",
+    "options": [
+      { "text": "`fork_session=True`", "correct": false, "why": "Without `resume`, you don't say which session to branch from, so there's no history to copy." },
+      { "text": "`resume=session_id, fork_session=True`", "correct": true, "why": "`resume` selects the history, and `fork_session` puts it in a new session in place of continuing the original." },
+      { "text": "`resume=session_id, continue_conversation=True`", "correct": false, "why": "Nothing here creates a copy. These options continue existing sessions." },
+      { "text": "`session_id=session_id, max_turns=1`", "correct": false, "why": "This doesn't branch anything. The turn limit doesn't protect the original session." }
+    ]
+  },
+  {
+    "id": "D1.7.2-q3",
+    "item": "D1.7.2",
+    "kind": "single",
+    "stem": "You fork a session twice to try two refactorings of the same module, and both branches edit code at the same time in the same folder. After a while, each branch finds changes that it didn't make. What went wrong?",
+    "options": [
+      { "text": "A fork copies the conversation but not the files, so each branch needs its own working copy.", "correct": true, "why": "Both edit the same files on disk. A git worktree for each branch separates them." },
+      { "text": "The two forks share one conversation, so that each one sees the instructions of the other.", "correct": false, "why": "The conversations are separate. What they share is the folder with the files." },
+      { "text": "The original session was still open, and it applied the changes of one branch to the other one.", "correct": false, "why": "The original session doesn't take part. The two branches write to the same directory." },
+      { "text": "The forks were created from the same point, and forks need different starting points to be independent.", "correct": false, "why": "The common starting point is the purpose. It isn't what makes the files collide." }
+    ]
+  },
+  {
+    "id": "D1.7.2-q4",
+    "item": "D1.7.2",
+    "kind": "single",
+    "stem": "A session has analyzed a notification system and has then discussed in detail why an event queue is the best solution. Now you want a fair comparison between the queue and a simpler design. From where should you fork?",
+    "options": [
+      { "text": "From the current point, because a branch with more context always produces a better proposal.", "correct": false, "why": "The context already argues for the queue, so that both branches start with this preference." },
+      { "text": "From an empty session, so that no earlier message can have an influence on the two proposals.", "correct": false, "why": "You lose the analysis, which is the common basis for the comparison." },
+      { "text": "From the current point, with an instruction that tells the second branch to forget the queue.", "correct": false, "why": "The arguments are still in the history and go on influencing the answer." },
+      { "text": "From the point after the analysis was finished and before the discussion of the queue started.", "correct": true, "why": "Both branches get the facts without the bias. Fork before the paths separate." }
+    ]
+  },
+  {
+    "id": "D1.7.2-q5",
+    "item": "D1.7.2",
+    "kind": "single",
+    "stem": "Which task is a good reason to fork the current session, and not to start a normal subagent?",
+    "options": [
+      { "text": "Find the license of five external libraries, and return a short table to the main conversation.", "correct": false, "why": "It's self-contained and doesn't need the history. A subagent with a short brief is enough." },
+      { "text": "Develop a second design in full detail that depends on everything discovered in this long session.", "correct": true, "why": "It needs the whole context and becomes a line of work of its own. That's what a fork gives." },
+      { "text": "Search the web for three recent articles about a topic, and return their titles and addresses.", "correct": false, "why": "Independent work with a clear result. The history of the session isn't necessary." },
+      { "text": "Run the test suite, and report only the names of the tests that fail and their error messages.", "correct": false, "why": "The large output should stay out of the main context. A subagent does that well." }
+    ]
+  }
+]

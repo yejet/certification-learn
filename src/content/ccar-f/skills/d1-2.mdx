@@ -1,0 +1,237 @@
+---
+id: D1.2
+domain: D1
+title: Orchestrate multi-agent systems with coordinator-subagent patterns
+summary: Whether you can keep one coordinator in charge of routing, errors and synthesis, give subagents a scope with no holes and no overlap, and loop back to them until the coverage is good enough.
+items:
+  - id: D1.2.1
+    title: Give the coordinator routing, aggregation and error handling
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.2.2
+    title: Partition the scope without gaps or duplication
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.2.3
+    title: Refine the synthesis until coverage is enough
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.2.1">
+
+<Rules>
+- **Hub-and-spoke:** the coordinator talks to every subagent. Subagents report to it and don't pass work to each other.
+- **The coordinator owns four things:** splitting the task, choosing which subagents to call, handling their errors, and merging the results.
+- **Choose subagents per request.** A simple question may need one, or none. Running the full pipeline every time wastes time and tokens.
+- **Subagents start with an isolated context.** They don't see the coordinator's conversation. What isn't in the prompt doesn't exist for them.
+- **Everything passes through the hub** so that you get one place to log, one error policy and control over what each agent learns.
+- **Tell the coordinator what failed.** A subagent that hides an error leads to a confident report with a hole in it.
+</Rules>
+
+### Who does what
+
+| Job | Coordinator | Subagent |
+|---|---|---|
+| Understand the request and decide its complexity | Yes | No |
+| Split the work and write the briefs | Yes | No |
+| Search, read, analyze | Rarely | Yes, inside its scope |
+| Retry a short, temporary failure | No | Yes, a few times |
+| Decide what to do when a source is unavailable | Yes | Reports the failure with details |
+| Merge results, resolve overlaps, mark gaps | Yes, or it briefs a synthesis subagent | Only its own part |
+
+### Dynamic selection
+
+Take a research system with four subagents: web search, document analysis, synthesis and report.
+
+| Request | Sensible routing |
+|---|---|
+| "What year did the EU adopt this directive?" | One search, answered by the coordinator. No report agent |
+| "Summarize the three PDFs that I uploaded" | Document analysis, then synthesis. No web search |
+| "Compare battery recycling policy in four regions, with sources" | Several searches in parallel, document analysis, synthesis, report |
+
+You get this behavior by describing each subagent well and by telling the coordinator to match effort to the question. You don't get it from a script that always calls the four in order: that's a fixed pipeline with extra cost.
+
+```python
+from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions
+
+COORDINATOR = """You coordinate a research team.
+First decide what the question needs. Answer simple factual questions with one search.
+Use only the subagents that add something for this question.
+Give each one a complete brief: it can't see this conversation.
+If a subagent reports a failure, decide: retry with another query, use another source,
+or continue and say in the answer what is missing."""
+
+options = ClaudeAgentOptions(
+    system_prompt=COORDINATOR,
+    allowed_tools=["Agent", "WebSearch", "WebFetch", "Read", "Grep", "Glob"],
+    agents={
+        "web-researcher": AgentDefinition(
+            description="Finds and quotes current public sources on one subtopic.",
+            prompt="Research only the subtopic you are given. Return claims with URL and date.",
+            tools=["WebSearch", "WebFetch"],
+        ),
+        "document-analyst": AgentDefinition(
+            description="Extracts findings from files that the user provided.",
+            prompt="Read the listed files. Return findings with file name and page.",
+            tools=["Read", "Grep", "Glob"],
+        ),
+    },
+)
+```
+
+The subagents' tools are in `allowed_tools` too. A definition's `tools` list doesn't approve any call, and `WebSearch` and `WebFetch` need approval. In a run with nobody to approve them, they'd be denied.
+
+### Why not let subagents talk to each other
+
+Direct links look faster, because they save a hop. You pay for it in three ways:
+
+- **Observability.** The path of a claim is spread over several transcripts. With a hub, one log shows who asked what and who answered.
+- **Error handling.** If the search agent times out while the synthesis agent is waiting for it, nobody with a view of the whole task decides what to do.
+- **Information control.** The hub can pass only what the next agent needs, and leave out raw data, untrusted instructions or private details.
+
+The accepted exception is small: give a subagent a **narrow tool** for a frequent need, such as a quick lookup, instead of a channel to another agent.
+
+<Outside source="https://code.claude.com/docs/en/sub-agents#let-subagents-spawn-their-own-subagents">
+
+In the current product, a subagent can also spawn subagents, up to **three layers** below the main conversation by default. `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` turns nesting off. It's still hierarchical: each one reports to its parent. To keep one agent from delegating, leave `Agent` out of its `tools`.
+
+</Outside>
+
+<Outside source="https://code.claude.com/docs/en/sub-agents#api-errors-in-subagents">
+
+If an API error stops a subagent, Claude Code reports the failure to the parent. A foreground subagent that had already written text returns that partial output with a note that it was cut off. Errors inside the work, such as an empty source or an access problem, are yours to report: ask for them in the subagent's output format.
+
+</Outside>
+
+<Trap>
+"To cut latency, let the search agent send its results straight to the synthesis agent." You lose the single point for logging, errors and filtering. When the scenario mentions debugging, consistent error handling or control over the information, the traffic stays on the hub.
+</Trap>
+
+</Item>
+
+<Item id="D1.2.2">
+
+<Rules>
+- **The split sets the ceiling.** Subagents can only cover what they were asked to cover. If a whole area is missing from the report, read the coordinator's list of subtasks first.
+- **Too narrow is the usual error.** The coordinator picks the examples that come to mind and presents them as the complete topic.
+- **Map before you split:** list the dimensions of the topic, compare them with the request, and then assign them.
+- **Give each subagent its own territory:** a different subtopic or a different type of source. State what's out of its scope.
+- **Overlap costs money and distorts evidence.** The same article found by three agents looks like three sources.
+- **Don't split what depends on itself.** If B needs A's result, run them in order.
+</Rules>
+
+### Gaps: a split that is too narrow
+
+Request: "How is climate change affecting food production?" The coordinator creates three subtasks: wheat yields, corn yields, rice yields. Each subagent does good work. The report is well written, and it has nothing about livestock, fisheries, water or supply chains.
+
+No subagent failed, so no error appears in the logs. To diagnose it:
+
+1. Compare the **subtask list** with the request. If the area isn't there, the coordinator's decomposition is the cause.
+2. If the area is there, open that subagent's transcript. Did its queries or its tools fall short?
+3. If the subagent returned it, look at the synthesis step. It dropped the finding.
+
+Go in that order. Changing the search agent's prompt can't recover a subtopic that nobody assigned.
+
+**Fix it in the coordinator's prompt.** Ask for the map first, and ask for a check against the request:
+
+```text
+Before you delegate:
+1. List the main dimensions of the topic (sectors, regions, time, stakeholders).
+2. Mark which ones the user's question includes. If it is broad, keep all of them.
+3. Assign each dimension to exactly one subagent.
+4. Check: would an expert in the field say that something important is missing?
+```
+
+### Duplication: a split with shared borders
+
+Three web researchers get "AI in hospitals", "AI in healthcare" and "medical AI". They find the same 20 articles. Give them borders that don't touch:
+
+| Partition by | Example | Good when |
+|---|---|---|
+| Subtopic | Diagnosis / administration / drug discovery | The topic divides cleanly |
+| Source type | News and web / academic papers / internal documents | Each source needs its own tools |
+| Region or period | EU / US / Asia; before and after 2024 | The question is a comparison |
+| Module | `billing/`, `auth/`, `shipping/` | Code exploration |
+
+Write the border in the brief: "Cover regulation in the EU. Another agent covers the US, so don't include it." The subagent can't know about the others unless you say so.
+
+### How many subagents
+
+Start from the number of **independent** parts, not from a fixed number. Extra agents have a price: each one spends tokens on its own context, and each report comes back into the coordinator's context.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/subagents#cap-subagent-depth-concurrency-and-spend">
+
+Claude decides how many subagents to spawn, and prompts only steer it. To bound it for certain, set depth (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`), concurrency (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`) and spend (`max_budget_usd`, which includes the subagents). For runs with dozens or hundreds of agents, the docs point to [dynamic workflows](https://code.claude.com/docs/en/workflows), where a script holds the plan in place of Claude's context.
+
+</Outside>
+
+<Trap>
+"Every subagent finished without errors, but half of the topic is missing, so improve the search queries." Success in all the subagents plus a missing area points to the **assignment**. The agents did what they were told.
+</Trap>
+
+</Item>
+
+<Item id="D1.2.3">
+
+<Rules>
+- **Synthesis is a checkpoint, not the end.** The coordinator evaluates the draft against the request before it accepts it.
+- **Delegate again only for the gap:** a precise query for the missing part, not a new run of everything.
+- **Synthesize again with the old findings plus the new ones.** The synthesis subagent doesn't remember its previous run.
+- **Define "enough" before you start:** required dimensions, sources per claim, how recent they must be.
+- **Give the loop limits:** criteria met, no progress in the last round, or budget used up.
+- **Report what you couldn't cover.** An honest gap is better than a silent one.
+</Rules>
+
+### The refinement loop
+
+1. **Collect.** Subagents return findings with sources.
+2. **Synthesize.** A draft is written from all the findings.
+3. **Evaluate.** The coordinator compares the draft with the coverage criteria and makes a list of gaps.
+4. **Target.** For each gap, it sends a narrow brief to the right subagent.
+5. **Synthesize again,** with the complete set of findings, and go back to step 3.
+
+Example of a useful evaluation output:
+
+```json
+{
+  "covered": ["crop yields", "livestock", "water stress"],
+  "gaps": [
+    {"dimension": "fisheries", "problem": "no findings", "next": "web-researcher",
+     "query": "ocean warming effect on commercial fish catch, 2022 or later"},
+    {"dimension": "supply chains", "problem": "one source, from 2017", "next": "web-researcher",
+     "query": "climate-related food supply chain disruption reports, 2024-2026"}
+  ],
+  "decision": "continue"
+}
+```
+
+Compare "fisheries: no findings, search for X" with "research the topic more deeply". The first produces new evidence. The second produces the same 20 articles again.
+
+### When to stop
+
+| Condition | Action |
+|---|---|
+| Every required dimension has the evidence that you asked for | Accept the draft |
+| A round added nothing new on a gap | Stop looking for it and write it as a gap |
+| Round, time or spend limit reached | Return the best draft with its gaps marked |
+
+"Repeat until it's perfect" never ends. "Three rounds, always" is the opposite mistake: it wastes two rounds on an easy topic and hides the fact that a difficult one is still incomplete. Use coverage as the main criterion, and the number of rounds as the safety limit, just as with the agentic loop in D1.1.
+
+### Who evaluates
+
+The coordinator has the original request and the list of assignments, so it can see what's missing. The synthesis subagent only sees the findings that it receives. It can say "these two sources conflict", but it can't know that nobody researched fisheries unless you give it the required dimensions.
+
+Good division: synthesis reports conflicts and weak evidence, and the coordinator judges coverage and decides on the next step.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/subagents#resume-subagents">
+
+Each new invocation of a subagent starts a fresh instance. Claude can also **resume** a finished subagent, and then it keeps its previous history. That's convenient for a follow-up question to the same researcher. For the synthesis step, passing the full findings again is simpler and doesn't depend on an old context.
+
+</Outside>
+
+<Trap>
+"The draft is missing one region, so run the whole pipeline again with a better prompt." You pay for all the research again, and the parts that were fine can change. Send a targeted query for the gap and synthesize again.
+</Trap>
+
+</Item>

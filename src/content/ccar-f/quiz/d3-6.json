@@ -1,0 +1,170 @@
+[
+  {
+    "id": "D3.6.1-q1",
+    "item": "D3.6.1",
+    "kind": "single",
+    "stem": "A pipeline step runs `claude -p` with the task to run the unit tests and explain any failure. The step ends normally, but the answer says that the test command needed an approval and wasn't run. What should you change?",
+    "options": [
+      {"text": "Remove `-p`, so that Claude Code can ask for the approval while the pipeline is running.", "correct": false, "why": "The step would wait for a person who isn't there. Print mode is right for a pipeline."},
+      {"text": "Raise `--max-turns`, so that Claude has enough turns to request the approval again.", "correct": false, "why": "A repeated request gets the same result, because there's still nobody to answer."},
+      {"text": "Allow the test command for this run, for example with `--allowedTools \"Bash(npm test *)\"`.", "correct": true, "why": "Nobody can approve a call in a pipeline. The tools that the job needs must be allowed in advance."},
+      {"text": "Add a sentence to the prompt that says that the team has approved the test command.", "correct": false, "why": "Permissions are applied by Claude Code. Text in the prompt doesn't change them."}
+    ]
+  },
+  {
+    "id": "D3.6.1-q2",
+    "item": "D3.6.1",
+    "kind": "single",
+    "stem": "A CI job runs a review with `-p --output-format json`. A script must post each finding as an inline comment, with file, line and suggested fix. The script now has to search for these values in a long text in the `result` field, and it often fails. What is the best improvement?",
+    "options": [
+      {"text": "Remove `--output-format json`, and ask for one finding per line, separated by commas.", "correct": false, "why": "Findings contain commas and line breaks. The script would still depend on the model's formatting."},
+      {"text": "Keep the command, and add a second Claude call that extracts the values from the `result` text.", "correct": false, "why": "This pays for a second interpretation of the text, which can also be wrong. The first call can return the fields."},
+      {"text": "Keep the command, and add to the prompt that `result` must contain nothing but valid JSON.", "correct": false, "why": "This works most of the time. It doesn't guarantee the field names, and the CLI has a flag that does."},
+      {"text": "Add `--json-schema` with an array of findings, and read them from `structured_output`.", "correct": true, "why": "The schema defines each field, so the script can iterate over objects and doesn't have to interpret text."}
+    ]
+  },
+  {
+    "id": "D3.6.1-q3",
+    "item": "D3.6.1",
+    "kind": "single",
+    "stem": "A nightly job generates unit tests with Claude Code. Reviewers reject most of them: they test getters, build test data by hand although fixtures exist, and check nothing important. The code is correct. Which change addresses the cause for this job and for developers' own sessions?",
+    "options": [
+      {"text": "Raise `--max-turns` for the job, so that Claude has more opportunities to improve each test it writes.", "correct": false, "why": "More turns don't tell Claude what your team considers valuable or which fixtures exist."},
+      {"text": "Document in CLAUDE.md the testing standards, what makes a test valuable, and the available fixtures.", "correct": true, "why": "The runs lack project knowledge. CLAUDE.md provides it to the job and to interactive sessions."},
+      {"text": "Add a second job that deletes tests with fewer than three assertions before the review.", "correct": false, "why": "The number of assertions doesn't measure value, and the cause stays the same."},
+      {"text": "Add a coverage threshold to the job, and have Claude continue until the threshold is reached.", "correct": false, "why": "Tests of getters raise coverage. This would reward the low-value tests that reviewers reject."}
+    ]
+  },
+  {
+    "id": "D3.6.1-q4",
+    "item": "D3.6.1",
+    "kind": "single",
+    "stem": "Claude Code proposes tests for each pull request. For `tax.py`, 7 of 10 proposals repeat scenarios that `test_tax.py` already covers. The prompt contains only the diff of the source file. What do you change?",
+    "options": [
+      {"text": "Ask for 20 proposals per pull request, so that enough new ones remain after a filter.", "correct": false, "why": "This increases the noise and the cost. Claude still doesn't know which scenarios exist."},
+      {"text": "Provide the project's coverage percentage, and ask for tests that would increase it.", "correct": false, "why": "A percentage doesn't say which scenarios are covered, so duplicates remain likely."},
+      {"text": "Provide the existing test file, and ask for scenarios it doesn't cover.", "correct": true, "why": "Claude can't avoid duplicates that it can't see. The existing tests show what's missing."},
+      {"text": "Tell Claude in the prompt to avoid common scenarios and to concentrate on unusual ones.", "correct": false, "why": "\"Common\" isn't the same as \"already covered\". An unusual scenario can exist, and a common one can be missing."}
+    ]
+  },
+  {
+    "id": "D3.6.1-q5",
+    "item": "D3.6.1",
+    "kind": "multi",
+    "stem": "You're writing the command for a CI review with Claude Code. Its findings must go to a dashboard through a script. Which two elements does the command need? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "`--resume` with the last run's session, so that the format stays the same", "correct": false, "why": "A resumed session carries old context. It doesn't guarantee an output format."},
+      {"text": "`--system-prompt` with the text \"non-interactive\", to turn off questions", "correct": false, "why": "This replaces the default system prompt. It isn't what makes a run non-interactive."},
+      {"text": "`--output-format json` with `--json-schema`, for findings with fixed fields", "correct": true, "why": "The two flags together give the script data that matches the schema."},
+      {"text": "`-p`, so that the run needs no person and ends by itself", "correct": true, "why": "A pipeline can't answer an interactive session."}
+    ]
+  },
+  {
+    "id": "D3.6.2-q1",
+    "item": "D3.6.2",
+    "kind": "single",
+    "stem": "A scheduled job asks Claude Code to fix failing tests and to repeat until everything passes. One night a test failed because an external service was down. The run tried for hours and generated a high cost. What should you add so that Claude Code itself stops such a run?",
+    "options": [
+      {"text": "An instruction in the prompt to stop after a reasonable number of failed attempts", "correct": false, "why": "The model has to notice and apply this. A flag is enforced by the program."},
+      {"text": "`--max-turns` and `--max-budget-usd`, with values above those of a normal run", "correct": true, "why": "One flag limits the number of agentic turns, and the other limits the estimated spend. Together they stop an open loop."},
+      {"text": "A shorter time limit for the CI job, so that the runner kills the process earlier", "correct": false, "why": "This works from the outside and loses the result. The question asks for a stop by Claude Code itself."},
+      {"text": "`--append-system-prompt`, with the budget in dollars and a request to respect it", "correct": false, "why": "This is text for the model, which can't measure its own spend reliably. It isn't a limit."}
+    ]
+  },
+  {
+    "id": "D3.6.2-q2",
+    "item": "D3.6.2",
+    "kind": "single",
+    "stem": "You want a CI review to keep all of Claude Code's standard coding behavior, and to focus on authorization for this job only. Developers' sessions must not change. Which option fits?",
+    "options": [
+      {"text": "`--system-prompt` with the authorization focus", "correct": false, "why": "This replaces the default prompt, so the job loses the standard guidance that you want to keep."},
+      {"text": "A new section about authorization in the root CLAUDE.md", "correct": false, "why": "All sessions in the repository would load it, including the developers' own sessions."},
+      {"text": "A user-level CLAUDE.md on the laptop of the CI maintainer", "correct": false, "why": "The CI runner doesn't read a file on somebody's laptop."},
+      {"text": "`--append-system-prompt` with the authorization focus", "correct": true, "why": "It adds your text to the default system prompt, for this run only."}
+    ]
+  },
+  {
+    "id": "D3.6.2-q3",
+    "item": "D3.6.2",
+    "kind": "single",
+    "stem": "A review job uses `--max-turns 6`. In about a third of the pull requests, the run ends with the turn limit, and the script publishes \"No problems found\". Which correction is the most important?",
+    "options": [
+      {"text": "Treat a run that reached the limit as an incomplete review, and report that state.", "correct": true, "why": "A run that was stopped has no conclusion. To publish it as a clean result gives a false approval."},
+      {"text": "Replace the turn limit with a budget limit, because a budget limit doesn't end a run.", "correct": false, "why": "A run also stops when it reaches the budget, and the script would make the same mistake."},
+      {"text": "Run the job again with the same limit until one of the runs ends without an error.", "correct": false, "why": "Large pull requests would reach the same limit again, and each attempt costs money."},
+      {"text": "Remove the turn limit, so that no review can end before it has a final result.", "correct": false, "why": "This brings back the risk of unlimited runs. The limit isn't the error. The interpretation is."}
+    ]
+  },
+  {
+    "id": "D3.6.2-q4",
+    "item": "D3.6.2",
+    "kind": "single",
+    "stem": "You're replacing the default prompt with `--system-prompt` in a job that classifies support tickets with Claude Code. A teammate wants to use the same flag in the code-fixing job. What is your advice?",
+    "options": [
+      {"text": "Use the same flag in both jobs, because a shorter prompt always gives better results.", "correct": false, "why": "Length isn't the criterion. A coding job loses useful behavior with the replacement."},
+      {"text": "Use neither flag there, because system prompt flags aren't available in print mode.", "correct": false, "why": "Both flags work in print mode."},
+      {"text": "Use the same flag in both jobs, because Claude Code adds the coding guidance again by itself.", "correct": false, "why": "The flag replaces the default prompt. The guidance doesn't come back."},
+      {"text": "Use the append flag there, because a coding job benefits from the default tool guidance.", "correct": true, "why": "Replacing the prompt removes that guidance, and you'd have to write it again. The classifier doesn't need it."}
+    ]
+  },
+  {
+    "id": "D3.6.3-q1",
+    "item": "D3.6.3",
+    "kind": "single",
+    "stem": "A review job runs after every push. By the third commit, a pull request has 31 comments, and most of them are repeated. Some describe problems that the developer has already fixed. Developers have started to ignore the tool. What do you change?",
+    "options": [
+      {"text": "Review only the files of the last commit, so that earlier findings can't appear again.", "correct": false, "why": "This avoids repetition, but it misses problems between the new commit and the rest of the pull request."},
+      {"text": "Post only the findings for which the model reports a confidence of 90 percent or more.", "correct": false, "why": "A repeated finding can have high confidence. The score doesn't show that it was already reported."},
+      {"text": "Run the review once, when the pull request opens, and disable it for later commits.", "correct": false, "why": "The fixes and all later code would go without a review."},
+      {"text": "Give the reviewer its prior findings, and ask for new or open problems only.", "correct": true, "why": "The reviewer needs to know what it has already reported. Then it can stay silent about fixed and known items."}
+    ]
+  },
+  {
+    "id": "D3.6.3-q2",
+    "item": "D3.6.3",
+    "kind": "single",
+    "stem": "One CI job asks Claude Code to implement a ticket. In the same session, the job then asks it to review its own changes. The review almost never finds anything, and human reviewers find real errors. What is the most effective change?",
+    "options": [
+      {"text": "Keep one session, and add a prompt that asks for a much more critical self-review.", "correct": false, "why": "The session still holds the reasoning that led to the errors. A stricter tone doesn't remove it."},
+      {"text": "Run the review as a separate `claude -p` call with the diff and the criteria.", "correct": true, "why": "A new instance doesn't have the reasoning behind the code, so it questions assumptions that the author accepts."},
+      {"text": "Run the review with `--continue`, so that the reviewer knows why each decision was made.", "correct": false, "why": "This loads the author's conversation, which is what makes the review less independent."},
+      {"text": "Keep one session, and ask it to review the changes three times before it finishes.", "correct": false, "why": "Three passes with the same context tend to accept the same assumptions."}
+    ]
+  },
+  {
+    "id": "D3.6.3-q3",
+    "item": "D3.6.3",
+    "kind": "single",
+    "stem": "Your team uses Claude Code's code review. It comments on generated files and on import order, which the linter checks. The team wants fewer such comments, without changing how Claude writes code. Where do these instructions go?",
+    "options": [
+      {"text": "In `.claude/settings.json`, as `deny` rules for the generated files", "correct": false, "why": "This would block access to the files in all work. It doesn't tell a review what to report."},
+      {"text": "In the pull request template, as a note that asks the reviewer to skip them", "correct": false, "why": "A template is for the author of the pull request. It isn't the review's configuration."},
+      {"text": "In the root `CLAUDE.md`, in a section with the title \"Rules for reviewers\"", "correct": false, "why": "CLAUDE.md loads for all work. Review-only text would take up context while Claude writes code."},
+      {"text": "In `REVIEW.md` at the repository root, in a list of what the review should skip", "correct": true, "why": "This file holds instructions for code review only, so coding sessions aren't affected."}
+    ]
+  },
+  {
+    "id": "D3.6.3-q4",
+    "item": "D3.6.3",
+    "kind": "single",
+    "stem": "You're planning which instructions go in `REVIEW.md` and which in CLAUDE.md. Which statement belongs in `REVIEW.md`?",
+    "options": [
+      {"text": "\"All amounts are integers in cents. Never use floating-point numbers for money.\"", "correct": false, "why": "Whoever writes the code needs this too, so it goes in CLAUDE.md."},
+      {"text": "\"Report at most five minor comments, and give the file and line for each problem.\"", "correct": true, "why": "It controls the output of a review and has no meaning for other work."},
+      {"text": "\"Handlers call services. They never open a database connection themselves.\"", "correct": false, "why": "This architecture rule guides the implementation as well as the review, so all sessions need it."},
+      {"text": "\"Run a single test with `pytest -k name`. The full suite takes 20 minutes.\"", "correct": false, "why": "This is project knowledge for any session. CLAUDE.md is the right place."}
+    ]
+  },
+  {
+    "id": "D3.6.3-q5",
+    "item": "D3.6.3",
+    "kind": "multi",
+    "stem": "Developers complain about an automated review: it repeats old comments after each push, and it comments on formatting that the linter already checks. Which two changes address these complaints? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "State in the review instructions that topics enforced by CI must be skipped.", "correct": true, "why": "An explicit exclusion removes the comments about formatting."},
+      {"text": "Resume the session of the author, so that the review knows the whole history.", "correct": false, "why": "This brings in the reasoning of the author and makes the review less independent."},
+      {"text": "Pass the earlier findings to the review, and ask for new or unresolved ones only.", "correct": true, "why": "The reviewer can't avoid repetition if it doesn't know what it has already reported."},
+      {"text": "Reduce the turn limit, so that the review has less time to write comments.", "correct": false, "why": "This cuts the analysis at an arbitrary point. It doesn't select the useful comments."}
+    ]
+  }
+]

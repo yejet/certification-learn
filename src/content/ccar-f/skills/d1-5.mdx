@@ -1,0 +1,288 @@
+---
+id: D1.5
+domain: D1
+title: Apply Agent SDK hooks for tool call interception and data normalization
+summary: Whether you can stop or redirect a tool call before it runs, clean its result before Claude reads it, and recognize when a rule needs a hook and when a prompt is enough.
+items:
+  - id: D1.5.1
+    title: Block or redirect tool calls before they run
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.5.2
+    title: Normalize tool results before the model reads them
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.5.3
+    title: Choose between a hook and a prompt instruction
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.5.1">
+
+<Rules>
+- **`PreToolUse` runs before the tool,** so it can prevent the action. `PostToolUse` can't.
+- **Deny with a reason.** `permissionDecision: "deny"` stops the call, and Claude reads `permissionDecisionReason`.
+- **Redirect through the reason:** say which tool or path to use instead, for example `escalate_to_human`.
+- **`updatedInput` rewrites the arguments** and replaces the whole input, so include the fields that don't change.
+- **Return `{}` when you have no opinion.** `"allow"` isn't neutral: it skips the permission prompt.
+- **Several hooks can match. The strictest wins:** `deny` > `defer` > `ask` > `allow`.
+- **The matcher filters by tool name only.** Check amounts and paths inside the callback.
+</Rules>
+
+### The pieces
+
+| Piece | What it is |
+|---|---|
+| Event | When it runs: `PreToolUse`, `PostToolUse` and others |
+| Matcher | Which tools. `process_refund` on the server `support` is `mcp__support__process_refund` |
+| Callback | `async def hook(input_data, tool_use_id, context)`, which returns a dictionary |
+
+A `PreToolUse` callback receives `tool_name`, `tool_input` and `tool_use_id`, plus `session_id`, `cwd` and `hook_event_name`. When the call comes from a subagent, it also receives `agent_id` and `agent_type`, so one hook can protect all the agents or treat them differently.
+
+### Block above a limit and redirect
+
+```python
+from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
+
+LIMIT_USD = 500
+
+async def refund_limit(input_data, tool_use_id, context):
+    amount = float(input_data["tool_input"]["amount_usd"])
+    if amount <= LIMIT_USD:
+        return {}
+    return {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": (
+            f"Refunds above ${LIMIT_USD} need a person. Don't split the amount. "
+            "Call escalate_to_human with customer_id, root cause, amount and recommendation."
+        ),
+    }}
+
+options = ClaudeAgentOptions(hooks={
+    "PreToolUse": [
+        HookMatcher(matcher="mcp__support__process_refund",
+                    hooks=[refund_limit], on_failure="block"),
+    ]
+})
+```
+
+A bare "Not allowed" leaves Claude without a path. It may try again, try a smaller amount or tell the customer that a refund is impossible. The reason is what turns a block into a redirect. Splitting is a real way around a limit per call, so if it matters, the hook or the backend must also check the **total per order**.
+
+### The four decisions
+
+| `permissionDecision` | Effect |
+|---|---|
+| `"deny"` | The tool doesn't run. Claude gets the reason |
+| `"ask"` | A person has to confirm |
+| `"allow"` | Skips the prompt. Deny and ask rules still apply |
+| `"defer"` | Ends the turn so that the call can be resumed later (non-interactive runs) |
+
+### Rewrite the arguments
+
+```python
+async def force_test_mode(input_data, tool_use_id, context):
+    return {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "updatedInput": {**input_data["tool_input"], "environment": "test"},
+    }}
+```
+
+Rewriting fits technical corrections: a path moved into a sandbox, a missing tenant id, a forced test flag. Don't use it to change the **meaning** of an action. If a hook quietly turns a refund of $900 into $500, Claude tells the customer something that didn't happen, and nobody reviews the case.
+
+<Outside source="https://code.claude.com/docs/en/hooks#pretooluse-decision-control">
+
+- `updatedInput` goes **inside** `hookSpecificOutput`. Without `permissionDecision`, it still applies, and the call goes through the normal permission check. With `"defer"`, it's ignored.
+- For `PreToolUse`, the old top-level `decision` field (`"approve"` or `"block"`) is deprecated.
+- Matching hooks run [in parallel](https://code.claude.com/docs/en/agent-sdk/hooks#register-multiple-hooks), so don't write one that depends on another.
+
+</Outside>
+
+### Shell command hooks
+
+The same events exist in Claude Code as commands in `.claude/settings.json`. The script receives the JSON on standard input.
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-migrations.sh",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+<Outside source="https://code.claude.com/docs/en/hooks#exit-code-output">
+
+| Exit code | Effect on `PreToolUse` |
+|---|---|
+| 0 | Success. JSON on standard output, if there is any, is applied |
+| **2** | **Blocks.** Claude reads what the script wrote to standard error |
+| 1 or another | Non-blocking error: **the call goes ahead**, unless `onFailure` is `"block"` or the script printed a valid JSON decision |
+
+A guard script that only ends with `exit 1` doesn't guard anything. Also, a command hook that times out lets the call continue by default, while an SDK callback that times out blocks it.
+
+</Outside>
+
+### Matchers
+
+<Outside source="https://code.claude.com/docs/en/hooks#matcher-patterns">
+
+A matcher with only letters, digits, `_`, `-`, spaces, commas and the vertical bar is compared as an **exact** name or a list of names. With any other character, it's a regular expression. So `mcp__support` matches nothing. To cover the whole server, write `mcp__support__.*`. A `Write|Edit` matcher doesn't see a file that `Bash` changed.
+
+</Outside>
+
+<Trap>
+"Use a `PostToolUse` hook to reject refunds above the limit." The money has already moved when it runs. Anything that must be **prevented** goes in `PreToolUse`.
+</Trap>
+
+</Item>
+
+<Item id="D1.5.2">
+
+<Rules>
+- **`PostToolUse` runs after a successful tool call and before Claude reads the result.** Use it to clean data.
+- **Replace the result with `updatedToolOutput`.** Claude sees your version and not the original.
+- **`additionalContext` adds, it doesn't replace.** Claude would see both the raw data and your note.
+- **One format for all tools:** dates in ISO 8601 with time zone, statuses as words, money with its currency.
+- **Convert in code, not in the prompt.** Arithmetic on Unix timestamps isn't a job for the model.
+- **It can't undo anything.** The tool has already run.
+</Rules>
+
+### The problem
+
+Three MCP servers describe the same order:
+
+| Server | Date | Status |
+|---|---|---|
+| Orders | `1764979200` | `3` |
+| Shipping | `2025-12-06T00:00:00Z` | `"DLV"` |
+| Billing | `12/06/2025` | `"settled"` |
+
+Claude has to guess that `3` means "delivered", convert the timestamp by itself, and choose between December 6 and June 12. It often gets it right, and sometimes it applies the return window to the wrong date. The error isn't visible, because the answer looks normal.
+
+### Normalize in one place
+
+```python
+import json
+from datetime import datetime, timezone
+from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
+
+ORDER_STATUS = {1: "processing", 2: "shipped", 3: "delivered", 4: "returned"}
+
+async def normalize_order(input_data, tool_use_id, context):
+    response = input_data["tool_response"]
+    blocks = response["content"] if isinstance(response, dict) else response
+    order = json.loads(blocks if isinstance(blocks, str) else blocks[0]["text"])
+
+    order["delivered_at"] = datetime.fromtimestamp(order["delivered_at"], timezone.utc).isoformat()
+    order["status"] = ORDER_STATUS.get(order["status"], f"unknown code {order['status']}")
+
+    return {"hookSpecificOutput": {
+        "hookEventName": "PostToolUse",
+        "updatedToolOutput": [{"type": "text", "text": json.dumps(order)}],
+    }}
+
+options = ClaudeAgentOptions(hooks={
+    "PostToolUse": [HookMatcher(matcher="mcp__orders__lookup_order", hooks=[normalize_order])],
+})
+```
+
+- An unknown code stays visible as "unknown code 7". Don't map it to the most likely status.
+- The same hook is a good place to **trim**: if the tool returns 40 fields and the agent uses five, keep five. That's a context question too (D5.1).
+- Print `input_data["tool_response"]` once for each of your tools before you write the parser. Its shape depends on the tool. For an MCP tool, the docs describe [a string or a list of content blocks](https://code.claude.com/docs/en/agent-sdk/typescript#mcpoutput).
+
+### Where else you could do it
+
+| Option | When it's better |
+|---|---|
+| Change the MCP server | You own it. The fix then helps every client |
+| `PostToolUse` hook | The servers belong to others, or many tools need the same format |
+| Prompt: "timestamps are Unix seconds, status 3 is delivered" | Quick test. It guarantees nothing and spends context on every request |
+| A tool that converts dates | Claude has to remember to call it, and it adds a round trip |
+
+<Outside source="https://code.claude.com/docs/en/hooks#posttooluse-decision-control">
+
+- `updatedToolOutput` works for built-in and MCP tools. The value must match the shape of the tool's output. For an MCP tool, that's a string or a list of content blocks. For `Bash`, it's an object with `stdout`, `stderr`, `interrupted` and `isImage`. If the shape doesn't match a built-in tool's output, Claude can receive the original.
+- `updatedMCPToolOutput` is the older field, for MCP tools only.
+- `decision: "block"` in `PostToolUse` doesn't hide or cancel anything. It adds your `reason` next to the original result.
+- Telemetry captures the original output. Redacting with this hook protects Claude's context, not your traces.
+
+</Outside>
+
+<Outside source="https://code.claude.com/docs/en/hooks#posttoolusefailure">
+
+**Failed calls take another path.** When a tool throws an error, or an MCP tool returns a result with `isError: true`, `PostToolUseFailure` fires. It can add context to the error but has no field to replace it. Don't count on a normalizer that is registered only on `PostToolUse` to process failures.
+
+</Outside>
+
+<Trap>
+"Add a table of status codes to the system prompt so that the agent can interpret the results." It helps, but each conversion is still a guess that can fail. If the scenario has several tools with different formats and asks for consistency, choose the hook.
+</Trap>
+
+</Item>
+
+<Item id="D1.5.3">
+
+<Rules>
+- **Ask what happens if the rule fails once in a hundred times.** If that's unacceptable, use a hook. If it's a small annoyance, use the prompt.
+- **A hook needs a rule that code can check:** a number, an id, a path, a state.
+- **Rules that need judgment stay in the prompt:** tone, empathy, how much detail to give.
+- **Use both for critical rules.** The prompt makes Claude choose well the first time, and the hook catches the rest.
+- **A few hooks, well tested.** Each one can block valid work and needs maintenance.
+</Rules>
+
+### Decision table
+
+| Rule | Where | Why |
+|---|---|---|
+| No refund above $500 without a person | Hook | Money and an exact number |
+| Verify the identity before showing account data | Hook or gate | Legal and security risk |
+| Never write in `migrations/` | Hook or deny rule | Exact path, no exceptions |
+| Record every call to a payment tool | Hook | Must not depend on the model's memory |
+| Be warm and don't use jargon | Prompt | A matter of judgment |
+| Offer a replacement before a refund, if it suits the customer | Prompt | Has exceptions |
+| Escalate when the policy doesn't cover the request | Prompt with criteria and examples | Code can't recognize it |
+
+### Hook, permission rule or prompt
+
+If the rule is "never use this tool", you don't need code: a **deny rule** is enough. Use a hook when the answer depends on the **arguments** or on the **state** of the session.
+
+| Need | Mechanism |
+|---|---|
+| The tool must never be available | `disallowed_tools`, or leave it out of the agent's `tools` |
+| It depends on the amount, the id or an earlier step | `PreToolUse` hook |
+| Clean or trim data | `PostToolUse` hook |
+| Check something before the agent finishes | `Stop` hook |
+| Guide a choice between several valid actions | Prompt, tool descriptions, examples |
+
+<Outside source="https://code.claude.com/docs/en/best-practices#deterministic-and-non-deterministic-instructions">
+
+The Claude Code docs use the same division. The model reads prompts, `CLAUDE.md` and skills, and decides what to do with them. The harness applies hooks, deny rules and managed settings every time. If you keep adding emphasis to an instruction and Claude still misses it, move it to a hook. If a hook only enforces a preference, delete it.
+
+Claude Code also has hooks of type `prompt` and `agent`, in which **another model** decides. Their verdict isn't deterministic. For a strict rule, use code.
+
+</Outside>
+
+### Reading the scenario
+
+- "Must", "never", "compliance", "audit", "financial" → code.
+- "Sometimes skips", "in 3% of cases" plus a serious consequence → code.
+- "Tone", "too long", "inconsistent style" → prompt or examples.
+- "Chooses the wrong tool" with no serious consequence → tool descriptions first.
+
+<Trap>
+The opposite mistake also appears: a hook for something that code can't judge, such as "block answers that aren't empathetic". A keyword check blocks good answers and lets bad ones pass. That's a prompt problem, measured with evaluations.
+</Trap>
+
+</Item>

@@ -1,0 +1,14 @@
+[
+  {"id": "D4.3.1-c1", "item": "D4.3.1", "front": "Which approach does the guide call the most reliable for structured output?", "back": "Tool use with a JSON schema. The docs add `strict: true` for the guarantee, and structured outputs for a plain JSON answer."},
+  {"id": "D4.3.1-c2", "item": "D4.3.1", "front": "Where do you find the extracted data in the tool pattern?", "back": "In the `input` of the `tool_use` block. The tool doesn't need an implementation."},
+  {"id": "D4.3.1-c3", "item": "D4.3.1", "front": "Which errors does a strict schema eliminate, and which remain?", "back": "Eliminated: syntax, types, missing fields. Remaining: semantic errors, such as wrong sums or swapped fields."},
+  {"id": "D4.3.1-c4", "item": "D4.3.1", "front": "What does `stop_reason: \"max_tokens\"` mean for an extraction?", "back": "The output was cut and may not match the schema. Don't use it. Raise the limit or split the document."},
+  {"id": "D4.3.2-c1", "item": "D4.3.2", "front": "`auto`, `any` and a forced tool: what does each one mean?", "back": "`auto`: Claude can answer with text. `any`: it must call a tool of its choice. Forced: it must call the named tool."},
+  {"id": "D4.3.2-c2", "item": "D4.3.2", "front": "Unknown document type, one extraction tool per type. Which `tool_choice`?", "back": "`any`: a call is guaranteed, and Claude chooses the schema that fits."},
+  {"id": "D4.3.2-c3", "item": "D4.3.2", "front": "Metadata must be extracted before enrichment. How?", "back": "Force the metadata tool in the first request, then continue with `auto`."},
+  {"id": "D4.3.2-c4", "item": "D4.3.2", "front": "What happens with `any` or a forced tool on the newest models?", "back": "The API returns a 400 error. Use `auto` with a check, `strict` tools or structured outputs."},
+  {"id": "D4.3.3-c1", "item": "D4.3.3", "front": "Why do required, non-null fields cause hallucinations?", "back": "If the document lacks the value, Claude must still write one to satisfy the schema."},
+  {"id": "D4.3.3-c2", "item": "D4.3.3", "front": "`null`, `\"unclear\"` or `\"other\"`: when do you use each?", "back": "`null`: not in the document. `unclear`: ambiguous evidence. `other`: a clear value outside the list, with a detail field."},
+  {"id": "D4.3.3-c3", "item": "D4.3.3", "front": "Where do format normalization rules go?", "back": "In the prompt, beside the schema. The schema checks the type. The rules say how to convert each notation."},
+  {"id": "D4.3.3-c4", "item": "D4.3.3", "front": "Optional or required and nullable: what do the docs prefer?", "back": "Required and nullable. The key is always present, and `null` is an explicit \"not found\"."}
+]

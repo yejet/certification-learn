@@ -1,0 +1,134 @@
+[
+  {
+    "id": "D2.5.1-q1",
+    "item": "D2.5.1",
+    "kind": "single",
+    "stem": "Users report the message \"Ledger is out of balance\". You ask a developer productivity agent to find the code that raises it in a repository with 3,000 files. Which first step is best?",
+    "options": [
+      {"text": "Use Grep to search the contents of the files for the text of the message.", "correct": true, "why": "The message is text inside a file. A content search goes directly to the place."},
+      {"text": "Use Glob with `**/*ledger*` to find the files that belong to the ledger.", "correct": false, "why": "It finds file names. The message can be in a file whose name doesn't contain the word."},
+      {"text": "Use Read on each file in the accounting directory until the message appears.", "correct": false, "why": "It fills the context with files that don't matter, and the message may be elsewhere."},
+      {"text": "Use Bash to start the application and reproduce the error with a debugger.", "correct": false, "why": "It may be useful later. Finding a known text doesn't need a running system."}
+    ]
+  },
+  {
+    "id": "D2.5.1-q2",
+    "item": "D2.5.1",
+    "kind": "single",
+    "stem": "Before a database upgrade, you need the list of all SQL migration files. They're in folders called `migrations` in many modules of a monorepo. Which tool call fits?",
+    "options": [
+      {"text": "Grep with the pattern `migrations` over the whole repository", "correct": false, "why": "It finds files that mention the word, such as documentation, and misses migration files that don't."},
+      {"text": "Glob with the pattern `**/migrations/*.sql`", "correct": true, "why": "The criterion is the path and the extension, which is what Glob matches."},
+      {"text": "Read on the root folder, with a request to include all the subfolders", "correct": false, "why": "Read returns the content of a file. It doesn't search a directory tree."},
+      {"text": "Grep with the pattern `CREATE TABLE`, limited to files that end in `.sql`", "correct": false, "why": "It misses migrations that only change or delete something, and it includes other SQL files."}
+    ]
+  },
+  {
+    "id": "D2.5.1-q3",
+    "item": "D2.5.1",
+    "kind": "single",
+    "stem": "In a file of 900 lines, one constant has to change from `MAX_RETRIES = 3` to `MAX_RETRIES = 5`. The line appears once. Which tool should Claude use?",
+    "options": [
+      {"text": "Write, with the complete new content of the file", "correct": false, "why": "It has to produce 900 lines to change one, and any slip changes something else."},
+      {"text": "Bash, with a command that replaces `3` with `5` in the file", "correct": false, "why": "It would change every 3 in the file. A dedicated edit also checks that the text is unique."},
+      {"text": "Edit, with the full line as the text to replace", "correct": true, "why": "It's a small change with a unique match, which is the purpose of Edit."},
+      {"text": "Read followed by Write, because constants need a full rewrite", "correct": false, "why": "This is the fallback for a file without a unique anchor. Here the line is unique."}
+    ]
+  },
+  {
+    "id": "D2.5.1-q4",
+    "item": "D2.5.1",
+    "kind": "single",
+    "stem": "You want to know which test files refer to the class `InvoiceLock`. Test files end in `.test.ts`. You need only the file paths. What is the most direct way?",
+    "options": [
+      {"text": "Glob for `**/*.test.ts`, and then Read each file to look for the class", "correct": false, "why": "It works, but it loads every test file to find a single word."},
+      {"text": "Glob for `**/InvoiceLock*.test.ts`, which returns the files of the class", "correct": false, "why": "It finds only tests that are named after the class, not all the ones that use it."},
+      {"text": "Grep for `InvoiceLock` in the whole repository, and then Read each match", "correct": false, "why": "It also returns production code, and reading isn't needed when you only want paths."},
+      {"text": "Grep for `InvoiceLock`, limited to `**/*.test.ts`, with file paths as output", "correct": true, "why": "The question is about content, and the filter limits it to test files in one call."}
+    ]
+  },
+  {
+    "id": "D2.5.1-q5",
+    "item": "D2.5.1",
+    "kind": "multi",
+    "stem": "For which two tasks is Grep the right first tool? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "List every `.proto` file in the monorepo.", "correct": false, "why": "The criterion is the extension, so Glob is the right tool."},
+      {"text": "Show the complete `package.json` of the frontend.", "correct": false, "why": "The path and the need are known. This is a job for Read."},
+      {"text": "Find all the places that call `calculateShipping`.", "correct": true, "why": "Calls are text inside files, so this is a content search."},
+      {"text": "Find the files that still import the `moment` library.", "correct": true, "why": "An import is a line inside a file, so this is a content search."}
+    ]
+  },
+  {
+    "id": "D2.5.1-q6",
+    "item": "D2.5.1",
+    "kind": "single",
+    "stem": "A CI review agent must be unable to change files. It has `Read`, `Grep`, `Glob` and `Bash`, but neither `Edit` nor `Write`. A security review rejects the configuration. Why?",
+    "options": [
+      {"text": "`Read` can also save files when it's called with new content.", "correct": false, "why": "Read only returns content. It has no way to write."},
+      {"text": "`Bash` can write files with shell commands, so it isn't read-only.", "correct": true, "why": "Without Edit and Write, a shell command can still create, change or delete files."},
+      {"text": "`Grep` and `Glob` need write access to build their search index.", "correct": false, "why": "They search the files directly and don't change them."},
+      {"text": "An agent without `Edit` asks the user for permission to edit files.", "correct": false, "why": "It can't call a tool that it doesn't have. The risk comes from another tool."}
+    ]
+  },
+  {
+    "id": "D2.5.2-q1",
+    "item": "D2.5.2",
+    "kind": "single",
+    "stem": "You ask Claude how user sessions expire in a repository with 2,000 files that you don't know. Which approach gives a reliable answer with the least context?",
+    "options": [
+      {"text": "Read all the files of the `auth` and `user` directories, and then summarize how they work together.", "correct": false, "why": "It uses a lot of context before the first conclusion, and part of the logic may live in other directories."},
+      {"text": "Use Glob to list all the files, and choose the ones that look important from their names.", "correct": false, "why": "Names give hints, but the flow is in the code. The list alone is long and says little."},
+      {"text": "Search for a term such as `expires_at`, read the main match, and follow its imports and callers.", "correct": true, "why": "Each step is guided by the one before, so only relevant files enter the context."},
+      {"text": "Read the README and the architecture document, and answer from their description of the sessions.", "correct": false, "why": "Documentation may be out of date. The question is about what the code does."}
+    ]
+  },
+  {
+    "id": "D2.5.2-q2",
+    "item": "D2.5.2",
+    "kind": "single",
+    "stem": "A generated YAML file has 12 identical blocks. Only the seventh has to change, and no line near it is different from the lines around the others. Edit fails because the text isn't unique. What should Claude do?",
+    "options": [
+      {"text": "Repeat the Edit with `replace_all` set to true, so that the uniqueness check doesn't apply.", "correct": false, "why": "It would change the 12 blocks, and only one should change."},
+      {"text": "Repeat the Edit with the same text, because the check can pass on a second attempt.", "correct": false, "why": "The file hasn't changed, so the text still appears 12 times."},
+      {"text": "Use Grep to find the line number of the block, and pass that number to the Edit tool.", "correct": false, "why": "Edit works with exact text. It doesn't take a line number as a target."},
+      {"text": "Read the full file, and use Write to save it with the change in the seventh block.", "correct": true, "why": "Without a unique anchor, rewriting the whole file is the reliable way to change one position."}
+    ]
+  },
+  {
+    "id": "D2.5.2-q3",
+    "item": "D2.5.2",
+    "kind": "single",
+    "stem": "You want to remove the function `sendMail` from `legacy/mail.ts`. A search for `sendMail` finds two files: its definition and `lib/notify.ts`, which wraps it and exports other functions. Is it safe to conclude that only one file depends on it?",
+    "options": [
+      {"text": "No. List all the names that `lib/notify.ts` exports, and search the codebase for each of them.", "correct": true, "why": "The callers use the names of the wrapper. They depend on `sendMail` without mentioning it."},
+      {"text": "Yes. A content search over the whole repository shows every file that depends on the function.", "correct": false, "why": "It shows files that contain the name. Indirect callers use other names."},
+      {"text": "No. Search again with a pattern without upper and lower case, to find other spellings.", "correct": false, "why": "The problem isn't the spelling. The wrapper exports its functions under different names."},
+      {"text": "Yes, if the tests of `legacy/mail.ts` still pass after the function has been removed.", "correct": false, "why": "Those tests cover the old module. They say nothing about the callers of the wrapper."}
+    ]
+  },
+  {
+    "id": "D2.5.2-q4",
+    "item": "D2.5.2",
+    "kind": "single",
+    "stem": "In one file, the local variable `tmp` has to be renamed to `pendingOrders` in all 14 places. The text `tmp` doesn't appear in the file for any other reason. What is the simplest correct way?",
+    "options": [
+      {"text": "Make 14 Edit calls, each one with enough surrounding text to be unique", "correct": false, "why": "It works, but it needs 14 calls for a change that is the same everywhere."},
+      {"text": "Make one Edit call with `replace_all`, because every occurrence should change", "correct": true, "why": "This is the case that the option is made for: all the matches need the same replacement."},
+      {"text": "Read the file and send it again with Write, because the text isn't unique", "correct": false, "why": "It's the fallback for a single change without an anchor. Here it means more output and more risk."},
+      {"text": "Delete the file and create it again with the new variable name in the code", "correct": false, "why": "It has the cost of a full rewrite and an additional step that can go wrong."}
+    ]
+  },
+  {
+    "id": "D2.5.2-q5",
+    "item": "D2.5.2",
+    "kind": "single",
+    "stem": "An Edit fails because `timeout: 30` appears five times in a configuration file. Only the entry for `/refunds` should change, and the line above it is `path: /refunds`, which appears once. What is the most direct solution?",
+    "options": [
+      {"text": "Set `replace_all` to true, and then restore the other four entries with new edits", "correct": false, "why": "It breaks four correct entries first and depends on repairing them all."},
+      {"text": "Read the complete file, and write it again with the changed entry", "correct": false, "why": "It works, but a unique anchor is available, so there's no need to rewrite the file."},
+      {"text": "Include the line `path: /refunds` in the text to replace, so that the match is unique", "correct": true, "why": "The additional line identifies one place, and the change stays small."},
+      {"text": "Ask the user to edit the line by hand, because Edit doesn't support repeated text", "correct": false, "why": "Edit supports it when the text to replace has enough context."}
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {"id": "D1.2.1-c1", "item": "D1.2.1", "front": "What does the coordinator do in a hub-and-spoke system?", "back": "It splits the task, chooses subagents, briefs them, handles their failures, merges the results and checks the coverage."},
+  {"id": "D1.2.1-c2", "item": "D1.2.1", "front": "Why does all communication go through the coordinator?", "back": "One place to observe, one way to handle errors, and control over what each subagent receives."},
+  {"id": "D1.2.1-c3", "item": "D1.2.1", "front": "Does a subagent see the coordinator's conversation?", "back": "No. It starts with isolated context: its system prompt, the prompt of the call, its tools and project instructions."},
+  {"id": "D1.2.1-c4", "item": "D1.2.1", "front": "Should a coordinator always call all of its subagents?", "back": "No. It assesses the request and calls only the ones that it needs. A simple fact may need one or none."},
+  {"id": "D1.2.1-c5", "item": "D1.2.1", "front": "A subagent couldn't open two of its files. What should it return?", "back": "What it found, plus which files failed and why. \"No findings\" would hide the failure."},
+  {"id": "D1.2.2-c1", "item": "D1.2.2", "front": "All the subagents succeeded, but the report lacks a whole area. Where do you look first?", "back": "At the coordinator's list of subtasks. Nobody finds what wasn't assigned."},
+  {"id": "D1.2.2-c2", "item": "D1.2.2", "front": "How do you prevent a split that is too narrow?", "back": "List the dimensions of the topic first, compare them with the request, and give each one to a subagent."},
+  {"id": "D1.2.2-c3", "item": "D1.2.2", "front": "Name two ways to divide research without overlap.", "back": "By subtopic, or by type of source. State what each subagent must leave out."},
+  {"id": "D1.2.2-c4", "item": "D1.2.2", "front": "Why is duplicated research more than a cost problem?", "back": "One article found by three agents can look like three independent confirmations."},
+  {"id": "D1.2.2-c5", "item": "D1.2.2", "front": "When should you not split work across subagents?", "back": "When one part needs the result of another. Run dependent parts in order."},
+  {"id": "D1.2.3-c1", "item": "D1.2.3", "front": "Describe one iterative refinement round.", "back": "Check the synthesis for gaps, send targeted queries only for them, and synthesize again with all the findings."},
+  {"id": "D1.2.3-c2", "item": "D1.2.3", "front": "Why pass the old findings again when you call the synthesis subagent a second time?", "back": "It's a new instance without memory. It knows only what is in this prompt."},
+  {"id": "D1.2.3-c3", "item": "D1.2.3", "front": "When does a refinement loop stop?", "back": "When the required points are covered, or when a round adds nothing new. A round limit is the safety net."},
+  {"id": "D1.2.3-c4", "item": "D1.2.3", "front": "Gaps remain at the end. What does the report say?", "back": "It names them, with what was tried. The reader must not take missing data for \"nothing exists\"."}
+]

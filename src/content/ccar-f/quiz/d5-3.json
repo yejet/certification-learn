@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D5.3.1-q1",
+    "item": "D5.3.1",
+    "kind": "single",
+    "stem": "A patent research subagent ends with \"patent lookup failed\". The coordinator has started it four times with the same task and always gets the same message. You rewrite the format of its final message. Which version lets the coordinator choose its next step?",
+    "options": [
+      {"text": "Patent lookup failed after several attempts. The cause isn't known. Try again later, or continue without this part.", "correct": false, "why": "It sounds complete, but it doesn't say which source failed, how, or what was found before the failure. The coordinator can only guess."},
+      {"text": "{\"status\": \"failed\", \"code\": \"E-204\", \"agent\": \"patent-research\", \"severity\": \"high\", \"retries\": 4}", "correct": false, "why": "JSON alone doesn't add information. The code means nothing to the coordinator, and no result or other source is named."},
+      {"text": "The search is complete. No competing patents were found in the sources that were available during this run.", "correct": false, "why": "It presents a failure as a finding. The coordinator would close the topic, although a register was never read."},
+      {"text": "European register: 3 timeouts for class H01M. US register: 2 matches, attached. The WIPO database also covers H01M.", "correct": true, "why": "The coordinator knows what failed and how, keeps the two matches, and has a concrete source to try next."}
+    ]
+  },
+  {
+    "id": "D5.3.1-q2",
+    "item": "D5.3.1",
+    "kind": "single",
+    "stem": "A final report says \"there are no competing patents\". In reality, the patent database had refused access, and the subagent returned an empty list with the status `complete`. What has to change?",
+    "options": [
+      {"text": "The subagent must report refused access as a failure, not as \"no results\".", "correct": true, "why": "The coordinator read a gap as a finding. Two statuses make the difference visible."},
+      {"text": "The coordinator must ask each subagent twice whether an empty list is really correct.", "correct": false, "why": "The subagent would give the same answer. The error is in what it reports the first time."},
+      {"text": "The report must contain a general note that the research could be incomplete.", "correct": false, "why": "A general note on every report doesn't tell the reader that this statement has no basis."},
+      {"text": "The run must stop as soon as one of the subagents returns an empty list.", "correct": false, "why": "Empty results are often correct and useful. Stopping would lose the rest of the work."}
+    ]
+  },
+  {
+    "id": "D5.3.1-q3",
+    "item": "D5.3.1",
+    "kind": "single",
+    "stem": "Six subagents research the housing market of one region each. Five have finished. The sixth reports that the statistics portal of its region is offline, and it suggests the yearbook of the regional bank. What should the coordinator do?",
+    "options": [
+      {"text": "Hold the five results back until the portal is online again, so that all the regions use the same type of source.", "correct": false, "why": "One failure would block finished work for an unknown time, although an alternative is available."},
+      {"text": "Start all six subagents again with the yearbook of the regional bank as their only source.", "correct": false, "why": "It repeats five successful tasks, and the yearbook may cover only one region."},
+      {"text": "Send the sixth subagent to the yearbook, and start the synthesis with a marked gap if that fails, too.", "correct": true, "why": "The report of the failure contains an alternative, so the coordinator can recover. The other results keep their value."},
+      {"text": "Start the synthesis now, and estimate the sixth region from the average of the other five.", "correct": false, "why": "The estimate would look like a finding, although nobody researched the region."}
+    ]
+  },
+  {
+    "id": "D5.3.1-q4",
+    "item": "D5.3.1",
+    "kind": "multi",
+    "stem": "Your subagents can report `no_results` or `access_failure`. For which two situations is `no_results` correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The search service answered with a timeout on all three attempts.", "correct": false, "why": "The search never took place. This is an access failure, and a retry decision is needed."},
+      {"text": "The recall register answered, and no entry matches the product and its other names.", "correct": true, "why": "The query worked, and the absence of entries is information."},
+      {"text": "The archive asks for a subscription before it shows any result.", "correct": false, "why": "The content couldn't be read. Nobody knows whether there are matches."},
+      {"text": "The search in the journal database for 2020 to 2026 worked and returned zero articles.", "correct": true, "why": "It's a valid empty result with a clear scope."}
+    ]
+  },
+  {
+    "id": "D5.3.1-q5",
+    "item": "D5.3.1",
+    "kind": "single",
+    "stem": "In an Agent SDK application, the log of a subagent shows that two of its five sources failed. The coordinator didn't know about it and presented the result as complete. Why, and what should you do?",
+    "options": [
+      {"text": "The coordinator ran in the background; run it in the foreground so that it sees the errors.", "correct": false, "why": "The mode doesn't change what a subagent hands over at the end."},
+      {"text": "Only the final message of a subagent reaches the coordinator; require failures as part of it.", "correct": true, "why": "Tool errors stay in the subagent's context. Its report has to mention them."},
+      {"text": "The errors were too long for the context; let the tools return shorter messages.", "correct": false, "why": "The coordinator never receives the tool results of a subagent, whatever their length."},
+      {"text": "Subagents hide errors by default; turn on the option that forwards their tool calls.", "correct": false, "why": "Isolation is the purpose of a subagent. Forwarding every call would fill the coordinator's context."}
+    ]
+  },
+  {
+    "id": "D5.3.2-q1",
+    "item": "D5.3.2",
+    "kind": "single",
+    "stem": "You define how the subagents of a research system handle problems with their sources. Which rule is best?",
+    "options": [
+      {"text": "Report each problem to the coordinator immediately, and wait for instructions.", "correct": false, "why": "Short faults would interrupt the work all the time and fill the coordinator's context."},
+      {"text": "Retry without a limit until the source answers, so that the coordinator isn't disturbed.", "correct": false, "why": "A dead source would block the subagent and use its whole budget."},
+      {"text": "Skip a source with problems, and deliver the results of the others as a complete answer.", "correct": false, "why": "The coordinator wouldn't know that something is missing."},
+      {"text": "Retry temporary faults a few times, and report the rest with the partial results.", "correct": true, "why": "Simple problems are solved locally, and the coordinator learns about the ones that need a decision."}
+    ]
+  },
+  {
+    "id": "D5.3.2-q2",
+    "item": "D5.3.2",
+    "kind": "single",
+    "stem": "A market report covers eight countries. For two of them, the national register couldn't be read, and other sources gave only weak information. The deadline is today. How should the report handle it?",
+    "options": [
+      {"text": "Leave out the two countries, so that the report contains only reliable statements.", "correct": false, "why": "The reader doesn't learn that they're missing or why."},
+      {"text": "Show for each country how well its findings are supported, and state the gaps and their reason.", "correct": true, "why": "The reader can use the solid parts and knows where caution or more work is needed."},
+      {"text": "Describe the two countries with the general knowledge of the model, in a neutral tone.", "correct": false, "why": "Statements without a source would look the same as the ones that were researched."},
+      {"text": "Mention in the appendix that not all the sources were available on the day of the research.", "correct": false, "why": "The note is far from the statements that it affects, and it doesn't say which ones they are."}
+    ]
+  },
+  {
+    "id": "D5.3.2-q3",
+    "item": "D5.3.2",
+    "kind": "single",
+    "stem": "A subagent gets the answer 403 from a paid database: the system has no access. It has free alternatives in its task description. What should it do?",
+    "options": [
+      {"text": "Stop using this source, try the alternatives, and report the missing access.", "correct": true, "why": "The error is permanent, and the subagent can continue locally. The coordinator still learns about the limit."},
+      {"text": "Repeat the query three times with a delay, as it does with every other error.", "correct": false, "why": "Access doesn't appear with time. The attempts only cost time."},
+      {"text": "Return an empty list for the database, because it contains nothing that can be used.", "correct": false, "why": "It would look as if the database had been searched."},
+      {"text": "End its work at once, because its results can't be complete without the database.", "correct": false, "why": "It gives up the free sources, although they're part of its task."}
+    ]
+  },
+  {
+    "id": "D5.3.2-q4",
+    "item": "D5.3.2",
+    "kind": "single",
+    "stem": "A coordinator first asks a subagent for the list of the 20 suppliers that five other subagents will analyze. The source of the list is not available, and there's no other. What should the coordinator do?",
+    "options": [
+      {"text": "Start the five subagents anyway, and let each of them choose suitable suppliers.", "correct": false, "why": "They'd choose different companies, and the result wouldn't answer the question."},
+      {"text": "Deliver a report without suppliers, and mark the list as a gap in the coverage.", "correct": false, "why": "Nothing useful remains without the list. A gap is acceptable when the rest has value."},
+      {"text": "Pause the run, and report that the list is missing and what is needed to continue.", "correct": true, "why": "All the other work depends on this result. Here, stopping is a reasoned decision."},
+      {"text": "Let the model write a list of the 20 most probable suppliers from its knowledge.", "correct": false, "why": "The whole analysis would be based on invented data."}
+    ]
+  },
+  {
+    "id": "D5.3.2-q5",
+    "item": "D5.3.2",
+    "kind": "multi",
+    "stem": "Which two pieces of information make a coverage note in a synthesis most useful to its reader? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The reason for a gap, such as a source that couldn't be reached", "correct": true, "why": "It shows whether a second attempt makes sense or whether no data exists."},
+      {"text": "How well each finding is supported, such as by one or by several sources", "correct": true, "why": "The reader can tell a solid statement from a weak one."},
+      {"text": "The number of tokens that each subagent used for the topic", "correct": false, "why": "It helps your team with costs, but it says nothing about the findings."},
+      {"text": "The names of the tools that the subagents called for the topic", "correct": false, "why": "It's an internal detail. The reader needs the sources and not the tools."}
+    ]
+  }
+]

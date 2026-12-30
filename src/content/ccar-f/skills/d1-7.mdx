@@ -1,0 +1,209 @@
+---
+id: D1.7
+domain: D1
+title: Manage session state, resumption, and forking
+summary: Whether you know when an old session is still worth resuming, how to tell it what has changed, when a fresh session with a summary is safer, and how to branch one analysis into several experiments.
+items:
+  - id: D1.7.1
+    title: Resume a session or start fresh with a summary
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.7.2
+    title: Fork a session to compare approaches
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.7.1">
+
+<Rules>
+- **A session is the saved conversation:** prompts, tool calls, tool results and answers. It isn't a copy of your files.
+- **Name it and resume it by name:** `claude -n auth-refactor`, and later `claude --resume auth-refactor`.
+- **Most of the context is still valid → resume.** A few files changed → resume **and say which ones**.
+- **Most of the tool results are stale → start fresh** with a structured summary.
+- **Claude doesn't know what happened while it was away.** Old file contents in the history look as true as new ones.
+- **Ask for targeted re-analysis:** "read these two files again", not "explore everything again".
+- **`--continue` opens the most recent session in the directory.** Use a name or an id when you have several.
+</Rules>
+
+### Commands and options
+
+| You want | Claude Code CLI | Agent SDK (Python) |
+|---|---|---|
+| Name a session | `claude -n auth-refactor`, or `/rename auth-refactor` inside | `rename_session(session_id, "auth-refactor")` |
+| Resume a specific one | `claude --resume auth-refactor` or `--resume` with the id | `ClaudeAgentOptions(resume=session_id)` |
+| Resume the latest one | `claude --continue` | `ClaudeAgentOptions(continue_conversation=True)` |
+| Choose from a list | `claude --resume`, or `/resume` inside | `list_sessions()` |
+| Several turns in one process | The interactive session itself | `ClaudeSDKClient` keeps the session for you |
+
+<Outside source="https://code.claude.com/docs/en/sessions#resume-by-session-id-or-name">
+
+- **In the SDK, use the id.** The option `resume` is documented as a session **id**. Read it from `ResultMessage.session_id` and store it. The SDK passes the value to `--resume` as it is, so a name can work too, but the SDK docs don't promise it.
+- A name is searched in the current repository and its worktrees. If several sessions have the same name, `claude --resume` opens the picker with the name as a search. An id works from any directory on the same machine.
+- `claude --continue` skips sessions created with `claude -p` or the SDK. `claude -p --continue` includes them.
+- Transcripts are local `.jsonl` files under `~/.claude/projects/`, kept for 30 days by default (`cleanupPeriodDays`). Another machine doesn't have them unless you move the file or use a [session store](https://code.claude.com/docs/en/agent-sdk/session-storage).
+- Some launch flags aren't restored. Pass `--mcp-config`, `--add-dir` or `--allowedTools` again.
+
+</Outside>
+
+```bash
+# Monday
+claude -n billing-investigation
+
+# Wednesday: two files changed in between
+claude --resume billing-investigation \
+  "Since we last spoke, src/billing/tax.py was rewritten and src/billing/rounding.py was deleted.
+   The other files that you analyzed haven't changed. Read tax.py again, look for uses of the
+   deleted module, and update your conclusions only where they depend on these two files."
+```
+
+### Why stale results are dangerous
+
+After you resume, the history still has the `Read` result from Monday with the old `tax.py`. Nothing marks it as old. If you ask "where is VAT rounded?", Claude can answer from memory, with a line number that no longer exists, and with full confidence.
+
+Compare three ways to continue:
+
+| Prompt after resuming | Result |
+|---|---|
+| "Continue" | Claude reasons on old contents |
+| "The code has changed. Analyze everything again" | Correct, but you pay for the whole exploration and keep the old results in context too |
+| "These two files changed, in this way. Read them again" | Correct and cheap |
+
+`git diff --stat` between the last commit that Claude saw and the current one gives you the exact list.
+
+### Resume or start fresh
+
+| Situation | Choose | Why |
+|---|---|---|
+| Next day, same branch, nothing changed | Resume | Everything is valid |
+| Three of 40 analyzed files changed | Resume and list the changes | Most of it is valid |
+| A large merge rewrote the module | Fresh, with a summary | Old results are wrong in more places than you can list |
+| The session followed a wrong theory for hours | Fresh, with a summary | The history pulls Claude back to the theory |
+| Live data: prices, incidents, order status | Fresh, or fetch it all again | Old values aren't valid |
+| Another machine or a CI worker | Fresh, with a summary, or a session store | The transcript is local |
+| The run ended at the turn or budget limit | Resume with a higher limit | The work so far is fine |
+
+A summary is safer than a stale session because **you decide what enters**. Conclusions and decisions survive a refactoring. Exact file contents don't.
+
+### The summary
+
+```markdown
+# Handoff: billing investigation (2026-12-28, commit 4f1c9e2)
+
+## Goal
+Explain why some invoices are off by one cent, and fix it.
+
+## Confirmed
+- Rounding happens per line, not per invoice (src/billing/tax.py, function `line_tax`)
+- Only invoices with 3 or more lines are affected
+
+## Decisions
+- Round once, at invoice level. The finance team approved it
+
+## Rejected
+- Currency conversion: affected invoices are all in EUR
+
+## Open
+- Does the export job repeat the calculation?
+
+## Verify before you rely on it
+- Function names and lines may have changed after commit 4f1c9e2
+```
+
+It has goal, confirmed facts, decisions, rejected ideas, open questions and the version that it describes. "Rejected" prevents the new session from repeating work. The commit tells it how old the facts are. Don't paste old tool output: the new session can read the files again.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/sessions#resume-across-hosts">
+
+The SDK docs give the same advice for work across machines: keep the results that you need as application state (analysis, decisions, diffs) and pass them to a fresh session. They call it often more robust than moving transcript files.
+
+</Outside>
+
+Two commands that are often confused with this: `/compact` replaces the history of the **same** session with a summary, to free context. `/clear` starts an empty context, and the previous session stays available in `/resume`. Neither one refreshes old file contents.
+
+<Trap>
+"Resume the session, because it already knows the codebase." Check what happened to the code in between. After a large refactoring, that knowledge is the problem. "Start from zero" without a summary is also wrong: it throws away conclusions and decisions that are still good.
+</Trap>
+
+</Item>
+
+<Item id="D1.7.2">
+
+<Rules>
+- **A fork copies the history into a new session with its own id.** The original doesn't change.
+- **Use it to try different approaches from the same analysis:** two refactorings, two testing strategies.
+- **Analyze once, fork several times.** You don't pay for the exploration again, and both branches start from the same facts.
+- **`fork_session` goes together with `resume`.** Without a session to resume, there's nothing to fork.
+- **A fork branches the conversation, not the files.** Two forks that edit the same directory overwrite each other. Use a git worktree for each one.
+- **Fork before the paths separate.** If one approach has already been discussed at length, both branches carry that bias.
+</Rules>
+
+### How to fork
+
+| Where | How |
+|---|---|
+| Agent SDK (Python) | `ClaudeAgentOptions(resume=session_id, fork_session=True)` |
+| Agent SDK (TypeScript) | `resume: sessionId, forkSession: true` |
+| CLI | `claude --resume auth-analysis --fork-session` |
+| Inside a session | `/branch try-events` |
+
+**On the exam:** the guide writes `fork_session`. In the CLI, the same feature is the flag `--fork-session`.
+
+```python
+from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
+
+async def run(prompt: str, **options) -> tuple[str, str | None]:
+    session_id, answer = "", None
+    async for message in query(prompt=prompt, options=ClaudeAgentOptions(**options)):
+        if isinstance(message, ResultMessage):
+            session_id, answer = message.session_id, message.result
+    return session_id, answer
+
+async def compare_approaches():
+    read_only = ["Read", "Grep", "Glob"]
+    base, _ = await run("Map the notifications module: callers, state, tests. Don't propose anything yet.",
+                        allowed_tools=read_only)
+    a, plan_a = await run("Plan a migration to an event queue. List risks, files and effort.",
+                          resume=base, fork_session=True, allowed_tools=read_only)
+    b, plan_b = await run("Plan a cleanup in place, without new infrastructure. List risks, files and effort.",
+                          resume=base, fork_session=True, allowed_tools=read_only)
+    return {"base": base, "queue": (a, plan_a), "cleanup": (b, plan_b)}
+```
+
+You get three independent sessions. Continue the winner with `resume=a`. `base` is still clean, so a third idea can start from the same point.
+
+Ask both branches for the **same output** (risks, files, effort). If each one answers in its own way, you can't compare them.
+
+### Fork, resume, subagent or fresh session
+
+| Need | Choose |
+|---|---|
+| Continue the same line of work | Resume |
+| Two alternatives from one shared analysis | **Fork**, once per alternative |
+| A delegated task that returns a result to the coordinator | Subagent |
+| The old context is stale or biased | Fresh session with a summary |
+| Two attempts that edit code at the same time | Fork, plus one worktree for each |
+
+Trying both approaches **one after the other in the same session** is the usual mistake. When Claude gets to the second one, it has the first one in context. It compares, defends or mixes them, and the second isn't an independent attempt.
+
+A fork inherits everything, including errors. If the shared analysis is wrong or out of date, all the branches are wrong in the same way. Check the baseline before you fork.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/sessions#fork-to-explore-alternatives">
+
+- The files that a forked agent edits are real and visible to any session in the same directory. To go back, the SDK docs point to [file checkpointing](https://code.claude.com/docs/en/agent-sdk/file-checkpointing). A worktree for each branch avoids the conflict from the start.
+- The Python SDK also has a **function** called `fork_session(session_id, up_to_message_id=..., title=...)`. It copies the transcript without running a query and can cut it at an earlier message. Then you pass the new id to `resume`.
+- A fork in a new process doesn't keep "allow for this session" permissions. `/branch`, in the same process, does.
+- If you resume the same session in two terminals **without** forking, both write to one transcript, and messages can be missing later.
+
+</Outside>
+
+<Outside source="https://code.claude.com/docs/en/sub-agents#fork-the-current-conversation">
+
+**Don't confuse three things called fork.** `fork_session` creates a new session. A forked **subagent** (`/subtask`, or `subagent_type: "fork"`) inherits the conversation, works in the background and returns one result to it. `context: fork` in a skill runs the skill in a subagent (D3.2).
+
+</Outside>
+
+<Trap>
+"Open two new sessions and ask each one to analyze the codebase and propose an approach." You pay for the analysis twice, and the two analyses can differ. Then you can't tell if the proposals differ because of the approach or because of the baseline. Analyze once and fork.
+</Trap>
+
+</Item>

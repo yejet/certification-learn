@@ -1,0 +1,182 @@
+[
+  {
+    "id": "D1.3.1-q1",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "You define a coordinator as a file in `.claude/agents/`, with `tools: Read, Grep, Glob`, and start it as the main agent. Its prompt says \"delegate each module to a subagent\". It reads all the modules by itself and never delegates. What is the cause?",
+    "options": [
+      { "text": "Its model is too small to plan the work of several agents, so it falls back to doing everything itself.", "correct": false, "why": "A stronger model would have the same tool list and couldn't delegate either." },
+      { "text": "Its tool list doesn't include the tool that spawns subagents, so that it has no way to delegate work.", "correct": true, "why": "Subagents are launched through a tool, now called `Agent` and formerly `Task`. This list leaves it out." },
+      { "text": "Its subagents need the same three tools in their definitions before the coordinator can use them.", "correct": false, "why": "What the subagents can use doesn't decide whether the coordinator is able to launch them." },
+      { "text": "Its prompt should name each module, because an agent can't delegate work that is described in general.", "correct": false, "why": "An agent can work out the modules by itself. The missing piece is the means to delegate." }
+    ]
+  },
+  {
+    "id": "D1.3.1-q2",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "Your code review system has a \"security-reviewer\" subagent. Its prompt says \"You only read code. Never modify files\". In two runs, it edited a file to fix what it had found. What is the most reliable correction?",
+    "options": [
+      { "text": "Have the coordinator compare the files before and after each review and undo any change that it finds.", "correct": false, "why": "It repairs the damage afterwards, at a cost, when the edit could have been impossible." },
+      { "text": "Limit its `tools` to `Read`, `Grep` and `Glob`, so that it has nothing with which to change a file.", "correct": true, "why": "A subagent can't use a tool that it doesn't have. The restriction no longer depends on the prompt." },
+      { "text": "Repeat the prohibition at the start and the end of its prompt, and explain why it's important.", "correct": false, "why": "It's still an instruction, and this one has already failed twice." },
+      { "text": "Add an example to its prompt in which the reviewer finds a bug and only describes how to fix it.", "correct": false, "why": "Examples make the behavior more likely. The agent keeps the ability to edit." }
+    ]
+  },
+  {
+    "id": "D1.3.1-q3",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "You create subagents with the Agent SDK. Which statement about `AgentDefinition` is correct?",
+    "options": [
+      { "text": "`description` limits what the subagent can do, and `prompt` tells the coordinator how to brief it.", "correct": false, "why": "Limits come from `tools`. The coordinator chooses with the description." },
+      { "text": "`description` is what the user sees in the interface, and `prompt` is the task for that particular run.", "correct": false, "why": "The coordinator uses the description to choose. The task for each run goes in the tool call." },
+      { "text": "`description` and `prompt` are joined and sent to the subagent as the first message of its conversation.", "correct": false, "why": "They have different readers. The definition's `prompt` is the system prompt, not the first message." },
+      { "text": "`description` tells the coordinator when to use the subagent, and `prompt` is the subagent's system prompt.", "correct": true, "why": "One is for the agent that delegates, the other for the agent that works. Both are required." }
+    ]
+  },
+  {
+    "id": "D1.3.1-q4",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "You write the `description` of a subagent that reviews database migrations. Which text gives the coordinator the most help in deciding when to call it?",
+    "options": [
+      { "text": "\"Reviews SQL migrations for locks and data loss. Use it before a migration is merged.\"", "correct": true, "why": "It names the task, the material and the moment, which is what the coordinator has to decide on." },
+      { "text": "\"First open the migration, then check each statement, and return a table with the risks.\"", "correct": false, "why": "These are working instructions. They belong in the `prompt`, which the subagent reads." },
+      { "text": "\"Helps with databases, queries, performance, data models and other questions about data.\"", "correct": false, "why": "It's so broad that the coordinator will also send work that isn't about migrations." },
+      { "text": "\"An expert database engineer with many years of experience in large production systems.\"", "correct": false, "why": "This is a role for the subagent's own `prompt`. It doesn't say when to use it." }
+    ]
+  },
+  {
+    "id": "D1.3.1-q5",
+    "item": "D1.3.1",
+    "kind": "multi",
+    "stem": "You add a \"log-analyst\" subagent to a developer productivity tool built on the Agent SDK. It must search large logs and report causes, and it must not change anything. Which two settings help most? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "A `tools` list with only reading and searching tools, without `Edit`, `Write` or `Bash`.", "correct": true, "why": "It gives the subagent what its role needs and makes changes impossible." },
+      { "text": "A `permissionMode` in its definition in place of a `tools` list, to keep it from editing files.", "correct": false, "why": "The mode of the main session can replace it, so the limit isn't reliable. The tool list is." },
+      { "text": "A `description` that says it should be used for finding causes in log files.", "correct": true, "why": "The coordinator needs it to know when to delegate to this subagent." },
+      { "text": "A `prompt` that includes the complete conversation that the coordinator has had with the user.", "correct": false, "why": "The system prompt is fixed in the definition. What each task needs goes in the call." }
+    ]
+  },
+  {
+    "id": "D1.3.2-q1",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "The coordinator of a research system calls the synthesis subagent with this prompt: \"Write the final synthesis based on the research results above.\" The output is well written, but generic, and its citations don't exist. What is the cause?",
+    "options": [
+      { "text": "The subagent received no findings, because it doesn't see the coordinator's conversation.", "correct": true, "why": "\"Above\" exists only for the coordinator. The findings must be in the subagent's prompt." },
+      { "text": "The prompt doesn't forbid invented citations, so the subagent considered them acceptable.", "correct": false, "why": "Forbidding them would help a little. Without sources, it still couldn't write real citations." },
+      { "text": "The research subagents returned too many findings, and the most important ones were lost.", "correct": false, "why": "The number of findings doesn't matter: none of them reached the synthesis step." },
+      { "text": "The synthesis subagent uses a model that is too small to handle several sources in one answer.", "correct": false, "why": "A larger model would receive the same empty prompt and would also have nothing to cite." }
+    ]
+  },
+  {
+    "id": "D1.3.2-q2",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "Your research subagents return paragraphs of text and, at the end, a list of URLs. In the final report, several claims are linked to the wrong source. How should you change what passes between the agents?",
+    "options": [
+      { "text": "Ask the researchers to put the list of URLs at the start, where the model pays more attention.", "correct": false, "why": "The position changes, but the list still doesn't say which URL belongs to which claim." },
+      { "text": "Remove the URLs from the findings, and add a general bibliography at the end of the report.", "correct": false, "why": "The reader loses the possibility of verifying each claim, which is the point of the citations." },
+      { "text": "Return each finding as a record with its claim, quote, URL, document name, page and date.", "correct": true, "why": "The source travels with its claim, so that no later step has to guess the relation." },
+      { "text": "Ask the synthesis subagent to check each URL again and decide which claim it supports.", "correct": false, "why": "It rebuilds with extra work a link that the researchers knew and didn't record." }
+    ]
+  },
+  {
+    "id": "D1.3.2-q3",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "A coordinator in a developer tool asks a subagent: \"Fix the failing test that we discussed\". The subagent spends 20 turns running the complete test suite to find out which test it is. What should the coordinator's prompt have included?",
+    "options": [
+      { "text": "A step-by-step list of the commands to run, so that the subagent doesn't have to make decisions.", "correct": false, "why": "Fixed steps fail with the first surprise. The subagent lacked facts, not a procedure." },
+      { "text": "The complete transcript of the conversation with the user, so that no detail can possibly be lost.", "correct": false, "why": "It contains the facts, but hidden in a lot of noise. A short brief is clearer and cheaper." },
+      { "text": "The name and path of the test, the error text, what has been tried, and the limits of the change.", "correct": true, "why": "These are facts that the coordinator already has and that the subagent can't see." },
+      { "text": "An instruction to work faster and to use no more than five turns for this kind of small fix.", "correct": false, "why": "The subagent would stop earlier, still without knowing which test it is." }
+    ]
+  },
+  {
+    "id": "D1.3.2-q4",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "In a support system, a \"policy-checker\" subagent is called twice in the same case. In the second call, the coordinator writes \"Now check the warranty too\", and the subagent asks which product it is. What explains this?",
+    "options": [
+      { "text": "The coordinator used a different session id, so the subagent looked for the case in the wrong place.", "correct": false, "why": "Subagents don't look for the case by session id. They work with the prompt that they get." },
+      { "text": "Each call creates a new instance that has only its prompt, so the product must be included again.", "correct": true, "why": "Subagents don't share memory between invocations. The second brief must be complete." },
+      { "text": "The subagent has no tool for reading the case, so it depends on the user to repeat the information.", "correct": false, "why": "A tool could help, but the simple reason is that the brief leaves out a known fact." },
+      { "text": "The first call ended with an error, so that the subagent lost the data that it had stored.", "correct": false, "why": "Nothing points to an error. Even after a successful call, a new one starts empty." }
+    ]
+  },
+  {
+    "id": "D1.3.2-q5",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "An agent has spent 35 turns understanding a legacy scheduling module. You want two independent proposals, \"replace it with a queue\" and \"keep the cron jobs but split them\", that both build on everything it has learned. Which approach fits best?",
+    "options": [
+      { "text": "Start two fresh subagents, each with a two-line summary of the module and the approach to study.", "correct": false, "why": "Two lines can't carry 35 turns of findings, so that both would have to explore again." },
+      { "text": "Ask for both proposals in the same session, first one and then the other, and compare them there.", "correct": false, "why": "The second proposal is written with the first in context, so it isn't independent." },
+      { "text": "Fork the session twice from this point, and give each of the branches one of the two approaches.", "correct": true, "why": "Both branches start with the full shared analysis and then develop without affecting each other." },
+      { "text": "Start two new sessions, and ask each one to analyze the module before it writes its proposal.", "correct": false, "why": "You pay for the analysis twice, and the two baselines can differ." }
+    ]
+  },
+  {
+    "id": "D1.3.3-q1",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "A research coordinator has to study four markets that don't depend on each other. The trace shows one subagent call, its result, then the next call, and so on. The total is 6 minutes, and each market takes about 90 seconds. What should you change?",
+    "options": [
+      { "text": "Lower the turn limit of each subagent, so that none of them can take longer than one minute.", "correct": false, "why": "It cuts the research short. The delay comes from the sequence, not from long subagents." },
+      { "text": "Use a faster model for the subagents, so that each of the four markets takes less time.", "correct": false, "why": "It may save some seconds per market, but the four still wait for each other." },
+      { "text": "Merge the four markets into one subagent, so that there's only one start and one final report.", "correct": false, "why": "One agent would still study them one after the other, now in a single, larger context." },
+      { "text": "Tell the coordinator to launch all four subagents together, as several calls in one response.", "correct": true, "why": "Independent work can overlap, so that the total gets close to the time of the slowest one." }
+    ]
+  },
+  {
+    "id": "D1.3.3-q2",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "A subagent receives this brief: \"Search for 'solar subsidy 2026'. Open the first five results. Copy the amounts into a table.\" It returns a table with data from advertising pages. How should you rewrite the brief?",
+    "options": [
+      { "text": "State the information needed, the acceptable sources, the format, and what to do if there's none.", "correct": true, "why": "With a goal and criteria, the subagent can judge the results and change its queries." },
+      { "text": "Add more steps, such as \"skip advertising\" and \"open the next result if the page has no table\".", "correct": false, "why": "Each surprise needs another rule. The subagent still follows a script and doesn't use judgment." },
+      { "text": "Shorten it to \"Research solar subsidies\", so that the subagent has complete freedom to decide.", "correct": false, "why": "Without scope, criteria or format, it has to guess what you want and when it's finished." },
+      { "text": "Keep the steps, and add a second subagent that repeats the same steps to confirm the table.", "correct": false, "why": "Both would open the same pages. The repetition confirms the error." }
+    ]
+  },
+  {
+    "id": "D1.3.3-q3",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "Your system analyzes a contract and then drafts a negotiation email based on the risks that were found. To save time, a developer launches the \"risk-analyst\" and \"email-writer\" subagents in the same response. The emails mention no specific risk. What is the right design?",
+    "options": [
+      { "text": "Combine both prompts into one subagent, since two different agents can't work on the same contract.", "correct": false, "why": "They can. The error is in the order, not in having two roles." },
+      { "text": "Keep both in parallel, and give the email writer the contract so that it finds the risks by itself.", "correct": false, "why": "It repeats the analysis without its specialist, and both can reach different risks." },
+      { "text": "Run the analyst first, and then call the email writer with the complete list of risks in its prompt.", "correct": true, "why": "The second task needs the output of the first. Only independent work goes in parallel." },
+      { "text": "Keep both in parallel, and tell the email writer to wait until the other report is available.", "correct": false, "why": "Subagents don't see each other's results, so that it has nothing to wait for." }
+    ]
+  },
+  {
+    "id": "D1.3.3-q4",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "You moved a research system from sequential to parallel subagents. The time went down from 8 to 3 minutes. Your manager expects the token cost to go down by the same proportion. What should you answer?",
+    "options": [
+      { "text": "It will go down too, because the subagents share one context when they run at the same time.", "correct": false, "why": "Each subagent has its own context. Running at the same time doesn't join them." },
+      { "text": "It will go down only if the coordinator uses a smaller model than the one the subagents use.", "correct": false, "why": "A cheaper model could reduce the cost, but that isn't an effect of the parallel execution." },
+      { "text": "It will triple, because parallel subagents repeat each other's searches to avoid waiting.", "correct": false, "why": "Repetition comes from overlapping assignments. A good split doesn't have it, parallel or not." },
+      { "text": "It will stay about the same, because each subagent still does the same amount of work.", "correct": true, "why": "Parallel execution changes when the work happens, not how much work there is." }
+    ]
+  },
+  {
+    "id": "D1.3.3-q5",
+    "item": "D1.3.3",
+    "kind": "multi",
+    "stem": "You write the system prompt of a coordinator for market research. Which two instructions improve the work of its subagents? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "\"For each task, write the exact searches and the order in which the pages must be opened.\"", "correct": false, "why": "A script can't react to what the searches return, so that the subagent can't adapt." },
+      { "text": "\"For each task, state the goal, the limits of its scope, and what a good result must include.\"", "correct": true, "why": "The subagent gets a clear target and can choose how to reach it." },
+      { "text": "\"Keep the tasks short. The subagents already know the user's question from the conversation.\"", "correct": false, "why": "They don't see the conversation. A short brief without facts leaves them guessing." },
+      { "text": "\"When several tasks don't depend on each other, launch them in the same response.\"", "correct": true, "why": "This gives parallel work, and makes the condition explicit: only independent tasks." }
+    ]
+  }
+]

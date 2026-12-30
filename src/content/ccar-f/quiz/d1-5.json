@@ -1,0 +1,182 @@
+[
+  {
+    "id": "D1.5.1-q1",
+    "item": "D1.5.1",
+    "kind": "single",
+    "stem": "Your support agent, built on the Agent SDK, must not issue credits above 200 euros. Larger credits go to a supervisor through `escalate_to_human`. Which implementation should you choose?",
+    "options": [
+      { "text": "A `PreToolUse` hook that changes any larger amount to 200 euros, so that the call can continue.", "correct": false, "why": "The customer gets a different amount from the one agreed, and no supervisor sees the case." },
+      { "text": "A system prompt that states the limit twice and has an example of a correct escalation.", "correct": false, "why": "It will work most of the time. A money limit needs a guarantee." },
+      { "text": "A `PreToolUse` hook that denies the call above 200 euros, with a reason that points to escalation.", "correct": true, "why": "The call is stopped before it runs, and the reason sends the agent to the right alternative." },
+      { "text": "A `PostToolUse` hook on `issue_credit` that cancels the credit when the amount is above 200 euros.", "correct": false, "why": "The credit has already been issued when this hook runs. It's a repair, not a prevention." }
+    ]
+  },
+  {
+    "id": "D1.5.1-q2",
+    "item": "D1.5.1",
+    "kind": "single",
+    "stem": "A `PreToolUse` hook denies payments to new suppliers with the text \"Denied by policy\". After that, the agent tries the same payment three times with small changes and then gives up. What should you change?",
+    "options": [
+      { "text": "Put the next step in the denial reason: which approval is needed and which tool requests it.", "correct": true, "why": "Claude reads the reason. A block with an alternative turns into a redirect." },
+      { "text": "Return an empty result in place of the denial, so that the agent moves on to its next task.", "correct": false, "why": "The agent could believe that the payment was made and report that to the user." },
+      { "text": "Remove the payment tool as soon as the first denial occurs, so that the agent can't try again.", "correct": false, "why": "Valid payments in the same session become impossible too." },
+      { "text": "Limit the agent to one attempt per tool, so that it doesn't repeat a payment that was denied.", "correct": false, "why": "The repetition ends, but the agent still doesn't know what it should do." }
+    ]
+  },
+  {
+    "id": "D1.5.1-q3",
+    "item": "D1.5.1",
+    "kind": "single",
+    "stem": "A team protects the folder `migrations/` with a script that Claude Code runs as a `PreToolUse` command hook. The script detects the path correctly, prints \"Not allowed\" to standard error and ends with `exit 1`. The files are still edited. Why?",
+    "options": [
+      { "text": "`PreToolUse` hooks can only observe a call, and to block it you need a rule in the permission settings.", "correct": false, "why": "`PreToolUse` hooks can deny calls. A deny rule is another way, but not the only one." },
+      { "text": "The hook runs in parallel with the edit, so that its answer arrives when the file has already changed.", "correct": false, "why": "Claude Code waits for the hook before it runs the tool, unless the hook is asynchronous." },
+      { "text": "The message has to go to standard output, because Claude Code ignores what is written to standard error.", "correct": false, "why": "With exit code 2, standard error is exactly what Claude receives as the reason." },
+      { "text": "Only exit code 2 blocks the call. With exit code 1, the hook counts as failed and the edit goes ahead.", "correct": true, "why": "It's the most common error in guard scripts. `onFailure: \"block\"` would also cover it." }
+    ]
+  },
+  {
+    "id": "D1.5.1-q4",
+    "item": "D1.5.1",
+    "kind": "single",
+    "stem": "You need every call that your developer agent makes to `mcp__deploy__run` to go to the staging environment, whatever Claude writes in the `environment` argument. The other arguments must stay as they are. What should the `PreToolUse` hook return?",
+    "options": [
+      { "text": "`updatedInput` with only the `environment` field, because the other fields are kept automatically.", "correct": false, "why": "`updatedInput` replaces the whole input. The remaining arguments would be lost." },
+      { "text": "`additionalContext` with a note that asks Claude to use the staging environment in this call.", "correct": false, "why": "It adds information for Claude. The arguments of this call don't change." },
+      { "text": "`permissionDecision: \"allow\"` with a reason that says that only the staging environment is allowed.", "correct": false, "why": "This approves the call as Claude wrote it, including a possible production value." },
+      { "text": "`updatedInput` with all the original fields, and with `environment` replaced by the staging value.", "correct": true, "why": "It replaces the complete input, so the hook has to copy the fields that don't change." }
+    ]
+  },
+  {
+    "id": "D1.5.1-q5",
+    "item": "D1.5.1",
+    "kind": "multi",
+    "stem": "You review the `PreToolUse` hooks of a support agent. Each refund passes through two hooks: a limit check and an audit log. Which two statements are correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "The matcher can select only the refunds above the limit, so the callback doesn't need the amount.", "correct": false, "why": "Matchers in the SDK filter by tool name. The amount has to be checked in the callback." },
+      { "text": "The audit hook should return an empty object when it has no opinion about whether the call may run.", "correct": true, "why": "An empty object leaves the normal permission flow in place. `allow` would skip the prompt." },
+      { "text": "If the limit check returns `deny` and the audit hook returns `allow`, the refund doesn't run.", "correct": true, "why": "The strictest decision wins, so that one `deny` is enough to stop the call." },
+      { "text": "The audit hook can read the decision of the limit check if it's registered after it.", "correct": false, "why": "Matching hooks run in parallel and independently, so that the order gives no guarantee." }
+    ]
+  },
+  {
+    "id": "D1.5.2-q1",
+    "item": "D1.5.2",
+    "kind": "single",
+    "stem": "A support agent gets order dates from three MCP servers: one returns Unix timestamps, another ISO 8601 and the third `03/04/2026`. The agent sometimes calculates the return period from the wrong day. Two of the servers belong to other companies. What is the best solution?",
+    "options": [
+      { "text": "Convert all the dates to one format in a `PostToolUse` hook, before the agent reads the results.", "correct": true, "why": "Code makes the same correct conversion every time, and you don't need to change the servers." },
+      { "text": "Ask the agent to show the date to the customer and to continue only if the customer confirms it.", "correct": false, "why": "The customer has to detect a system error, and each case takes longer." },
+      { "text": "Add a `convert_date` tool, and ask the agent to call it each time that it receives a date.", "correct": false, "why": "The agent has to remember the call, and each date costs an additional round trip." },
+      { "text": "Explain the three formats in the system prompt, and ask the agent to convert the dates carefully.", "correct": false, "why": "The model still does each conversion, so that some of them will go on failing." }
+    ]
+  },
+  {
+    "id": "D1.5.2-q2",
+    "item": "D1.5.2",
+    "kind": "single",
+    "stem": "You write a `PostToolUse` hook that converts numeric status codes into words. It returns the clean version in `additionalContext`. The agent still talks about \"status 3\" in some answers. Why?",
+    "options": [
+      { "text": "Status codes must be translated in the system prompt, because hooks can't change the output of MCP tools.", "correct": false, "why": "`updatedToolOutput` works for MCP tools as well as for built-in ones." },
+      { "text": "The matcher is wrong, so that the hook runs only for some of the calls to the order tool.", "correct": false, "why": "Possible in another case, but `additionalContext` alone explains what you see here." },
+      { "text": "`additionalContext` is added next to the original result, so Claude sees both. Replace the output instead.", "correct": true, "why": "To replace what Claude reads, return the new value in `updatedToolOutput`." },
+      { "text": "The hook runs after Claude has read the result, so that its text arrives one turn too late.", "correct": false, "why": "`PostToolUse` runs before Claude reads the result. The timing is correct." }
+    ]
+  },
+  {
+    "id": "D1.5.2-q3",
+    "item": "D1.5.2",
+    "kind": "single",
+    "stem": "Your extraction agent calls `get_supplier`, which returns 60 fields, among them the supplier's bank account. The agent needs five fields and must never see the account number. The server belongs to another team. What should you do?",
+    "options": [
+      { "text": "Use a `PreToolUse` hook that denies `get_supplier` when the supplier has a bank account on file.", "correct": false, "why": "It blocks the five fields that the agent needs. Before the call, there's no result to filter." },
+      { "text": "Use a `PostToolUse` hook that replaces the result with a version that has only the five fields.", "correct": true, "why": "Claude receives the reduced version. It protects the data and saves context at the same time." },
+      { "text": "Tell the agent in its prompt to ignore the bank account and to use only the five fields.", "correct": false, "why": "The number is already in the context, so that it can appear in an answer or in another call." },
+      { "text": "Ask the agent to summarize each result, and remove the original from the history after that.", "correct": false, "why": "Claude has already read the number, and it can end up in the summary." }
+    ]
+  },
+  {
+    "id": "D1.5.2-q4",
+    "item": "D1.5.2",
+    "kind": "single",
+    "stem": "A normalization hook receives the status code `9`, which isn't in its table. What should the hook do?",
+    "options": [
+      { "text": "Deny the tool call, so that the agent doesn't work with an order that has incomplete information.", "correct": false, "why": "After the call there's nothing to deny, and the other fields of the order are valid." },
+      { "text": "Remove the status field from the result, so that the agent doesn't get confused by a strange value.", "correct": false, "why": "The agent can't tell that something is missing, and might assume a status." },
+      { "text": "Use the most frequent status, \"delivered\", because it's the right answer in most of the cases.", "correct": false, "why": "It turns missing knowledge into a false fact that the agent will repeat to the customer." },
+      { "text": "Pass it on marked as an unknown code, with its original value, so that the agent knows about it.", "correct": true, "why": "The agent can say that the state is unknown or escalate. No false fact enters the context." }
+    ]
+  },
+  {
+    "id": "D1.5.2-q5",
+    "item": "D1.5.2",
+    "kind": "single",
+    "stem": "A `PostToolUse` hook detects that `send_invoice` was called with the wrong customer, and it replaces the output with \"Invoice not sent\". What is the problem?",
+    "options": [
+      { "text": "The replacement text is too short, so that Claude can't understand what happened with the invoice.", "correct": false, "why": "A longer text would still be false. The problem is that the invoice was sent." },
+      { "text": "The invoice has gone out, and the agent now believes that it hasn't. The check came too late.", "correct": true, "why": "`PostToolUse` changes only what Claude sees. To prevent an action, use `PreToolUse`." },
+      { "text": "The hook should have used `decision: \"block\"`, which cancels the action when the hook detects the error.", "correct": false, "why": "In `PostToolUse`, it only adds a reason next to the result. The action has already happened." },
+      { "text": "The hook should run on the agent's final answer, where it can correct what the customer is told.", "correct": false, "why": "Correcting the message doesn't undo the invoice that went to the wrong customer." }
+    ]
+  },
+  {
+    "id": "D1.5.3-q1",
+    "item": "D1.5.3",
+    "kind": "single",
+    "stem": "Your support agent has two problems. Its tone is too formal, and in 2% of the cases it shares order details before it verifies the customer. How should you solve them?",
+    "options": [
+      { "text": "Use the prompt for the identity check, and a hook that measures how formal each answer is.", "correct": false, "why": "It's the wrong way round: the critical rule stays only probable, and the preference gets the control." },
+      { "text": "Use the prompt for both, with examples of the right tone and of correct verification.", "correct": false, "why": "Verification would still fail sometimes, and each failure exposes personal data." },
+      { "text": "Use hooks for both: one that checks the identity and another that rewrites formal sentences.", "correct": false, "why": "Tone needs judgment. A hook with word rules changes good answers and misses bad ones." },
+      { "text": "Use the prompt and examples for the tone, and a check in code for the verification.", "correct": true, "why": "Judgment goes in the prompt. A rule with serious consequences and an exact condition goes in code." }
+    ]
+  },
+  {
+    "id": "D1.5.3-q2",
+    "item": "D1.5.3",
+    "kind": "single",
+    "stem": "A developer tool agent must never push directly to the `main` branch. `CLAUDE.md` says so in capital letters, but it happened again last week. What is the best next step?",
+    "options": [
+      { "text": "Write the rule in `CLAUDE.md` a second time, near the end, and explain the incident of last week.", "correct": false, "why": "It's more of the same mechanism. The model still decides whether to follow it." },
+      { "text": "Enforce it outside the model, with a hook or a deny rule that stops that kind of command.", "correct": true, "why": "If an instruction with emphasis still fails, the rule belongs in something that runs every time." },
+      { "text": "Ask Claude to confirm at the start of each session that it has read the rule about `main`.", "correct": false, "why": "A confirmation shows that it read the rule. It doesn't stop the command later." },
+      { "text": "Change to a more capable model, which follows the instructions in `CLAUDE.md` more closely.", "correct": false, "why": "The rate of failures may go down, but \"never\" isn't a rate." }
+    ]
+  },
+  {
+    "id": "D1.5.3-q3",
+    "item": "D1.5.3",
+    "kind": "single",
+    "stem": "For which of these requirements is a prompt instruction a better choice than a hook?",
+    "options": [
+      { "text": "Each call to the payroll tool has to appear in the audit log, without any exception.", "correct": false, "why": "\"Without exception\" can't depend on the model remembering to write the log." },
+      { "text": "Answers should explain technical terms when the customer doesn't seem to know them.", "correct": true, "why": "Code can't tell who needs an explanation. It's a judgment that the model makes well." },
+      { "text": "Transfers above 10,000 euros must not run without a second approval that is on record.", "correct": false, "why": "Exact number, exact state and a financial risk. This is the standard case for a hook." },
+      { "text": "Files under `legal/` must not be modified by the agent in any circumstances at all.", "correct": false, "why": "The path is exact and there are no exceptions. A hook or a deny rule is the right tool." }
+    ]
+  },
+  {
+    "id": "D1.5.3-q4",
+    "item": "D1.5.3",
+    "kind": "single",
+    "stem": "An agent must use the refund tool only within a limit of 300 dollars. You've already added a hook that denies larger amounts. A colleague wants to remove the limit from the system prompt, since \"the hook takes care of it\". What do you recommend?",
+    "options": [
+      { "text": "Remove it, and make the hook reduce larger refunds to 300 dollars without telling the agent.", "correct": false, "why": "The agent would confirm to the customer an amount that wasn't paid." },
+      { "text": "Keep it, so that the agent usually chooses well at first and the hook catches the exceptions.", "correct": true, "why": "The prompt saves failed calls and wrong promises. The hook gives the guarantee." },
+      { "text": "Remove it, because the same rule in two places always leads to contradictions in the long run.", "correct": false, "why": "The two texts must agree, but without the prompt the agent finds the limit only by failing." },
+      { "text": "Keep it and remove the hook, because the agent has respected the limit since the hook was added.", "correct": false, "why": "The hook may be the reason for that. Without it, the limit is only probable again." }
+    ]
+  },
+  {
+    "id": "D1.5.3-q5",
+    "item": "D1.5.3",
+    "kind": "single",
+    "stem": "To enforce \"no customer data in commit messages\", a team proposes a hook in which another model reads each message and decides whether to block it. The company treats the rule as a strict legal requirement for customer ids with a fixed format. What do you say?",
+    "options": [
+      { "text": "Use a pattern check in code for the fixed format, which gives the same verdict every time.", "correct": true, "why": "An id with a fixed format can be checked exactly. A model isn't needed for this part." },
+      { "text": "Accept it, but use two models and block the commit only when both of them agree on the problem.", "correct": false, "why": "This blocks less, not more. Two probable answers don't make a guarantee." },
+      { "text": "Reject it, and put the rule in the prompt of the main agent, which has all of the context.", "correct": false, "why": "It goes from one model's opinion to another's, and loses the control before the commit." },
+      { "text": "Accept it, because a hook runs every time and its result is therefore always deterministic.", "correct": false, "why": "The hook runs each time, but the verdict comes from a model and can be wrong." }
+    ]
+  }
+]

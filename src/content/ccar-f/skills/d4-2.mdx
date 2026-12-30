@@ -1,0 +1,184 @@
+---
+id: D4.2
+domain: D4
+title: Apply few-shot prompting to improve output consistency and quality
+summary: Whether you know when examples beat more instructions, which cases to choose, and how examples fix ambiguous decisions, inconsistent formats and missing or made-up values.
+items:
+  - id: D4.2.1
+    title: Choose examples that teach judgment on ambiguous cases
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.2.2
+    title: Use examples to fix format and extraction errors
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.2.1">
+
+<Rules>
+- **Detailed instructions, and the output still varies → add examples.** Not a longer instruction.
+- **Spend examples on the cases where Claude hesitates.** The easy case is already right.
+- **Show the reason, not only the answer.** "Option A and not B, because…" is what transfers to new cases.
+- **Use a few, 2–4 targeted examples.** Each one should teach something different.
+- **Include both sides of the line**: one case that is a problem, and a similar one that isn't.
+- **Examples don't replace a clear rule.** If you can state the condition, state it, and use examples for the border.
+</Rules>
+
+### What an example should contain
+
+A support agent has `get_customer` and `lookup_order`. The message "I'm Dana, where's my package?" is ambiguous: customer or order first? A rule for each possible message isn't practical. Examples show how to think:
+
+```xml
+<examples>
+  <example>
+    <request>Where's my package? It's order 88123.</request>
+    <action>lookup_order(order_id="88123")</action>
+    <why>The order number is given and the question is about status.
+    get_customer would add a step that gives nothing new.</why>
+  </example>
+  <example>
+    <request>I'm Dana Ortiz, my last package never arrived.</request>
+    <action>get_customer(name="Dana Ortiz")</action>
+    <why>There is no order number. lookup_order would need a guess,
+    so identify the customer first and then find the order.</why>
+  </example>
+  <example>
+    <request>Refund order 88123, and change my address too.</request>
+    <action>get_customer, because both changes need a verified customer</action>
+    <why>An order number is present, but the request changes data.
+    Verification comes before the shortcut from the first example.</why>
+  </example>
+</examples>
+```
+
+The third example is the most valuable. It looks like the first one and has another answer. It shows which feature decides.
+
+### Generalization
+
+The aim isn't that Claude recognizes these three messages. It should apply the reason to a fourth one, such as "someone charged me twice". Two things make that possible:
+
+- **Diversity.** If all examples are about packages, Claude may learn "package" instead of "is there an identifier?".
+- **Reasons.** An answer without its reason can be imitated only on the surface.
+
+Warning sign: Claude copies names, lengths or phrases from the examples. Then they're too similar to each other.
+
+### Fewer false positives in reviews
+
+Pairs work well in code review. Both snippets catch an exception and continue:
+
+| Code | Verdict | Reason |
+|---|---|---|
+| `except CacheMiss: value = load()` | Acceptable | Expected case, and the code handles it |
+| `except Exception: pass` around a payment | Report | A failed charge disappears without a trace |
+
+With only the second one, Claude tends to report every `except`. The pair teaches the difference: is the error handled or hidden?
+
+The same idea applies to **test coverage**. Show a function in which each line runs in a test, but the `else` branch with the expired coupon is never checked. State why it's a gap. Then show a branch that only repeats a check of the framework, and state why it isn't one.
+
+### Examples or instructions?
+
+| Situation | Better tool |
+|---|---|
+| A rule with a clear condition | Instruction |
+| Output is right, but the format varies | Examples |
+| The decision depends on several signals | Examples with reasons |
+| Claude lacks a fact | Provide the fact. An example doesn't replace it |
+| A value must match a type or enum | Schema (D4.3) |
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">
+
+- The docs recommend **3–5** examples. The guide says 2–4. The ranges overlap, and the principle is the same: few, relevant and diverse.
+- Put them in `<example>` tags, inside `<examples>`, so that Claude can tell them from instructions.
+- You can ask Claude to judge whether your examples are relevant and diverse, or to propose more.
+
+</Outside>
+
+<Trap>
+"Add 25 examples, so that each type of request is covered." You can't list all cases, and you'd pay for the list in every request. A few examples on the ambiguous border, with reasons, generalize better than a catalog of easy ones.
+</Trap>
+
+</Item>
+
+<Item id="D4.2.2">
+
+<Rules>
+- **The format changes between runs → show a complete output example** with all fields.
+- **A required field is empty although the document has the value → add an example of a document with that layout.**
+- **Claude invents or converts values → show the correct treatment of an informal or missing value.**
+- **Vary the structure of the documents in the examples**, not only their content.
+- **Include one example where the right answer is `null`.** Otherwise, examples teach that each field always has a value.
+</Rules>
+
+### Fix the format
+
+"Give the location, the issue, how serious it is and a suggestion" can produce a paragraph, a list or a table. One finding shows it exactly:
+
+```text
+<example>
+Location: src/orders/refund.py:88
+Issue: The refund is sent before the order status is saved. If the save fails,
+a retry sends the money again.
+Severity: critical
+Suggested fix: Save the status "refund_pending" first, and send the refund
+with the order id as the idempotency key.
+</example>
+```
+
+The example also shows things that you didn't describe: the depth of the explanation, one consequence per issue, and a fix that somebody can apply. If a program reads the result, use a schema for the structure (D4.3) and examples for the quality of the content.
+
+### Fix extraction errors
+
+A system extracts the sample size and the method from research articles. `sample_size` is empty in 30% of the results. The value is there, but in another place:
+
+| Layout | Text |
+|---|---|
+| Methods section | "Participants: n = 214" |
+| Text in the results | "Of the two hundred and fourteen adults who finished…" |
+| Table caption | "Table 2. Outcomes (N=214)" |
+
+The instruction says "extract the sample size". Claude looks for the typical form and doesn't find it. Add an example for each layout that fails:
+
+```xml
+<example>
+  <document>We followed 96 households for a year. Nine withdrew, so
+  the analysis covers 87.</document>
+  <output>{"sample_size": 87, "sample_size_quote": "the analysis covers 87"}</output>
+  <why>There is no methods section. The analyzed number is the sample size,
+  not the initial number.</why>
+</example>
+```
+
+The same procedure helps with **sources**. One article cites inline ("Okafor, 2021"), and another uses numbers with a bibliography at the end. One example of each shows how both become the same record.
+
+### Reduce made-up values
+
+Informal measurements invite invention: "about two cups", "a couple of days", "roughly 5 ft". Decide the treatment and show it:
+
+```xml
+<example>
+  <document>Add a good handful of flour and about 2 cups of milk.</document>
+  <output>{"ingredients": [
+    {"name": "flour", "amount": null, "unit": null, "as_written": "a good handful"},
+    {"name": "milk", "amount": 2, "unit": "cup", "as_written": "about 2 cups"}
+  ]}</output>
+  <why>A handful has no standard amount, so don't convert it to grams.</why>
+</example>
+```
+
+Without the example, Claude may write 30 grams, which looks correct and isn't in the text. The field `as_written` keeps the evidence.
+
+### Work in a loop
+
+1. Collect the failures, and group them by **cause**, for example a layout or a notation.
+2. Add one example for each frequent cause.
+3. Measure again with documents that **aren't** in the prompt.
+4. Remove examples that don't change the result.
+
+If the value isn't in the document, no example can help. The right result is `null` (D4.4).
+
+<Trap>
+"The field is often empty, so mark it as required and tell Claude never to leave it empty." This turns an empty value into an invented one. If the documents contain the value in other layouts, show those layouts.
+</Trap>
+
+</Item>

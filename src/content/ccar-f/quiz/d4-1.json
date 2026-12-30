@@ -1,0 +1,110 @@
+[
+  {
+    "id": "D4.1.1-q1",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "A CI review comments on many docstrings that are only short or old-fashioned. The prompt says \"check that docstrings are accurate and useful\". Developers want to hear only about docstrings that mislead them. Which instruction is best?",
+    "options": [
+      {"text": "\"Report the three docstrings in each file that have the greatest need for improvement.\"", "correct": false, "why": "A quota creates comments even in files without a misleading docstring."},
+      {"text": "\"Report a docstring only when it states a parameter, return value or error that the code contradicts.\"", "correct": true, "why": "The condition can be checked in the code, and it excludes docstrings that are merely short or old."},
+      {"text": "\"Report a docstring only when you're highly confident that a careful developer would want to improve it.\"", "correct": false, "why": "Claude can be very confident that a short docstring could be better. The unwanted comments would continue."},
+      {"text": "\"Report docstrings conservatively, and prefer silence whenever the problem seems to be a minor one.\"", "correct": false, "why": "\"Conservatively\" and \"minor\" have no definition here, so each run would draw the line somewhere else."}
+    ]
+  },
+  {
+    "id": "D4.1.1-q2",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "A review prompt contains the line \"be conservative and report only high-confidence issues\". Half of the comments are still about local naming patterns that the team chose on purpose. Why doesn't the line help, and what should replace it?",
+    "options": [
+      {"text": "It limits the analysis. Replace it with a request to report everything, so that developers can choose.", "correct": false, "why": "This would increase the noise for developers, who already receive too many irrelevant comments."},
+      {"text": "It's too weak for the model. Replace it with a minimum confidence of 95 percent for each reported issue.", "correct": false, "why": "A higher number has the same weakness. It measures certainty, not relevance."},
+      {"text": "It doesn't say what isn't an issue. Replace it with categories to report and to skip, including local patterns.", "correct": true, "why": "Claude can be sure that a name is unusual. Only an explicit exclusion tells it that the team doesn't care."},
+      {"text": "It's in the wrong place. Move it to the end of the prompt, and repeat it before the diff begins.", "correct": false, "why": "The position doesn't add the missing information about local patterns."}
+    ]
+  },
+  {
+    "id": "D4.1.1-q3",
+    "item": "D4.1.1",
+    "kind": "single",
+    "stem": "You're defining what a security reviewer should report. Two colleagues must apply the rule to the same code and get the same result. Which rule passes this test?",
+    "options": [
+      {"text": "Report code that an experienced attacker could probably find interesting. Skip anything theoretical.", "correct": false, "why": "People will disagree about \"interesting\" and \"theoretical\", and so will two runs."},
+      {"text": "Report request handling that doesn't follow security best practices. Skip the acceptable deviations.", "correct": false, "why": "It names neither the practices nor the deviations that are acceptable."},
+      {"text": "Report request data that reaches a shell command without validation. Skip files under `tests/`.", "correct": true, "why": "The source, the destination, the missing step and the exclusion can all be checked in the code."},
+      {"text": "Report serious security weaknesses in the request handling. Skip weaknesses with a low impact.", "correct": false, "why": "Without definitions of \"serious\" and \"low impact\", the result depends on the reader."}
+    ]
+  },
+  {
+    "id": "D4.1.1-q4",
+    "item": "D4.1.1",
+    "kind": "multi",
+    "stem": "In a multi-agent research system, a subagent must \"flag unreliable sources\". It flags the personal blog of a recognized statistician and accepts a press release as proof of a product's effect. Which two changes make its decisions more precise? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Define what makes a source unreliable for a claim, such as no named method or an interest in the result.", "correct": true, "why": "The conditions can be checked in the source, and they catch the press release."},
+      {"text": "Ask the subagent to flag a source only if it's at least 80 percent sure that the source is unreliable.", "correct": false, "why": "It can be very sure about the blog. The number doesn't explain what unreliable means."},
+      {"text": "Define what must not be flagged, such as an informal format when the author and the data are named.", "correct": true, "why": "The exclusion protects the blog, which was flagged only because of its form."},
+      {"text": "Ask the subagent to be more skeptical in general, and to flag a source whenever it has any doubt.", "correct": false, "why": "This creates more flags without a criterion, and more good sources would be lost."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q1",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "An automated reviewer has four categories. Security and logic comments are accepted 88% of the time. Accessibility comments are accepted 15% of the time and are the most numerous. Developers have begun to close all comments without reading them. What should you do first?",
+    "options": [
+      {"text": "Keep all categories, and rewrite the accessibility prompt over the next weeks using the live comments.", "correct": false, "why": "While you iterate in production, developers continue to receive bad comments and lose more trust."},
+      {"text": "Turn off the accessibility category while you improve and test its prompt, and keep the other categories.", "correct": true, "why": "This removes most of the noise at once, so the accurate categories become credible. The category returns when it's precise."},
+      {"text": "Keep all categories, and tell the team that the security and logic comments deserve their attention.", "correct": false, "why": "The noise remains, and each developer has to filter it. That's what they've stopped doing."},
+      {"text": "Turn off the whole reviewer until every one of the four categories is accepted more than 80% of the time.", "correct": false, "why": "The team would lose two valuable categories because of a problem in another one."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q2",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "Two runs of the same review classify the same missing null check as \"critical\" and as \"minor\". The prompt says: \"Use critical for severe issues, major for important issues and minor for the rest.\" How do you make the levels consistent?",
+    "options": [
+      {"text": "Define each level by its consequence, and add a code example for each one.", "correct": true, "why": "Consequences and examples give fixed reference points, so similar code gets the same level."},
+      {"text": "Add more levels between critical and minor, so that each issue has a level that fits it better.", "correct": false, "why": "More undefined levels create more borders where two runs can differ."},
+      {"text": "Run the review three times, and use the most frequent level of each issue as the final one.", "correct": false, "why": "This costs three runs and keeps the vague definition. A majority can still be wrong."},
+      {"text": "Ask for a confidence score with each level, and discard those findings that score below 70.", "correct": false, "why": "The problem is that the levels aren't defined. A discarded finding isn't a classified one."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q3",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "The owner of a review tool reports an overall precision of 76% and concludes that no category needs work. Developers still complain about noise. What do you ask for?",
+    "options": [
+      {"text": "The average confidence that the model gives to its comments", "correct": false, "why": "The model's own score doesn't show what developers accepted or which category disturbs them."},
+      {"text": "The precision of the tool in each week of the last quarter", "correct": false, "why": "A trend shows whether the total changes. It doesn't show where the noise comes from."},
+      {"text": "The number of comments that each developer has dismissed", "correct": false, "why": "This describes people, not the type of comment that causes the complaints."},
+      {"text": "The precision and the number of comments for each category", "correct": true, "why": "An average can hide a category that is mostly wrong and has many comments. You need that split to act."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q4",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "A reviewer finds a possible race condition that could charge a customer twice, but it isn't certain that both requests can overlap. How should the output represent this?",
+    "options": [
+      {"text": "Minor severity, because the reviewer isn't certain that the problem can really occur", "correct": false, "why": "This hides a double charge behind a low level. Uncertainty isn't the same as low impact."},
+      {"text": "Critical severity and low confidence, in two fields, so that the finding goes to verification", "correct": true, "why": "Severity describes the consequence and confidence describes the certainty. Separate fields allow the right handling."},
+      {"text": "Critical severity without a comment on certainty, because money is involved", "correct": false, "why": "The recipient would take it as proven. If it's false, the level loses credibility."},
+      {"text": "No finding, because a reviewer should report only the problems that it can prove", "correct": false, "why": "A potentially serious problem would disappear without anybody checking it."}
+    ]
+  },
+  {
+    "id": "D4.1.2-q5",
+    "item": "D4.1.2",
+    "kind": "single",
+    "stem": "You turned off the \"performance\" category because 7 of 10 comments were wrong. What must happen before you turn it on again?",
+    "options": [
+      {"text": "Its criteria are revised and then tested on past pull requests.", "correct": true, "why": "The pause is there to fix the cause. Known results show whether the new criteria are precise."},
+      {"text": "Two weeks pass without complaints about the remaining categories of the reviewer.", "correct": false, "why": "The others were never the problem. Time doesn't change the performance prompt."},
+      {"text": "The developers agree in a meeting to be more patient with performance comments.", "correct": false, "why": "Patience doesn't make the comments correct. The trust would be lost again."},
+      {"text": "The category gets a lower severity, so that its comments attract less attention.", "correct": false, "why": "Wrong comments with a low level are still noise."}
+    ]
+  }
+]

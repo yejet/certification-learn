@@ -1,0 +1,158 @@
+---
+id: D5.5
+domain: D5
+title: Design human review workflows and confidence calibration
+summary: Whether you can show that an extraction system is accurate enough to automate, segment by segment, keep measuring after you automate, and send limited reviewer time to the items that need it.
+items:
+  - id: D5.5.1
+    title: Measure accuracy by segment with stratified samples
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.5.2
+    title: Calibrate confidence and route items to reviewers
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.5.1">
+
+<Rules>
+- **An overall accuracy hides weak segments.** A high total can include a document type that fails one time in three.
+- **Measure by document type and by field** before you reduce human review.
+- **Automate segment by segment.** The ones that pass go first; the others stay under review.
+- **Keep sampling after you automate**, also among high-confidence items. Errors there reach production unseen.
+- **Stratify the sample.** A plain random sample is mostly the common type and says little about the rare one.
+- **Random review finds new error patterns.** Reviewing only low-confidence items never shows a confident mistake.
+</Rules>
+
+### The average misleads
+
+| Document type | Share | Accuracy | Errors in 10,000 documents |
+|---|---|---|---|
+| Standard invoice | 90% | 99.5% | 45 |
+| Credit note | 7% | 95% | 35 |
+| Handwritten receipt | 3% | 62% | 114 |
+| **Total** | 100% | **98.1%** | **194** |
+
+The total looks ready for automation. More than half of the errors come from 3% of the documents. The same happens with fields: `total` can be almost perfect while `payment_terms` fails one time in five.
+
+Make the decision on a **grid** of document type and field. A cell passes when its own accuracy meets the target, on enough labeled examples.
+
+### Stratified random sampling
+
+1. Split the items into strata: document type, and confidence band if you have one.
+2. Take a random sample **inside each stratum**, with a minimum number for the rare ones.
+3. A person labels the sample without seeing the model's confidence.
+4. Calculate the error rate per stratum. Weight by the real shares only when you need one total figure.
+
+```python
+import random
+from collections import defaultdict
+
+
+def stratified_sample(items, per_stratum=50, seed=7):
+    strata = defaultdict(list)
+    for item in items:
+        strata[(item["doc_type"], item["confidence_band"])].append(item)
+    rng = random.Random(seed)
+    return [
+        picked
+        for group in strata.values()
+        for picked in rng.sample(group, min(per_stratum, len(group)))
+    ]
+```
+
+| Sample | Shows | Misses |
+|---|---|---|
+| Plain random | Overall rate | Rare types |
+| Only low confidence | How hard the difficult items are | Confident errors |
+| Only customer complaints | Visible errors | Silent ones |
+| **Stratified, includes high confidence** | Rate per segment, new patterns | Little; it costs labeling time |
+
+### After automation
+
+Sampling doesn't end on the day you automate. A supplier changes its template, or a new document type arrives, and the model stays confident. A small weekly sample of automated items shows it as a rising error rate in one stratum. Then that segment returns to human review until it's fixed.
+
+<Trap>
+"Accuracy is above the 95% target, so stop reviewing items with high confidence." Two checks are missing: accuracy **by segment**, and proof that high confidence means correct in **each** segment.
+</Trap>
+
+<Basics title="Labeled validation set">
+A set of documents whose correct values were set by people. It must contain every document type you plan to automate, and it must not include the examples that you used to write the prompt.
+</Basics>
+
+</Item>
+
+<Item id="D5.5.2">
+
+<Rules>
+- **Ask for confidence per field, not per document.** One doubtful date shouldn't send 20 good fields to review.
+- **A raw score isn't a probability.** Calibrate the threshold against a labeled validation set.
+- **Set thresholds per field and document type** when they behave differently.
+- **Route to a person:** low confidence, an ambiguous source, or a source that contradicts itself.
+- **Send contradictions to review even when confidence is high.**
+- **Reviewer time is the scarce resource.** Order the queue by risk, not by arrival.
+</Rules>
+
+### Ask for field-level confidence
+
+```json
+{
+  "invoice_total": { "value": "1840.00", "confidence": 0.97, "evidence": "Total due: 1,840.00" },
+  "due_date": { "value": null, "confidence": 0.35, "evidence": null },
+  "tax_id": { "value": "B-7741", "confidence": 0.91, "evidence": "VAT B-7741", "conflict": "Page 3 shows B-7747" }
+}
+```
+
+The `evidence` field lets a reviewer check a value in seconds. The `conflict` field carries a signal that a number can't.
+
+### Calibrate
+
+The model says 0.9. How often is it right when it says 0.9? Only labeled data can answer:
+
+| Band | Items labeled | Correct | Decision |
+|---|---|---|---|
+| 0.95–1.00 | 400 | 99.3% | Accept, keep sampling |
+| 0.85–0.95 | 300 | 94.0% | Review for payment fields, accept for notes |
+| Below 0.85 | 150 | 71.0% | Review |
+
+1. Run the extraction on the labeled set.
+2. Group the results by confidence band, for each field and document type.
+3. Compare the claimed confidence with the real accuracy.
+4. Choose the threshold that reaches the accuracy the business needs.
+5. Repeat it when the model, the prompt or the documents change.
+
+If accuracy barely changes between bands, the score carries no information for that field. Don't route by it. Use rules or full review instead.
+
+### Route
+
+| Case | Route |
+|---|---|
+| High confidence in a validated segment | Automatic, with sampling |
+| Below the threshold | Review **that field** |
+| Two values in the same document | Review, whatever the confidence |
+| Illegible or incomplete source | Review, or ask for the document again |
+| New document type | Full review until it has been validated |
+| Failed arithmetic check, such as line items that don't add up | Retry with the error, then review (D4.4) |
+
+If the queue is longer than the team can handle, sort it by **expected cost of an error**: how likely it is, multiplied by what it would cost. A doubtful bank account comes before a doubtful comment.
+
+### How this fits with D5.2
+
+D5.2 rejects self-reported confidence as a trigger for escalation, and this group uses confidence scores. Both are right. A support agent's "I'm 8 out of 10 sure" about a whole case was never compared with results. Here the score is per field, and the threshold comes from **labeled data**. Calibration makes the difference, not the number.
+
+<Trap>
+Setting the threshold at 0.9 because it sounds safe. Without a labeled set, you don't know whether 0.9 means 99% or 80% correct, and the answer can differ by field.
+</Trap>
+
+<Trap>
+Asking the model to "be more conservative with its confidence". It moves the numbers. It doesn't connect them to real accuracy.
+</Trap>
+
+<Outside source="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">
+
+**Make fields easier to verify.** The docs recommend letting Claude say that it doesn't know, asking for exact quotes from long documents before the task, and removing any claim that has no supporting quote. These steps reduce errors but don't replace the validation above.
+
+</Outside>
+
+</Item>

@@ -70,6 +70,10 @@ code, kbd, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums;
 pre { font-size: 0.84rem; line-height: 1.55; padding: var(--s4); overflow-x: auto; border: 1px solid var(--seam); border-radius: var(--r); background: var(--surface) !important; }
 table { border-collapse: collapse; width: 100%; font-size: 0.94rem; }
 th, td { text-align: left; vertical-align: top; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--seam); }
+/* Eight columns or more: tighter cells, so the last one isn't cut off in the 50rem reading column. */
+@media (min-width: 40.01rem) {
+  table:has(tr > :nth-child(8)) :is(th, td) { padding-inline: 0.4rem; }
+}
 th { font-weight: 700; background: var(--chrome); border-bottom-color: var(--seam-strong); }
 .table-wrap { overflow-x: auto; margin-block: var(--s4); border: 1px solid var(--seam); border-radius: var(--r); }
 .table-wrap table { border: 0; }

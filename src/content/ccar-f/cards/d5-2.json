@@ -1,0 +1,11 @@
+[
+  {"id": "D5.2.1-c1", "item": "D5.2.1", "front": "Three valid reasons to escalate", "back": "The customer asks for a person, the policy has a gap or needs an exception, or the agent can't make progress."},
+  {"id": "D5.2.1-c2", "item": "D5.2.1", "front": "The customer asks for a person in the first message. What do you do?", "back": "Hand over at once, without an investigation and without trying to solve the case first."},
+  {"id": "D5.2.1-c3", "item": "D5.2.1", "front": "The customer is annoyed, but the case is simple. What do you do?", "back": "Acknowledge the frustration and offer the solution. Escalate if the customer asks for a person or repeats the wish."},
+  {"id": "D5.2.1-c4", "item": "D5.2.1", "front": "The policy says nothing about the request. What do you do?", "back": "Escalate. Don't invent a rule by analogy, and don't treat silence as a refusal."},
+  {"id": "D5.2.1-c5", "item": "D5.2.1", "front": "How do you make escalation consistent?", "back": "With explicit criteria in the system prompt, plus examples of borderline cases with their reason."},
+  {"id": "D5.2.2-c1", "item": "D5.2.2", "front": "Why is sentiment a poor trigger for escalation?", "back": "It measures mood, not whether the agent can solve the case. Polite customers can need an exception."},
+  {"id": "D5.2.2-c2", "item": "D5.2.2", "front": "Why is the confidence that a model reports a poor trigger?", "back": "It isn't calibrated. The model can be very sure when it has misunderstood the case."},
+  {"id": "D5.2.2-c3", "item": "D5.2.2", "front": "A search returns several customers. What does the agent do?", "back": "It asks for another identifier, such as the email address or an order number. It never guesses."},
+  {"id": "D5.2.2-c4", "item": "D5.2.2", "front": "What should a lookup tool return when several records match?", "back": "The number of matches and which fields tell them apart, without the private data of the others."}
+]

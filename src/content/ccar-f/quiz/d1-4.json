@@ -1,0 +1,146 @@
+[
+  {
+    "id": "D1.4.1-q1",
+    "item": "D1.4.1",
+    "kind": "single",
+    "stem": "A bank's support agent must read a legal notice to the customer before it calls `change_credit_limit`. With a detailed system prompt, it does so in 99.2% of the cases. The regulator requires it in every case. What should you do?",
+    "options": [
+      { "text": "Review a weekly sample of conversations, and correct the prompt when a notice is missing.", "correct": false, "why": "It finds violations after they have happened. The requirement is that they don't happen." },
+      { "text": "Block `change_credit_limit` in code until there's a record that the notice has been read.", "correct": true, "why": "The step no longer depends on the model. Without the record, the call can't run." },
+      { "text": "Move the instruction to the end of the system prompt, where the model gives it more weight.", "correct": false, "why": "Placement can improve the rate. It can't turn a probability into a guarantee." },
+      { "text": "Add three examples of correct conversations, which should bring the rate close enough to 100%.", "correct": false, "why": "Close isn't enough here. Examples make the step more likely, not certain." }
+    ]
+  },
+  {
+    "id": "D1.4.1-q2",
+    "item": "D1.4.1",
+    "kind": "single",
+    "stem": "You implement a gate: `process_refund` is blocked until `get_customer` has returned a verified customer. In a test, the agent verifies customer A and then refunds an order of customer B, and the gate lets it pass. What is wrong?",
+    "options": [
+      { "text": "The gate needs a confidence score from the agent, so that it can block the doubtful refunds.", "correct": false, "why": "The agent wasn't in doubt, it was wrong. A comparison of ids is exact and doesn't need a score." },
+      { "text": "The gate should be in the system prompt, where Claude can compare the two customers by itself.", "correct": false, "why": "This turns a guarantee into a suggestion, when the problem is an incomplete condition." },
+      { "text": "The gate checks that some verification took place, but not that it was for this same customer.", "correct": true, "why": "The condition must use the id: the customer of the refund has to be one that was verified." },
+      { "text": "The gate runs too early, and it should check the customer after the refund has been completed.", "correct": false, "why": "After the refund, the money has moved. The check must come before the call." }
+    ]
+  },
+  {
+    "id": "D1.4.1-q3",
+    "item": "D1.4.1",
+    "kind": "single",
+    "stem": "A gate denies `process_refund` when the customer hasn't been verified. The denial returns only \"Blocked\". The agent then tells customers that refunds aren't available. What is the best improvement?",
+    "options": [
+      { "text": "Allow the refund on the second attempt, because the agent has shown that it really needs it.", "correct": false, "why": "This removes the guarantee: any refund would pass if the agent insists." },
+      { "text": "Return a reason that names the missing step, such as calling `get_customer` before the refund.", "correct": true, "why": "The agent reads the reason. When it knows the missing step, it can complete it and continue." },
+      { "text": "Hide the denial from the agent, so that it doesn't draw wrong conclusions from the message.", "correct": false, "why": "Claude would think that the refund worked, or it would wait for a result that never comes." },
+      { "text": "Tell the agent in the prompt that refunds are always available, whatever the tool returns.", "correct": false, "why": "It contradicts what the tool says, and still doesn't tell the agent what to do." }
+    ]
+  },
+  {
+    "id": "D1.4.1-q4",
+    "item": "D1.4.1",
+    "kind": "single",
+    "stem": "Your team lists rules for a support agent. Which one should be enforced in code rather than in the prompt?",
+    "options": [
+      { "text": "Offer an apology before you explain the cause of a problem with a late or lost delivery.", "correct": false, "why": "This is about tone. A missing apology is a small defect, and good moments for it vary." },
+      { "text": "Never show account data before the identity of the customer has been confirmed.", "correct": true, "why": "One failure exposes personal data, and the condition is a state that code can check." },
+      { "text": "Prefer to offer a replacement over a refund when the product is still in stock.", "correct": false, "why": "It's a preference with exceptions. The agent has to judge what suits the customer." },
+      { "text": "Keep each answer under 120 words, unless the customer asks for a detailed explanation.", "correct": false, "why": "Going over the length has no serious consequence, and the rule has an exception to judge." }
+    ]
+  },
+  {
+    "id": "D1.4.1-q5",
+    "item": "D1.4.1",
+    "kind": "single",
+    "stem": "Your support agent uses a refund tool on an MCP server that another company maintains. You need to guarantee that no refund runs before fraud screening has passed. Where can you put the guarantee?",
+    "options": [
+      { "text": "In a hook in your application that checks the screening result before the call goes out.", "correct": true, "why": "A hook works on the call itself, so it doesn't matter who owns the server." },
+      { "text": "In a request to the other company, and rely on the prompt until they change their server.", "correct": false, "why": "Until then there's no guarantee, although you can create one on your side today." },
+      { "text": "In the description of the tool, which the agent always reads before it decides on a call.", "correct": false, "why": "A description guides the choice. It can't stop a call." },
+      { "text": "In a second agent that reads the conversation and approves the refunds that look correct.", "correct": false, "why": "Another model gives another probable answer. The screening result is a fact that code can check." }
+    ]
+  },
+  {
+    "id": "D1.4.1-q6",
+    "item": "D1.4.1",
+    "kind": "multi",
+    "stem": "You decide which rules of a bank's support agent need a check in code. Which two do? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "A fee above 50 euros can be waived only with a supervisor's approval on record.", "correct": true, "why": "It's a financial rule with an exact amount and a state that code can look up." },
+      { "text": "The agent should notice when a customer is confused and explain things again.", "correct": false, "why": "Only the model can judge this from the conversation, so it belongs in the prompt." },
+      { "text": "The agent should suggest the savings product that best suits the customer.", "correct": false, "why": "What suits a customer is a judgment. There's no exact condition to check." },
+      { "text": "An account can be closed only after its balance has been confirmed as zero.", "correct": true, "why": "The step can't easily be undone, and code can check the balance exactly." }
+    ]
+  },
+  {
+    "id": "D1.4.2-q1",
+    "item": "D1.4.2",
+    "kind": "single",
+    "stem": "A customer writes: \"I was charged twice, my replacement charger hasn't arrived, and please change my delivery address.\" Your agent resolves the double charge and closes the case. How should the agent work?",
+    "options": [
+      { "text": "Escalate the case, because a message with more than one concern is too complex for an agent.", "correct": false, "why": "The three are ordinary requests. Several simple problems don't make a difficult one." },
+      { "text": "Start three separate conversations with the customer, so that the topics don't get mixed up.", "correct": false, "why": "The customer would have to follow three threads and repeat the same details in each." },
+      { "text": "List the three concerns, look into each one with shared data, and answer them all in one reply.", "correct": true, "why": "Each concern is handled, the shared data isn't fetched three times, and the customer gets one resolution." },
+      { "text": "Resolve the first concern, and ask the customer to open a new request for each of the other two.", "correct": false, "why": "The work goes back to the customer, and first-contact resolution goes down." }
+    ]
+  },
+  {
+    "id": "D1.4.2-q2",
+    "item": "D1.4.2",
+    "kind": "single",
+    "stem": "Two concerns arrive in one message: \"The invoice is too high\" and \"I received only one of my two parcels\". Your system sends each one to a separate subagent, with no other information. One refunds the difference on the invoice, and the other refunds the missing parcel. Both refunds were for the same item. What should you change?",
+    "options": [
+      { "text": "Give both the same case data, and decide on refunds only when their findings are combined.", "correct": true, "why": "Shared context and a joint synthesis show that both symptoms have one cause." },
+      { "text": "Let both subagents issue refunds, and have an accountant review the duplicates every month.", "correct": false, "why": "The error is found weeks later, and a person has to correct it." },
+      { "text": "Limit the system to one refund per customer per day, so that duplicates can't happen again.", "correct": false, "why": "It blocks valid refunds too, and the wrong diagnosis is still there." },
+      { "text": "Handle the concerns one after the other, and give the second subagent half of the time.", "correct": false, "why": "Order alone doesn't help if the second one doesn't learn what the first one found." }
+    ]
+  },
+  {
+    "id": "D1.4.2-q3",
+    "item": "D1.4.2",
+    "kind": "single",
+    "stem": "Your agent escalates a disputed charge to a specialist who works in a ticket system and has no access to the chat. Which handoff is the most useful?",
+    "options": [
+      { "text": "The customer's last message, plus a link to the conversation in the chat application.", "correct": false, "why": "They can't open the link, and the last message rarely explains the case." },
+      { "text": "Customer id, cause with evidence, amount, steps already taken, and a recommended action.", "correct": true, "why": "The specialist can decide immediately, without the chat and without repeating work." },
+      { "text": "The complete transcript of the 45 messages, in order, with the time and author of each one.", "correct": false, "why": "Everything is there, but nothing is summarized. The specialist has to do the analysis again." },
+      { "text": "\"The customer is upset about a charge. I've already apologized. Please contact them soon.\"", "correct": false, "why": "It has no customer id, amount or cause. The specialist would have to start from zero." }
+    ]
+  },
+  {
+    "id": "D1.4.2-q4",
+    "item": "D1.4.2",
+    "kind": "single",
+    "stem": "An agent cancels an order, and then the refund fails because it needs a manager's approval. It escalates with `customer_id`, `refund_amount` and `recommended_action`. The manager cancels the order again, which causes an error in the warehouse. What was missing?",
+    "options": [
+      { "text": "The customer's level of frustration, so that the manager could give the case the right priority.", "correct": false, "why": "It may help with priority, but it wouldn't have prevented the second cancellation." },
+      { "text": "The complete policy on cancellations, so that the manager knew the rules before acting on it.", "correct": false, "why": "Managers know the policy. What they didn't know was what the agent had already done." },
+      { "text": "A confidence score for the recommended action, so that the manager knew how much to trust it.", "correct": false, "why": "The recommendation wasn't the problem. The manager didn't know the state of the order." },
+      { "text": "The actions already completed, so that the manager knew that the order had been cancelled.", "correct": true, "why": "When you escalate in the middle of a process, the handoff has to say what has been done." }
+    ]
+  },
+  {
+    "id": "D1.4.2-q5",
+    "item": "D1.4.2",
+    "kind": "single",
+    "stem": "Half of the escalations from your support agent have no root cause or recommended action. Which change makes the handoffs complete most reliably?",
+    "options": [
+      { "text": "Make those fields required in the input schema of `escalate_to_human`, with a clear description.", "correct": true, "why": "The schema marks them as mandatory, the descriptions say what to write, and code can reject a call without them." },
+      { "text": "Have the human agents send incomplete cases back, so that the agent learns what they need.", "correct": false, "why": "The agent doesn't learn between cases, and the customer waits longer." },
+      { "text": "Attach the raw results of all the tools, so that the information is always there somewhere.", "correct": false, "why": "The person has to search in raw data and find the cause without help." },
+      { "text": "Add a line to the system prompt that asks the agent to be thorough when it escalates a case.", "correct": false, "why": "\"Thorough\" isn't defined, and nothing stops an incomplete escalation." }
+    ]
+  },
+  {
+    "id": "D1.4.2-q6",
+    "item": "D1.4.2",
+    "kind": "multi",
+    "stem": "A customer reports a broken lamp and a wrong invoice, and also asks about missing loyalty points. The three concerns don't depend on each other. Which two design decisions are right? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "Fetch the customer and order data once, and give the same data to each investigation.", "correct": true, "why": "Shared context avoids repeated lookups and different views of the same case." },
+      { "text": "Investigate the three in parallel, and combine the findings into one resolution.", "correct": true, "why": "Independent work can overlap, and the synthesis shows conflicts before the customer is answered." },
+      { "text": "Send the customer a separate final answer as soon as each of the investigations ends.", "correct": false, "why": "The customer gets three partial answers, which can contradict each other." },
+      { "text": "Let the first investigation that ends decide if the other two are still necessary.", "correct": false, "why": "They're separate concerns. The result of one doesn't answer the others." }
+    ]
+  }
+]

@@ -1,0 +1,63 @@
+---
+title: "Message Batches API vs synchronous Messages API"
+items: [D4.5.1, D4.5.2]
+---
+
+## Verdict
+
+- A person or a process waits → **synchronous**
+- The result can arrive within a day, and the volume is high → **batch**
+- The deadline is 24 hours or less → **synchronous**. A batch can't guarantee it
+- Claude needs results from your own tools to continue → **synchronous**
+- A new prompt for a large volume → **a synchronous sample first, then batch**
+
+| | Synchronous Messages API | Message Batches API |
+|---|---|---|
+| Price | Standard | **50% less** |
+| Time to the answer | Seconds to minutes | Usually less than 1 hour, **up to 24 hours**, no SLA |
+| How you get the answer | Same connection | Poll `processing_status` until `ended`, then download |
+| Multi-turn with your own tools | **Yes** | No. The request ends at `tool_use` |
+| Tool as an output schema | Yes | Yes |
+| Order of the results | One answer per call | **Not guaranteed**. Use `custom_id` |
+| Partial failure | Error in that call | `succeeded`, `errored`, `canceled` or `expired` for each request |
+| Invalid parameters | Immediate error | Visible in the results |
+| Typical use | Pre-merge check, chat, agent | Nightly tests, weekly audit, archive extraction |
+
+Source: [batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing).
+
+## When to pick each
+
+<div className="picks">
+
+### Synchronous
+- A check that blocks a merge or a deployment.
+- A customer or an employee waits in front of the screen.
+- An agent with several turns.
+- A test of a prompt with 30–50 documents.
+
+### Batch
+- Overnight reports, weekly audits, test generation at night.
+- A new extraction of a large archive.
+- Interval between submissions ≤ deadline − 24 h − your own steps.
+- Example: 36 h deadline and 2 h of own steps → every 10 h at most.
+
+### Both together
+- Batch for the volume, and synchronous calls for the few that expire or that are urgent.
+- The same prompt works in both, so you can test it synchronously.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **"Most batches finish in one hour" isn't an SLA.** Calculate with 24 hours.
+- **One submission each day** gives a worst case of 48 hours, not 24.
+- **Decide for each workflow.** A saving of 50% is no reason to move a step that blocks somebody.
+- **`ended` isn't `succeeded`.** Read the result type of each request.
+- **Don't resubmit everything.** Find the failed requests by `custom_id`.
+- **Don't resubmit unchanged** if the document was too long. Split it first.
+- **`max_tokens` limits the output.** It doesn't help with an input that's too long.
+- **Tools aren't forbidden in batches.** The limit is the round trip with your own tools within one request.
+
+</div>

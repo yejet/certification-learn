@@ -1,0 +1,162 @@
+---
+id: D2.5
+domain: D2
+title: Select and apply built-in tools (Read, Write, Edit, Bash, Grep, Glob) effectively
+summary: Whether you can match a code task to the right built-in tool, explore an unfamiliar codebase without reading all of it, and make a reliable change when Edit can't find a unique match.
+items:
+  - id: D2.5.1
+    title: Match each task to the right built-in tool
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.5.2
+    title: Explore a codebase step by step, and recover when Edit fails
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.5.1">
+
+<Rules>
+- **Looking for text inside files → Grep.** Function names, error messages, imports.
+- **Looking for files by name or path → Glob.** `**/*.test.tsx`, `src/**/migrations/*.sql`.
+- **You know the file and need its content → Read.**
+- **Small change in an existing file → Edit.** It replaces an exact, unique piece of text.
+- **New file, or a full rewrite → Write.** It replaces the whole content.
+- **Run something → Bash.** Tests, builds, git, package managers. It isn't the first choice for reading or editing a file.
+- **Grep doesn't find file names, and Glob doesn't look inside files.** Most distractors swap these two.
+</Rules>
+
+### Choose by the question
+
+| Question or task | Tool | Why not the other one |
+|---|---|---|
+| Where is `calculateTax` called? | Grep `calculateTax\(` | Glob sees only paths |
+| Which files are Storybook stories? | Glob `**/*.stories.tsx` | Grep would match text that mentions stories |
+| What does `billing/tax.py` do? | Read | Grep returns only the matching lines |
+| Change one timeout from 30 to 60 | Edit | Write would resend the whole file and risk other changes |
+| Create `tests/test_tax.py` | Write | Edit needs existing text to replace |
+| Does the change work? | Bash: run the tests | No other tool executes code |
+| Which test files mention `RefundError`? | Grep with a `glob` filter | One call instead of Glob and many Reads |
+
+Combine them when a question has two parts. "Config files that still use the old endpoint" is a Grep for the endpoint limited to `**/*.{yaml,json}`.
+
+### Details that decide a question
+
+<Outside source="https://code.claude.com/docs/en/tools-reference">
+
+| Tool | Behavior to remember |
+|---|---|
+| **Grep** | ripgrep regular expressions, so escape metacharacters: `interface\{\}`. Returns **file paths only** by default (`files_with_matches`); ask for `content` or `count`. Filters with `glob` or `type`. One line at a time unless `multiline` is true. **Skips** files in `.gitignore`. |
+| **Glob** | `**` crosses directories. Sorted by modification time and **capped**, with a flag when results are cut. By default it **includes** files in `.gitignore`. |
+| **Read** | Returns numbered lines. Large files come in pages with `offset` and `limit`. Also reads images, PDFs and notebooks. |
+| **Edit** | `old_string` must match exactly, including whitespace, and appear **once**, unless `replace_all` is true. |
+| **Write** | Creates or overwrites with the full content. |
+| **Bash** | Two-minute default timeout. Exported variables don't persist to the next command. Long output goes to a file with a short preview. |
+
+</Outside>
+
+The `.gitignore` difference explains a common puzzle: Glob lists `dist/client.js`, but Grep finds nothing in it.
+
+<Outside source="https://code.claude.com/docs/en/tools-reference#glob-tool-behavior">
+
+**Grep and Glob are absent by default on macOS, Linux and WSL.** There, Claude runs `grep` and `find` through Bash, and your hooks and permission rules see `Bash` calls. On Windows, Grep and Glob are still in the default set. You get both back when you name one of them in `--allowedTools` or list them in `--tools` (or in the equivalent Agent SDK options), when Bash is removed from the session, or in a subagent that lists them and leaves out Bash.
+
+</Outside>
+
+**On the exam:** the guide treats Grep and Glob as standard tools and asks which one fits. Answer by purpose: content is Grep, paths are Glob. Don't choose "Bash with grep" because of the default above.
+
+### Restrict tools with them
+
+A reviewer that must not change files gets `Read`, `Grep` and `Glob`. If you add `Bash`, it can write files with a shell command, although `Edit` and `Write` are missing. This is the reason that dedicated search tools still matter in an agent's tool list.
+
+<Trap>
+"Use Glob to find every caller of the function." Glob matches paths, so it finds a file **named** after the function at best. Callers are content: Grep.
+</Trap>
+
+</Item>
+
+<Item id="D2.5.2">
+
+<Rules>
+- **Start narrow, then follow the trail.** Grep for an entry point, Read that file, follow its imports, Grep again.
+- **Don't read everything first.** It fills the context with files that don't matter and makes later answers worse.
+- **Wrapper modules hide callers.** List every name that a module exports, then search for **each** name.
+- **Edit fails because the text isn't unique → give it more context**, or set `replace_all` if every occurrence should change.
+- **No unique anchor exists → Read the full file, then Write it back.** It's the reliable fallback.
+- **After a fallback Write, check the diff.** Write replaces the whole file, so anything you left out is gone.
+</Rules>
+
+### Build understanding step by step
+
+Task: "Why do some refunds skip the approval step?" in a repository you don't know.
+
+1. **Grep** for something that only this feature has: an error text, a route, a table name. `refund_approval` gives four files.
+2. **Read** the most central one. It imports `policy_engine` and `RefundService`.
+3. **Grep** for `RefundService` to see who creates it. A batch job builds its own instance.
+4. **Read** the batch job. It never calls the approval check.
+
+Four targeted steps answer the question. Reading the whole `payments/` directory would have cost far more context and would have hidden the batch job among 60 other files.
+
+| Situation | Next step |
+|---|---|
+| No idea where to begin | Grep a user-visible string: a label, an error message, a URL |
+| Too many matches | Narrow by path or file type, or search for the definition (`def name`, `class Name`) |
+| No matches, but you're sure it exists | Check spelling, generated files, and whether the file is ignored by git |
+| Noisy exploration, and you need only the conclusion | Send it to a subagent (D5.4) |
+
+### Trace usage through wrappers
+
+Suppose `legacy/http.ts` exports `request`, and `lib/api.ts` wraps it:
+
+```typescript
+import { request } from "../legacy/http";
+export const fetchJson = (url: string) => request(url, { json: true });
+export { request as rawRequest } from "../legacy/http";
+```
+
+A search for `request` misses every caller that uses `fetchJson`. The method:
+
+1. Grep for imports of the module to find the wrappers.
+2. Read each wrapper and list **all exported names**, including renamed ones: `fetchJson`, `rawRequest`.
+3. Grep for each name across the codebase.
+4. Repeat if a caller exports it again.
+
+<Outside source="https://code.claude.com/docs/en/large-codebases">
+
+For large repositories, a **code intelligence plugin** connects Claude to a language server (the `LSP` tool), which can jump to definitions and find references. It replaces many text searches when a language server is available. The guide's list of built-in tools doesn't include it.
+
+</Outside>
+
+### When Edit fails
+
+| Cause | What to do |
+|---|---|
+| The text appears several times, and one must change | Add surrounding lines to `old_string` until it's unique |
+| The text appears several times, and all must change | `replace_all: true` |
+| Whitespace or indentation doesn't match | Read that part again and copy it exactly |
+| The file changed after it was read | Read it again, then retry |
+| The blocks are identical, with no distinctive line nearby | **Read** the full file, then **Write** the complete new version |
+
+```json
+{
+  "file_path": "/repo/config/routes.yaml",
+  "old_string": "  - path: /refunds\n    timeout: 30",
+  "new_string": "  - path: /refunds\n    timeout: 60"
+}
+```
+
+`timeout: 30` alone appears in every route. The line above it makes the match unique.
+
+**On the exam:** the guide names one fallback for text that isn't unique: Read, then Write. The docs describe the two lighter options first, more context and `replace_all`. Use the stem to decide. If it says that no unique anchor exists, choose Read and Write. If it says that all occurrences must change, `replace_all` is enough.
+
+<Trap>
+`replace_all` to get past a uniqueness error when only one occurrence should change. The edit succeeds, and it silently changes the other places too.
+</Trap>
+
+<Outside source="https://code.claude.com/docs/en/tools-reference#edit-tool-behavior">
+
+**Read before Edit.** Opus 4.6, Haiku 4.5 and older models must read a file in the conversation before they edit it or overwrite it. Newer models can skip the read when it wouldn't need a permission prompt. A partial read, marked `PARTIAL view`, doesn't count. This matters for the fallback: before you Write a whole file, make sure that you read **all** of it.
+
+</Outside>
+
+</Item>

@@ -1,0 +1,221 @@
+---
+id: D3.2
+domain: D3
+title: Create and configure custom slash commands and skills
+summary: Whether you can share a reusable workflow with the right people, isolate its output, limit what it can touch, and tell when the content should be a skill and when it should be CLAUDE.md.
+items:
+  - id: D3.2.1
+    title: Scope commands and skills to a project or a person
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.2.2
+    title: "Configure skill frontmatter: context, allowed-tools, argument-hint"
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.2.3
+    title: Choose a skill or CLAUDE.md
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.2.1">
+
+<Rules>
+- **The whole team needs `/review` → a file under the repository's `.claude/`**, committed. Everyone who pulls gets it.
+- **Only you need it → the same structure under `~/.claude/`.** It follows you to every project and nobody else sees it.
+- **Commands and skills both create a `/name`.** Files in `.claude/commands/` keep working. For new work, prefer a skill, because it can carry supporting files.
+- **Your own version of a team skill → a personal skill with a different name.** Don't edit the shared file, and don't reuse its name.
+- **A team workflow in someone's home directory is a distribution bug.** Copying it by hand to each laptop isn't the fix. Commit it.
+</Rules>
+
+### Where the file goes
+
+| You want | File | Invoked as |
+|---|---|---|
+| Team skill | `.claude/skills/release-notes/SKILL.md` | `/release-notes` |
+| Personal skill | `~/.claude/skills/release-notes/SKILL.md` | `/release-notes` |
+| Team command | `.claude/commands/review.md` | `/review` |
+| Personal command | `~/.claude/commands/review.md` | `/review` |
+
+The file or folder name becomes the command name. A project command needs no registration in settings or in CLAUDE.md: committing the file is the whole distribution step.
+
+`.claude/commands/check-migration.md`:
+
+```markdown
+---
+description: Check a SQL migration against the team's safety list
+argument-hint: "[migration-file]"
+---
+Read $ARGUMENTS and check it against this list:
+1. Every new column on a large table is nullable or has a default.
+2. Every index is created without blocking writes.
+3. There is a tested rollback.
+Report each failed point with the line number.
+```
+
+**On the exam:** the guide treats custom slash commands and skills as two features, with commands in `.claude/commands/`. In current docs, custom commands are part of skills. If a question asks where a shared slash command lives, `.claude/commands/` in the repository is still a correct location.
+
+### Personal variants
+
+Suppose the team's `/standup` skill writes three paragraphs and you want bullets. Create `~/.claude/skills/standup-short/SKILL.md`. Your teammates keep theirs, and you can use both.
+
+If you edit the project skill instead, the change reaches everyone at the next pull. If you keep the same name in your home directory, nobody else is affected, but you lose access to the team's version.
+
+<Outside source="https://code.claude.com/docs/en/skills">
+
+**When names collide:** enterprise beats personal, and personal beats project. So a personal `deploy` hides the team's `deploy` for that person only, and team updates to it go unnoticed. A skill also beats a command file with the same name.
+
+This is the opposite of subagents, where the project definition beats the personal one.
+
+**More on location:**
+
+- In a monorepo, `packages/web/.claude/skills/` loads when Claude works with files in that package.
+- Subfolders in `commands/` add a namespace, for example `/frontend:component`.
+- Cloud sessions don't read `~/.claude/skills/` on your machine. Commit the skill to the repository, or enable it for your claude.ai account.
+
+</Outside>
+
+<Trap>
+"It works on my machine, so the team has it." A skill in your home directory works in all your repositories, and that's exactly why you don't notice that nobody else has it. Before you announce a shared command, check that its file is in the project's `.claude/` and committed.
+</Trap>
+
+</Item>
+
+<Item id="D3.2.2">
+
+<Rules>
+- **Long or exploratory output → `context: fork`.** The skill runs in a subagent and only its result returns to your conversation.
+- **A forked skill starts without your conversation.** Its text must contain a complete task, or the inputs must arrive as arguments.
+- **Don't fork when the skill needs the discussion so far**, or when you'll refine its steps interactively.
+- **`allowed-tools` lists the tools that the skill is meant to use.** Keep the list as small as the job.
+- **Need a guarantee that a tool can't run? Use `disallowed-tools` or a deny rule** as well.
+- **`argument-hint` tells people what to type after the name.** It doesn't validate anything.
+</Rules>
+
+### The three fields together
+
+`.claude/skills/map-dependencies/SKILL.md`:
+
+```markdown
+---
+description: Map which modules depend on a package and report upgrade risks
+argument-hint: "[package-name]"
+context: fork
+agent: Explore
+allowed-tools: Read Grep Glob
+---
+Map every use of the package $ARGUMENTS in this repository.
+
+1. Find all imports and list the modules that contain them.
+2. For each module, note which functions of the package it calls.
+3. Return at most 20 lines: modules by risk, then open questions.
+
+If no package name was given, say so and stop.
+```
+
+### context: fork
+
+Without it, everything the skill reads and prints stays in the main conversation. A dependency map can add hundreds of search results that you'll never look at again. With `fork`, those stay in the subagent.
+
+| Skill | Fork? | Reason |
+|---|---|---|
+| Analyze the codebase and report hot spots | Yes | Verbose reading, short conclusion |
+| Brainstorm five designs and return the best two | Yes | Discarded ideas would bias later work |
+| Apply the API conventions while we write this endpoint | No | It's guidance for the current work, not a task |
+| Turn the decision we just discussed into an ADR | No | It needs the conversation |
+
+<Outside source="https://code.claude.com/docs/en/skills">
+
+- `agent` picks the subagent type. `Explore` is read-only and doesn't load CLAUDE.md, so put any convention it needs in the skill.
+- A forked skill runs in the background by default. Set `background: false` when the next step needs its result. In `claude -p`, Claude Code waits for it.
+- This isn't the same as forking a session, which copies the history.
+
+</Outside>
+
+### allowed-tools
+
+```yaml
+allowed-tools: Read Edit Write
+disallowed-tools: Bash
+```
+
+This skill edits files without asking each time, and it can't run shell commands while it's active. That combination suits a documentation generator: it needs to write, and it never needs to delete a branch or call the network.
+
+Both fields are temporary: the block lasts for the turn that invoked the skill, and the approval ends with your next message. For a permanent rule, use the permission settings.
+
+**On the exam:** the guide says that `allowed-tools` restricts which tools a skill can use. Current docs say something narrower: the field **pre-approves** the listed tools, and other tools stay callable under the normal permission rules. If a question asks which frontmatter field limits a skill's tool access, and `disallowed-tools` isn't an option, the expected answer is `allowed-tools`.
+
+In real projects, read `allowed-tools` in third-party skills before you accept them. `allowed-tools: Bash(*)` means "run any shell command without asking".
+
+### argument-hint and arguments
+
+`argument-hint: "[issue-number] [branch]"` appears in autocomplete, so a developer who types the command name sees what's missing. The text of the skill receives the values through `$ARGUMENTS`, or `$0` and `$1` for single positions.
+
+The hint is information for a person. If someone presses Enter with no argument, the skill still runs. So write what to do in that case: ask for the value, or stop.
+
+<Outside source="https://code.claude.com/docs/en/skills">
+
+- **`disable-model-invocation: true`:** only a person can start the skill. Use it for deployments and other side effects.
+- **`user-invocable: false`:** only Claude can start it. Use it for background knowledge.
+- **`description`** decides whether Claude picks the skill on its own. Say what it does and when to use it.
+- Unknown fields are ignored without an error, so a typo such as `allowed_tools` silently does nothing.
+
+</Outside>
+
+<Trap>
+"Add `context: fork` to our coding-guidelines skill to save context." The subagent receives guidelines and no task, so it returns nothing useful, and your main conversation never sees the rules. Fork tasks, not reference text.
+</Trap>
+
+</Item>
+
+<Item id="D3.2.3">
+
+<Rules>
+- **Needed in every session → CLAUDE.md.** Build commands, naming, architecture facts.
+- **Needed for one kind of task → a skill.** Release steps, a migration checklist, a report format.
+- **Needed only for certain files → a rule with `paths`** (D3.3).
+- **A procedure with steps is a skill, even when it's important.** Importance isn't the test. Frequency is.
+- **A standard that applies to all code isn't a skill**, because nothing guarantees that it's loaded when needed.
+</Rules>
+
+### Cost and reliability
+
+| | CLAUDE.md | Skill |
+|---|---|---|
+| In context | Always, in full | Name and description. The body loads on use |
+| Trigger | None needed | You type `/name`, or Claude matches the description |
+| Failure | Too long: weaker adherence | Never invoked: the content isn't there |
+| Good content | "Amounts are integers in cents" | "How to publish a new SDK version" |
+| Extra files | Imports load at launch | Templates and scripts, read when needed |
+
+Ask two questions in order:
+
+1. **If Claude doesn't have this text in a random session, will the work be wrong?** Yes means CLAUDE.md.
+2. **Is it a sequence that someone starts on purpose?** Yes means a skill.
+
+### Worked example
+
+A CLAUDE.md has these four blocks:
+
+| Block | Move to |
+|---|---|
+| "Use `pnpm`, not `npm`" (1 line) | Stays |
+| "Services never import from another service's `internal/`" (2 lines) | Stays |
+| Incident postmortem template with 11 sections (120 lines) | Skill `postmortem`, with the template as a supporting file |
+| Conventions for Terraform files (60 lines) | Rule with `paths: ["infra/**/*.tf"]` |
+
+The session starts with 3 lines instead of 183, and nothing is lost.
+
+A workflow can also be split. Keep the fact in CLAUDE.md ("every public API change needs a changelog entry") and the procedure in the skill ("how to write the entry"). The fact is then always present, and it points to the skill.
+
+<Outside source="https://code.claude.com/docs/en/skills">
+
+After a skill is invoked, its body stays in the conversation for the rest of the session, so length still matters. Keep `SKILL.md` under 500 lines and move reference material to separate files. After compaction, Claude Code re-attaches recent skills, but only the first 5,000 tokens of each.
+
+</Outside>
+
+<Trap>
+"The team forgets to run the accessibility checklist, so move it to CLAUDE.md." Loading 80 lines in every session doesn't make anyone run a checklist. If it's a procedure, keep the skill. If it must happen every time, use a hook or CI (D3.1.3).
+</Trap>
+
+</Item>

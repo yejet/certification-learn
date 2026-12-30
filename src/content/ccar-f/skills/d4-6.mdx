@@ -1,0 +1,179 @@
+---
+id: D4.6
+domain: D4
+title: Design multi-instance and multi-pass review architectures
+summary: Whether you can organize reviews so that the reviewer isn't influenced by the author's reasoning, large changes get even attention, and uncertain findings reach the right person.
+items:
+  - id: D4.6.1
+    title: Review with an independent instance
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.6.2
+    title: Combine per-file, cross-file and verification passes
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.6.1">
+
+<Rules>
+- **Generator and reviewer → two separate instances.** The second one doesn't see the first one's conversation.
+- **Self-review in the same session is weak**, because the model still has the reasoning that produced the error.
+- **"Be critical of your own code" and more thinking don't remove that context.** A new instance does.
+- **Give the reviewer the result, the requirements and the criteria.** Leave out the author's explanations.
+- **Independent isn't uninformed.** Without the requirements, the reviewer reports intended behavior as an error.
+</Rules>
+
+### Why a model agrees with itself
+
+A session writes an import function. In the process, it decides: "the amounts are always positive, because the form checks that". Then you ask: "Review the function."
+
+The assumption is in the context, as a fact. The model checks whether the code matches its plan, and it does. That refunds arrive with negative amounts through another path isn't in the plan, so it isn't checked.
+
+A new instance reads only the code and the requirement. It sees that a negative amount isn't handled and asks where it's guaranteed.
+
+| Approach | Has the author's reasoning? | Finds errors in the assumptions |
+|---|---|---|
+| "Now review your work" in the same session | Yes | Rarely |
+| Same session, stricter prompt | Yes | A little more often |
+| Same session with more thinking | Yes. It thinks longer from the same start | A little more often |
+| New instance with code and requirements | No | Most often |
+
+**On the exam:** the guide states that an independent instance is more effective than self-review instructions or extended thinking. If a scenario has "the review almost never finds anything" and "same session", choose the separate instance.
+
+### Implement it
+
+```python
+code = generate(ticket)                      # first conversation
+
+review = client.messages.create(             # new conversation
+    model="claude-opus-5-6",
+    max_tokens=8000,
+    system=REVIEW_CRITERIA,                  # what to report, what to skip
+    messages=[{
+        "role": "user",
+        "content": (
+            f"<requirement>{ticket}</requirement>\n<code>{code}</code>\n"
+            "Review the code against the requirement."
+        ),
+    }],
+)
+```
+
+The independence comes from the new `messages` list. A new system prompt in the same history isn't enough. The model can be the same one.
+
+| Give the reviewer | Don't give the reviewer |
+|---|---|
+| The diff and access to the related code | The generator's conversation |
+| The ticket or the specification | "I chose this approach because…" |
+| Criteria, severity and exclusions | "I've already checked the limits" |
+
+In Claude Code, you get the same separation with a new `claude -p` run or with a review subagent, which has its own context. In the terminal, `/code-review` also runs as a [subagent with its own context](https://code.claude.com/docs/en/code-review-local). A **fork** of the session doesn't separate anything, because it copies the history.
+
+<Outside source="https://code.claude.com/docs/en/best-practices">
+
+The docs also recommend a reviewer with a fresh context, for example a subagent that sees the diff and the criteria but not the reasoning. They add a warning: a reviewer that is asked to find problems will normally report some, even if the work is good. So ask for errors that affect correctness or the requirements, and don't try to correct every comment.
+
+The claim that independence is better than more thinking comes from the exam guide. The docs don't compare the two.
+
+</Outside>
+
+### When it isn't worth it
+
+A second instance costs another request and more time. For a renamed variable or a text correction, the tests are enough. Use it where an error is expensive and tests don't show it easily: authorization, money, concurrency and data migrations.
+
+<Trap>
+"Give the reviewer the complete conversation, so that it understands the decisions." This transfers the assumptions that the reviewer should question. If a decision is important, write it as a requirement or as a comment in the code, where it can be checked.
+</Trap>
+
+</Item>
+
+<Item id="D4.6.2">
+
+<Rules>
+- **Large change → one pass per file, plus a separate pass for the connections between files.**
+- **One pass over everything dilutes attention**: the depth varies between files, and equal code can get opposite verdicts.
+- **Per-file passes find local errors. The integration pass finds broken contracts and data flows.** You need both.
+- **A larger context window doesn't solve it.** The text fits, but the attention is still divided.
+- **Verification pass: check each finding against the code**, and add a confidence to each one.
+- **Use the confidence for routing**: publish, check again or send to a person.
+</Rules>
+
+### Symptoms and causes
+
+One request with many files can fail in two ways:
+
+| Symptom | Cause | Remedy |
+|---|---|---|
+| Uneven depth, missed errors that are easy to see, different judgments of equal code | Divided attention | One focused pass for each file |
+| A renamed field is still read with its old name in another file | Nobody compared the files | One pass for the connections |
+
+A simple test tells you which one you have. Send the file with the missed error alone. If Claude now finds it, the attention was the problem. If it still can't, the necessary information is in another file or the criteria don't mention it.
+
+### The architecture
+
+| Pass | Input | Looks for |
+|---|---|---|
+| 1. Per file, in parallel | One diff, the complete file, the criteria | Logic errors, limits, missing checks |
+| 2. Integration | Summaries and interfaces of all files, the changed signatures | Changed contracts, data flow, inconsistent use of a type, missing migrations |
+| 3. Verification | One finding and the related code | Is it true? Is there evidence? How sure? |
+| 4. Combination, in code | All verified findings | Duplicates, order by severity, routing |
+
+```python
+local = await asyncio.gather(*(review_file(f, CRITERIA) for f in files))
+cross = await review_integration(signatures(files), [r.summary for r in local])
+candidates = [f for r in local for f in r.findings] + cross.findings
+checked = await asyncio.gather(*(verify(c) for c in candidates))
+```
+
+All per-file passes use the **same criteria**. This prevents a pattern from being right in one file and wrong in another.
+
+The integration pass doesn't need the complete content of all files. If you send everything again, you have the original problem. Send it what crosses the borders: signatures, types, API fields, events and database columns.
+
+This is **prompt chaining**: a fixed sequence of focused steps, where each one gets the result of the previous one. It fits when you know the steps in advance.
+
+### Alternatives that don't work as well
+
+| Proposal | Problem |
+|---|---|
+| More context capacity | The files already fit. Capacity isn't attention |
+| A prompt that says that every file is equally important | It states the aim. The request still has the same amount of text |
+| Only per-file passes | Errors between files are never seen |
+| Only an integration pass | Local errors stay hidden behind the interfaces |
+
+### Verification with confidence
+
+The search pass should find many candidates. A second pass checks each one, with its own context, and returns:
+
+```json
+{
+  "finding_id": "refund-3",
+  "verdict": "confirmed",
+  "evidence": "refund.py:88 sends the money before the status is saved",
+  "severity": "critical",
+  "confidence": 0.85
+}
+```
+
+Then you route:
+
+| | High confidence | Low confidence |
+|---|---|---|
+| **High severity** | Comment and block | Send to a person |
+| **Low severity** | Comment in the summary | Discard, or only log it |
+
+The confidence is an estimate of the model about itself. Before you use a limit such as 0.8, **calibrate** it. Take findings with a known result, and check how many of those with 0.8 or more were really correct. If it's 60%, the limit is too low, or the value isn't useful in this category. Repeat this when you change the prompt or the model.
+
+Here the score decides **where a finding goes**. It doesn't replace the criteria for what a finding is (D4.1). That's why "report only confident findings" is weak in the search prompt, and a score is useful in the verification pass.
+
+<Outside source="https://code.claude.com/docs/en/code-review">
+
+The managed Code Review service in Claude Code uses the same structure: several agents search in parallel, a verification step checks each candidate against the real behavior of the code, and the results are deduplicated and ordered by severity.
+
+</Outside>
+
+<Trap>
+"Split the review by file" sounds complete, but it's only half of the answer. If the scenario mentions data flow, interfaces or errors between modules, choose the option with per-file passes **and** an integration pass.
+</Trap>
+
+</Item>

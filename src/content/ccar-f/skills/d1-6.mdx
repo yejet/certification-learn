@@ -1,0 +1,203 @@
+---
+id: D1.6
+domain: D1
+title: Design task decomposition strategies for complex workflows
+summary: Whether you can tell work with known steps from work whose steps appear along the way, and split a large review or an open-ended goal so that every part gets enough attention.
+items:
+  - id: D1.6.1
+    title: Choose prompt chaining or dynamic decomposition
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.6.2
+    title: Split large reviews and open-ended work into passes
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.6.1">
+
+<Rules>
+- **Do you know the steps before you start?** Yes → **prompt chaining**: a fixed sequence of focused calls. No → **dynamic decomposition**: each finding decides the next subtask.
+- **Chaining fits predictable work with several aspects:** the same review, the same report, the same extraction, every time.
+- **Dynamic fits investigation:** bugs without a known cause, unfamiliar code, open research.
+- **One good prompt is enough for small work.** Don't split what a single call does well.
+- **Chaining gives you checkpoints.** You can validate, log or stop between steps.
+- **An adaptive plan still needs limits:** a goal, a budget and a rule for when to stop.
+</Rules>
+
+### Compare them
+
+| | Prompt chaining | Dynamic decomposition |
+|---|---|---|
+| Steps | Fixed by you, in code | Generated from what is found |
+| Input of each step | The output of the previous one | Everything learned so far |
+| Cost and time | Predictable | Variable |
+| Test | Each step separately | The final result and the path |
+| Fails by | Missing a case that has no step | Wandering, or going too deep into one branch |
+| Example | Check style, then security, then write the summary | "Checkout fails for some users. Find out why" |
+
+### Prompt chaining
+
+Each call has one job and a small, clean input. Code between the calls checks the output.
+
+```python
+import json
+import anthropic
+
+client = anthropic.Anthropic()
+
+def ask(prompt: str, content: str) -> str:
+    response = client.messages.create(
+        model="claude-opus-5-6", max_tokens=4096,
+        messages=[{"role": "user", "content": f"{prompt}\n\n<input>\n{content}\n</input>"}],
+    )
+    if response.stop_reason != "end_turn":
+        raise RuntimeError(f"step not finished: {response.stop_reason}")
+    return "".join(b.text for b in response.content if b.type == "text")
+
+def release_notes(commits: str) -> str:
+    changes = ask("List the user-visible changes as a JSON array of strings. JSON only.", commits)
+    if not json.loads(changes):            # checkpoint: stop before the expensive steps
+        return "No user-visible changes."
+    grouped = ask("Group these changes into Added, Fixed and Removed.", changes)
+    return ask("Write release notes for customers. Plain language, no internal names.", grouped)
+```
+
+Three advantages over one long prompt: each step gets the model's full attention, you see **which** step failed, and you can change one step without touching the others.
+
+The weakness: a wrong result in step 1 passes to all the others. That's why the check between steps matters.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#chain-complex-prompts">
+
+The current docs add a nuance. Recent Claude models handle most multistep reasoning in a single call. Explicit chaining is still useful when you need to **inspect intermediate outputs** or **enforce a pipeline structure**. The most common chain is self-correction: draft, review against criteria, refine.
+
+</Outside>
+
+### Dynamic decomposition
+
+Request: "Nightly exports have been incomplete since last week."
+
+1. Look at the logs → the job ends without an error, but it writes 60% of the rows.
+2. New subtask: compare the missing rows → all belong to accounts with more than 10,000 records.
+3. New subtask: read the pagination code → a change from last week set a page limit.
+4. New subtask: look for the same pattern in other jobs → two more are affected.
+
+Nobody could have written step 3 before seeing the result of step 2. A fixed chain "check network, check database, check disk" would have finished without finding anything.
+
+To keep it under control:
+
+- **Keep a written plan** with open, done and rejected lines of investigation. Update it after each finding.
+- **Tie each new subtask to evidence.** "Rows are missing only from large accounts, so I check pagination" is a reason. "Let's also look at the cache" isn't.
+- **Set limits:** turns, spend, and a point at which the agent reports what it has.
+
+### Mixed designs
+
+Real systems combine them. The outer level can be fixed (investigate → propose a fix → test → report) while the first stage is open. Or an open investigation can call a fixed chain for a repeated task. Ask the question again at each level: are the steps **here** known?
+
+| Signal in the scenario | Pattern |
+|---|---|
+| "Every pull request gets the same four checks" | Prompt chaining |
+| "The cause is unknown", "explore", "it depends on what we find" | Dynamic decomposition |
+| "Independent parts with separate sources" | Coordinator with parallel subagents (D1.2) |
+| "A few clear types of request, each with its own prompt" | Routing |
+| "One small file, one question" | One call |
+
+<Outside source="https://www.anthropic.com/research/building-effective-agents">
+
+**Other workflows with known steps.** Chaining isn't the only one:
+
+- **Routing:** a first call classifies the input, and code sends it to one specialized prompt. It needs clear categories. Requests that mix several categories don't fit (D1.1.2).
+- **Parallelization:** independent checks on the same input run at the same time, and a last step joins them.
+- **Evaluator-optimizer:** one call produces, another one judges against criteria, and the feedback goes back until the result passes or a limit is reached.
+
+Start with the simplest option that works. An agent that chooses its own steps is flexible, but it costs more and is harder to predict and test.
+
+</Outside>
+
+<Trap>
+"Dynamic decomposition is more advanced, so use it for the weekly compliance review." The checks are known and auditors expect the same ones each week. An adaptive plan can skip one. Fixed work gets a fixed chain.
+</Trap>
+
+</Item>
+
+<Item id="D1.6.2">
+
+<Rules>
+- **Too many files in one pass dilutes attention.** You see it as uneven depth: detailed comments on some files, almost nothing on others, and contradictory verdicts.
+- **Fix it with two kinds of pass.** A **local** pass looks at each file alone. An **integration** pass looks only at what happens between files.
+- **You need both.** File passes can't see a broken contract between two files. An integration pass alone goes back to being shallow.
+- **A bigger context window doesn't fix it.** The files already fit. The problem is attention, not space.
+- **Open-ended goal → map, prioritize, then act.** Don't start with the first file in the folder.
+- **The plan changes when you discover a dependency.** Write it down so that it can change.
+</Rules>
+
+### Large reviews
+
+A pull request changes 22 files in a booking system.
+
+| Pass | Input | Looks for |
+|---|---|---|
+| Local, once per file | One file and its diff, with the same criteria | Logic errors, missing null checks, error handling |
+| Integration, once | Signatures, data flow and the findings of the local passes | Changed function with an old caller, different units or formats, wrong order of writes |
+| Summary | All the findings | Remove duplicates, order by severity |
+
+Local passes are independent, so they can run in parallel. Use the same prompt for all of them: that's how the same pattern gets the same verdict in every file.
+
+For the integration pass, don't paste the 22 complete files again. Give it what crosses the borders: exported signatures, changed types, API and database contracts, and the call graph.
+
+```python
+import asyncio
+
+async def review_pr(files: dict[str, str], interfaces: str, review) -> dict:
+    """`review(prompt, content)` is one isolated call to Claude."""
+    names = list(files)
+    local = await asyncio.gather(*(review(LOCAL_CRITERIA, files[n]) for n in names))
+    findings = dict(zip(names, local))
+    cross = await review(CROSS_FILE_CRITERIA, f"{interfaces}\n\nLocal findings: {findings}")
+    return {"local": findings, "cross_file": cross}
+```
+
+Example of a bug that only the second pass finds: `pricing.py` now returns cents, and `invoice.py` still expects dollars. Each file is correct when you read it alone.
+
+| Tempting alternative | Why it isn't enough |
+|---|---|
+| A model with more context | Attention still spreads over everything |
+| "Review every file with the same care" in the prompt | It asks for attention without reducing the load |
+| Split by number of lines | Cuts functions in half. Split by file or by module |
+
+D4.6 continues this topic with verification passes and an independent reviewer.
+
+### Open-ended goals
+
+"Add good test coverage to this 9-year-old service" has no first step. If Claude starts with the first folder, it writes 200 easy tests for helper functions and never gets to payments.
+
+1. **Map.** Structure, entry points, existing tests, what runs in production. Read-only.
+2. **Find the areas with most impact.** Money, data loss, many incidents, frequent changes, no tests.
+3. **Make a prioritized plan** with a reason for each line.
+4. **Work through it in small units,** and run the tests after each one.
+5. **Adapt.** You start with `refunds.py` and find that it calls a clock and a payment client directly. Now "make both injectable" goes before "test refunds", and three other modules need the same thing.
+
+```markdown
+## Test plan (updated after step 3)
+1. [done] payment client: add an interface so that tests can replace it
+2. [in progress] refunds.py: partial refunds, currency rounding, double submission
+3. [new] clock: inject it; found in refunds.py, also blocks billing.py and trials.py
+4. [next] billing.py: proration
+5. [later] utils/: low risk, covered indirectly
+```
+
+The value isn't only in having a plan, but in a plan that **accepts discoveries**. A list fixed on day one would send Claude to `billing.py` without the clock, and it would write tests that fail at midnight.
+
+Keep the plan in a file. It survives compaction, a new session or a crash, and another agent can continue from it (D5.4).
+
+<Outside source="https://code.claude.com/docs/en/workflows#when-to-use-a-workflow">
+
+In Claude Code, subagents fit a few delegated tasks per turn, with Claude deciding the next step. A **dynamic workflow** moves the plan to a script that runs dozens or hundreds of agents and keeps the intermediate results out of Claude's context. One documented use is a reviewer for each changed file, with one summary at the end.
+
+</Outside>
+
+<Trap>
+"The comments on some files are thin, so add a second pass over the whole pull request that looks harder at those files." The second pass has the same overload as the first, and its attention spreads in the same way. Change the **unit** of the review: one file per local pass, and then a pass for what crosses between files.
+</Trap>
+
+</Item>
