@@ -17,10 +17,10 @@
     "kind": "single",
     "stem": "You call a GPT-5 reasoning deployment through Chat Completions with temperature=0.2 and max_tokens=2000, and the request fails. You need the call to succeed while controlling cost and output length. What should you change?",
     "options": [
-      {"text": "Remove temperature and replace max_tokens with max_completion_tokens; tune reasoning_effort if needed.", "correct": true, "why": "Reasoning models don't support temperature or max_tokens. max_completion_tokens (or max_output_tokens in the Responses API) caps output including reasoning tokens, and reasoning_effort controls depth versus cost."},
-      {"text": "Replace temperature with top_p=0.2.", "correct": false, "why": "top_p is also unsupported on reasoning models."},
-      {"text": "Keep temperature and add presence_penalty=0.", "correct": false, "why": "presence_penalty is unsupported on reasoning models too, and temperature remains the problem."},
-      {"text": "Set n=1 and seed=42.", "correct": false, "why": "Neither fixes the unsupported temperature and max_tokens parameters, and seed is deprecated."}
+      {"text": "Remove temperature and replace max_tokens with max_completion_tokens.", "correct": true, "why": "Reasoning models don't support temperature or max_tokens. max_completion_tokens (or max_output_tokens in the Responses API) caps output including reasoning tokens, and reasoning_effort lets you tune depth versus cost."},
+      {"text": "Replace temperature with top_p=0.2 and keep max_tokens=2000.", "correct": false, "why": "top_p is also unsupported on reasoning models, and so is max_tokens."},
+      {"text": "Keep temperature, add presence_penalty=0 and lower max_tokens to 1000.", "correct": false, "why": "presence_penalty is unsupported on reasoning models too, and temperature remains the problem."},
+      {"text": "Set n=1 and seed=42 and keep the other parameters.", "correct": false, "why": "Neither fixes the unsupported temperature and max_tokens parameters, and seed is deprecated."}
     ]
   },
   {
@@ -65,10 +65,10 @@
     "kind": "single",
     "stem": "A system message lists five rules. Testing shows the model often ignores the last-mentioned formatting rule when the user pastes a long document after the instructions. What is the simplest fix?",
     "options": [
-      {"text": "Separate the document with delimiters and repeat the key formatting instruction at the end of the prompt.", "correct": true, "why": "Models show recency bias: text near the end has more influence. Delimiters separate instructions from content."},
-      {"text": "Fine-tune the model on formatted examples.", "correct": false, "why": "Fine-tuning may help eventually, but it's high cost and complexity. Start with prompt engineering."},
-      {"text": "Increase top_p to 1.0.", "correct": false, "why": "top_p controls sampling randomness, not instruction following."},
-      {"text": "Add a stop sequence.", "correct": false, "why": "A stop sequence ends generation at a marker. It doesn't make the model apply a formatting rule."}
+      {"text": "Delimit the document and repeat the formatting rule at the end.", "correct": true, "why": "Models show recency bias: text near the end has more influence. Delimiters separate instructions from content."},
+      {"text": "Fine-tune the model on examples with a pasted document and the right format.", "correct": false, "why": "Fine-tuning may help eventually, but it's high cost and complexity. Start with prompt engineering."},
+      {"text": "Increase top_p to 1.0 so the model considers more tokens.", "correct": false, "why": "top_p controls sampling randomness, not instruction following."},
+      {"text": "Add a stop sequence that marks the end of the document.", "correct": false, "why": "A stop sequence ends generation at a marker. It doesn't make the model apply a formatting rule."}
     ]
   },
   {
@@ -77,10 +77,10 @@
     "kind": "single",
     "stem": "A team uses a GPT-5 reasoning model to evaluate insurance claims. Accuracy on complex claims is lower than expected. A developer proposes adding \"Think step by step\" to the prompt. What should you recommend instead?",
     "options": [
-      {"text": "Increase reasoning_effort and state the goal, constraints and the criteria for a correct answer.", "correct": true, "why": "Reasoning models reason internally; chain-of-thought prompts are for non-reasoning models. reasoning_effort controls reasoning depth."},
+      {"text": "Increase reasoning_effort and state the goal and success criteria.", "correct": true, "why": "Reasoning models reason internally; chain-of-thought prompts are for non-reasoning models. reasoning_effort controls reasoning depth, and the prompt should give the goal, constraints and what a correct answer looks like."},
       {"text": "Add few-shot chain-of-thought examples and raise the temperature.", "correct": false, "why": "CoT prompting targets non-reasoning models, and reasoning models don't support temperature."},
-      {"text": "Switch to gpt-4.1 and keep the same prompt.", "correct": false, "why": "A non-reasoning model is less suited to complex reasoning, and without CoT changes nothing improves."},
-      {"text": "Set top_p to 0.1 for more deterministic reasoning.", "correct": false, "why": "top_p isn't supported on reasoning models."}
+      {"text": "Switch to gpt-4.1 and keep the same prompt and evaluation criteria.", "correct": false, "why": "A non-reasoning model is less suited to complex reasoning, and without CoT changes nothing improves."},
+      {"text": "Set top_p to 0.1 for more deterministic reasoning on each claim.", "correct": false, "why": "top_p isn't supported on reasoning models."}
     ]
   },
   {
@@ -89,10 +89,10 @@
     "kind": "single",
     "stem": "Auditors want to review how a GPT-5 reasoning deployment reached each loan decision. What should the application do?",
     "options": [
-      {"text": "Request a reasoning summary with reasoning={\"summary\": \"auto\"} in the Responses API and log it with the answer.", "correct": true, "why": "The reasoning summary is the supported way to inspect reasoning. Extracting raw chain of thought otherwise is unsupported and may violate the Acceptable Use Policy."},
+      {"text": "Request a reasoning summary with summary set to auto and log it.", "correct": true, "why": "reasoning={\"summary\": \"auto\"} in the Responses API is the supported way to inspect reasoning; log it with the answer. Extracting raw chain of thought otherwise is unsupported and may violate the Acceptable Use Policy."},
       {"text": "Parse the raw reasoning tokens from the response payload.", "correct": false, "why": "Raw chain-of-thought extraction is unsupported."},
       {"text": "Set reasoning_effort to none so the reasoning appears in output_text.", "correct": false, "why": "none minimizes reasoning; it doesn't expose reasoning in the output."},
-      {"text": "Set reasoning={\"summary\": \"concise\"}.", "correct": false, "why": "GPT-5 series models don't support the concise summary value; use auto or detailed."}
+      {"text": "Request a reasoning summary with summary set to concise and log it.", "correct": false, "why": "GPT-5 series models don't support the concise summary value; use auto or detailed."}
     ]
   },
   {
@@ -101,7 +101,7 @@
     "kind": "single",
     "stem": "You build a marketing-copy workflow with the Microsoft Agent Framework. One agent writes copy and another reviews it against brand rules and sends feedback until the copy passes. Which orchestration setup implements this?",
     "options": [
-      {"text": "Group chat with a maker-checker loop managed by the chat manager.", "correct": true, "why": "Maker-checker is the group chat special case where a maker proposes, a checker critiques, and turns repeat until satisfactory."},
+      {"text": "Group chat with a maker-checker loop.", "correct": true, "why": "Maker-checker is the group chat special case where a maker proposes, a checker critiques, and the chat manager repeats turns until the result is satisfactory."},
       {"text": "Concurrent orchestration with both agents.", "correct": false, "why": "Concurrent runs agents in parallel on the same task with independent results; there's no feedback loop."},
       {"text": "Sequential orchestration writer → reviewer.", "correct": false, "why": "Sequential is a fixed one-pass pipeline with no backtracking to the writer."},
       {"text": "Magentic orchestration with a task ledger.", "correct": false, "why": "Magentic suits open-ended problems needing planning; a two-agent critique loop is the maker-checker group chat case."}
@@ -116,7 +116,7 @@
       {"text": "A score threshold that ends the loop when met.", "correct": true, "why": "The loop must stop once quality is acceptable."},
       {"text": "A maximum number of iterations.", "correct": true, "why": "Each pass adds latency and tokens; a cap prevents runaway cost when the threshold is never reached."},
       {"text": "temperature=2.0 on the judge for diverse critiques.", "correct": false, "why": "A judge should be consistent; high temperature makes scores noisy."},
-      {"text": "Removing the evaluation criteria from the judge prompt so it judges freely.", "correct": false, "why": "The critic needs explicit criteria or a rubric; implied criteria produce unreliable critiques."}
+      {"text": "Removing the evaluation criteria from the judge prompt.", "correct": false, "why": "The critic needs explicit criteria or a rubric; implied criteria produce unreliable critiques."}
     ]
   },
   {
@@ -137,10 +137,10 @@
     "kind": "single",
     "stem": "A gpt-4.1-mini app must answer multi-part questions about long contracts and often mixes up clauses. Which prompt technique most directly reduces these errors?",
     "options": [
-      {"text": "Break the task down: first prompt extracts the relevant clauses, a second prompt answers from the extracted facts.", "correct": true, "why": "Task decomposition reduces errors on complex multi-part tasks and makes each step checkable."},
-      {"text": "Set reasoning_effort to high.", "correct": false, "why": "gpt-4.1-mini isn't a reasoning model; reasoning_effort applies to reasoning models."},
-      {"text": "Raise presence_penalty.", "correct": false, "why": "It pushes toward new topics; it doesn't improve multi-step accuracy."},
-      {"text": "Increase n to 5 and return the longest answer.", "correct": false, "why": "n multiplies cost and length is no proxy for correctness."}
+      {"text": "Extract the relevant clauses, then answer from them in a second prompt.", "correct": true, "why": "Task decomposition reduces errors on complex multi-part tasks and makes each step checkable."},
+      {"text": "Set reasoning_effort to high so that the model checks each clause.", "correct": false, "why": "gpt-4.1-mini isn't a reasoning model; reasoning_effort applies to reasoning models."},
+      {"text": "Raise presence_penalty so that each clause is discussed separately.", "correct": false, "why": "It pushes toward new topics; it doesn't improve multi-step accuracy."},
+      {"text": "Increase n to 5 and return the longest of the generated answers.", "correct": false, "why": "n multiplies cost and length is no proxy for correctness."}
     ]
   },
   {
@@ -161,7 +161,7 @@
     "kind": "single",
     "stem": "Your Python app calls models and agents through AIProjectClient. You need client-side spans in the project's Application Insights. Which code completes the setup after AIProjectInstrumentor().instrument() and creating the project client?",
     "options": [
-      {"text": "configure_azure_monitor(connection_string=project.telemetry.get_application_insights_connection_string())", "correct": true, "why": "This configures the Azure Monitor OpenTelemetry exporter with the connection string of the project's Application Insights."},
+      {"text": "configure_azure_monitor(connection_string=...)", "correct": true, "why": "This configures the Azure Monitor OpenTelemetry exporter. Get the connection string of the project's Application Insights with project.telemetry.get_application_insights_connection_string()."},
       {"text": "project.telemetry.enable_tracing()", "correct": false, "why": "Not a documented method; the exporter must be configured with configure_azure_monitor."},
       {"text": "openai_client.responses.create(..., trace=True)", "correct": false, "why": "There's no trace parameter on responses.create; tracing comes from OpenTelemetry instrumentation."},
       {"text": "os.environ[\"APPLICATIONINSIGHTS_ROLE\"] = \"Log Analytics Reader\"", "correct": false, "why": "Roles are assigned in Azure RBAC, not via environment variables, and roles govern viewing, not exporting."}
@@ -173,7 +173,7 @@
     "kind": "single",
     "stem": "Users of a streaming chat app complain that it \"feels slow to start answering\", although total response time is acceptable. Which metric should you monitor?",
     "options": [
-      {"text": "Time to Response (AzureOpenAITimeToResponse)", "correct": true, "why": "Time to Response measures time to the first token and is the recommended latency measure for streaming."},
+      {"text": "Time to Response", "correct": true, "why": "Time to Response (AzureOpenAITimeToResponse) measures time to the first token and is the recommended latency measure for streaming."},
       {"text": "Time to Last Byte", "correct": false, "why": "It measures end-to-end latency, which users say is acceptable."},
       {"text": "Generated Completion Tokens", "correct": false, "why": "It counts output tokens, not latency."},
       {"text": "Prompt Token Cache Match Rate", "correct": false, "why": "It shows caching effectiveness; it's not a latency measure, though caching can affect it."}
@@ -197,10 +197,10 @@
     "kind": "single",
     "stem": "After an incident, you need per-request status codes and latencies for every inference call to a model deployment over the last week. No one configured anything beyond the default deployment. What is true?",
     "options": [
-      {"text": "Only platform metrics are available; per-request logs require a diagnostic setting routing RequestResponse logs, which you should create now.", "correct": true, "why": "Platform metrics are collected automatically, but resource logs (RequestResponse, Trace, Audit) exist only after a diagnostic setting routes them to Log Analytics, Storage or Event Hubs."},
+      {"text": "Only platform metrics exist; per-request logs need a diagnostic setting.", "correct": true, "why": "Platform metrics are collected automatically, but resource logs (RequestResponse, Trace, Audit) exist only after a diagnostic setting routes them to Log Analytics, Storage or Event Hubs."},
       {"text": "Per-request logs are in the deployment's Metrics tab by default.", "correct": false, "why": "The Metrics tab shows aggregated metrics, not individual request logs."},
-      {"text": "Per-request logs are in the AppGenAIContent table automatically.", "correct": false, "why": "That table holds sensitive GenAI trace content from tracing, not deployment resource logs, and needs tracing configured."},
-      {"text": "Assigning Monitoring Contributor retroactively collects the logs.", "correct": false, "why": "The role lets you configure diagnostic settings; it can't recover logs that were never collected."}
+      {"text": "Per-request logs were sent to the AppGenAIContent table automatically.", "correct": false, "why": "That table holds sensitive GenAI trace content from tracing, not deployment resource logs, and needs tracing configured."},
+      {"text": "Assigning Monitoring Contributor now collects last week's logs retroactively.", "correct": false, "why": "The role lets you configure diagnostic settings; it can't recover logs that were never collected."}
     ]
   },
   {
@@ -209,10 +209,10 @@
     "kind": "single",
     "stem": "An agent run takes 25 seconds. You need to know whether the time is spent in the model calls, a slow OpenAPI tool, or retrieval. What should you examine?",
     "options": [
-      {"text": "The trace for the run in Application Insights, comparing span durations for each model and tool call.", "correct": true, "why": "OpenTelemetry spans record a timing per LLM call and tool call, which gives the latency breakdown."},
-      {"text": "The Time to Last Byte metric for the deployment.", "correct": false, "why": "It gives end-to-end model latency only and can't attribute time to tools or retrieval."},
-      {"text": "response.usage.total_tokens", "correct": false, "why": "Token counts don't show where time was spent."},
-      {"text": "The Blocked Volume metric.", "correct": false, "why": "It's a safety signal, unrelated to latency."}
+      {"text": "The run's trace in Application Insights, with span durations.", "correct": true, "why": "OpenTelemetry spans record a timing per LLM call and tool call, which gives the latency breakdown."},
+      {"text": "The Time to Last Byte metric for the model deployment.", "correct": false, "why": "It gives end-to-end model latency only and can't attribute time to tools or retrieval."},
+      {"text": "The response.usage.total_tokens value for each model call.", "correct": false, "why": "Token counts don't show where time was spent."},
+      {"text": "The Blocked Volume metric, split by model deployment.", "correct": false, "why": "It's a safety signal, unrelated to latency."}
     ]
   },
   {
@@ -233,9 +233,9 @@
     "kind": "single",
     "stem": "You use model router for a legal app. Users report errors when sending 300-page contracts, and some routed responses come from models with small context windows. What should you do?",
     "options": [
-      {"text": "Deploy your own model-router with a model subset limited to large-context models.", "correct": true, "why": "The router's effective context window is the smallest model in the pool. A custom deployment lets you choose a subset."},
-      {"text": "Switch to model=\"auto\".", "correct": false, "why": "By default Auto routes across the whole pool in Balanced mode, so the smallest context window still applies. Only an admin can restrict its models, for the whole resource (preview)."},
-      {"text": "Set temperature lower on the router call.", "correct": false, "why": "Sampling parameters don't change context limits, and they may be dropped for reasoning models."},
+      {"text": "Deploy your own model-router with a large-context model subset.", "correct": true, "why": "The router's effective context window is the smallest model in the pool. A custom deployment lets you choose a subset."},
+      {"text": "Switch to model=\"auto\" so that the service handles context size.", "correct": false, "why": "By default Auto routes across the whole pool in Balanced mode, so the smallest context window still applies. Only an admin can restrict its models, for the whole resource (preview)."},
+      {"text": "Set a lower temperature on each router call with a long contract.", "correct": false, "why": "Sampling parameters don't change context limits, and they may be dropped for reasoning models."},
       {"text": "Configure a separate content filter for each underlying model.", "correct": false, "why": "The router uses one content filter, and filters don't affect context length."}
     ]
   },
@@ -245,10 +245,10 @@
     "kind": "single",
     "stem": "In a Microsoft Agent Framework declarative workflow, a triage agent returns JSON with category and confidence. Tickets with confidence above 0.6 must go to a resolution agent; others must ask the user for more detail. The routing must be deterministic. How should you implement it?",
     "options": [
-      {"text": "Store the agent's JSON output in a Local variable and add an `If` action with a Power Fx condition such as `=Local.TriageOutputJson.confidence > 0.6`.", "correct": true, "why": "Structured LLM output plus a Power Fx rule in an `If` action is the hybrid LLM + rules pattern; the condition is evaluated deterministically."},
+      {"text": "Save the JSON in a Local variable and branch with an `If` action.", "correct": true, "why": "Structured LLM output plus a Power Fx rule in an `If` action, such as `=Local.TriageOutputJson.confidence > 0.6`, is the hybrid LLM + rules pattern; the condition is evaluated deterministically."},
       {"text": "Tell the triage agent in its instructions to forward low-confidence tickets.", "correct": false, "why": "Instructions influence but don't guarantee behavior; routing should be a rule."},
       {"text": "Use a group chat so the agents decide who handles the ticket.", "correct": false, "why": "Group chat routing is decided by a chat manager dynamically, not by a deterministic threshold."},
-      {"text": "Lower the triage agent's temperature to 0.", "correct": false, "why": "It reduces randomness in wording, but the model still decides the routing instead of a rule."}
+      {"text": "Lower the triage agent's temperature to 0 so it routes consistently.", "correct": false, "why": "It reduces randomness in wording, but the model still decides the routing instead of a rule."}
     ]
   },
   {
@@ -257,10 +257,10 @@
     "kind": "single",
     "stem": "In Microsoft Agent Framework code, a classifier agent returns a category, and each category must go to a different handler executor. Unexpected categories must not break the workflow. What should you use?",
     "options": [
-      {"text": "A switch-case edge group in WorkflowBuilder with one Case per category and a Default case.", "correct": true, "why": "Switch-case edges route on conditions; always include a Default case as fallback for unexpected values."},
-      {"text": "Fan-out edges to every handler.", "correct": false, "why": "Fan-out sends the message to all handlers, not the one that matches."},
+      {"text": "A switch-case edge group with a Default case.", "correct": true, "why": "Switch-case edges in WorkflowBuilder route on conditions, with one Case per category; always include a Default case as fallback for unexpected values."},
+      {"text": "Fan-out edges from the classifier to every handler.", "correct": false, "why": "Fan-out sends the message to all handlers, not the one that matches."},
       {"text": "SequentialBuilder with all handlers as participants.", "correct": false, "why": "Sequential runs every participant in order instead of choosing one."},
-      {"text": "ConcurrentBuilder with a voting step.", "correct": false, "why": "Concurrent broadcasts to all agents in parallel; it isn't category routing."}
+      {"text": "ConcurrentBuilder with a voting step across handlers.", "correct": false, "why": "Concurrent broadcasts to all agents in parallel; it isn't category routing."}
     ]
   },
   {
@@ -269,9 +269,9 @@
     "kind": "multi",
     "stem": "You design an expense-approval assistant. Policy says expenses over 500 USD always need a manager, and receipts arrive as free-form text. Which two design decisions follow the hybrid LLM and rules approach? Each correct answer presents part of the solution. Choose two.",
     "options": [
-      {"text": "Use the LLM with a JSON schema response format to extract amount, category and vendor from the receipt text.", "correct": true, "why": "LLMs handle unstructured interpretation; structured output gives the rules engine typed fields."},
-      {"text": "Enforce the 500 USD threshold with a deterministic rule (code or a Power Fx condition) on the extracted amount.", "correct": true, "why": "Hard business rules belong in rules or code, which guarantee the outcome."},
-      {"text": "Put the 500 USD rule only in the system message.", "correct": false, "why": "A system message influences the model but doesn't guarantee compliance."},
+      {"text": "Extract the expense fields with the LLM and a JSON schema format.", "correct": true, "why": "LLMs handle unstructured interpretation of the receipt; structured output gives the rules engine typed fields such as amount, category and vendor."},
+      {"text": "Enforce the 500 USD threshold on the amount with a deterministic rule.", "correct": true, "why": "Hard business rules belong in rules or code (for example a Power Fx condition), which guarantee the outcome."},
+      {"text": "Put the 500 USD rule in the system message with worked examples.", "correct": false, "why": "A system message influences the model but doesn't guarantee compliance."},
       {"text": "Fine-tune the model on approved and rejected expenses so it learns the threshold.", "correct": false, "why": "Fine-tuning learns patterns, not guaranteed rules, and must be retrained whenever policy changes."}
     ]
   },
@@ -281,8 +281,8 @@
     "kind": "single",
     "stem": "You send requests to a model-router deployment with temperature=0.3. Some responses come from a reasoning model, and you notice temperature had no effect on those. Why?",
     "options": [
-      {"text": "Model router drops optional parameters the selected model doesn't support, unless routing_config.require_parameters is set.", "correct": true, "why": "Unsupported optional parameters such as temperature on a reasoning model are silently dropped; with require_parameters (preview) the router excludes models that don't support them."},
-      {"text": "Model router overrides temperature to 1.0 for all models.", "correct": false, "why": "It doesn't override; it drops parameters the chosen model doesn't support."},
+      {"text": "The router drops parameters that the selected model doesn't support.", "correct": true, "why": "Unsupported optional parameters such as temperature on a reasoning model are silently dropped; with routing_config.require_parameters (preview) the router excludes models that don't support them."},
+      {"text": "Model router overrides temperature to 1.0 for all of its models.", "correct": false, "why": "It doesn't override; it drops parameters the chosen model doesn't support."},
       {"text": "Temperature only works with Chat Completions, not the Responses API.", "correct": false, "why": "The Responses API supports temperature for non-reasoning models."},
       {"text": "The router's content filter strips sampling parameters.", "correct": false, "why": "Content filters evaluate content; they don't touch sampling parameters."}
     ]

@@ -102,6 +102,28 @@ for (const g of groups) {
   }
 }
 
+// Option length must not give the key away: by chance the key is the longest (or shortest) of four options 25% of the time.
+const LIMITS = { longest: 0.35, shortest: 0.35, 'at least 25% longer than the rest': 0.05 };
+for (const c of certs) {
+  if (only.length && !only.includes(c.slug)) continue;
+  const dir = path.join(root, 'src/content', c.slug, 'quiz');
+  if (!fs.existsSync(dir)) continue;
+  const single = fs.readdirSync(dir).filter((x) => x.endsWith('.json'))
+    .flatMap((x) => { try { return JSON.parse(fs.readFileSync(path.join(dir, x), 'utf8')); } catch { return []; } })
+    .filter((q) => q.kind === 'single');
+  if (single.length < 100) continue;
+  const lengths = single.map((q) => ({ key: q.options.find((o) => o.correct)?.text.length ?? 0, rest: q.options.filter((o) => !o.correct).map((o) => o.text.length) }));
+  const seen = {
+    longest: lengths.filter((l) => l.key > Math.max(...l.rest)).length,
+    shortest: lengths.filter((l) => l.key < Math.min(...l.rest)).length,
+    'at least 25% longer than the rest': lengths.filter((l) => l.key >= 1.25 * Math.max(...l.rest)).length,
+  };
+  for (const [what, n] of Object.entries(seen)) {
+    const share = n / single.length;
+    if (share > LIMITS[what]) err(`${c.slug}/quiz`, `the key is ${what} in ${Math.round(share * 100)}% of single-answer questions (max ${LIMITS[what] * 100}%)`);
+  }
+}
+
 // Compare sheets
 for (const c of certs) {
   if (only.length && !only.includes(c.slug)) continue;

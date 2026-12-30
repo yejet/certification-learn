@@ -11,17 +11,17 @@
         "why": "An indexer crawls the Blob data source on a schedule with automatic blob change detection, and the attached skillset adds key phrases."
       },
       {
-        "text": "A push pipeline that calls upload_documents for every file",
+        "text": "A push pipeline that calls upload_documents for every changed file",
         "correct": false,
         "why": "Push works with any source but you would have to write change detection and enrichment yourself; the indexer gives both for supported sources."
       },
       {
-        "text": "A knowledge store with table projections",
+        "text": "A knowledge store with table projections for the key phrases",
         "correct": false,
         "why": "A knowledge store persists enrichments to Azure Storage for analytics; it isn't queryable by AI Search and doesn't populate the index."
       },
       {
-        "text": "A scoring profile with a freshness function",
+        "text": "A scoring profile with a freshness function on the update date",
         "correct": false,
         "why": "Scoring profiles boost ranking at query time; they don't ingest or enrich content."
       }
@@ -34,22 +34,22 @@
     "stem": "Inventory prices in an Azure SQL table change every 30 seconds, and the search index must reflect each change within one minute. How should you load the index?",
     "options": [
       {
-        "text": "Use the push API (merge_or_upload_documents) from the application that changes the prices",
+        "text": "Push changes from the pricing app with merge_or_upload_documents",
         "correct": true,
         "why": "The minimum indexer schedule is every 5 minutes, so near-real-time freshness needs push."
       },
       {
-        "text": "Schedule an Azure SQL indexer to run every minute",
+        "text": "Schedule an Azure SQL indexer to run every minute on the table",
         "correct": false,
         "why": "Indexer schedules can't run more often than every 5 minutes."
       },
       {
-        "text": "Enable change tracking on the SQL indexer",
+        "text": "Enable SQL change tracking and schedule the indexer",
         "correct": false,
         "why": "Change tracking makes indexer runs incremental, but runs are still limited to a 5-minute minimum interval."
       },
       {
-        "text": "Reset the indexer after each price change",
+        "text": "Reset the indexer after each price change so it reloads the table",
         "correct": false,
         "why": "Reset forces a full reindex on the next run; it's expensive and doesn't remove the 5-minute schedule minimum."
       }
@@ -62,22 +62,22 @@
     "stem": "Scanned contracts in Blob Storage are indexed, but text inside the scanned page images never appears in the index. The skillset contains an OCR skill. What should you change first?",
     "options": [
       {
-        "text": "Set the indexer configuration imageAction to generateNormalizedImages",
+        "text": "Set imageAction to generateNormalizedImages on the indexer",
         "correct": true,
         "why": "Image extraction is off by default; without it /document/normalized_images/* is empty and OCR has no input."
       },
       {
-        "text": "Change parsingMode to jsonLines",
+        "text": "Set parsingMode to jsonLines on the indexer",
         "correct": false,
         "why": "jsonLines parses one document per line of JSON text; it has nothing to do with images."
       },
       {
-        "text": "Add an output field mapping from /document/content",
+        "text": "Add an output field mapping from /document/content to the index",
         "correct": false,
         "why": "content holds the cracked text, not OCR output; the problem is that no images are extracted."
       },
       {
-        "text": "Set dataToExtract to storageMetadata",
+        "text": "Set dataToExtract to storageMetadata on the indexer",
         "correct": false,
         "why": "That extracts only blob metadata, which would remove even the existing text."
       }
@@ -90,9 +90,9 @@
     "stem": "Your skillset produces key phrases at /document/pages/*/keyphrases. The index has a keyPhrases field but it stays empty after the indexer runs. What is missing?",
     "options": [
       {
-        "text": "An output field mapping from the enriched node to the keyPhrases field",
+        "text": "An output field mapping to the keyPhrases field",
         "correct": true,
-        "why": "Skill outputs reach the index only through explicit output field mappings (or index projections)."
+        "why": "Skill outputs reach the index only through explicit output field mappings from the enriched node (or index projections)."
       },
       {
         "text": "A field mapping from the source keyphrases column",
@@ -118,9 +118,9 @@
     "stem": "A data team wants enriched entities and key phrases from the indexing pipeline stored as relational tables for Power BI reports. What should you add?",
     "options": [
       {
-        "text": "A knowledge store with table projections defined in the skillset",
+        "text": "A knowledge store with table projections",
         "correct": true,
-        "why": "Table projections write to Azure Table Storage with a relational shape, which suits Power BI."
+        "why": "Table projections, defined in the skillset, write to Azure Table Storage with a relational shape, which suits Power BI."
       },
       {
         "text": "A knowledge store with object projections",
@@ -146,9 +146,9 @@
     "stem": "A company needs recorded training videos to be searchable by topic for a RAG chatbot. The videos are in Blob Storage. What is the best ingestion approach?",
     "options": [
       {
-        "text": "Analyze the videos with Content Understanding prebuilt-videoSearch and index the returned Markdown segments",
+        "text": "Index the Markdown that prebuilt-videoSearch returns",
         "correct": true,
-        "why": "Indexers don't transcribe media; prebuilt-videoSearch returns per-segment Markdown with transcript, description and key frames ready for chunking and embedding."
+        "why": "Indexers don't transcribe media; this Content Understanding analyzer returns per-segment Markdown with transcript, description and key frames ready for chunking and embedding."
       },
       {
         "text": "Point a Blob indexer at the container with imageAction set to generateNormalizedImages",
@@ -156,12 +156,12 @@
         "why": "imageAction extracts images embedded in documents; it doesn't transcribe or segment video."
       },
       {
-        "text": "Add the OCR skill to the skillset",
+        "text": "Point a Blob indexer at the container and add the OCR skill",
         "correct": false,
         "why": "OCR reads text in images; it can't transcribe speech in video."
       },
       {
-        "text": "Use the Document Layout skill",
+        "text": "Point a Blob indexer at the container and add the Document Layout skill",
         "correct": false,
         "why": "Document Layout handles PDFs, images and Office files, not video."
       }
@@ -179,17 +179,17 @@
         "why": "Keywords match exact codes, vectors match meaning, RRF merges them, and semantic reranking orders the top 50."
       },
       {
-        "text": "Pure vector search with exhaustive KNN",
+        "text": "Pure vector search with exhaustive KNN and a larger k value",
         "correct": false,
         "why": "Embeddings handle paraphrases well but are weak at exact alphanumeric codes."
       },
       {
-        "text": "Full-text search with queryType=full",
+        "text": "Full-text search with queryType=full and fuzzy operators",
         "correct": false,
         "why": "Full Lucene adds operators but still misses conceptual matches for descriptive queries."
       },
       {
-        "text": "Semantic ranker over search=*",
+        "text": "Semantic ranker over search=* with the user's text as a filter",
         "correct": false,
         "why": "An empty or * search gives the ranker nothing meaningful to rerank and isn't even billed as semantic."
       }
@@ -230,22 +230,22 @@
     "stem": "Your app sends user questions as plain text and you don't want to call the embedding model from application code. Index vectors were created with text-embedding-3-large. What should you configure?",
     "options": [
       {
-        "text": "A vectorizer using text-embedding-3-large on the vector field's profile, and send a VectorizableTextQuery",
+        "text": "A text-embedding-3-large vectorizer, queried with VectorizableTextQuery",
         "correct": true,
-        "why": "The vectorizer embeds query text at query time with the same model used at indexing (integrated vectorization)."
+        "why": "The vectorizer on the vector field's profile embeds query text at query time with the same model used at indexing (integrated vectorization)."
       },
       {
-        "text": "A vectorizer using text-embedding-3-small to save cost",
+        "text": "A text-embedding-3-small vectorizer, queried with VectorizableTextQuery",
         "correct": false,
         "why": "Query and document vectors must come from the same model; mixing models gives meaningless similarity."
       },
       {
-        "text": "A semantic configuration on the vector field",
+        "text": "A semantic configuration on the vector field, queried with queryType=semantic",
         "correct": false,
         "why": "Semantic configurations accept only text fields and don't embed queries."
       },
       {
-        "text": "A VectorizedQuery with the raw question string",
+        "text": "No vectorizer, with a VectorizedQuery that carries the raw question",
         "correct": false,
         "why": "VectorizedQuery expects a vector you computed; text needs VectorizableTextQuery and a vectorizer."
       }
@@ -258,22 +258,22 @@
     "stem": "A query combines semantic ranking with orderby=lastModified desc and fails with HTTP 400. What should you do?",
     "options": [
       {
-        "text": "Remove orderby; semantic ranking orders results by reranker score",
+        "text": "Remove orderby and keep the reranker order",
         "correct": true,
-        "why": "orderby isn't allowed with semantic ranking; use a freshness scoring profile if recency must influence ranking."
+        "why": "orderby isn't allowed with semantic ranking, which orders results by reranker score; use a freshness scoring profile if recency must influence ranking."
       },
       {
-        "text": "Switch queryType to full",
+        "text": "Switch queryType to full and keep orderby",
         "correct": false,
         "why": "queryType=full disables semantic ranking unless you use semanticQuery, and orderby with semantic still fails."
       },
       {
-        "text": "Mark lastModified as facetable",
+        "text": "Mark lastModified as sortable and facetable",
         "correct": false,
-        "why": "Facetable doesn't affect sorting and the conflict remains."
+        "why": "Field attributes don't matter here; orderby and semantic ranking still conflict."
       },
       {
-        "text": "Increase k to 50",
+        "text": "Increase k to 50 on the vector query",
         "correct": false,
         "why": "k=50 is recommended with the semantic ranker but doesn't fix the orderby conflict."
       }
@@ -291,17 +291,17 @@
         "why": "The L2 ranker only reorders the top 50 inputs; set vector k to 50 to feed it fully."
       },
       {
-        "text": "Its fields must be searchable, retrievable string fields listed in a semantic configuration",
+        "text": "Its fields must be searchable, retrievable strings in a semantic configuration",
         "correct": true,
         "why": "The ranker reads titleField, prioritizedContentFields and prioritizedKeywordsFields, all text."
       },
       {
-        "text": "It searches the whole index again with a deep learning model",
+        "text": "It searches the whole index again with a deep learning model and reorders it",
         "correct": false,
         "why": "It doesn't re-search the corpus; it reranks what the first stage returned."
       },
       {
-        "text": "Its @search.rerankerScore ranges from 0.333 to 1.0",
+        "text": "It returns an @search.rerankerScore that ranges from 0.333 to 1.0",
         "correct": false,
         "why": "That's the cosine vector score range; reranker scores range from 0 to 4."
       }
@@ -342,22 +342,22 @@
     "stem": "A skillset must extract a purchase order number from documents using a Document Intelligence custom model your team trained. How should you add this to the pipeline?",
     "options": [
       {
-        "text": "Add a custom Web API skill that calls an Azure Function wrapping the Document Intelligence model",
+        "text": "Add a custom Web API skill that wraps the model call",
         "correct": true,
-        "why": "There's no built-in skill for a custom Document Intelligence model; the Web API skill calls your HTTPS endpoint with values[] records."
+        "why": "There's no built-in skill for a custom Document Intelligence model; the Web API skill calls your HTTPS endpoint (here a function that wraps the model) with values[] records."
       },
       {
-        "text": "Add the Entity Recognition skill with a PO category",
+        "text": "Add the Entity Recognition skill with a purchase order category",
         "correct": false,
         "why": "Entity Recognition finds generic entity types; it can't run your custom model."
       },
       {
-        "text": "Add the Document Layout skill",
+        "text": "Add the Document Layout skill with Markdown output",
         "correct": false,
         "why": "Document Layout uses the layout model for Markdown structure, not your custom extraction model."
       },
       {
-        "text": "Add the Shaper skill",
+        "text": "Add the Shaper skill with the PO number as an output node",
         "correct": false,
         "why": "Shaper builds complex types from existing nodes; it calls no model."
       }
@@ -370,22 +370,22 @@
     "stem": "Your custom Web API skill calls a slow model and indexing fails with timeouts at 30 seconds. What should you change?",
     "options": [
       {
-        "text": "Increase the skill timeout (up to PT230S) and lower batchSize",
+        "text": "Raise the skill timeout and lower batchSize",
         "correct": true,
         "why": "timeout defaults to 30 seconds and can go up to 230 seconds; smaller batches finish faster per call."
       },
       {
-        "text": "Increase degreeOfParallelism to 50",
+        "text": "Raise degreeOfParallelism to 50 and keep batchSize",
         "correct": false,
         "why": "More parallel calls can add load on a slow endpoint and don't extend the per-call timeout."
       },
       {
-        "text": "Change httpMethod from POST to GET",
+        "text": "Change httpMethod from POST to GET for the skill",
         "correct": false,
         "why": "Only POST or PUT are supported, and the method doesn't affect timeouts."
       },
       {
-        "text": "Move the skill context to /document/pages/*",
+        "text": "Move the skill context from /document to /document/pages/*",
         "correct": false,
         "why": "That runs the skill more often with smaller inputs but doesn't change the 30-second limit."
       }
@@ -403,19 +403,19 @@
         "why": "The response must return the same recordIds inside values[], each with a data object (errors and warnings are optional)."
       },
       {
-        "text": "{\"results\": [{\"id\": \"0\", \"output\": {...}}]}",
+        "text": "{\"results\": [{\"id\": \"0\", \"output\": {...}}, {\"id\": \"1\", \"output\": {...}}]}",
         "correct": false,
         "why": "The contract uses values, recordId and data; other property names aren't matched."
       },
       {
-        "text": "{\"values\": [{\"data\": {...}}, {\"data\": {...}}]}",
+        "text": "{\"values\": [{\"data\": {...}, \"errors\": null}, {\"data\": {...}, \"errors\": null}]}",
         "correct": false,
         "why": "Without recordId the indexer can't match outputs to input records."
       },
       {
-        "text": "{\"recordId\": \"0\", \"data\": {...}}",
+        "text": "[{\"recordId\": \"0\", \"data\": {...}}, {\"recordId\": \"1\", \"data\": {...}}]",
         "correct": false,
-        "why": "The body must wrap records in a values array, even for one record."
+        "why": "The body must be an object that wraps the records in a values array."
       }
     ]
   },
@@ -426,22 +426,22 @@
     "stem": "An indexer with OCR, Key Phrase Extraction and Entity Recognition skills stops enriching after 20 documents. What should you do?",
     "options": [
       {
-        "text": "Attach a billable Microsoft Foundry resource to the skillset",
+        "text": "Attach a billable Foundry resource to the skillset",
         "correct": true,
         "why": "Built-in Foundry Tools skills are free for 20 documents per indexer per day; beyond that the skillset needs an attached billable resource."
       },
       {
-        "text": "Upgrade the search service from Basic to S1",
+        "text": "Upgrade the search service from Basic to S1 or higher",
         "correct": false,
         "why": "The limit is the enrichment allowance, not the search tier."
       },
       {
-        "text": "Replace the skills with Text Split",
+        "text": "Replace the OCR and language skills with Text Split",
         "correct": false,
         "why": "Text Split is free but only chunks text; it can't do OCR or entities."
       },
       {
-        "text": "Enable the enrichment cache",
+        "text": "Enable the enrichment cache on the indexer",
         "correct": false,
         "why": "The cache avoids reprocessing; it doesn't lift the free enrichment limit."
       }
@@ -497,9 +497,9 @@
         "why": "pages/* runs once per text chunk."
       },
       {
-        "text": "/document/content",
+        "text": "/document/normalized_images",
         "correct": false,
-        "why": "content is a single string node, not a collection of images."
+        "why": "Without the trailing /* the path is the whole collection; it's the /* that makes the skill run for each item."
       }
     ]
   },
@@ -510,9 +510,9 @@
     "stem": "You build a RAG index from long PDFs. Each chunk must become its own search document with its own vector, and the index should contain only chunks. What should you configure in the skillset?",
     "options": [
       {
-        "text": "Index projections with parentKeyFieldName and projectionMode skipIndexingParentDocuments",
+        "text": "Index projections with projectionMode skipIndexingParentDocuments",
         "correct": true,
-        "why": "Index projections write one document per chunk; skipIndexingParentDocuments keeps parent documents out of the index."
+        "why": "Index projections write one document per chunk, linked by parentKeyFieldName; skipIndexingParentDocuments keeps parent documents out of the index."
       },
       {
         "text": "Output field mappings from /document/pages/* to a Collection(Edm.String) field",
@@ -520,12 +520,12 @@
         "why": "Output field mappings produce one search document per source document, with all chunks stuffed into one field."
       },
       {
-        "text": "A knowledge store with object projections",
+        "text": "A knowledge store with object projections for each chunk",
         "correct": false,
         "why": "Object projections write JSON to Blob storage and aren't searchable."
       },
       {
-        "text": "Index projections with includeIndexingParentDocuments",
+        "text": "Index projections with projectionMode includeIndexingParentDocuments",
         "correct": false,
         "why": "That's the default and indexes parent documents alongside chunks, which have empty chunk fields."
       }
@@ -538,22 +538,22 @@
     "stem": "PDF manuals contain multi-page tables and diagrams. Chunks must keep tables whole even when they cross pages, and diagrams need text descriptions. Which skill should do extraction and chunking?",
     "options": [
       {
-        "text": "Azure Content Understanding skill with semantic chunking and a chat model set for image descriptions",
+        "text": "Azure Content Understanding skill with a chat model configured",
         "correct": true,
         "why": "It returns Markdown tables and figures, merges cross-page tables, creates chunks that can span pages, and describes images when modelName and modelDeployment are set. Semantic chunking alone doesn't add descriptions."
       },
       {
-        "text": "Document Layout skill in markdown mode",
+        "text": "Document Layout skill in markdown mode with image extraction",
         "correct": false,
-        "why": "Layout produces Markdown sections by heading but doesn't merge cross-page tables or chunk across pages."
+        "why": "Layout produces Markdown sections by heading but doesn't merge cross-page tables, chunk across pages or describe the extracted images."
       },
       {
-        "text": "OCR skill plus Text Split",
+        "text": "OCR skill, followed by Text Split with a large page length",
         "correct": false,
         "why": "OCR returns plain text; fixed-size splitting cuts tables apart."
       },
       {
-        "text": "Text Split with textSplitMode sentences",
+        "text": "Text Split with textSplitMode sentences and a page overlap",
         "correct": false,
         "why": "Sentence splitting knows nothing about tables or figures."
       }
@@ -566,22 +566,22 @@
     "stem": "A skillset runs OCR on normalized images and then splits /document/content into chunks. Text inside the images never appears in chunks. What should you add?",
     "options": [
       {
-        "text": "A Text Merge skill that combines content with the OCR text into merged_content, and split merged_content",
+        "text": "Text Merge before the split, which then reads merged_content",
         "correct": true,
         "why": "Text Merge inserts each image's OCR text into the document text; the split skill must then read the merged field."
       },
       {
-        "text": "A Shaper skill after Text Split",
+        "text": "A Shaper skill after the split, to add the OCR text to each chunk",
         "correct": false,
         "why": "Shaper builds complex types; it doesn't merge OCR text into content."
       },
       {
-        "text": "An Image Analysis skill with the tags feature",
+        "text": "An Image Analysis skill with the tags feature before the split",
         "correct": false,
         "why": "Tags describe images; they don't put OCR text into the chunks."
       },
       {
-        "text": "A second OCR skill at context /document",
+        "text": "A second OCR skill at context /document before the split",
         "correct": false,
         "why": "OCR needs image inputs; running it again doesn't change what the split skill reads."
       }
@@ -594,7 +594,7 @@
     "stem": "The AzureOpenAIEmbedding skill uses text-embedding-3-large with dimensions 1024, but the index vector field is defined with 3072 dimensions. What happens and how do you fix it?",
     "options": [
       {
-        "text": "Indexing fails; set the skill dimensions and the field dimensions to the same value",
+        "text": "Indexing fails; set the same dimensions in both",
         "correct": true,
         "why": "The embedding output must match the field's dimensions exactly."
       },
@@ -609,9 +609,9 @@
         "why": "The problem is at indexing time, and a vectorizer doesn't change stored dimensions."
       },
       {
-        "text": "Switch the algorithm to exhaustive KNN",
+        "text": "Recall drops at query time; switch the algorithm to exhaustive KNN",
         "correct": false,
-        "why": "The algorithm doesn't change the dimension requirement."
+        "why": "The failure is at indexing time, and the algorithm doesn't change the dimension requirement."
       }
     ]
   },
@@ -622,22 +622,22 @@
     "stem": "You want the fastest way to create a Blob-to-vector RAG pipeline (data source, chunking, embedding skill, index with vectorizer, indexer) with no code. What should you use?",
     "options": [
       {
-        "text": "The portal Import data (vectorize) wizard in Azure AI Search",
+        "text": "The portal Import data wizard with vectorization",
         "correct": true,
         "why": "The wizard generates the data source, skillset with chunking and embedding, the index with a vectorizer, and the indexer."
       },
       {
-        "text": "The knowledge store wizard",
+        "text": "The knowledge store wizard in the portal",
         "correct": false,
         "why": "There's no such pipeline wizard; knowledge stores persist enrichments for analytics."
       },
       {
-        "text": "Document Intelligence Studio",
+        "text": "A Document Intelligence Studio project",
         "correct": false,
         "why": "The Studio trains and tests Document Intelligence models; it doesn't build search pipelines."
       },
       {
-        "text": "A scoring profile template",
+        "text": "A scoring profile on a new index",
         "correct": false,
         "why": "Scoring profiles tune ranking, not ingestion."
       }
@@ -660,7 +660,7 @@
         "why": "parentKeyFieldName points to a filterable Edm.String field distinct from the key."
       },
       {
-        "text": "The vector field must be filterable",
+        "text": "The vector field must be filterable and retrievable",
         "correct": false,
         "why": "Vector fields can never be filterable."
       },
@@ -683,17 +683,17 @@
         "why": "The AI Search tool targets one index through a project connection; vector_semantic_hybrid is its default query type."
       },
       {
-        "text": "A Foundry IQ knowledge base via MCPTool",
+        "text": "A Foundry IQ knowledge base with one knowledge source, through MCPTool",
         "correct": false,
         "why": "It works but adds agentic planning and a knowledge base; the scenario needs only one index and one query."
       },
       {
-        "text": "The File Search tool with a vector store",
+        "text": "The File Search tool with a vector store built from HR files",
         "correct": false,
         "why": "File Search uses its own vector store of uploaded files, not your existing index."
       },
       {
-        "text": "Code Interpreter",
+        "text": "The Code Interpreter tool with the HR documents attached",
         "correct": false,
         "why": "Code Interpreter runs Python on files; it doesn't search an index."
       }
@@ -706,22 +706,22 @@
     "stem": "An agent must ground answers on two search indexes, a SharePoint site and public web results, with query planning and citations. What should you use?",
     "options": [
       {
-        "text": "A Foundry IQ knowledge base with several knowledge sources, attached through MCPTool",
+        "text": "A Foundry IQ knowledge base attached through MCPTool",
         "correct": true,
-        "why": "A knowledge base combines indexed and remote sources, plans subqueries and returns references; agents reach it through the MCP endpoint."
+        "why": "A knowledge base combines several indexed and remote knowledge sources, plans subqueries and returns references; agents reach it through the MCP endpoint."
       },
       {
-        "text": "Two Azure AI Search tools plus Bing grounding",
+        "text": "Two Azure AI Search tools plus the Bing grounding tool",
         "correct": false,
         "why": "Each AI Search tool targets one index and there's no shared planning or merged citations; the knowledge base is designed for this."
       },
       {
-        "text": "A knowledge store with object projections",
+        "text": "A knowledge store with object projections per source",
         "correct": false,
         "why": "Knowledge stores are analytics output, not agent retrieval."
       },
       {
-        "text": "A custom Web API skill",
+        "text": "A custom Web API skill that queries each source",
         "correct": false,
         "why": "Custom skills enrich content during indexing; they don't serve agents at query time."
       }
@@ -762,9 +762,9 @@
     "stem": "An agent uses the Azure AI Search tool against a search service that has public access disabled and a private endpoint. Calls fail with a DNS error. The connection uses an API key and the project uses the basic agent setup. What should you do? Each correct answer presents part of the solution. Choose two.",
     "options": [
       {
-        "text": "Switch the connection to the project managed identity (keyless) and assign the search RBAC roles",
+        "text": "Switch the connection to managed identity and assign the RBAC roles",
         "correct": true,
-        "why": "Key-based auth isn't supported over a private network; managed identity with Search Index Data Contributor and Search Service Contributor is required."
+        "why": "Key-based auth isn't supported over a private network; the project managed identity with Search Index Data Contributor and Search Service Contributor is required."
       },
       {
         "text": "Move to the standard agent setup with VNet injection",
@@ -772,12 +772,12 @@
         "why": "The basic setup can't reach a private search service."
       },
       {
-        "text": "Add a semantic configuration to the index",
+        "text": "Add a semantic configuration to the index and reconnect it",
         "correct": false,
         "why": "Semantic configuration affects ranking, not network access."
       },
       {
-        "text": "Regenerate the admin key",
+        "text": "Regenerate the admin key and update the project connection",
         "correct": false,
         "why": "A new key doesn't fix key auth being unsupported over the private network."
       }
@@ -790,22 +790,22 @@
     "stem": "An agent using the Azure AI Search tool returns correct answers but no clickable source links. The index has content and title fields. What is the most likely fix?",
     "options": [
       {
-        "text": "Add a retrievable URL field to the index and tell the agent in its instructions to cite sources",
+        "text": "Add a retrievable URL field and tell the agent to cite sources",
         "correct": true,
         "why": "url_citation annotations need a retrievable URL field, and the agent cites only when instructed."
       },
       {
-        "text": "Change query_type to simple",
+        "text": "Change query_type to simple so the raw results are returned",
         "correct": false,
         "why": "Query type changes retrieval, not citation output."
       },
       {
-        "text": "Increase top_k from 5 to 50",
+        "text": "Increase top_k from 5 to 50 so more sources are returned",
         "correct": false,
         "why": "More results don't create links when there's no URL field."
       },
       {
-        "text": "Enable the enrichment cache",
+        "text": "Enable the enrichment cache so source metadata is kept",
         "correct": false,
         "why": "The cache affects indexing reprocessing only."
       }

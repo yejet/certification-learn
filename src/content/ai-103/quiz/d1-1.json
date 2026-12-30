@@ -41,10 +41,10 @@
     "kind": "single",
     "stem": "A marketing team wants to generate product images from text prompts and later edit parts of them with a mask. The solution is new. Which model family should you deploy?",
     "options": [
-      {"text": "A gpt-image model (for example gpt-image-2.6-sunburst)", "correct": true, "why": "gpt-image models generate and edit images, including inpainting with a mask."},
-      {"text": "DALL-E 3", "correct": false, "why": "DALL-E 3 was retired on 2026-03-04; new deployments aren't possible."},
-      {"text": "GPT-4.1", "correct": false, "why": "GPT-4.1 accepts images as input but outputs text; it doesn't generate images."},
-      {"text": "text-embedding-3-small", "correct": false, "why": "Embedding models output vectors, not images."}
+      {"text": "A gpt-image model", "correct": true, "why": "gpt-image models (for example gpt-image-2.6-sunburst) generate and edit images, including inpainting with a mask."},
+      {"text": "DALL-E 3 on a Standard deployment", "correct": false, "why": "DALL-E 3 was retired on 2026-03-04; new deployments aren't possible."},
+      {"text": "GPT-4.1 with the mask sent as an image input", "correct": false, "why": "GPT-4.1 accepts images as input but outputs text; it doesn't generate images."},
+      {"text": "text-embedding-3-small with a vector index", "correct": false, "why": "Embedding models output vectors, not images."}
     ]
   },
   {
@@ -55,7 +55,7 @@
     "options": [
       {"text": "gpt-4o-transcribe-diarize", "correct": true, "why": "It does speech to text with speaker separation (diarization)."},
       {"text": "gpt-4o-mini-tts", "correct": false, "why": "TTS models synthesize speech from text; this is the reverse direction."},
-      {"text": "gpt-4o-mini", "correct": false, "why": "The plain chat model neither transcribes audio nor separates speakers."},
+      {"text": "gpt-4o-mini prompted to label each speaker", "correct": false, "why": "The plain chat model neither transcribes audio nor separates speakers."},
       {"text": "gpt-4o-transcribe", "correct": false, "why": "It transcribes but doesn't label speakers; the diarize variant does."}
     ]
   },
@@ -77,9 +77,9 @@
     "kind": "single",
     "stem": "A company is building five agents (support, HR, sales, IT, onboarding). Several of them must answer from the same product documentation stored in SharePoint, Blob Storage and an existing search index, with citations. Improvements to the knowledge should reach every agent without changes. Which service should you use?",
     "options": [
-      {"text": "Foundry IQ knowledge bases connected to each agent through MCP", "correct": true, "why": "Foundry IQ builds shared, domain-organized knowledge bases over multiple sources; every connected agent benefits from updates."},
+      {"text": "Foundry IQ knowledge bases connected through MCP", "correct": true, "why": "Foundry IQ builds shared, domain-organized knowledge bases over multiple sources; every connected agent benefits from updates."},
       {"text": "The File Search tool with a vector store per agent", "correct": false, "why": "File Search is per-agent RAG over uploaded files; you would duplicate stores and can't attach SharePoint or an existing index."},
-      {"text": "Azure Language question answering", "correct": false, "why": "Question answering serves curated Q&A pairs, not multi-source document retrieval shared by agents."},
+      {"text": "Azure Language question answering over the same sources", "correct": false, "why": "Question answering serves curated Q&A pairs from its own project, not multi-source document retrieval shared by agents."},
       {"text": "Fine-tune each agent's model on the documentation", "correct": false, "why": "Fine-tuning adjusts behavior; it doesn't keep changing documents current or produce citations."}
     ]
   },
@@ -89,10 +89,10 @@
     "kind": "single",
     "stem": "A claims process needs three agents: an intake agent, a fraud-check agent, and a human approval step when the fraud score is above 0.8. Developers want the orchestration in Git as code or YAML, running on a Foundry-managed runtime. What should you use?",
     "options": [
-      {"text": "A Microsoft Agent Framework workflow with a human-in-the-loop step, deployed as a hosted agent", "correct": true, "why": "Agent Framework supports branching and human approval in code or declarative YAML, and a hosted agent runs it on Foundry's managed runtime. It is the recommended replacement for Foundry workflows."},
-      {"text": "A single prompt agent with three tools", "correct": false, "why": "One agent with tools can't model separate agents with a branching approval step in a governed way."},
+      {"text": "An Agent Framework workflow deployed as a hosted agent", "correct": true, "why": "Agent Framework supports branching and human approval in code or declarative YAML, and a hosted agent runs it on Foundry's managed runtime. It is the recommended replacement for Foundry workflows."},
+      {"text": "A prompt agent with intake, fraud-check and approval tools", "correct": false, "why": "One agent with tools can't model separate agents with a branching approval step in a governed way."},
       {"text": "A workflow agent built in the Foundry portal's visual designer", "correct": false, "why": "Foundry workflows were retired on December 1, 2026. The course taught them as the low-code option, so older questions may still expect this answer."},
-      {"text": "Azure Logic Apps", "correct": false, "why": "Logic Apps is the choice when you want a visual low-code designer; here the team wants code or YAML on Foundry's managed runtime."}
+      {"text": "An Azure Logic Apps workflow with a Send approval email action", "correct": false, "why": "Logic Apps is the choice when you want a visual low-code designer; here the team wants code or YAML on Foundry's managed runtime."}
     ]
   },
   {
@@ -125,10 +125,10 @@
     "kind": "single",
     "stem": "Which statement correctly matches Microsoft Foundry components to their purpose?",
     "options": [
-      {"text": "Foundry Models = model catalog and deployments; Foundry Tools = prebuilt AI services; Foundry IQ = knowledge for agents", "correct": true, "why": "That is the course's split: Models for the catalog, Tools for out-of-the-box APIs (Language, Speech, Translator, Document Intelligence, Content Understanding), IQ for knowledge."},
+      {"text": "Foundry Models = model catalog; Foundry Tools = prebuilt AI services; Foundry IQ = agent knowledge", "correct": true, "why": "That is the course's split: Models for the catalog, Tools for out-of-the-box APIs (Language, Speech, Translator, Document Intelligence, Content Understanding), IQ for knowledge."},
       {"text": "Foundry Tools = model catalog; Foundry IQ = prebuilt AI services; Foundry Models = knowledge bases", "correct": false, "why": "All three are swapped."},
-      {"text": "Foundry IQ = agent orchestration; Foundry Tools = MCP servers only", "correct": false, "why": "Orchestration is Agent Service and Microsoft Agent Framework; Foundry Tools are prebuilt AI services (some also exposed as MCP servers)."},
-      {"text": "Foundry Models = prebuilt sentiment and translation APIs", "correct": false, "why": "Those are Foundry Tools (Azure Language, Azure Translator)."}
+      {"text": "Foundry IQ = agent orchestration; Foundry Tools = MCP servers; Foundry Models = model catalog", "correct": false, "why": "Orchestration is Agent Service and Microsoft Agent Framework; Foundry Tools are prebuilt AI services (some also exposed as MCP servers)."},
+      {"text": "Foundry Models = sentiment and translation APIs; Foundry Tools = agent runtime; Foundry IQ = web search", "correct": false, "why": "Sentiment and translation are Foundry Tools (Azure Language, Azure Translator), the agent runtime is Agent Service, and public web search is Web IQ."}
     ]
   },
   {
@@ -139,8 +139,8 @@
     "options": [
       {"text": "The A2A protocol, reading the supplier's Agent Card", "correct": true, "why": "A2A standardizes discovery and task exchange across vendors; the Agent Card at /.well-known/agent-card.json lists skills and interfaces."},
       {"text": "A Foundry workflow with an Invoke agent node", "correct": false, "why": "Invoke agent called agents in your own Foundry project, not on another platform, and Foundry workflows were retired on December 1, 2026."},
-      {"text": "A Foundry IQ knowledge base", "correct": false, "why": "Foundry IQ provides knowledge retrieval, not agent-to-agent task delegation."},
-      {"text": "The File Search tool", "correct": false, "why": "File Search retrieves from uploaded documents; it can't talk to another agent."}
+      {"text": "A Foundry IQ knowledge base of supplier data", "correct": false, "why": "Foundry IQ provides knowledge retrieval, not agent-to-agent task delegation."},
+      {"text": "The File Search tool over supplier price lists", "correct": false, "why": "File Search retrieves from uploaded documents; it can't talk to another agent."}
     ]
   },
   {
@@ -149,9 +149,9 @@
     "kind": "single",
     "stem": "Users search a parts catalog with queries such as \"HX-4410 gasket\" and \"seal that stops leaks on high-pressure pumps\". Results must match exact part codes and also paraphrased descriptions. Which retrieval method should you configure?",
     "options": [
-      {"text": "Hybrid search (keyword + vector) with the semantic ranker", "correct": true, "why": "Keyword matching catches exact codes, vectors catch paraphrases, RRF merges them, and the semantic ranker improves order; this is the recommended combination."},
-      {"text": "Vector search only", "correct": false, "why": "Vectors blur exact identifiers like HX-4410, so code lookups become unreliable."},
-      {"text": "Keyword search only", "correct": false, "why": "BM25 misses descriptions that use different words from the documents."},
+      {"text": "Hybrid search with the semantic ranker", "correct": true, "why": "Keyword matching catches exact codes, vectors catch paraphrases, RRF merges them, and the semantic ranker improves order; this is the recommended combination."},
+      {"text": "Vector search with an exhaustive KNN profile", "correct": false, "why": "Vectors blur exact identifiers like HX-4410, so code lookups become unreliable; exhaustive KNN improves vector recall, not exact matching."},
+      {"text": "Keyword search with a synonym map for part names", "correct": false, "why": "BM25 misses descriptions that use different words from the documents, and a synonym map covers only the terms you list in advance."},
       {"text": "Semantic ranker on a wildcard query (search=*)", "correct": false, "why": "An empty or wildcard query gives the ranker nothing to rerank; semantic ranking only reorders the top 50 of a real query."}
     ]
   },
@@ -161,8 +161,8 @@
     "kind": "single",
     "stem": "An order system writes status changes to a database that is not a supported indexer source. Search results must reflect changes within one minute. How should content get into the index?",
     "options": [
-      {"text": "Push documents with merge_or_upload_documents from the application", "correct": true, "why": "Push works with any source and supports updates more often than the 5-minute indexer minimum."},
-      {"text": "An indexer scheduled every minute", "correct": false, "why": "The minimum indexer schedule is 5 minutes, and the source isn't supported by indexers anyway."},
+      {"text": "Push documents with merge_or_upload_documents", "correct": true, "why": "Push works with any source and supports updates more often than the 5-minute indexer minimum."},
+      {"text": "An indexer with change detection, scheduled every minute", "correct": false, "why": "The minimum indexer schedule is 5 minutes, and the source isn't supported by indexers anyway."},
       {"text": "Integrated vectorization with a skillset", "correct": false, "why": "Integrated vectorization relies on an indexer, so it inherits the same source and schedule limits."},
       {"text": "A Foundry IQ Blob knowledge source", "correct": false, "why": "The data isn't in Blob Storage, and auto-generated pipelines still run on indexers."}
     ]
@@ -185,10 +185,10 @@
     "kind": "single",
     "stem": "An agent receives questions like \"Compare our 2025 and 2026 travel policies and tell me what changed for contractors in the EU\", which depend on earlier chat turns and span HR and legal sources. Which retrieval approach fits best?",
     "options": [
-      {"text": "Agentic retrieval through a Foundry IQ knowledge base with low or medium reasoning effort", "correct": true, "why": "Agentic retrieval uses an LLM to plan subqueries from the question and chat history, runs them in parallel across sources, reranks each and returns citations."},
-      {"text": "A single hybrid query from the app", "correct": false, "why": "One query can't decompose a multi-part, context-dependent question across sources."},
+      {"text": "Foundry IQ agentic retrieval with low reasoning effort", "correct": true, "why": "Agentic retrieval uses an LLM (low or medium effort) to plan subqueries from the question and chat history, runs them in parallel across sources, reranks each and returns citations."},
+      {"text": "A single hybrid query from the app with the semantic ranker", "correct": false, "why": "One query can't decompose a multi-part, context-dependent question across sources, and the ranker only reorders what that query found."},
       {"text": "A knowledge base with minimal reasoning effort and messages as input", "correct": false, "why": "Minimal effort does no LLM planning and rejects messages; it needs explicit intents."},
-      {"text": "Exhaustive KNN vector search", "correct": false, "why": "eKNN changes how nearest neighbors are computed, not how a complex question is decomposed."}
+      {"text": "Exhaustive KNN vector search over both sources", "correct": false, "why": "eKNN changes how nearest neighbors are computed, not how a complex question is decomposed."}
     ]
   },
   {
@@ -245,10 +245,10 @@
     "kind": "single",
     "stem": "A platform team maintains 20 internal tools that change every sprint. Several agents owned by other teams use them, and agents must pick up new or changed tools without being redeployed. What should you use?",
     "options": [
-      {"text": "Expose the tools from an MCP server (or a toolbox) and connect agents with MCPTool", "correct": true, "why": "MCP provides dynamic tool discovery, so tool changes reach agents without redeploying them; toolboxes add central versioning and governance."},
-      {"text": "Register each tool as a FunctionTool in every agent", "correct": false, "why": "Function tools are hard-coded schemas; every change needs an agent update in each team."},
-      {"text": "Describe the tools in each agent's instructions", "correct": false, "why": "Instructions can't make a tool callable; tools must be registered."},
-      {"text": "Use Code Interpreter to call the tools", "correct": false, "why": "Code Interpreter has no network access and isn't a tool-integration mechanism."}
+      {"text": "Publish the tools on an MCP server and connect agents with MCPTool", "correct": true, "why": "MCP provides dynamic tool discovery, so tool changes reach agents without redeploying them; toolboxes add central versioning and governance."},
+      {"text": "Register each tool as a FunctionTool with a strict schema in every agent", "correct": false, "why": "Function tools are hard-coded schemas; every change needs an agent update in each team."},
+      {"text": "Describe the tools and their endpoints in each agent's instructions", "correct": false, "why": "Instructions can't make a tool callable; tools must be registered."},
+      {"text": "Use Code Interpreter to call the tools' endpoints from Python", "correct": false, "why": "Code Interpreter has no network access and isn't a tool-integration mechanism."}
     ]
   },
   {
@@ -284,7 +284,7 @@
       {"text": "Anonymous", "correct": true, "why": "Supported for public endpoints."},
       {"text": "API key", "correct": true, "why": "Supported, typically stored in a project connection."},
       {"text": "Managed identity", "correct": true, "why": "Supported for Entra-protected APIs. The tool uses the Foundry project's managed identity."},
-      {"text": "OAuth on-behalf-of with a client certificate", "correct": false, "why": "The OpenAPI tool supports only anonymous, API key and managed identity."}
+      {"text": "OAuth on-behalf-of", "correct": false, "why": "The OpenAPI tool supports only anonymous, API key and managed identity."}
     ]
   }
 ]

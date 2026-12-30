@@ -62,22 +62,22 @@
     "stem": "A logistics company receives bills of lading from hundreds of carriers, each with a different layout. It must extract the same 12 fields from all of them. Which Document Intelligence approach fits best?",
     "options": [
       {
-        "text": "Train a custom neural model on labeled samples from many carriers",
+        "text": "Train a custom neural model on varied carrier samples",
         "correct": true,
-        "why": "Neural models handle semi-structured documents whose layout varies and give higher accuracy there."
+        "why": "Neural models handle semi-structured documents whose layout varies and give higher accuracy there. Label samples from many carriers."
       },
       {
-        "text": "Train a custom template model",
+        "text": "Train a custom template model on samples from each carrier",
         "correct": false,
         "why": "Template accuracy drops when layouts vary from document to document."
       },
       {
-        "text": "Use prebuilt-receipt",
+        "text": "Use prebuilt-receipt and rename its fields in post-processing",
         "correct": false,
         "why": "Receipts are a different document type with different fields."
       },
       {
-        "text": "Use prebuilt-read and regular expressions",
+        "text": "Use prebuilt-read and parse the text with regular expressions",
         "correct": false,
         "why": "Read returns text only; regex across hundreds of layouts is brittle and ignores trained field extraction."
       }
@@ -87,12 +87,12 @@
     "id": "D5.2.1-q4",
     "item": "D5.2.1",
     "kind": "single",
-    "stem": "A company processes invoices and three custom internal forms through one endpoint. Each document must be sent to the right extraction model automatically. What should you use?",
+    "stem": "A company processes four types of internal forms through one endpoint and has a custom extraction model for each type. Each document must be sent to the right extraction model automatically. What should you use?",
     "options": [
       {
-        "text": "A composed model, or a custom classifier in front of the extraction models",
+        "text": "A composed model that routes each document",
         "correct": true,
-        "why": "In v4.0 a composed model uses a classifier you train to route each document to the right extraction model; a custom classifier identifies the type before extraction."
+        "why": "In v4.0 a composed model uses a classifier you train to route each document to the right extraction model. A custom classifier in front of the extraction models also works."
       },
       {
         "text": "A single custom neural model trained on all four types",
@@ -100,12 +100,12 @@
         "why": "One extraction model for different form types mixes unrelated fields; routing is the intended pattern."
       },
       {
-        "text": "prebuilt-layout with keyValuePairs",
+        "text": "prebuilt-layout with keyValuePairs turned on for all forms",
         "correct": false,
         "why": "Layout doesn't classify document types or return trained fields."
       },
       {
-        "text": "Query fields add-on",
+        "text": "The query fields add-on with the fields of all four types",
         "correct": false,
         "why": "Query fields add ad-hoc fields to an analysis; they don't route between models."
       }
@@ -118,7 +118,7 @@
     "stem": "You train a custom Document Intelligence model with the REST API rather than the Studio. What must the Blob container hold? Each correct answer presents part of the solution. Choose two.",
     "options": [
       {
-        "text": "The sample forms plus an ocr.json and a labels.json for each form",
+        "text": "The sample forms, each with an ocr.json and a labels.json",
         "correct": true,
         "why": "Each form needs its OCR layout and its field labels."
       },
@@ -128,12 +128,12 @@
         "why": "A single fields.json defines the schema; you then pass a SAS URL to Build model."
       },
       {
-        "text": "At least 100 labeled forms",
+        "text": "At least 100 labeled samples of each form type",
         "correct": false,
         "why": "The course guidance is at least 5–6 samples."
       },
       {
-        "text": "A trained custom classifier",
+        "text": "A trained custom classifier for the form types",
         "correct": false,
         "why": "A classifier is optional and used for routing, not required to train an extraction model."
       }
@@ -146,22 +146,22 @@
     "stem": "A team wants to extract a free-text 'risk level' that must be inferred from contract wording, plus a summary, across PDFs and scanned images, with little training data. Which service fits best?",
     "options": [
       {
-        "text": "Content Understanding with a custom analyzer using generate and classify fields",
+        "text": "A Content Understanding analyzer with generate and classify fields",
         "correct": true,
         "why": "Content Understanding uses generative models to infer or classify values from field descriptions, with minimal training data."
       },
       {
-        "text": "Document Intelligence custom template model",
+        "text": "A Document Intelligence custom template model with labeled fields",
         "correct": false,
         "why": "Template models extract labeled values that appear in the document; they don't infer or summarize."
       },
       {
-        "text": "Document Intelligence prebuilt-contract",
+        "text": "The Document Intelligence prebuilt-contract model",
         "correct": false,
         "why": "The prebuilt contract model returns fixed agreement and party fields, not inferred risk or summaries."
       },
       {
-        "text": "Azure AI Search OCR skill",
+        "text": "An Azure AI Search skillset with the OCR and Text Split skills",
         "correct": false,
         "why": "OCR returns text only; it doesn't extract or infer fields."
       }
@@ -202,22 +202,22 @@
     "stem": "A Content Understanding custom analyzer returns field values but no confidence or source location. Reviewers need to verify low-confidence values. What should you configure?",
     "options": [
       {
-        "text": "Set estimateFieldSourceAndConfidence on the analyzer (or estimateSourceAndConfidence on the fields)",
+        "text": "Set estimateFieldSourceAndConfidence to true",
         "correct": true,
-        "why": "Confidence (0–1) and source (page + polygon) are returned only when this option is enabled."
+        "why": "Confidence (0–1) and source (page + polygon) are returned only when this analyzer option, or estimateSourceAndConfidence on the field, is enabled."
       },
       {
-        "text": "Set returnDetails to false",
+        "text": "Set returnDetails to false on the analyzer",
         "correct": false,
         "why": "returnDetails adds spans and bounding boxes; turning it off reduces output."
       },
       {
-        "text": "Switch baseAnalyzerId to prebuilt-read",
+        "text": "Switch baseAnalyzerId to prebuilt-read or prebuilt-layout",
         "correct": false,
-        "why": "prebuilt-read is a content extraction analyzer and can't be a base for custom fields."
+        "why": "Those are content extraction analyzers and can't be a base for custom fields."
       },
       {
-        "text": "Change tableFormat to markdown",
+        "text": "Change tableFormat from html to markdown",
         "correct": false,
         "why": "tableFormat only changes how tables render in the Markdown."
       }
@@ -258,22 +258,22 @@
     "stem": "In a Content Understanding result, what does a field's source value such as D(1,69,234,333,234,333,283,69,283) represent?",
     "options": [
       {
-        "text": "The page number and polygon coordinates where the value was found",
+        "text": "The page number and the polygon where the value was found",
         "correct": true,
         "why": "source grounds the field to a page and bounding polygon so a UI can highlight it."
       },
       {
-        "text": "The character offset and length in the Markdown",
+        "text": "The character offset and length of the value in the Markdown",
         "correct": false,
         "why": "That's the spans property (offset, length)."
       },
       {
-        "text": "The model deployment that produced the value",
+        "text": "The model deployment and version that produced the value",
         "correct": false,
         "why": "Deployments aren't reported per field."
       },
       {
-        "text": "The confidence score scaled to pixels",
+        "text": "The confidence score of the value, scaled to page pixels",
         "correct": false,
         "why": "Confidence is a separate 0–1 property."
       }
@@ -314,22 +314,22 @@
     "stem": "You define a Content Understanding field for a contract's risk level that must be one of low, medium or high. How should you define the field?",
     "options": [
       {
-        "text": "type string, method classify, with an enum of low, medium, high",
+        "text": "type string, method classify, with an enum",
         "correct": true,
-        "why": "classify picks a value from the enum list."
+        "why": "classify picks a value from the enum list, here low, medium and high."
       },
       {
-        "text": "type string, method extract",
+        "text": "type string, method extract, with a description",
         "correct": false,
         "why": "extract returns text that appears literally in the document; risk level is a judgment."
       },
       {
-        "text": "type number, method generate",
+        "text": "type number, method generate, with a 1 to 3 scale",
         "correct": false,
         "why": "The value is a category, not a number."
       },
       {
-        "text": "type array of strings, method extract",
+        "text": "type array, method extract, with string items",
         "correct": false,
         "why": "An array returns many values and extract still requires literal text."
       }
@@ -370,22 +370,22 @@
     "stem": "You call POST {endpoint}/contentunderstanding/analyzers/invoice-v2:analyze?api-version=2025-11-01. The service returns 202 with status NotStarted. How do you get the results?",
     "options": [
       {
-        "text": "Poll GET {endpoint}/contentunderstanding/analyzerResults/{operationId} until status is Succeeded",
+        "text": "Poll GET analyzerResults/{operationId} until it succeeds",
         "correct": true,
-        "why": "Analysis is asynchronous; the Operation-Location header points to analyzerResults, which you poll."
+        "why": "Analysis is asynchronous; the Operation-Location header points to {endpoint}/contentunderstanding/analyzerResults/{operationId}, which you poll until status is Succeeded."
       },
       {
-        "text": "Call PUT on the analyzer to refresh it",
+        "text": "Call PUT on the analyzer, then read its result property",
         "correct": false,
         "why": "PUT creates or replaces an analyzer; it doesn't return analysis results."
       },
       {
-        "text": "Repeat the POST until it returns 200",
+        "text": "Repeat the same POST request until it returns 200",
         "correct": false,
         "why": "Each POST starts a new operation."
       },
       {
-        "text": "Call analyzeBinary with the same URL",
+        "text": "Call analyzeBinary with the same URL and operation ID",
         "correct": false,
         "why": "analyzeBinary submits file bytes; it's another way to start analysis, not to fetch results."
       }
@@ -398,12 +398,12 @@
     "stem": "A developer creates a custom analyzer with baseAnalyzerId set to prebuilt-invoice to add two extra fields. Creation fails. What should they do?",
     "options": [
       {
-        "text": "GET the prebuilt-invoice definition and create a new analyzer from it, based on prebuilt-document",
+        "text": "Copy the prebuilt's definition into one based on prebuilt-document",
         "correct": true,
-        "why": "Custom analyzers can derive only from prebuilt-document, prebuilt-image, prebuilt-audio or prebuilt-video; copy the prebuilt definition as a template instead."
+        "why": "Custom analyzers can derive only from prebuilt-document, prebuilt-image, prebuilt-audio or prebuilt-video; GET the prebuilt-invoice definition and use it as a template for a new analyzer instead."
       },
       {
-        "text": "Use baseAnalyzerId prebuilt-documentSearch",
+        "text": "Set baseAnalyzerId to prebuilt-documentSearch and add the two fields",
         "correct": false,
         "why": "RAG analyzers aren't valid bases either."
       },
@@ -413,7 +413,7 @@
         "why": "Model naming isn't the cause; the base analyzer is invalid."
       },
       {
-        "text": "Enable enableSegment",
+        "text": "Set enableSegment to true and add the fields to a content category",
         "correct": false,
         "why": "Segmentation splits files into parts; it doesn't change which bases are allowed."
       }
@@ -426,22 +426,22 @@
     "stem": "A single uploaded PDF contains an invoice, a receipt and a contract. Each part must be processed by a different analyzer in one request. What should you configure?",
     "options": [
       {
-        "text": "contentCategories with one category per type, each pointing to an analyzerId, and enableSegment true",
+        "text": "contentCategories with an analyzerId each, and enableSegment true",
         "correct": true,
-        "why": "Segmentation splits the file, classifies each segment and routes it to the analyzer named in its category."
+        "why": "Segmentation splits the file, classifies each segment and routes it to the analyzer named in its category (one category per document type)."
       },
       {
-        "text": "contentCategories with enableSegment false",
+        "text": "contentCategories with an analyzerId each, and enableSegment false",
         "correct": false,
         "why": "With segmentation off, the whole file is classified into a single category."
       },
       {
-        "text": "Three separate analyze calls on the whole file",
+        "text": "Three separate analyze calls on the whole file, one per analyzer",
         "correct": false,
         "why": "Each analyzer would process all pages, including the wrong document types."
       },
       {
-        "text": "A Document Intelligence composed model",
+        "text": "A Document Intelligence composed model with three document types",
         "correct": false,
         "why": "A composed model can split and route files, but only to Document Intelligence models; the scenario needs Content Understanding analyzers, which contentCategories routes to."
       }
@@ -454,22 +454,22 @@
     "stem": "Before calling a custom Content Understanding analyzer from code for the first time, what must be set up on the Foundry resource?",
     "options": [
       {
-        "text": "Default model deployments: a chat model such as GPT-5.2 and an embedding model such as text-embedding-3-large",
+        "text": "Default chat and embedding model deployments",
         "correct": true,
-        "why": "CU uses your own Foundry deployments for field extraction; you map these defaults before using the API. The course uses GPT-4.1 and GPT-4.1-mini, which retire April 14, 2027."
+        "why": "CU uses your own Foundry deployments for field extraction; you map these defaults, such as GPT-5.2 and text-embedding-3-large, before using the API. The course uses GPT-4.1 and GPT-4.1-mini, which retire April 14, 2027."
       },
       {
-        "text": "An Azure AI Search index",
+        "text": "An Azure AI Search index with a vector field for the output",
         "correct": false,
         "why": "CU doesn't need a search index."
       },
       {
-        "text": "A Document Intelligence custom model",
+        "text": "A Document Intelligence custom model with the same fields",
         "correct": false,
         "why": "CU doesn't depend on Document Intelligence models."
       },
       {
-        "text": "A storage account with CORS enabled",
+        "text": "A storage account with CORS enabled for the resource",
         "correct": false,
         "why": "CORS on storage is a Document Intelligence Studio labeling requirement."
       }

@@ -150,7 +150,7 @@ with client.audio.speech.with_streaming_response.create(
 - Options (voice, language, phrase hints, profanity) go **in the natural-language prompt**: `Synthesize "..." as speech using the voice "en-GB-SoniaNeural".`
 - Storage: TTS output is written to a **blob container** and the agent's reply contains a **link**; STT reads from a **public URL** or a blob **SAS URL**.
 - Prerequisites: Foundry resource and project in a supported region (Contributor or Owner on the resource group); a storage account where you have **Storage Blob Data Contributor**; a container SAS with **Read, Add, Create, Write, List** (course; the current docs ask only for Read and Write).
-- Connection fields: Foundry resource name; key in **`Ocp-Apim-Subscription-Key`** (labeled "Bearer" in one portal view); SAS URL in **`X-Blob-Container-Url`**. Entra ID if key auth is disabled by policy.
+- Connection fields: Foundry resource name; resource key in **`Bearer`** (API key) under Authorization, per the [current docs](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/azure-ai-speech); the course names the header `Ocp-Apim-Subscription-Key`; SAS URL in **`X-Blob-Container-Url`**. Entra ID if key auth is disabled by policy.
 - Endpoint: `https://{foundry-resource-name}.cognitiveservices.azure.com/speech/mcp?api-version=2025-11-15-preview`. The course unit's `MCPTool` sample omits `?api-version=...`; the lab includes it. Use the lab form.
 - SAS hygiene: secret store, rotate, shortest practical expiry, single container, never in code, prompts or chat transcripts.
 - Approval: **Always approve all Azure Speech MCP Server tools**. A guardrail can block a transcription result.

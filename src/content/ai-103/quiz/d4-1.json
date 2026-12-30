@@ -42,9 +42,9 @@
     "stem": "You call a Foundry agent connected to the Azure Language MCP server from Python. Complete the call: openai_client.responses.create(input=[...], ______).",
     "options": [
       {"text": "extra_body={\"agent_reference\": {\"name\": \"Text-Analysis-Agent\", \"type\": \"agent_reference\"}}", "correct": true, "why": "Agents are referenced by name in the agent_reference field of extra_body when using the Responses API through get_openai_client()."},
-      {"text": "model=\"Text-Analysis-Agent\"", "correct": false, "why": "The model parameter takes a model deployment, not an agent; the course pattern passes the agent in extra_body."},
-      {"text": "headers={\"Ocp-Apim-Subscription-Key\": agent_key}", "correct": false, "why": "That header authenticates the MCP connection to the Language resource; it does not select an agent."},
-      {"text": "tools=[MCPTool(server_label=\"azure-language\")]", "correct": false, "why": "MCPTool is used when defining the agent, not to reference an existing agent at call time."}
+      {"text": "model=\"Text-Analysis-Agent\", tools=[{\"type\": \"mcp\", \"server_label\": \"azure-language\"}]", "correct": false, "why": "The model parameter takes a model deployment, not an agent; the course pattern passes the agent in extra_body."},
+      {"text": "extra_headers={\"Ocp-Apim-Subscription-Key\": agent_key}", "correct": false, "why": "That header authenticates the MCP connection to the Language resource; it does not select an agent."},
+      {"text": "tools=[MCPTool(server_label=\"azure-language\", server_url=mcp_url)]", "correct": false, "why": "MCPTool is used when defining the agent, not to reference an existing agent at call time."}
     ]
   },
   {
@@ -65,9 +65,9 @@
     "kind": "multi",
     "stem": "You add the Azure Language MCP server to an agent in code and want the agent to call only the entity recognition tool. Which two settings do you use? Each correct answer presents part of the solution. Choose two.",
     "options": [
-      {"text": "MCPTool server_url set to https://{foundry-resource-name}.cognitiveservices.azure.com/language/mcp?api-version=2025-11-15-preview", "correct": true, "why": "This is the remote Language MCP endpoint configured on the tool."},
-      {"text": "The allowed_tools property of MCPTool", "correct": true, "why": "allowed_tools restricts which Language tools the agent may call."},
-      {"text": "require_approval=\"never\"", "correct": false, "why": "Approval controls whether calls need confirmation, not which tools are available."},
+      {"text": "The server_url of MCPTool, set to the resource's /language/mcp endpoint", "correct": true, "why": "This is the remote Language MCP endpoint configured on the tool: https://{foundry-resource-name}.cognitiveservices.azure.com/language/mcp?api-version=2025-11-15-preview."},
+      {"text": "The allowed_tools list of MCPTool, set to the entity tool", "correct": true, "why": "allowed_tools restricts which Language tools the agent may call."},
+      {"text": "The require_approval setting of MCPTool, set to \"never\"", "correct": false, "why": "Approval controls whether calls need confirmation, not which tools are available."},
       {"text": "The categories_filter parameter of recognize_entities", "correct": false, "why": "That is an SDK call parameter, not part of an agent's MCP tool configuration."}
     ]
   },
@@ -101,10 +101,10 @@
     "kind": "single",
     "stem": "A support team wants each incoming email labeled with tone (calm, frustrated, angry, sarcastic) and urgency (low, medium, high) as JSON for routing. What is the best approach?",
     "options": [
-      {"text": "Prompt a GPT chat deployment with the fixed label sets, a few examples and a strict JSON schema", "correct": true, "why": "Tone and urgency are custom labels that prebuilt sentiment does not cover; an LLM with a closed label set and structured output fits."},
-      {"text": "Azure Language sentiment analysis", "correct": false, "why": "It returns positive, negative, neutral or mixed only (and is legacy); it cannot label sarcasm or urgency."},
-      {"text": "Azure AI Content Safety text analysis", "correct": false, "why": "Content Safety returns harm severities (hate, sexual, violence, self-harm), not tone or urgency."},
-      {"text": "Azure Language named entity recognition", "correct": false, "why": "NER finds entities, not emotional tone or priority."}
+      {"text": "A GPT chat deployment with fixed labels and a strict JSON schema", "correct": true, "why": "Tone and urgency are custom labels that prebuilt sentiment does not cover; an LLM with a closed label set, a few examples and structured output fits."},
+      {"text": "Azure Language sentiment analysis with opinion mining enabled", "correct": false, "why": "It returns positive, negative, neutral or mixed only (and is legacy); it cannot label sarcasm or urgency."},
+      {"text": "Azure AI Content Safety text analysis with severity thresholds", "correct": false, "why": "Content Safety returns harm severities (hate, sexual, violence, self-harm), not tone or urgency."},
+      {"text": "Azure Language named entity recognition with a category filter", "correct": false, "why": "NER finds entities, not emotional tone or priority."}
     ]
   },
   {
@@ -139,8 +139,8 @@
     "options": [
       {"text": "Azure AI Content Safety text analysis with a custom blocklist", "correct": true, "why": "Content Safety is the standalone moderation API: it returns severities per harm category and supports blocklists, with no model deployment needed."},
       {"text": "A Foundry guardrail attached to a model deployment", "correct": false, "why": "Guardrails filter prompts and completions of a deployment or agent; here no model is in the path."},
-      {"text": "Azure Language sentiment analysis", "correct": false, "why": "Negative sentiment is not the same as hate or violence, and sentiment has no blocklists."},
-      {"text": "Azure Language PII detection", "correct": false, "why": "PII detection finds personal data, not harmful content."}
+      {"text": "Azure Language sentiment analysis with a negative-score cutoff", "correct": false, "why": "Negative sentiment is not the same as hate or violence, and sentiment has no blocklists."},
+      {"text": "Azure Language PII detection with a category filter", "correct": false, "why": "PII detection finds personal data, not harmful content."}
     ]
   },
   {
@@ -161,10 +161,10 @@
     "kind": "single",
     "stem": "User comments arrive in unknown languages. You need each comment in French and English in one request and need to know the source language. How should you call translate?",
     "options": [
-      {"text": "Omit from_language and set to_language=[\"fr\", \"en\"]; read detected_language from each result", "correct": true, "why": "Omitting from_language enables auto-detection, and each listed target returns its own translation."},
+      {"text": "Omit from_language and set to_language=[\"fr\", \"en\"]", "correct": true, "why": "Omitting from_language enables auto-detection, reported in detected_language on each result, and each listed target returns its own translation."},
       {"text": "Set from_language=\"auto\" and call translate twice, once per target", "correct": false, "why": "Auto-detection is triggered by omitting from_language, and multiple targets fit in one call."},
       {"text": "Call Azure Language detect_language first, then translate with from_language set", "correct": false, "why": "It works but adds a second service call; Translator already detects the source."},
-      {"text": "Call transliterate with to_script=\"Latn\"", "correct": false, "why": "Transliteration changes script, not language."}
+      {"text": "Call transliterate with to_script=\"Latn\" for each target", "correct": false, "why": "Transliteration changes script, not language."}
     ]
   },
   {
@@ -173,9 +173,9 @@
     "kind": "single",
     "stem": "A manufacturer translates technical manuals from English into 12 languages, all supported by Custom Translator. Generic translation mistranslates product-specific terms. They have years of human-translated manuals. What should you do?",
     "options": [
-      {"text": "Train a Custom Translator model on the parallel documents and call Translator with its category ID", "correct": true, "why": "Custom translation models learn domain terminology from aligned source/target documents, so years of human-translated manuals are the right training data."},
-      {"text": "Fine-tune a GPT chat model with SFT on the manuals", "correct": false, "why": "Costly to train and host for a translation-only need; Translator has a purpose-built customization path."},
-      {"text": "Use transliterate for the product terms", "correct": false, "why": "Transliteration changes script only; it does not fix terminology."},
+      {"text": "Train a Custom Translator model on the translated manuals", "correct": true, "why": "Custom translation models learn domain terminology from aligned source/target documents, so years of human-translated manuals are the right training data. You then call Translator with the model's category ID."},
+      {"text": "Fine-tune a GPT chat model with SFT on the manuals for all 12 languages", "correct": false, "why": "Costly to train and host for a translation-only need; Translator has a purpose-built customization path."},
+      {"text": "Call transliterate on the product terms before translating each manual", "correct": false, "why": "Transliteration changes script only; it does not fix terminology."},
       {"text": "Prompt a GPT chat model with a few example sentences per language", "correct": false, "why": "Few-shot prompting across 12 languages is hard to keep consistent and does not use the existing translation memory as well as a custom model."}
     ]
   },
@@ -185,10 +185,10 @@
     "kind": "single",
     "stem": "A marketing team wants product blurbs translated from English to Spanish and rewritten in a playful, informal tone for teenagers, in one step. Which approach fits best?",
     "options": [
-      {"text": "An LLM prompt that translates and adapts tone, with style rules in the system message", "correct": true, "why": "Combining translation with tone and register adaptation is where LLM translation is stronger than standard machine translation."},
-      {"text": "Azure Translator default model with transliteration", "correct": false, "why": "Transliteration changes script, and the default model does not rewrite tone."},
-      {"text": "Azure Translator document translation", "correct": false, "why": "Document translation preserves file layout; it does not restyle content."},
-      {"text": "Azure Language sentiment analysis followed by Translator", "correct": false, "why": "Sentiment detects tone; it does not produce a restyled translation."}
+      {"text": "An LLM prompt with the tone and style rules in the system message", "correct": true, "why": "Combining translation with tone and register adaptation in one prompt is where LLM translation is stronger than standard machine translation."},
+      {"text": "Azure Translator default model, followed by a transliterate call", "correct": false, "why": "Transliteration changes script, and the default model does not rewrite tone."},
+      {"text": "Azure Translator document translation with a Spanish glossary", "correct": false, "why": "Document translation preserves file layout; it does not restyle content."},
+      {"text": "Azure Language sentiment analysis followed by Azure Translator", "correct": false, "why": "Sentiment detects tone; it does not produce a restyled translation."}
     ]
   },
   {
@@ -209,10 +209,10 @@
     "kind": "single",
     "stem": "A legal team uses a GPT chat model that supports fine-tuning to summarize contracts into a fixed set of sections. Despite a detailed system message and five examples, the output format drifts on about 10% of documents, and prompts are getting long and expensive. A baseline evaluation exists. What should you do next?",
     "options": [
-      {"text": "Fine-tune the model with supervised fine-tuning on JSONL examples of the required format", "correct": true, "why": "Fine-tuning fits when prompt engineering cannot deliver consistent format and you want shorter prompts; a baseline already exists to compare against."},
-      {"text": "Add RAG over the contract library", "correct": false, "why": "RAG adds facts and context; the problem is format consistency, not missing knowledge."},
-      {"text": "Raise the temperature to 0.8", "correct": false, "why": "Higher temperature increases variation and makes format drift worse."},
-      {"text": "Switch to Azure Language summarization", "correct": false, "why": "It is a legacy capability and cannot produce a custom section structure."}
+      {"text": "Fine-tune the model with SFT on examples of the required format", "correct": true, "why": "Supervised fine-tuning on JSONL examples fits when prompt engineering cannot deliver consistent format and you want shorter prompts; a baseline already exists to compare against."},
+      {"text": "Add RAG over the contract library to ground every section", "correct": false, "why": "RAG adds facts and context; the problem is format consistency, not missing knowledge."},
+      {"text": "Raise the temperature to 0.8 and add five more examples", "correct": false, "why": "Higher temperature increases variation and makes format drift worse, and more examples make the prompt longer."},
+      {"text": "Switch to Azure Language summarization with a fixed sentence count", "correct": false, "why": "It is a legacy capability and cannot produce a custom section structure."}
     ]
   },
   {
@@ -221,10 +221,10 @@
     "kind": "single",
     "stem": "A compliance summarizer must reflect the bank's current internal policies, which change every month. What should you implement?",
     "options": [
-      {"text": "Retrieval-augmented generation over an Azure AI Search index of the policies", "correct": true, "why": "RAG suits private and frequently changing data: the prompt is grounded on the latest retrieved policy text."},
-      {"text": "Fine-tune the model monthly on the new policies", "correct": false, "why": "Fine-tuning teaches style and format, not reliable facts, and monthly retraining adds training and hosting cost."},
-      {"text": "Put all policies into few-shot examples", "correct": false, "why": "Examples teach a pattern; stuffing every policy into the prompt is costly and does not scale."},
-      {"text": "Lower top_p to 0.1", "correct": false, "why": "Sampling settings do not give the model new knowledge."}
+      {"text": "RAG over an Azure AI Search index of the policies", "correct": true, "why": "Retrieval-augmented generation suits private and frequently changing data: the prompt is grounded on the latest retrieved policy text."},
+      {"text": "Fine-tune the model each month on the new policies", "correct": false, "why": "Fine-tuning teaches style and format, not reliable facts, and monthly retraining adds training and hosting cost."},
+      {"text": "Put the full text of all policies into few-shot examples", "correct": false, "why": "Examples teach a pattern; stuffing every policy into the prompt is costly and does not scale."},
+      {"text": "Lower top_p to 0.1 and tell the model to use current policy", "correct": false, "why": "Sampling settings and instructions do not give the model new knowledge."}
     ]
   },
   {
@@ -233,10 +233,10 @@
     "kind": "single",
     "stem": "You prepare training data to fine-tune a chat model for domain extraction. Which statement about the data is correct?",
     "options": [
-      {"text": "Use JSONL with a messages array (system, user, assistant) and the same system message you will use at inference", "correct": true, "why": "The course format is JSONL chat examples; a consistent system message matters, and a blank one gives lower accuracy."},
+      {"text": "Use JSONL chat examples with the same system message as at inference", "correct": true, "why": "The course format is JSONL with a messages array (system, user, assistant); a consistent system message matters, and a blank one gives lower accuracy."},
       {"text": "Leave the system message blank so the model generalizes better", "correct": false, "why": "The course says a blank system message tends to produce lower-accuracy models."},
-      {"text": "Use a CSV of prompt and completion columns", "correct": false, "why": "Chat model fine-tuning uses JSONL conversations."},
-      {"text": "Ten examples are enough for SFT", "correct": false, "why": "The course recommends hundreds of high-quality examples or more."}
+      {"text": "Use a CSV file with one prompt column and one completion column", "correct": false, "why": "Chat model fine-tuning uses JSONL conversations."},
+      {"text": "Ten examples are enough for SFT when each one covers a different case", "correct": false, "why": "The course recommends hundreds of high-quality examples or more."}
     ]
   },
   {
@@ -257,9 +257,9 @@
     "kind": "single",
     "stem": "A compliance summarization prompt sometimes invents penalty amounts that are not in the source document. Which change addresses this first, at the lowest cost?",
     "options": [
-      {"text": "Ground on the delimited document text and add a rule to list anything not stated in an open_questions field instead of inferring it", "correct": true, "why": "System message boundaries plus a 'when unsure' rule and grounding are the first, cheapest mitigation for fabricated details."},
-      {"text": "Fine-tune with RFT", "correct": false, "why": "Fine-tuning is the most expensive option and should come after prompt engineering is exhausted."},
-      {"text": "Increase max output tokens", "correct": false, "why": "Output length does not stop the model from inventing values."},
+      {"text": "Add a rule to use only the source text and flag missing values", "correct": true, "why": "Grounding on the delimited document text plus a 'when unsure' rule (list anything not stated in an open_questions field) is the first, cheapest mitigation for fabricated details."},
+      {"text": "Fine-tune with RFT, using a grader that penalizes invented amounts", "correct": false, "why": "Fine-tuning is the most expensive option and should come after prompt engineering is exhausted."},
+      {"text": "Increase max output tokens so the model can include every amount", "correct": false, "why": "Output length does not stop the model from inventing values."},
       {"text": "Switch to a reasoning model and add chain-of-thought instructions", "correct": false, "why": "Reasoning models handle step-by-step logic internally; CoT prompts do not stop fabrication without grounding rules."}
     ]
   }
