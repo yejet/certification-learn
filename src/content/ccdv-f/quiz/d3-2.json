@@ -1,0 +1,146 @@
+[
+ {
+  "id": "D3.2.1-q1",
+  "item": "D3.2.1",
+  "kind": "single",
+  "stem": "A `PostToolUse` hook for `Edit|Write` runs `make clients` whenever Claude changes a `.proto` file. The API has grown, and the command now takes 90 seconds. For one renaming, Claude changed 14 `.proto` files one after the other, and the session waited 21 minutes. The generated clients must be up to date, without exception, each time Claude finishes its answer. The states in between don't matter. What do you change?",
+  "options": [
+   {"text": "Replace the hook with a line in `CLAUDE.md` that asks Claude to run `make clients` once at the end.", "correct": false, "why": "It would be one run instead of 14, but Claude can forget an instruction. The step must happen without exception."},
+   {"text": "Register the command for `PreToolUse`, so that it has already finished when the edit takes place.", "correct": false, "why": "It would still run 14 times. It would also build the clients from the state before each change."},
+   {"text": "Move the command to a `Stop` hook whose script runs it once if a `.proto` file has changed.", "correct": true, "why": "The event comes when Claude finishes its answer. The command runs once for all edits, and it's still independent of Claude's judgment."},
+   {"text": "Put the command into a Skill whose description says that it's for completed changes to `.proto` files.", "correct": false, "why": "Claude decides from the description whether to use a Skill. That decision can be missed."}
+  ]
+ },
+ {
+  "id": "D3.2.1-q2",
+  "item": "D3.2.1",
+  "kind": "single",
+  "stem": "A monorepo contains `web/`, `billing/` and `infra/`. The root `CLAUDE.md` has 45 lines about accessible components: labels, focus order, contrast, wording of alternative texts. They apply to each `.tsx` file in `web/components/`. The billing team complains that this text is in their sessions as well. The frontend team doesn't want to start anything by hand. Where does the text belong?",
+  "options": [
+   {"text": "In a hook that checks each changed `.tsx` file and rejects components that aren't accessible.", "correct": false, "why": "A script can check for a missing label. It can't judge the wording of an alternative text or a sensible focus order."},
+   {"text": "In a rule in `.claude/rules/` whose `paths` field covers `web/components/**/*.tsx`.", "correct": true, "why": "The convention belongs to certain files. The rule loads when Claude works with them, without a command, and stays out of billing sessions."},
+   {"text": "In a Skill with `disable-model-invocation: true`, so that the billing sessions don't see it.", "correct": false, "why": "Then somebody has to type the command each time, which the frontend team doesn't want."},
+   {"text": "In a subagent `a11y-writer` that receives each task that concerns a component in `web/`.", "correct": false, "why": "A convention isn't a side job. The main conversation, which edits the components, still wouldn't know the rules."}
+  ]
+ },
+ {
+  "id": "D3.2.1-q3",
+  "item": "D3.2.1",
+  "kind": "single",
+  "stem": "A support engineer asks Claude about a crash. To find the cause, Claude reads about 30 trace files, and each one adds thousands of tokens. The engineer needs only the cause and the file with the first error. After two such questions the conversation is compacted, and the details of the ticket are lost. Which extension solves this?",
+  "options": [
+   {"text": "A subagent with reading tools that examines the traces and returns only the cause and the file with the first error.", "correct": true, "why": "The 30 files stay in the subagent's own context. Only the short result comes back to the conversation."},
+   {"text": "A Skill that describes how to read a trace, and that ends with \"summarize your findings in three lines\".", "correct": false, "why": "The Skill runs in the main conversation, so the files are read there. The short summary doesn't remove them."},
+   {"text": "A rule for `**/*.trace` that asks Claude to read only the lines that it needs for the current question.", "correct": false, "why": "It may reduce the amount a little. The reading still takes place in the main context."},
+   {"text": "A plugin that contains the instructions for traces, so that they no longer count toward the conversation.", "correct": false, "why": "A plugin is a package. Its content uses the context in the same way as without a plugin."}
+  ]
+ },
+ {
+  "id": "D3.2.1-q4",
+  "item": "D3.2.1",
+  "kind": "multi",
+  "stem": "Once per quarter, a database team removes expired customer data in eight steps, with a template for the final report. Two conditions apply:\n\n- Claude must never begin the process on its own. A person starts it.\n- `purge_rows.sh` must not run in any session if today's backup file is missing.\n\nWhich two extensions does the team need?\n\nEach correct answer presents part of the solution. Choose two.",
+  "options": [
+   {"text": "A Skill with the eight steps and the template, and with `disable-model-invocation: true`.", "correct": true, "why": "A procedure with a template is a Skill. The field makes sure that only a person can start it."},
+   {"text": "A `PreToolUse` hook for `Bash` that blocks the script if the backup file doesn't exist.", "correct": true, "why": "The condition must hold in every session and needs a check of the file system. Only code before the call can guarantee it."},
+   {"text": "A subagent with the eight steps, whose description says that only a person may request it.", "correct": false, "why": "The description is a request to the model. It doesn't prevent Claude from starting the subagent."},
+   {"text": "A paragraph in `CLAUDE.md` that explains the backup and why the script depends on it.", "correct": false, "why": "It helps Claude to understand, but it doesn't stop the script."}
+  ]
+ },
+ {
+  "id": "D3.2.2-q1",
+  "item": "D3.2.2",
+  "kind": "single",
+  "stem": "A team wants to prevent the deletion of Kubernetes namespaces. The configuration:\n\n```json\n{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          { \"type\": \"command\", \"command\": \"python3 \\\"${CLAUDE_PROJECT_DIR}/.claude/hooks/no_ns_delete.py\\\"\" }\n        ]\n      }\n    ]\n  }\n}\n```\n\nThe script finds `kubectl delete namespace`, writes a reason to stderr and exits with code 2. In a test, Claude reported the reason correctly, but the namespace was gone. What's the correction?",
+  "options": [
+   {"text": "Let the script exit with code 1, because code 2 only sends the text to Claude and has no other effect.", "correct": false, "why": "Code 2 is the one that blocks, but only for an event that takes place before the action."},
+   {"text": "Change the matcher to `kubectl`, so that the hook starts early enough for this command.", "correct": false, "why": "The matcher is compared with the tool's name, which is `Bash`. The hook would no longer run at all."},
+   {"text": "Register the script for the `SessionStart` event, so that it's active before the first command.", "correct": false, "why": "It would run once at the start, when there's no command to check."},
+   {"text": "Register the script for the `PreToolUse` event, and leave the exit code and the matcher unchanged.", "correct": true, "why": "`PostToolUse` runs after the command. In `PreToolUse`, code 2 stops the call before it runs."}
+  ]
+ },
+ {
+  "id": "D3.2.2-q2",
+  "item": "D3.2.2",
+  "kind": "single",
+  "stem": "A Skill works well when somebody types `/reconcile-ledger`. It should also start when people describe the task. The team tested \"Match the March bank statement with our bookings\" and \"Why do these payments not add up?\". Claude answered without the Skill in both cases.\n\n```markdown\n---\nname: reconcile-ledger\ndescription: Finance helper.\n---\n1. Load the statement and the bookings.\n2. …\n```\n\nWhat do you change?",
+  "options": [
+   {"text": "Add `user-invocable: false`, because Claude leaves a Skill to the user as long as it's in the command menu.", "correct": false, "why": "The field only hides the command from people. Claude can use Skills that are in the menu."},
+   {"text": "Write a description that names the task and its triggers: bank statements, bookings, payments that don't match.", "correct": true, "why": "Until the Skill is used, Claude sees only the name and the description. \"Finance helper\" doesn't match either request."},
+   {"text": "Add `context: fork`, so that the Skill has its own context and Claude can examine it without a cost.", "correct": false, "why": "The field changes where the Skill runs. It has no influence on the decision to use it."},
+   {"text": "Put the two test sentences as examples at the end of the numbered steps, so that Claude recognizes them.", "correct": false, "why": "The body is loaded after the decision. Trigger words in it come too late."}
+  ]
+ },
+ {
+  "id": "D3.2.2-q3",
+  "item": "D3.2.2",
+  "kind": "single",
+  "stem": "A Skill in Claude Code:\n\n```markdown\n---\nname: explain-build\ndescription: Explains why a CI build failed.\nargument-hint: \"[run-id] [question]\"\ndisable-model-invocation: true\nallowed-tools: Bash(./ci/failed-steps.sh *)\n---\n## Failed steps\n!`./ci/failed-steps.sh $ARGUMENTS`\n\n## Task\nName the first cause and answer the question of the user, if there is one.\n```\n\n`/explain-build 88121` works. `/explain-build 88121 is it only on Windows` stops before Claude reads anything:\n\n```text\nusage: failed-steps.sh <run-id>   (got 6 arguments)\n```\n\nPeople should still be able to add a question. What do you change?",
+  "options": [
+   {"text": "Shorten `argument-hint` to `[run-id]`, so that Claude Code passes only the first word on.", "correct": false, "why": "The hint is only shown while somebody types. It doesn't filter the arguments, and people should be able to add a question."},
+   {"text": "Remove `disable-model-invocation`, so that Claude can separate the ID from the question first.", "correct": false, "why": "The field decides who may start the Skill. The text after the command would be inserted in the same way."},
+   {"text": "Use `$0` in the shell line, and write `$ARGUMENTS` in the task, where Claude reads the question.", "correct": true, "why": "`$ARGUMENTS` is the whole text, so the script received all six words. `$0` is only the first one, and Claude still sees the complete text."},
+   {"text": "Change `allowed-tools` to `Bash(*)`, because the present pattern matches just one argument.", "correct": false, "why": "The script did run, and the message comes from the script itself. The change would only approve many more commands."}
+  ]
+ },
+ {
+  "id": "D3.2.2-q4",
+  "item": "D3.2.2",
+  "kind": "single",
+  "stem": "A Skill for the end of a debugging session:\n\n```markdown\n---\nname: write-regression-test\ndescription: Writes a regression test for a bug. Use after a bug was fixed.\ncontext: fork\n---\nWrite a regression test for the bug that we just discussed. Follow the style of the tests next to it.\n```\n\nDevelopers type `/write-regression-test` without arguments after a long discussion. The result is always a question: \"Which bug do you mean?\" What solves it with the least effort for the developers?",
+  "options": [
+   {"text": "Remove `context: fork`, so that the Skill runs in the conversation in which the bug was discussed.", "correct": true, "why": "A forked Skill starts with an empty context and gets only the Skill's text. \"The bug that we just discussed\" isn't in it."},
+   {"text": "Add `allowed-tools: Read Grep`, so that the subagent can search for the bug in the repository.", "correct": false, "why": "It can approve tools, but the subagent still doesn't know which bug is meant."},
+   {"text": "Add `disable-model-invocation: true`, so that Claude doesn't start the Skill before the bug is fixed.", "correct": false, "why": "The developers start it themselves already. The missing information is the problem."},
+   {"text": "Extend the description by \"the conversation contains the bug\", so that the subagent looks there.", "correct": false, "why": "The description doesn't give access to the conversation."}
+  ]
+ },
+ {
+  "id": "D3.2.3-q1",
+  "item": "D3.2.3",
+  "kind": "single",
+  "stem": "A plugin installs without an error. Its agent `query-reviewer` is available, but the command `/sql-kit:explain-plan` doesn't exist. The tree:\n\n```text\nsql-kit/\n├── .claude-plugin/\n│   ├── plugin.json\n│   └── skills/\n│       └── explain-plan/\n│           └── SKILL.md\n└── agents/\n    └── query-reviewer.md\n```\n\nWhat's the cause?",
+  "options": [
+   {"text": "The Skill has the wrong name in the command: without a conflict, it's `/explain-plan` and has no prefix.", "correct": false, "why": "The form with the plugin's name as a prefix exists for each Skill of a plugin that was loaded. This one wasn't loaded at all."},
+   {"text": "The file `plugin.json` needs a `version`, because Claude Code ignores Skills of a plugin without one.", "correct": false, "why": "The version is optional and serves updates. The agent of the same plugin works."},
+   {"text": "The folder `agents/` hides the Skills, because a plugin offers either agents or Skills to a session.", "correct": false, "why": "One plugin can contain Skills, agents, hooks and servers at the same time."},
+   {"text": "The folder `skills/` is in the wrong place: it belongs in the root of the plugin, next to `agents/`.", "correct": true, "why": "Only the manifest belongs in `.claude-plugin/`. The agent works because its folder is in the root."}
+  ]
+ },
+ {
+  "id": "D3.2.3-q2",
+  "item": "D3.2.3",
+  "kind": "single",
+  "stem": "A plugin's hook works in the repository in which the plugin is developed. After the installation in the project `shop`, each edit shows:\n\n```text\npython3: can't open file '/home/ana/shop/scripts/check_license.py'\n```\n\nThe file `hooks/hooks.json` contains `\"command\": \"python3 ./scripts/check_license.py\"`. The script is in the plugin, under `scripts/`. What do you change?",
+  "options": [
+   {"text": "The path becomes `${CLAUDE_PROJECT_DIR}/scripts/check_license.py`.", "correct": false, "why": "This is the folder of the project `shop`, which is exactly where the script is missing."},
+   {"text": "The path becomes `${CLAUDE_PLUGIN_ROOT}/scripts/check_license.py`.", "correct": true, "why": "The placeholder points to the installed copy of the plugin, wherever it is on the user's machine."},
+   {"text": "The path becomes `~/sql-kit/scripts/check_license.py`, as on the author's machine.", "correct": false, "why": "It's a folder of the author. Other users don't have it."},
+   {"text": "Each project gets its own copy of `scripts/check_license.py`, and the path stays.", "correct": false, "why": "The error would disappear, but now each project maintains a copy, and the plugin no longer delivers the script."}
+  ]
+ },
+ {
+  "id": "D3.2.3-q3",
+  "item": "D3.2.3",
+  "kind": "single",
+  "stem": "Six developers work in one repository. They want to share a Skill for new screens, a rule for the test files and a formatting hook. All three refer to folders of this repository. Changes should be reviewed together with the code, and a new colleague should have everything after `git clone` and the trust dialog. No other repository needs them. How do you distribute the three?",
+  "options": [
+   {"text": "As a plugin in a private marketplace, with a version that's raised in the same pull request as the code.", "correct": false, "why": "It works, but it adds an installation, a name prefix and a version, for exactly one repository."},
+   {"text": "As files in each person's `~/.claude/`, installed by a script that new colleagues run after the clone.", "correct": false, "why": "Personal files aren't reviewed with the code, and they would apply in all other projects too."},
+   {"text": "As files in the repository's `.claude/` folder, committed like the rest of the code.", "correct": true, "why": "The files are versioned with the code, reviewed in the same pull request, and there after the clone. A plugin pays off with a second repository."},
+   {"text": "As managed settings, so that the three extensions are the same for everyone and nobody can remove them.", "correct": false, "why": "Managed settings are for policies of an organization. An administrator would have to make each change."}
+  ]
+ },
+ {
+  "id": "D3.2.3-q4",
+  "item": "D3.2.3",
+  "kind": "single",
+  "stem": "A team turns its `.claude/` setup into a plugin for four repositories. It copies `skills/`, `agents/`, `hooks/hooks.json` and also a `CLAUDE.md` with naming conventions into the root of the plugin. After the installation, the Skills, the agent and the hook work, but Claude doesn't know the conventions. `/context` doesn't list the file. How does the plugin deliver the conventions?",
+  "options": [
+   {"text": "As `.claude-plugin/CLAUDE.md`, because the memory file belongs next to the manifest of the plugin.", "correct": false, "why": "This folder contains only the manifest. A memory file isn't loaded from there either."},
+   {"text": "As an `@CLAUDE.md` line in the `description` of `plugin.json`, which is read when the plugin starts.", "correct": false, "why": "The description is a text for people. Imports aren't resolved in it."},
+   {"text": "As a comment in `hooks/hooks.json`, since the file of the hooks is loaded in each session.", "correct": false, "why": "The file configures programs, and its text doesn't reach Claude. In JSON, a comment would also be a syntax error."},
+   {"text": "As a Skill in `skills/` whose description says for which work the naming conventions apply.", "correct": true, "why": "Claude Code doesn't load a `CLAUDE.md` from the root of a plugin. Instructions in a plugin are delivered as a Skill."}
+  ]
+ }
+]

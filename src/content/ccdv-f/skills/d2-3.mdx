@@ -1,0 +1,291 @@
+---
+id: D2.3
+domain: D2
+title: Configuration and SDLC Integration
+summary: Whether you can work out which configuration is effective on a laptop, in CI and in a cloud session, pin what must not move, version prompts like code, and say what a change does in each environment before it ships.
+items:
+  - id: D2.3.1
+    title: Read the effective configuration from CLAUDE.md, settings.json and plugins
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.3.2
+    title: Pin models and version prompts
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.3.3
+    title: Run Claude in CI and predict the effect of a change per environment
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.3.1">
+
+<Rules>
+- **Two mechanisms, two rules.** Settings files override each other; `CLAUDE.md` files are added together.
+- **Order for settings, strongest first:** managed, command line, project local, shared project, user.
+- **Lists such as `permissions.allow` merge** across the files. Single values such as `model` don't.
+- **`deny` wins over `allow`,** in whichever file it stands.
+- **`CLAUDE.md` can't enforce.** If it must be impossible, use a permission rule or a hook.
+- **A plugin's dependencies have version ranges.** Without a range, your plugin takes each new release.
+- **Don't guess: look.** `/status`, `/context` and `claude plugin list` show what was really loaded.
+</Rules>
+
+### Settings: who wins?
+
+| Level | File or source | Reaches |
+|---|---|---|
+| 1 Managed | `managed-settings.json`, device policy, server-managed | Everyone in the organization |
+| 2 Command line | `--settings`, for one session | This run |
+| 3 Project local | `.claude/settings.local.json` | You, in this project |
+| 4 Shared project | `.claude/settings.json`, committed | Everyone with the repository |
+| 5 User | `~/.claude/settings.json` | You, in all projects |
+
+Example. What applies in this project?
+
+```json
+{
+  "user": {"model": "opus", "permissions": {"allow": ["Bash(npm run lint)"]}},
+  "shared project": {
+    "model": "claude-sonnet-5-6",
+    "permissions": {"allow": ["Bash(npm test)"], "deny": ["Read(./.env)"]}
+  },
+  "project local": {"permissions": {"allow": ["Read(./.env)"]}}
+}
+```
+
+(The three files are shown in one block to save space.)
+
+- `model`: `claude-sonnet-5-6`. The shared project file stands above the user file.
+- `allow`: all three entries, because lists merge.
+- `.env`: stays blocked. A closer `allow` doesn't cancel a `deny`.
+
+Environment variables aren't a level of this order. It's decided per pair: `ANTHROPIC_MODEL` in the shell beats the `model` key of the files, while `ANTHROPIC_DEFAULT_MODEL` applies only if no file sets `model`. Source: [settings](https://code.claude.com/docs/en/settings).
+
+A settings file is strict JSON. A comment or a trailing comma makes it invalid. An interactive session shows an error, but **a `-p` run skips the broken file and continues** with a message on stderr. So a CI job can run without its rules.
+
+### CLAUDE.md: what is in the context?
+
+Load order: managed policy, user, then the directories from the top down to the working directory; in each directory `CLAUDE.local.md` comes after `CLAUDE.md`. All of them are joined. If two contradict each other, no rule decides.
+
+- Files **above** the working directory load at the start.
+- Files in **subdirectories** load later, when Claude reads or edits something there.
+- `@path/file.md` imports another file. The path is relative to the file that contains the import. It doesn't save context.
+- `.claude/rules/*.md` with `paths` load only for matching files.
+
+The shared `settings.json`, by contrast, comes from the directory where the session starts and not from its parents. If you start in `shop/api/`, `shop/CLAUDE.md` is active and `shop/.claude/settings.json` isn't.
+
+### Plugins and versions
+
+```json
+{
+  "name": "release-notes",
+  "version": "1.4.0",
+  "dependencies": [
+    "changelog-reader",
+    {"name": "jira-bridge", "version": "~2.3.0"}
+  ]
+}
+```
+
+| Range | Accepts |
+|---|---|
+| None (`"changelog-reader"`) | Every version. A renamed tool breaks your plugin at the next update |
+| `~2.3.0` | 2.3.x |
+| `^2.3.0` | 2.3.0 and later, below 3.0.0 |
+| `=2.3.0` | Only this one |
+
+- For git sources, a range is resolved with tags of the form `jira-bridge--v2.3.4`. **If a plugin with its own repository has no matching tag, the installation fails.** For a plugin inside the marketplace's repository, the current copy is used, and the range is checked when it loads.
+- If two plugins need ranges without an overlap, installing the second one fails.
+- If the installed version is outside the range, the dependent plugin is disabled. The session itself continues.
+- A dependency in another marketplace isn't installed automatically unless the root marketplace allows it.
+
+Source: [plugin dependencies](https://code.claude.com/docs/en/plugins/dependencies).
+
+### Diagnosis in the right order
+
+| Question | Command |
+|---|---|
+| Which settings files were loaded? | `/status` |
+| Which entries were rejected? | `claude doctor` in the shell |
+| Is my `CLAUDE.md` in the context? | `/context all` |
+| Which permission rules are valid now? | `/permissions` |
+| Which version did a dependency get? | `claude plugin list` |
+| Is my configuration the cause at all? | `claude --safe-mode` |
+
+<Trap>
+
+Writing a rule into `~/.claude/settings.json` and wondering why colleagues don't have it. Or into `.claude/settings.local.json`, which git ignores. For the team, the file is `.claude/settings.json`, committed.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.3.2">
+
+<Rules>
+- **Know which names move.** An alias can point to another model tomorrow; a full ID can't.
+- **From 4.6 on, an ID without a date is a fixed version:** `claude-opus-5-6` isn't an alias.
+- **Before 4.6 the date matters:** `claude-haiku-4-5-20251001` is fixed, `claude-haiku-4-5` is an alias.
+- **Pinned doesn't mean forever.** Retired models return a 404. Plan the change before that date.
+- **A prompt is a release artifact:** in version control, reviewed, tested, with a rollback.
+- **Prompt, model, schema and tools form one version.** Evaluate and release them together.
+- **Log the version with each response.** Without it nobody can explain last week's answer.
+</Rules>
+
+### Which name moves?
+
+| Name | Where | Moves? |
+|---|---|---|
+| `claude-opus-5-6` | API | No. A new version gets a new ID |
+| `claude-haiku-4-5-20251001` | API | No |
+| `claude-haiku-4-5` | API, older generation | Yes, to the newest snapshot of 4.5 |
+| `opus`, `sonnet`, `haiku` | Claude Code | **Yes,** with new releases, and they differ per provider |
+| `ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5` | Claude Code | Fixes what `opus` means |
+
+"Pinned" means that the weights and the configuration of the model don't change. It doesn't mean that two identical requests give the same text: sampling still varies, and the infrastructure around the model can change slightly. Source: [model IDs and versions](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions).
+
+Names also differ by platform. Amazon Bedrock uses `anthropic.claude-…` with prefixes such as `us.` for some endpoints, and Google managed has its own form. Keep the ID in the configuration of each environment, not in the code.
+
+### Retirement
+
+Anthropic announces a retirement at least 60 days ahead. After the date, requests fail with a 404 `not_found_error`; there's no silent replacement on the API. Partner platforms have their own dates. A small habit prevents a night call: a list of all model IDs in use, compared each month with the [deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations).
+
+### Change a model like a dependency
+
+1. Read the migration notes. New models can reject old parameters: prefilling, `budget_tokens`, `disabled` thinking, forced tool use.
+2. Run your evaluation set with the old and the new ID, same prompt.
+3. Adapt the prompt if needed. This makes a **new** prompt version, bound to the new model.
+4. Release to a small share of traffic, watch quality, cost, latency and stop reasons.
+5. Keep the old pair (model and prompt) ready for a rollback while the old model exists.
+
+### Version prompts
+
+```python
+import hashlib
+from pathlib import Path
+
+RELEASE = {
+    "name": "claims-triage",
+    "prompt_file": "prompts/claims-triage/v14.md",
+    "model": "claude-opus-5-6",
+    "schema_version": "3",
+}
+
+prompt = Path(RELEASE["prompt_file"]).read_text(encoding="utf-8")
+prompt_hash = hashlib.sha256(prompt.encode()).hexdigest()[:12]
+
+def log_fields(response):
+    return {
+        "release": f"{RELEASE['name']}@v14",
+        "prompt_hash": prompt_hash,
+        "model": response.model,
+        "request_id": response._request_id,
+        "stop_reason": response.stop_reason,
+    }
+```
+
+- One file per prompt, not text pieces in five modules.
+- A change goes through a pull request, and the evaluation runs as a check.
+- Old versions stay unchanged. "v14, but with a small correction" is v15.
+- A conversation that's already running stays on its version, or you decide on purpose that it changes.
+- The hash shows whether somebody edited a prompt in production.
+
+This way of working is engineering practice. The API has no rule for it.
+
+<Trap>
+
+Setting `opus` in the CI workflow because "we want the best model". One morning the review comments look different and cost more, and no commit explains it. Use a full ID, and change it in a pull request.
+
+</Trap>
+
+<Trap>
+
+Calling `claude-sonnet-5-6` "unpinned" because the date is missing, and searching for a dated ID that doesn't exist. For 4.6 and later, this **is** the fixed name.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.3.3">
+
+<Rules>
+- **A runner starts empty.** It has the repository, and nothing from your laptop.
+- **`claude -p` runs without a person.** What would ask for permission is denied unless a rule allows it.
+- **`--bare` skips discovery:** hooks, skills, plugins, MCP servers and `CLAUDE.md`. Name what you need with flags.
+- **Check the result, not only the exit code:** `is_error`, `structured_output`, load errors.
+- **Give the job a limit:** turns, time, budget, and the fewest permissions.
+- **Text from a pull request is untrusted.** Treat it like user input.
+- **Before a change, list the environments** and ask which of them read this file.
+</Rules>
+
+### A job that fails in the right way
+
+```bash
+set -euo pipefail
+
+git diff origin/main...HEAD > diff.txt
+
+claude --bare -p "Review the diff on stdin. Report defects only." \
+  --model claude-sonnet-5-6 \
+  --append-system-prompt-file ci/review-rules.md \
+  --allowedTools "Read" \
+  --max-turns 8 \
+  --output-format json \
+  --json-schema "$(cat ci/review.schema.json)" \
+  < diff.txt > out.json
+
+jq -e '.is_error == false and (.structured_output != null)' out.json > /dev/null
+jq -e '[.structured_output.findings[] | select(.severity == "high")] | length == 0' out.json > /dev/null
+```
+
+| Line | Why |
+|---|---|
+| `--bare` | The job behaves the same on each machine. The [docs](https://code.claude.com/docs/en/headless) recommend it for scripts that need no hooks |
+| `--model` with a full ID | No surprise when the alias moves |
+| `--append-system-prompt-file` | With `--bare`, `CLAUDE.md` isn't read, so the rules must be passed |
+| `--allowedTools "Read"` | A reviewer needs no write access |
+| `is_error` | After an API error, `result` contains the error text. `subtype` still says `"success"` |
+| `structured_output` | It's missing if Claude declined or no valid output was produced |
+
+In bare mode, `ANTHROPIC_API_KEY` or an `apiKeyHelper` is needed; the subscription login isn't used.
+
+### GitHub Actions
+
+`anthropics/claude-code-action@v1` runs Claude Code in a workflow. With a `prompt` input it starts by itself; without one, it waits for a mention in a comment. CLI flags go into `claude_args`, plugins into `plugins` and `plugin_marketplaces`. Keys are stored as repository secrets, or you use workload identity federation without a stored key. On public repositories, GitHub doesn't give secrets to runs from forks. See [GitHub Actions](https://code.claude.com/docs/en/github-actions).
+
+### Which environment reads which file?
+
+| Change | Colleague's laptop | CI, `claude -p` | CI, `--bare` | Cloud session, one repository |
+|---|---|---|---|---|
+| Your `~/.claude/settings.json` | No | No | No | No |
+| `.claude/settings.local.json` | No | No | No | No |
+| `.claude/settings.json`, committed: hooks | After pull and trust | Yes | **No** | Yes |
+| … `deny` rules | Yes | Yes | Yes | Yes |
+| … `allow` rules | After trusting the folder | Ignored in a folder that was never trusted, as on a fresh runner. Pass `--allowedTools` | The same | No, on Anthropic's hosts |
+| `CLAUDE.md`, committed | Yes | Yes | **No** | Yes |
+| `managed-settings.json` on laptops | If deployed there | Only if the runner has it | The same | No. Server-managed settings do |
+| Exported variable in your shell | No | No | No | No. Set it in the environment |
+
+So the answer to "What does this change do?" has several lines. Example: a team adds a hook to `.claude/settings.json` that blocks edits to `infra/`. Laptops: active. CI with `claude -p`: active. The nightly job with `--bare`: **not** active, because bare mode runs no hooks. This job needs a `deny` rule or a tool list without `Edit`.
+
+<Outside source="https://code.claude.com/docs/en/headless">
+
+Without `--bare`, `claude -p` runs the hooks of a repository and connects its `.mcp.json` servers **without a trust dialog**. A job that checks out a stranger's branch therefore executes what this branch configures. The docs also announce that `--bare` will become the default for `-p` later, so write the flag explicitly if you depend on one behavior.
+
+</Outside>
+
+### Predict before you merge
+
+1. Which file changes, and which level is it?
+2. Which environments read this file? Use the table.
+3. Is there a stronger level that hides the change?
+4. When does it apply? Hooks and permissions reload in a running session; `model` is read at the start.
+5. How will you see it? For example, the first event of `--output-format stream-json --verbose` lists model, tools, MCP servers, plugins and `plugin_errors`.
+
+<Trap>
+
+Exit code 0 as proof that the review took place. A plugin that didn't load, or an MCP server with an invalid entry, is skipped, and the run ends normally. Let the job fail if `plugin_errors` or `mcp_server_errors` isn't empty.
+
+</Trap>
+
+</Item>

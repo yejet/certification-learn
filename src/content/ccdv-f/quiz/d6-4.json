@@ -1,0 +1,146 @@
+[
+  {
+    "id": "D6.4.1-q1",
+    "item": "D6.4.1",
+    "kind": "single",
+    "stem": "A tenant portal answers questions about the lease and has citations enabled. The page shows only \"The deposit is \". Response:\n\n```json\n\"content\": [\n  { \"type\": \"text\", \"text\": \"The deposit is \" },\n  { \"type\": \"text\", \"text\": \"three months' rent\", \"citations\": [ { \"type\": \"char_location\", \"document_index\": 0, \"cited_text\": \"...\" } ] },\n  { \"type\": \"text\", \"text\": \", payable in advance.\" }\n],\n\"stop_reason\": \"end_turn\"\n```\n\nWhat has to be corrected?",
+    "options": [
+      { "text": "The request: a higher `max_tokens`, because the answer was cut off after a few words", "correct": false, "why": "The stop reason is `end_turn`, and the complete sentence is in the response." },
+      { "text": "The prompt: ask Claude to write the whole answer into a single text block", "correct": false, "why": "The API divides the text so that each block can carry its citations. A prompt doesn't change this format." },
+      { "text": "The page: join all text blocks in order, and attach each citation to its own block", "correct": true, "why": "With citations, an answer has several text blocks. The page reads only the first." },
+      { "text": "The document: load it as custom content, so that sentences aren't divided", "correct": false, "why": "This changes the units of the source that can be cited. The answer still has several blocks." }
+    ]
+  },
+  {
+    "id": "D6.4.1-q2",
+    "item": "D6.4.1",
+    "kind": "single",
+    "stem": "A museum asks questions about two texts. The request fails with a 400:\n\n```json\n\"content\": [\n  { \"type\": \"document\", \"title\": \"Exhibition guide\", \"source\": { \"type\": \"text\", \"media_type\": \"text/plain\", \"data\": \"...\" }, \"citations\": { \"enabled\": true } },\n  { \"type\": \"document\", \"title\": \"Loan contract\", \"source\": { \"type\": \"text\", \"media_type\": \"text/plain\", \"data\": \"...\" } },\n  { \"type\": \"text\", \"text\": \"Until when is the painting on loan?\" }\n]\n```\n\nThe answer has to show its source. What is wrong?",
+    "options": [
+      { "text": "Citations have to be enabled on the loan contract, too, because mixed settings aren't permitted.", "correct": true, "why": "In one request, all documents have citations enabled or none. Since sources are required, it's all." },
+      { "text": "The question has to come before the documents, so that Claude knows what to cite.", "correct": false, "why": "The order isn't an error. With long documents, the question at the end is even better." },
+      { "text": "The two texts have to be joined in one document, because only one per request can be cited.", "correct": false, "why": "Several documents are possible. `document_index` says which one is meant." },
+      { "text": "The titles have to be removed, because `title` can't be used together with citations.", "correct": false, "why": "`title` is optional and permitted. It comes back as `document_title`." }
+    ]
+  },
+  {
+    "id": "D6.4.1-q3",
+    "item": "D6.4.1",
+    "kind": "single",
+    "stem": "A tax adviser's app shows sources from PDFs. For the citation below, it prints \"see pages 12–13\", and users complain that page 13 has nothing to do with the answer:\n\n```json\n{ \"type\": \"page_location\", \"document_index\": 0, \"start_page_number\": 12, \"end_page_number\": 13, \"cited_text\": \"...\" }\n```\n\nWhat is the correct output for this citation?",
+    "options": [
+      { "text": "\"see pages 13–14\", because page numbers in citations start at 0", "correct": false, "why": "PDF pages are counted from 1. Characters and blocks are counted from 0." },
+      { "text": "\"see page 12\", because the end page is exclusive", "correct": true, "why": "The range starts at page 12 and ends before page 13." },
+      { "text": "\"see page 13\", because the start page is exclusive", "correct": false, "why": "The start is included. The end isn't." },
+      { "text": "No page, because positions in a PDF citation are only estimates", "correct": false, "why": "The pointers are valid positions. The app only misreads the end of the range." }
+    ]
+  },
+  {
+    "id": "D6.4.1-q4",
+    "item": "D6.4.1",
+    "kind": "single",
+    "stem": "A notary's office wants to read `buyer`, `seller` and `price` from purchase contracts. For each value, a clerk clicks on the source and sees the passage. **The jump must always lead to an existing passage.** A small deviation in the form of the answer is acceptable. The first try, with citations and `output_config.format` in one request, ends in a 400. Which solution fits?",
+    "options": [
+      { "text": "Keep the schema, and add a field `source_page` that Claude fills in for each value", "correct": false, "why": "The page number is generated text. It can be wrong or not exist at all." },
+      { "text": "Keep both, and send the request with the beta header for structured outputs", "correct": false, "why": "The two features exclude each other. A header doesn't change that." },
+      { "text": "Keep the schema, and ask Claude in the prompt to copy the passage exactly", "correct": false, "why": "Copied text can differ from the original. Without a check in code, the jump may lead nowhere." },
+      { "text": "Keep the citations, ask for one line `field: value` per field, and parse the text blocks", "correct": true, "why": "Pointers from the citations feature are guaranteed to be valid, and the office accepts a less strict form." }
+    ]
+  },
+  {
+    "id": "D6.4.2-q1",
+    "item": "D6.4.2",
+    "kind": "single",
+    "stem": "A hospital's internal assistant answers from its hygiene plan. The system prompt says: \"If the plan doesn't contain the answer, say so.\" For questions that the plan doesn't cover, plausible instructions still appear. The request uses this schema:\n\n```json\n{ \"type\": \"object\", \"properties\": { \"instruction\": { \"type\": \"string\", \"description\": \"The instruction for the staff\" } }, \"required\": [\"instruction\"], \"additionalProperties\": false }\n```\n\nWhat is the most effective change?",
+    "options": [
+      { "text": "Add a field `status` with `found` and `not_found`, and permit `null` for `instruction`", "correct": true, "why": "The schema demands an instruction and so contradicts the prompt. With a status, \"not found\" is a valid answer that code recognizes." },
+      { "text": "Repeat the sentence about missing answers in the user turn, directly after the question", "correct": false, "why": "The prompt already permits it. The form of the answer still has no place for it." },
+      { "text": "Add a field `confidence` from 0 to 1, and hide instructions with a value below 0.7", "correct": false, "why": "Claude estimates this number itself. An invented instruction can also have a high value." },
+      { "text": "Remove the schema, and search the text for phrases such as \"doesn't contain\"", "correct": false, "why": "Claude could then say it, but your code would depend on the wording of free text." }
+    ]
+  },
+  {
+    "id": "D6.4.2-q2",
+    "item": "D6.4.2",
+    "kind": "single",
+    "stem": "A machine builder's assistant uses retrieval. For \"What does error E-417 mean?\", it answers `NOT_FOUND`, although the manual explains the code. Log:\n\n```text\nquery      \"What does error E-417 mean?\"\nretrieved  1. \"General notes on error messages\"      score 0.81\n           2. \"What to do when the machine stops\"    score 0.78\n           3. \"Contacting customer service\"          score 0.74\nanswer     NOT_FOUND\n```\n\nThe search uses only embeddings. What should be changed?",
+    "options": [
+      { "text": "The prompt: allow Claude to add general knowledge when passages aren't enough", "correct": false, "why": "Claude can't know the meaning of this manufacturer's code. It would guess." },
+      { "text": "The prompt: weaken the rule for `NOT_FOUND`, because it is applied too often", "correct": false, "why": "The rule worked correctly: none of the three passages explains E-417." },
+      { "text": "The search: add keyword matching, so that exact codes such as E-417 are found", "correct": true, "why": "The right passage never reached the prompt. Embeddings find similar topics, and an exact code needs an exact match." },
+      { "text": "The model: use a more capable one that reads the three passages more thoroughly", "correct": false, "why": "The answer isn't in these passages, no matter how thoroughly they're read." }
+    ]
+  },
+  {
+    "id": "D6.4.2-q3",
+    "item": "D6.4.2",
+    "kind": "single",
+    "stem": "An assistant for building regulations made up answers, so the team tightened the prompt: \"Reply NOT_FOUND unless the documents answer the question completely and literally.\" Evaluation:\n\n| | Before | After |\n|---|---|---|\n| Unanswerable questions with an invented answer | 14% | 1% |\n| Answerable questions with `NOT_FOUND` | 3% | 29% |\n\nThe right passages were in the prompt in all cases. Users now avoid the assistant. What is the best next step?",
+    "options": [
+      { "text": "Keep the prompt, because invented answers are worse, and explain the strict rule to the users", "correct": false, "why": "An assistant that denies almost a third of the answers it has isn't used. The rule can be more precise without being weak." },
+      { "text": "Accept a cited passage as sufficient support, and add a form for partial answers", "correct": true, "why": "The strict words reject answers in other wording. Support by a passage stops inventions, and the partial form saves incomplete answers." },
+      { "text": "Return to the old prompt, and show a warning that answers may be incorrect", "correct": false, "why": "This gives up the progress against inventions. A warning doesn't make a false regulation correct." },
+      { "text": "Improve the retrieval, because `NOT_FOUND` shows that passages weren't found", "correct": false, "why": "The table says that the passages were in the prompt. The error is in the instruction." }
+    ]
+  },
+  {
+    "id": "D6.4.2-q4",
+    "item": "D6.4.2",
+    "kind": "multi",
+    "stem": "An airline's assistant answers from the current baggage rules. The evaluation has 200 questions that customers often ask, and all of them can be answered from the rules. The result is 98%. In production, invented answers appear. Which additional cases would have shown the defect? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "Questions about a similar topic that the rules don't cover, with \"not found\" as the expected result", "correct": true, "why": "The set has no question without an answer. Near misses show if the assistant fills the gap." },
+      { "text": "200 more frequent questions from the call center, all of them answered in the rules", "correct": false, "why": "More of the same measures the same. The behavior at a missing answer is still not tested." },
+      { "text": "The same 200 questions in five languages, to test the understanding in other wording", "correct": false, "why": "This is useful for other reasons, but each question still has an answer in the rules." },
+      { "text": "Questions with a false premise, such as a free item that the rules don't grant", "correct": true, "why": "They tempt the assistant to confirm something that isn't there. A grounded answer contradicts the premise." }
+    ]
+  },
+  {
+    "id": "D6.4.3-q1",
+    "item": "D6.4.3",
+    "kind": "single",
+    "stem": "A swimming pool operator's staff assistant searches the operating rules with a vector index and sends the three best chunks. The rules have 45 pages, about 30,000 tokens, and change twice a year. Staff ask 300 to 500 questions per hour. Log of a wrong answer:\n\n```text\nquestion   \"May a group of 9-year-olds use the diving pool at 7 pm?\"\nretrieved  rule 12 (diving pool)   rule 31 (groups)   rule 8 (opening times)\nmissing    rule 44 (children after 6 pm)\n```\n\nMost wrong answers follow this pattern: one of several rules is missing. Which design fits these rules best?",
+    "options": [
+      { "text": "The same index with smaller chunks, so that each rule is matched more precisely", "correct": false, "why": "Single rules are found more precisely, but nothing ensures that all rules that apply are among the three. For 45 pages, the index has no benefit." },
+      { "text": "One subagent per chapter, whose reports are combined into the answer by a main agent", "correct": false, "why": "Many calls per question for a text that fits easily into one request." },
+      { "text": "Fine-tuning a model on the rules, so that they don't have to be sent each time", "correct": false, "why": "This gives no reliable source for a rule, and each change needs new training." },
+      { "text": "No index: the complete rules in each request, with a cache breakpoint after them", "correct": true, "why": "The set is small, stable and used all the time. The cache stays warm, and no rule can be missed." }
+    ]
+  },
+  {
+    "id": "D6.4.3-q2",
+    "item": "D6.4.3",
+    "kind": "single",
+    "stem": "A publisher has a magazine archive of about 6 million tokens. Editors ask for single facts, such as \"In which issue did we report on the 1998 flood?\" About 80 articles are added each day and should be found on the same day. The first design loads the whole archive into the prompt, \"because modern models have large windows\". What do you recommend?",
+    "options": [
+      { "text": "Retrieval with an index of all articles that takes in the new ones every day", "correct": true, "why": "The archive is larger than any window of current models, a question needs a few passages, and new articles only have to be added to the index." },
+      { "text": "The whole archive with prompt caching, so that repeated questions are cheap", "correct": false, "why": "Caching makes tokens cheaper. It doesn't make 6 million tokens fit." },
+      { "text": "A summary of each year in the prompt, so that the archive fits into the window", "correct": false, "why": "It would fit, but the single facts that are asked for get lost in summaries." },
+      { "text": "Only the last two years in full, because older articles are rarely asked for", "correct": false, "why": "The example question is about 1998. The archive would be blind for exactly such questions." }
+    ]
+  },
+  {
+    "id": "D6.4.3-q3",
+    "item": "D6.4.3",
+    "kind": "single",
+    "stem": "A specialist law firm asks four to six questions per day about a collection of 100,000 tokens, spread over the day. For the calculation, assume: normal input costs 1 unit per token, a cache write 1.25, a cache read 0.1, and cache entries expire after five minutes without use. Retrieval would send 5,000 tokens per question; its index costs almost nothing here. Answers from both designs were equally good in a test. Which statement is right?",
+    "options": [
+      { "text": "The full set with caching wins, since a question then costs only 10,000 units.", "correct": false, "why": "This is the price of a cache hit. With hours between the questions, the entry has expired each time." },
+      { "text": "The full set without caching wins, since no write has to be paid at 125,000 units.", "correct": false, "why": "It's right that caching is a loss here. But 100,000 units per question is still twenty times the cost of retrieval." },
+      { "text": "Retrieval wins, since nearly every question would find an expired cache entry.", "correct": true, "why": "5,000 units stand against a new write almost every time. Caching needs traffic that keeps the entry alive." },
+      { "text": "Both cost about the same, since the cache lowers the full set to the size of the passages.", "correct": false, "why": "Even with a hit, it would be 10,000 against 5,000, and here there are almost no hits." }
+    ]
+  },
+  {
+    "id": "D6.4.3-q4",
+    "item": "D6.4.3",
+    "kind": "single",
+    "stem": "A bike rental company's assistant answers from an index that is rebuilt every night. It contains the terms of rental (changed twice a year) and a list with the free bikes per station. Customers complain that they're sent to empty stations. The terms are answered correctly. What should the developer change?",
+    "options": [
+      { "text": "Rebuild the whole index every hour, so that the bike list is at most one hour old", "correct": false, "why": "In one hour, a station can become empty several times. The effort rises for the terms too, which don't change." },
+      { "text": "Take the bike list out of the index, and get the number with a tool call when it is asked for", "correct": true, "why": "Values that change by the minute belong in a live query. The terms are stable and work well in the index." },
+      { "text": "Put the bike list into the system prompt, because Claude reads it more reliably there", "correct": false, "why": "The place doesn't make the numbers newer. Each update would also break the cache." },
+      { "text": "Tell the assistant to add that the numbers may have changed since the last night", "correct": false, "why": "This is honest, but the customer still stands at an empty station." }
+    ]
+  }
+]

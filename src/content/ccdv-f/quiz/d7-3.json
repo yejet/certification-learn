@@ -1,0 +1,158 @@
+[
+  {
+    "id": "D7.3.1-q1",
+    "item": "D7.3.1",
+    "kind": "single",
+    "stem": "A start-up tests a learning app in the browser. The first version reported an error about a browser-like environment. A developer then wrote:\n\n```typescript\nconst client = new Anthropic({\n  apiKey: import.meta.env.VITE_ANTHROPIC_KEY,\n  dangerouslyAllowBrowser: true,\n});\n```\n\nIt works. The app goes online for all students next week. What has to happen before that?",
+    "options": [
+      { "text": "Restrict the key to one workspace with a low spend limit, and keep the code", "correct": false, "why": "This limits the damage, but every visitor still has the key and can use up the budget." },
+      { "text": "Encrypt the key in the build, and decrypt it in the browser before the first call", "correct": false, "why": "The browser gets the ciphertext and the means to decrypt it, so the visitor gets both, too." },
+      { "text": "Load the key after login from an endpoint of your own, and keep it only in memory", "correct": false, "why": "The key still reaches the browser. Every logged-in student can read it there." },
+      { "text": "Move the call to a backend that holds a new key, and disable the one used so far", "correct": true, "why": "`VITE_` variables are written into the delivered code. Only a call from the server keeps the key secret, and the old one counts as exposed." }
+    ]
+  },
+  {
+    "id": "D7.3.1-q2",
+    "item": "D7.3.1",
+    "kind": "single",
+    "stem": "A garden app calls Claude through its own backend. The key is only on the server:\n\n```typescript\napp.post(\"/api/claude\", requireLogin, async (req, res) => {\n  const message = await client.messages.create(req.body);\n  res.json(message);\n});\n```\n\nThe monthly report shows a model that the app doesn't use and answers with 60,000 tokens. The key hasn't leaked. What is the cause?",
+    "options": [
+      { "text": "The endpoint lets each user determine model, length and prompt of the request", "correct": true, "why": "Logged-in users send their own requests at your cost. The server has to set these values and accept only the question." },
+      { "text": "The login is missing, so strangers can call the endpoint from other websites", "correct": false, "why": "`requireLogin` is there. The abuse comes from users who are logged in." },
+      { "text": "The complete `message` goes back to the browser, and it contains the key", "correct": false, "why": "The response contains content, stop reason and usage. The key isn't in it." },
+      { "text": "The SDK switches to another model when the one requested is overloaded", "correct": false, "why": "The model is a field of the request. The SDK sends what's in `req.body`." }
+    ]
+  },
+  {
+    "id": "D7.3.1-q3",
+    "item": "D7.3.1",
+    "kind": "single",
+    "stem": "In a review, you find this Dockerfile. The image was pushed to the company's registry, which 200 employees can read:\n\n```dockerfile\nFROM python:3.13-slim\nENV ANTHROPIC_API_KEY=sk-ant-api...\nCOPY . /app\nRUN unset ANTHROPIC_API_KEY\nCMD [\"python\", \"/app/main.py\"]\n```\n\nWhat do you ask for?",
+    "options": [
+      { "text": "Move `unset` directly behind `ENV`, so that no other layer can see the key", "correct": false, "why": "`unset` works only in the shell of its own `RUN` step. `ENV` remains in the image's configuration." },
+      { "text": "Make the registry readable only for the team, and leave the image unchanged", "correct": false, "why": "The circle gets smaller, but 200 people had access, and the key is still in each copy." },
+      { "text": "Pass the key in at start from the secrets manager, and replace the current key", "correct": true, "why": "The image then contains no secret. The old key was readable for many, so it must be replaced." },
+      { "text": "Copy the key from a `.env` file in the image, so that it isn't in the Dockerfile", "correct": false, "why": "The file is then in a layer of the image and can be read just as easily." }
+    ]
+  },
+  {
+    "id": "D7.3.1-q4",
+    "item": "D7.3.1",
+    "kind": "single",
+    "stem": "A team changed its CI job from a stored key to workload identity federation. The job succeeds. A week later, the usage report still shows all its calls under the old key. The environment of the job:\n\n```text\nANTHROPIC_API_KEY=sk-ant-api...          (CI secret, used only by this job)\nANTHROPIC_FEDERATION_RULE_ID=fdrl_...\nANTHROPIC_ORGANIZATION_ID=...\nANTHROPIC_IDENTITY_TOKEN_FILE=/var/run/token\n```\n\nThe SDK documentation says that an API key in the environment has priority over federation. What should the team do?",
+    "options": [
+      { "text": "Set the federation variables before the key, so that the SDK finds them first", "correct": false, "why": "The priority is fixed in the SDK. The order of the variables has no influence." },
+      { "text": "Remove the key from the environment, check the calls, and then delete the key", "correct": true, "why": "Only without the key does the SDK use federation. The check shows that it works before the old way is closed for good." },
+      { "text": "Keep both, because the key is a useful reserve in case federation fails", "correct": false, "why": "It isn't a reserve: it's always used. The long-lived secret that should go away remains." },
+      { "text": "Extend the lifetime of the federation token, because it expires before the calls", "correct": false, "why": "Federation isn't used at all. An expired token would cause errors and not calls under the key." }
+    ]
+  },
+  {
+    "id": "D7.3.2-q1",
+    "item": "D7.3.2",
+    "kind": "single",
+    "stem": "An administrator gives the backend team a credential for a new chat service: \"This one can do everything in our organization.\" It begins with `sk-ant-admin`. The first call to `/v1/messages` is rejected. What should the team request?",
+    "options": [
+      { "text": "An additional role for this key, so that it can also send messages", "correct": false, "why": "An Admin API key can't call Claude. No role changes that, and the service shouldn't have it anyway." },
+      { "text": "The ID of the default workspace, to send it as a header with this key", "correct": false, "why": "The header selects a workspace for keys that can call Claude. This kind can't." },
+      { "text": "The permission to create its own keys through the Admin API at each start", "correct": false, "why": "The service would keep a credential that manages the whole organization. The Admin API doesn't create key secrets either." },
+      { "text": "A key for calling Claude that is limited to the workspace of this service", "correct": true, "why": "The service gets exactly what it needs. The admin key belongs back in the hands of the administration." }
+    ]
+  },
+  {
+    "id": "D7.3.2-q2",
+    "item": "D7.3.2",
+    "kind": "single",
+    "stem": "A team uploads a rulebook with the Files API in `staging` and tests with it. Then it releases the same code with the key for `production` and the same `file_id` in the configuration. Each request that uses the file fails with a 404. Listing the files with the staging key still shows it. What is the solution?",
+    "options": [
+      { "text": "Upload the rulebook in the production workspace, and configure the new ID there", "correct": true, "why": "Files belong to the workspace in which they were uploaded. Each environment needs its own file and its own ID." },
+      { "text": "Use the staging key in production for all requests that need the file", "correct": false, "why": "It works, and it removes the separation: limits, costs and rights of the two environments get mixed." },
+      { "text": "Wait and repeat, because files are only copied to other workspaces after some time", "correct": false, "why": "Files aren't copied. The 404 remains." },
+      { "text": "Raise the rate limit of the production workspace, because the file isn't loaded in time", "correct": false, "why": "A rate limit causes a 429. A 404 says that the file doesn't exist for this key." }
+    ]
+  },
+  {
+    "id": "D7.3.2-q3",
+    "item": "D7.3.2",
+    "kind": "single",
+    "stem": "On Tuesday, the customer chat got 429 errors for two hours. At the same time, a developer ran a load test. Overview:\n\n| Application | Key | Workspace |\n|---|---|---|\n| Customer chat | `key-main` | Default |\n| Load test | `key-main` | Default |\n| Reports | `key-main` | Default |\n\nThe organization's rate limit isn't to be raised. Which change prevents a repetition?",
+    "options": [
+      { "text": "Give the load test a key of its own in the default workspace, so that its calls can be seen", "correct": false, "why": "You'd see the cause more quickly. But both still draw on the same limit." },
+      { "text": "Let the customer chat repeat its calls more often, with shorter pauses between them", "correct": false, "why": "This produces still more requests against the limit that's already used up." },
+      { "text": "Give development its own workspace and key, with a rate limit below the organization's", "correct": true, "why": "The load test then reaches its own small limit, and the rest stays free for production." },
+      { "text": "Run load tests only at night, and announce them to all teams a day before", "correct": false, "why": "This depends on discipline. A loop in a test on a Tuesday would have the same effect." }
+    ]
+  },
+  {
+    "id": "D7.3.2-q4",
+    "item": "D7.3.2",
+    "kind": "single",
+    "stem": "Every night, a job translates new product texts. On the first of the month, it fails with a 401. Nothing in the code was changed. The Console shows about the key used:\n\n```text\nname: translate-test    type: personal    owner: M. Keller (left the company on the 31st)\n```\n\nWhat is the lasting solution?",
+    "options": [
+      { "text": "Create a personal key for M. Keller's successor, and note it in the handover", "correct": false, "why": "The job runs again until the next person leaves or changes the team." },
+      { "text": "Run the job under a service account that has access to its workspace only", "correct": true, "why": "An unattended job needs an identity of its own. It doesn't depend on any person's employment." },
+      { "text": "Use the Admin API key for the job, because it doesn't belong to a person", "correct": false, "why": "This key can't call Claude, and it has far too many rights for a translation job." },
+      { "text": "Repeat the call after a 401 with growing pauses, until the key is accepted", "correct": false, "why": "A 401 is lasting here: the key ended with its owner's access." }
+    ]
+  },
+  {
+    "id": "D7.3.2-q5",
+    "item": "D7.3.2",
+    "kind": "multi",
+    "stem": "A bank separates development and production of its Claude application. Requirements: a mistake in development must not use up the production budget, and a stolen development key must give no access to production files. Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "Two keys in the same workspace, named `dev` and `prod`", "correct": false, "why": "The names help with reports. Files and limits are shared, so neither requirement is met." },
+      { "text": "Separate workspaces for the two environments, each with keys scoped to it", "correct": true, "why": "Files belong to a workspace. A development key doesn't reach those of production." },
+      { "text": "A line in the logs that says which environment has sent each request", "correct": false, "why": "This makes errors visible afterwards. It prevents neither of them." },
+      { "text": "A spend limit on the development workspace that is well below the total budget", "correct": true, "why": "A mistake then stops at the limit of its own workspace, and the rest is left for production." }
+    ]
+  },
+  {
+    "id": "D7.3.3-q1",
+    "item": "D7.3.3",
+    "kind": "single",
+    "stem": "At 10:00, a colleague reports that the production key has been in a public repository since 9:20. A new key can be distributed in 25 minutes. The service is an internal search that can be down for a short time. What do you do first?",
+    "options": [
+      { "text": "Disable the key in the Console, and then create and distribute a new one", "correct": true, "why": "Bots find public keys within minutes. The outage is short and acceptable, and foreign use isn't." },
+      { "text": "Distribute the new key, and disable the old one as soon as all servers have it", "correct": false, "why": "This is the right order for a planned rotation. After a leak, it gives strangers 25 more minutes." },
+      { "text": "Remove the commit from the history with a force push, and then watch the usage", "correct": false, "why": "Copies and forks may exist already. The key remains valid for everybody who has it." },
+      { "text": "Set the repository to private, and check the usage since 9:20 for foreign calls", "correct": false, "why": "The check is useful, but later. Until then, the key can still be used." }
+    ]
+  },
+  {
+    "id": "D7.3.3-q2",
+    "item": "D7.3.3",
+    "kind": "single",
+    "stem": "A runbook for the planned rotation, twice a year:\n\n```text\n1. Create new key\n2. Disable old key\n3. Write new key into the secrets manager\n4. Restart the 12 services one after the other (about 40 minutes)\n5. Delete old key\n```\n\nEach rotation causes 401 errors, although no key has leaked. Which change ends the errors?",
+    "options": [
+      { "text": "Restart all 12 services at the same time, so that step 4 takes two minutes", "correct": false, "why": "The errors get shorter, but between steps 2 and 4 they still occur. The restart itself also causes an outage." },
+      { "text": "Let the services repeat a 401 for up to 40 minutes, until the new key has arrived", "correct": false, "why": "A service that reads the key at its start keeps repeating with the old one." },
+      { "text": "Skip step 2, and delete the old key directly after the new one was created", "correct": false, "why": "The errors remain, and the step back is lost, since deleting is final." },
+      { "text": "Move step 2 behind step 4, once usage shows that the old key is no longer used", "correct": true, "why": "Both keys are valid during the change. The old one is switched off when nobody needs it any longer." }
+    ]
+  },
+  {
+    "id": "D7.3.3-q3",
+    "item": "D7.3.3",
+    "kind": "single",
+    "stem": "Usage report of a small company, grouped by key. The applications use only a Sonnet model:\n\n| Key | Normal day | Yesterday |\n|---|---|---|\n| `shop-prod` | 9.0M tokens, Sonnet | 10.1M tokens, Sonnet |\n| `reports-prod` | 1.2M tokens, Sonnet | 0 tokens |\n| `dev-anna` | 0.1M tokens, Sonnet | 0.9M tokens, Opus, 2 to 5 am |\n\nThe total rose by 7%, which is below the alarm limit of 20%. What deserves attention first?",
+    "options": [
+      { "text": "`shop-prod`, because it has the largest increase in tokens", "correct": false, "why": "12% more with the same model is a normal variation. Its size only hides the small one." },
+      { "text": "`reports-prod`, because a key without any calls has probably been stolen", "correct": false, "why": "A stolen key shows more calls and not fewer. The job may have failed, which should be checked after the leak." },
+      { "text": "`dev-anna`: disable it, and find out where these calls came from", "correct": true, "why": "Nine times the usual amount, a foreign model and the time of day point to misuse. The total doesn't show it." },
+      { "text": "None, because the total is below the alarm limit and varies each day", "correct": false, "why": "The limit looks at the organization. A leak in a small key disappears there, so alarms are needed per key." }
+    ]
+  },
+  {
+    "id": "D7.3.3-q4",
+    "item": "D7.3.3",
+    "kind": "single",
+    "stem": "A company has created a new key every quarter for two years. The Console shows for one application:\n\n```text\nshop-2026-q4   active   last used: today\nshop-2026-q3   active   last used: yesterday, 03:00 (one call per night)\nshop-2026-q2   active   last used: 6 months ago\n... 5 older keys, all active, last used: over 6 months ago\n```\n\nWhat is the right way to clean up?",
+    "options": [
+      { "text": "Delete all except `shop-2026-q4`, because each older key is a risk", "correct": false, "why": "The nightly job with `q3` would fail, and a deleted key can't be brought back." },
+      { "text": "Disable the six unused keys now, and `q3` after its nightly job has been moved", "correct": true, "why": "Disabling can be undone if somebody still needs one. `q3` is in use, so its user comes first." },
+      { "text": "Leave the old keys active, but reduce the spend limit of the workspace", "correct": false, "why": "The limit also applies to the current key. Seven unnecessary keys could still be misused." },
+      { "text": "Set an expiry date on the old keys, so that they end one after the other", "correct": false, "why": "The expiry is chosen when a key is created and can't be set later." }
+    ]
+  }
+]

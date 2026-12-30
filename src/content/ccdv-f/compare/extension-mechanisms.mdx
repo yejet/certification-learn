@@ -1,0 +1,61 @@
+---
+title: "Extending Claude Code: Skill, command, rule, hook, subagent, plugin"
+items: [D3.2.1, D3.2.2, D3.2.3]
+---
+
+## Verdict
+
+- It must happen each time → **hook**
+- A procedure that's needed sometimes → **Skill**
+- A procedure that only a person may start → **Skill as a command**, with `disable-model-invocation: true`
+- A convention for certain files → **rule with `paths`**
+- Much reading, a short result → **subagent**
+- The same setup in several repositories → **plugin**
+
+| | Skill | Command | Rule | Hook | Subagent | Plugin |
+|---|---|---|---|---|---|---|
+| Starts when | Claude finds the description fitting, or you type `/name` | You type `/name` | The session starts, or a file matches `paths` | An event occurs | Claude delegates, or you ask for it | It's enabled |
+| Runs in | The conversation, or a fork | The conversation | The conversation | A process outside the model | Its own context | – |
+| Guaranteed to run | No | When you type it | It loads. Claude may not follow it | **Yes** | No | – |
+| Can block a tool call | No | No | No | **Yes**, on `PreToolUse` | No | Through its hooks |
+| Context cost | Description, then the body on use | None until you start it, if Claude can't invoke it | The full text once loaded | None, unless it returns text | Description and result | The sum of its parts |
+| Place in a repository | `.claude/skills/<name>/SKILL.md` | The same, or `.claude/commands/<name>.md` | `.claude/rules/*.md` | `hooks` in the settings | `.claude/agents/*.md` | Its own folder with `.claude-plugin/plugin.json` |
+| Place in a plugin | `skills/` | `commands/` | Not available: use a Skill | `hooks/hooks.json` | `agents/` | – |
+
+State on 30 December 2026, from the [feature overview](https://code.claude.com/docs/en/features-overview), [Skills](https://code.claude.com/docs/en/skills), [hooks](https://code.claude.com/docs/en/hooks), [subagents](https://code.claude.com/docs/en/sub-agents) and [plugins](https://code.claude.com/docs/en/plugins/overview). The guide counts the slash command as a separate mechanism. In the docs, commands are part of Skills.
+
+## When to pick each mechanism
+
+<div className="picks">
+
+### Skill
+- Steps, templates or reference knowledge that a part of the tasks needs. Claude can start it by itself.
+
+### Command
+- The same, but with side effects or at a moment that a person chooses: a release, a cleanup.
+
+### Rule
+- Naming, style and structure for one kind of file or one folder. Nobody should have to remember to start it.
+
+### Hook
+- Formatting, checks, blocking, logging. A script can decide it without judgment.
+
+### Subagent
+- Examining logs or code where only the conclusion matters, or work with fewer tools.
+
+### Plugin
+- Delivery with a version to other repositories or teams. For one repository, commit `.claude/`.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **A Skill for "always":** a good description raises the probability. Only a hook makes it certain.
+- **A hook for "is this text helpful?":** a script can't judge that.
+- **`allowed-tools` as a limit:** it approves in advance. It doesn't take tools away.
+- **`PostToolUse` to prevent something:** the action has already happened.
+- **`context: fork` for a text that refers to the conversation:** the fork doesn't see it.
+
+</div>

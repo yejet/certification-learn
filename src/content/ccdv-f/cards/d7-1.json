@@ -1,0 +1,13 @@
+[
+  { "id": "D7.1.1-c1", "item": "D7.1.1", "front": "Jailbreak or indirect injection: who attacks?", "back": "Jailbreak: the user. Indirect injection: a third party through content that the agent reads, while the user is honest." },
+  { "id": "D7.1.1-c2", "item": "D7.1.1", "front": "Which three conditions together make data theft possible?", "back": "Untrusted content, access to private data, and a way out. Remove one, and the path is cut." },
+  { "id": "D7.1.1-c3", "item": "D7.1.1", "front": "The text comes from your own CRM. Is it trusted?", "back": "Only if the author is. What customers typed into a form remains foreign text." },
+  { "id": "D7.1.1-c4", "item": "D7.1.1", "front": "Which way out exists without any sending tool?", "back": "An image in Markdown whose address contains data. The browser sends it when it displays the answer." },
+  { "id": "D7.1.1-c5", "item": "D7.1.1", "front": "Which entries are often forgotten on the injection map?", "back": "File names, subjects, event titles, metadata, invisible text in PDFs, memory and summaries of earlier sessions." },
+  { "id": "D7.1.2-c1", "item": "D7.1.2", "front": "Where does third-party content belong in the request?", "back": "In a `tool_result`, JSON-encoded and with its source. Never in `system` or as plain user text." },
+  { "id": "D7.1.2-c2", "item": "D7.1.2", "front": "Why not put your own instruction in a tool result?", "back": "Claude treats it as foreign data and may ignore or report it. Use the system prompt, the next user turn or a mid-conversation system message." },
+  { "id": "D7.1.2-c3", "item": "D7.1.2", "front": "The screening model stops with `refusal`. What does the code do?", "back": "It treats the content as suspicious. Without a clear verdict, nothing passes (fail closed)." },
+  { "id": "D7.1.2-c4", "item": "D7.1.2", "front": "Which layers limit the harm even if an injection succeeds?", "back": "Few rights, limited recipients and domains, and checks in code. Prompt policy and screening only lower the probability." },
+  { "id": "D7.1.2-c5", "item": "D7.1.2", "front": "How do you know that a defense doesn't break the agent?", "back": "Measure two numbers per version: successful attacks, and normal tasks completed." },
+  { "id": "D7.1.2-c6", "item": "D7.1.2", "front": "Reader and actor: how does the pattern work?", "back": "The reader sees the foreign text and has no tools. It returns enums and numbers. The actor has the tools and never sees the text." }
+]

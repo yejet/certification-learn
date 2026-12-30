@@ -1,0 +1,311 @@
+---
+id: D6.4
+domain: D6
+title: Grounding and Source Citation
+summary: Whether you can build a request that answers from the supplied documents, points to the exact place, says when there's no answer, and gets its documents in the way that fits size, cost and freshness.
+items:
+  - id: D6.4.1
+    title: Ground answers in documents, with citations
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.4.2
+    title: Return 'not found' when the documents have no answer
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.4.3
+    title: Choose the full document set or retrieval
+    priority: high
+    sources: [gaps/D6]
+---
+
+<Item id="D6.4.1">
+
+<Rules>
+- **Grounding needs two things:** the documents in the request, and the instruction to answer only from them.
+- **Citations are a feature, not a prompt.** Set `"citations": {"enabled": true}` on the document block, and the API delivers pointers to the source.
+- **All or none:** in one request, every document has citations enabled, or no document has.
+- **The answer comes in several text blocks,** each with its own list of citations. Join all blocks, and keep the citations with their block.
+- **`title` and `context` go to the model but can't be cited.** Only the content of `source` can.
+- **The pointer is guaranteed, the conclusion isn't.** The place exists. Whether it supports the sentence, you have to test.
+- **Citations and `output_config.format` exclude each other:** 400.
+</Rules>
+
+### The request
+
+```python
+response = client.messages.create(
+    model="claude-opus-5-6",
+    max_tokens=2048,
+    system="Answer only from the attached documents. If they don't contain the answer, say so.",
+    messages=[
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "document",
+                    "source": {"type": "text", "media_type": "text/plain", "data": manual_text},
+                    "title": "Service manual, pump P-20",
+                    "context": "Revision 7, valid since March 2026",
+                    "citations": {"enabled": True},
+                    "cache_control": {"type": "ephemeral"},
+                },
+                {"type": "text", "text": "How often must the seal be replaced?"},
+            ],
+        }
+    ],
+)
+```
+
+The document stands before the question, and the cache breakpoint is on the document, so the next question about the same manual reads it from the cache.
+
+### The response
+
+```json
+{
+  "content": [
+    { "type": "text", "text": "The seal must be replaced " },
+    {
+      "type": "text",
+      "text": "every 4,000 operating hours",
+      "citations": [
+        {
+          "type": "char_location",
+          "cited_text": "Replace the shaft seal every 4,000 operating hours.",
+          "document_index": 0,
+          "document_title": "Service manual, pump P-20",
+          "start_char_index": 18211,
+          "end_char_index": 18262
+        }
+      ]
+    },
+    { "type": "text", "text": "." }
+  ],
+  "stop_reason": "end_turn"
+}
+```
+
+| Source | Citation type | Position |
+|---|---|---|
+| Plain text | `char_location` | Characters, from 0, end exclusive |
+| PDF | `page_location` | Pages, from 1, end exclusive |
+| Custom content blocks | `content_block_location` | Blocks, from 0, end exclusive |
+| `search_result` block | `search_result_location` | `source`, `title` and block range |
+
+A PDF citation with `start_page_number: 5` and `end_page_number: 6` means page 5 only. `document_index` counts all documents of the request from 0, over all messages.
+
+**Granularity.** Plain text and PDFs are divided into sentences. Custom content is used as you deliver it, one block being the smallest unit. Take it for transcripts, lists or table rows that must be cited as a whole.
+
+**Limits.** Only text can be cited. A scanned PDF without a text layer is an image: Claude can read it, but can't cite it. Run OCR first.
+
+### Passages from your own search
+
+If a tool of yours finds the passages, return them as [`search_result` blocks](https://platform.claude.com/docs/en/build-with-claude/search-results). Each carries its own address, which you can show as a link:
+
+```json
+{
+  "type": "search_result",
+  "source": "https://intranet.example/hr/travel#hotels",
+  "title": "Travel policy, hotels",
+  "content": [{ "type": "text", "text": "The limit per night is 140 euros." }],
+  "citations": { "enabled": true }
+}
+```
+
+These blocks can be in a `tool_result` or directly in a user message. Citations are off by default here too.
+
+### Show and check the sources
+
+- Loop over **all** text blocks. `content[0].text` often ends in the middle of the sentence.
+- Build the link from the location fields, not from a URL that Claude wrote in the text.
+- Rule for the interface: a statement without a citation is marked as such, or not shown.
+- `cited_text` isn't billed as output. When you ask for quotes in the prompt instead, you pay for them, and they can be inexact.
+- When streaming, citations arrive as `citations_delta` events inside the text block.
+
+### Structured data and sources together
+
+Since `output_config.format` isn't possible with citations, you have two ways:
+
+| Way | How | Price |
+|---|---|---|
+| Citations, form by prompt | "One line per field, `name: value`", then parse the blocks | You parse text; not every field is sure to have a citation |
+| Schema, source by field | Fields `value`, `quote`, `page` in the JSON | The quote is only model text: your code must search for it in the document |
+
+If the pointer must be reliable, take the first way. If the form must be reliable, take the second one, plus the string search.
+
+<Trap>
+
+"The answer has a citation, so it's correct." Claude can cite the valid sentence about pump P-20 for a question about P-30. The pointer is right and the answer is wrong. Test with cases in which a similar document is present.
+
+</Trap>
+
+<Trap>
+
+System text like "use no markup or footnotes" together with citations. On some models, it suppresses the citations. If they disappear after a prompt change, look there first.
+
+</Trap>
+
+<Basics title="Quotes first, answer second">
+
+For long documents (the docs name 20,000 tokens and more), let Claude first copy the relevant passages word for word and then answer from them. This helps even without the citations feature, for example when you need a schema in the second step.
+
+</Basics>
+
+</Item>
+
+<Item id="D6.4.2">
+
+<Rules>
+- **Give explicit permission.** Without it, Claude tends to answer helpfully, also from its general knowledge.
+- **Define the exact form of "not found"** so that your code recognizes it: a fixed sentence, a tag, or a field in the schema.
+- **Separate three cases:** not in the documents, partly in the documents, the documents contradict each other.
+- **"Not found" also needs an example or a test,** otherwise the prompt only shows cases with an answer.
+- **Decide what comes next:** ask back, search again, a person. "Not found" isn't an error.
+- **Look at the retrieval first.** If the right passage never reached the prompt, "not found" is the correct behavior of the model and a defect in the search.
+- **Measure both directions:** invented answers and false "not found".
+</Rules>
+
+### The instruction
+
+```text
+Answer only from the documents in this request, not from general knowledge.
+
+- If the documents contain the answer, give it with its source.
+- If they contain only a part, give that part and name what's missing.
+- If they contradict each other, give both statements with their sources.
+- If they don't contain the answer, reply exactly: NOT_FOUND
+  A missing answer is useful here: the question then goes to the service team.
+  A guess would reach a technician who relies on it.
+```
+
+The last two lines give the reason. It matters, because "be helpful" and "say nothing without a source" pull in different directions, and the reason decides which one wins.
+
+### The form for your code
+
+With a schema, the state becomes a field:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": { "type": "string", "enum": ["answered", "partial", "conflict", "not_found"] },
+    "answer": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+    "missing": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+  },
+  "required": ["status", "answer", "missing"],
+  "additionalProperties": false
+}
+```
+
+A schema with only `answer: string` forces Claude to write something. That's a common reason for invented answers in an app whose prompt is right.
+
+With citations, code can add a check: an answer that's neither `NOT_FOUND` nor contains at least one citation isn't shown.
+
+### Which layer failed?
+
+| Prompt contained the passage? | Claude's answer | Defect |
+|---|---|---|
+| Yes | Right, with source | None |
+| Yes | "Not found" | Prompt too strict, passage hidden in too much text, or other words than in the question |
+| No | "Not found" | Retrieval: chunking, query, filter, index not up to date |
+| No | A fluent answer | Grounding: permission missing, schema without an exit, or general knowledge |
+
+So log which passages went into the request. Without them, the second and third rows look the same.
+
+### Test it
+
+Put questions into the evaluation set that the documents can't answer, and make some of them hard:
+
+- **near miss:** the manual covers the P-20, the question is about the P-30;
+- **famous fact:** Claude knows the answer from training, but it isn't in the documents;
+- **false premise:** "Why is the warranty five years?", and the document says two.
+
+Report two rates: how many unanswerable questions got an answer, and how many answerable ones got "not found". Making the prompt stricter improves the first and worsens the second.
+
+<Trap>
+
+Asking Claude for a confidence from 0 to 100 and showing answers above 80. The number is also generated text. A citation or a passage that code finds in the document is a check; a self-assessment isn't.
+
+</Trap>
+
+<Trap>
+
+Reducing invented answers by lowering randomness. An answer without a source is then invented more consistently.
+
+</Trap>
+
+<Outside source="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">
+
+More methods from the docs: after the draft, let Claude look for a supporting quote for each statement and remove statements without one. Or run the same prompt several times and compare: differences between the answers are a sign of invention. Both cost additional calls, so use them where an error is expensive.
+
+</Outside>
+
+</Item>
+
+<Item id="D6.4.3">
+
+<Rules>
+- **Size first:** does the whole set fit into the window, with room for question, history and answer? If not, retrieve.
+- **Small and stable → everything in context,** with prompt caching. No index, no missed passages.
+- **Large, or only a small part is relevant → retrieval.** Each question pays only for its passages.
+- **Changes often → retrieval or a live tool.** Each change of a document invalidates the cache from that point.
+- **Calculate with your traffic.** Caching pays when questions come before the cache expires.
+- **Retrieval can miss.** What isn't found, Claude can't know. Measure the search separately.
+- **Different rights per user → filter before the prompt.** Never load everything and ask Claude to keep quiet.
+</Rules>
+
+### The three criteria
+
+| Criterion | Full set in context | Retrieval |
+|---|---|---|
+| **Corpus size** | Up to a few hundred pages | From there, without an upper limit |
+| **Question type** | Compares and summarizes across everything | Looks up single facts |
+| **Cost per question** | Whole set each time; much cheaper on a cache hit | Few passages, plus running the index |
+| **Freshness** | New file → new prompt, cache written again | New file → index one document |
+| **Main error** | Relevant place overlooked in too much text | Relevant place not found |
+| **Effort** | Almost none | Chunking, index, updates, evaluation |
+
+Anthropic gave a rule of thumb in 2024: under about 200,000 tokens, or 500 pages, [put the whole knowledge base into the prompt](https://www.anthropic.com/engineering/contextual-retrieval) and use caching. Windows have grown since then, so more would fit today. Fitting still isn't a reason: cost, response time and accuracy speak against a full window. Take the number as an order of magnitude and test at your own size.
+
+### Calculate it
+
+A handbook has 120,000 tokens. Retrieval would send 4,000. Let a cache read cost one tenth of normal input, and a cache write 1.25 times (check the current prices for your model):
+
+| Situation | Normal-price tokens per question |
+|---|---|
+| Whole set, no cache | 120,000 |
+| Whole set, cache hit | 12,000 |
+| Whole set, cache expired | 150,000 |
+| Retrieval | 4,000, plus the index |
+
+With 60 questions per hour, nearly every one hits the cache, and 12,000 may be a good price for having no index. With three questions per day, each one pays 150,000. The same corpus, another answer. For [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), the default lifetime is 5 minutes, and an hour can be chosen.
+
+### Freshness
+
+- **Changes once a quarter:** full set. Rebuild the prompt with each release.
+- **Changes several times per hour:** retrieval with an update per document. Store the date and show it.
+- **Changes per second or per user** (stock, order status): neither. Call a tool at the time of the question.
+- **Old versions:** remove them from the index. Two versions of the same rule are the usual reason for contradictory answers.
+
+### Mixed forms
+
+- **Stable core in context, the rest by search.** The 20 pages that every question needs are cached; the archive is searched.
+- **Search for the document, then load it completely.** Good for contracts, where a paragraph alone misleads.
+- **Agentic search:** Claude gets search and read tools and looks for itself. Good for code and for questions with several steps, at the price of more calls.
+
+### If retrieval misses
+
+Add keyword search to the embeddings: product codes and error numbers are found by exact match. Give each chunk a sentence about its origin before indexing ("From the 2026 travel policy, section hotels"). Sort again with a reranker, and send fewer but better passages. In Anthropic's test, context per chunk plus keyword search reduced failed retrievals by 49%, and by 67% with reranking.
+
+<Trap>
+
+Building a vector database for 40 pages of FAQ that change twice a year. It's one more system that can miss, for a set that fits into every request.
+
+</Trap>
+
+<Trap>
+
+"With a 1M window, retrieval is obsolete." 900,000 tokens per question cost money and time, leave little room, and an answer in the middle of it is found less reliably.
+
+</Trap>
+
+</Item>

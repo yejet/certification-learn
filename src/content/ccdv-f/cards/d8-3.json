@@ -1,0 +1,8 @@
+[
+ {"id": "D8.3.1-c1", "item": "D8.3.1", "front": "Which three questions choose between a built-in tool, a custom tool, a Skill and an MCP server?", "back": "Where must the capability live? Who maintains it? How does Claude find and call it?"},
+ {"id": "D8.3.1-c2", "item": "D8.3.1", "front": "Claude can read the CRM, but writes reports in the wrong form. What's missing?", "back": "Knowledge of a procedure, not access: a Skill."},
+ {"id": "D8.3.1-c3", "item": "D8.3.1", "front": "Custom tool or MCP server?", "back": "One application that owns the function: custom tool. Several consumers, or an owner who deploys alone: MCP server."},
+ {"id": "D8.3.1-c4", "item": "D8.3.1", "front": "Why can't a Skill on the API call your internal system?", "back": "It runs in the code execution container, which has no network access. Use a tool for the access."},
+ {"id": "D8.3.1-c5", "item": "D8.3.1", "front": "How does Claude find a Skill, and how a tool?", "back": "Skill: name and description are always loaded, the body on use.\nTool: the complete definition is in the request, unless it's deferred."},
+ {"id": "D8.3.1-c6", "item": "D8.3.1", "front": "What makes a justification complete?", "back": "The fact that decides, and the reason against the nearest alternative."}
+]

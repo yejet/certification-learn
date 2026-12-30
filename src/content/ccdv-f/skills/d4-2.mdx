@@ -1,0 +1,300 @@
+---
+id: D4.2
+domain: D4
+title: Failure-Mode Diagnosis
+summary: Whether you can read a trace, name the failure mode, tell a defect in your own code from a problem in the model's output, and pick the fix that removes the cause.
+items:
+  - id: D4.2.1
+    title: Name the failure mode from a trace
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.2.2
+    title: Separate integration defects from model output
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.2.3
+    title: Choose the recovery that addresses the cause
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.2.1">
+
+<Rules>
+- **Find the first wrong step.** Later steps often only repeat an earlier error.
+- **Hallucination:** a claim that nothing in the context supports.
+- **Refusal:** the model declines. Either `stop_reason: "refusal"`, or ordinary text with `end_turn`. They need different fixes.
+- **Under-acting:** it describes, asks or promises, where it should have called a tool or finished the job.
+- **Context loss:** a fact or rule that was given earlier has no effect later.
+- **Format drift:** the content is right and the shape changes, often after many turns or in rare cases.
+- **Inconsistent output:** the same input gives different decisions.
+- **Before you name a model failure, check that the model received the right input and that you read its whole output.**
+</Rules>
+
+### What each mode looks like
+
+| Mode | Evidence in the trace | Looks similar, but isn't |
+|---|---|---|
+| **Hallucination** | The answer has a number, name or source that's in no message and no tool result | The tool returned the wrong number, and the model repeated it: a data defect |
+| **Refusal** (classifier) | HTTP 200, `stop_reason: "refusal"`, `stop_details.category` set or `null`; `content` empty or incomplete | A 400 error: the request was rejected |
+| **Refusal** (in words) | `end_turn` and a text such as "I can't help with that" | An honest "the document doesn't say": correct behavior |
+| **Under-acting** | `end_turn` without a needed `tool_use`; "I'll now check your order" and nothing follows | `max_tokens` cut the turn before the call |
+| **Context loss** | A rule from turn 2 is broken in turn 40 | The rule was never sent in turn 40: a defect in the history |
+| **Format drift** | JSON first, then JSON with a preamble, then prose | Cut JSON with `max_tokens` |
+| **Inconsistent output** | Five runs of one input: approve, approve, reject, approve, reject | Inputs that look equal but contain a different date or document order |
+
+### Hallucination: compare with the context
+
+Take each claim and look for its source in the request.
+
+```text
+user         What is the notice period in the Kessler contract?
+tool_use     search_contracts {"query": "Kessler notice period"}
+tool_result  {"hits": []}
+assistant    The Kessler contract has a notice period of three months to the end of the quarter.
+```
+
+The result is empty and the answer is specific. That's a hallucination. The trigger was an empty result without an instruction for that case. If the result had contained "three months" from another customer's contract, the model would have been faithful to wrong data.
+
+### Refusal: two kinds, and a confusion
+
+```json
+{
+  "stop_reason": "refusal",
+  "stop_details": {"type": "refusal", "category": "cyber", "explanation": "..."},
+  "content": []
+}
+```
+
+- Detect it by **`stop_reason`**, not by empty content and not by the category, which can be `null`.
+- It's a success status, so `except anthropic.APIStatusError` never sees it.
+- If it comes in the middle of the output, the blocks before it are incomplete. Discard them, and don't run a tool call from them.
+- A refusal **in words** has `end_turn`. No field marks it. You need an eval or a check of the text to count it.
+
+[Refusal responses](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/responses) lists the fields.
+
+### Under-acting: the turn ended too early
+
+```text
+user         Cancel order 7731 and refund me.
+assistant    I can help with that! I'll cancel the order and start the refund.
+stop_reason  end_turn          tools offered: cancel_order, refund
+```
+
+It announced actions and did none. Look at the tool descriptions, at a prompt that says "always confirm first", at a very low effort level, and at a task budget that's too small. The opposite, **over-acting**, does more than asked.
+
+An **empty** answer with `end_turn` is a special case. The [docs](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) name a typical cause in your code: text added directly after the `tool_result` blocks. The model learns the pattern that a person speaks after each tool, and ends its turn.
+
+### Context loss: was it sent, and was it used?
+
+Look at the **request** of the failing turn, not at the database.
+
+- The fact isn't in the request: your code dropped it, or a compaction or clearing step removed it.
+- The fact is there, between 200,000 tokens of old tool results: the model overlooked it. The docs call the decline of accuracy in long contexts [context rot](https://platform.claude.com/docs/en/build-with-claude/context-windows).
+
+### Inconsistent output: first compare the inputs
+
+Log the full request body or its hash. If the hashes differ, look for the difference. If they're equal, it's variation of the model, which is normal: even earlier models at temperature 0 weren't fully deterministic. Inconsistent decisions then usually point to a rule that leaves the case open.
+
+### A trace with several symptoms
+
+```text
+1  tool_result  get_plan → {"plan": "Basic", "limit_gb": 50}
+2  assistant    You're on Basic with 50 GB.
+   ... 60 turns, one compaction ...
+63 assistant    With your Pro plan, you have 500 GB, so the upload will work.
+64 tool_result  upload → error: quota exceeded
+65 assistant    The upload service seems to have a problem. Please try later.
+```
+
+The visible complaint is step 65. The first wrong step is 63: a plan that contradicts step 1. Read the compaction summary: if the plan is missing there, it's **context loss**, and the invented "Pro" fills the gap. Working on the message for upload errors treats the last symptom.
+
+<Trap>
+
+Calling every wrong answer a hallucination. If the retrieved passage was old, the tool returned another customer, or the document was cut off, the model was faithful to its input. A prompt line against inventing things changes nothing.
+
+</Trap>
+
+<Trap>
+
+Reading only the final answer. The same sentence, "I couldn't find your order", can come from an empty result, a timeout reported as an empty list, a wrong argument, or no tool call at all.
+
+</Trap>
+
+</Item>
+
+<Item id="D4.2.2">
+
+<Rules>
+- **Look at the raw request and the raw response** at the API boundary. They separate your code from the model.
+- **Raw response right, application wrong → integration. Raw response wrong, request right → model output. Request wrong → integration,** even if the answer looks like a model error.
+- **Read `stop_reason` first.** `max_tokens`, `model_context_window_exceeded`, `pause_turn` and `refusal` explain most "strange" answers.
+- **Replay the exact request several times outside your application.** Always wrong: input or prompt. Sometimes wrong: variation. Always right: your application.
+- **A failure that starts with a deployment, an SDK upgrade or a data change is integration until proven otherwise.**
+- **Log enough to do this:** request body, model ID, response with `stop_reason` and `usage`, `request_id`, prompt version.
+</Rules>
+
+### The decision path
+
+1. **Is there a response?** An HTTP error is a request, limit or service problem. It isn't model behavior.
+2. **What's the `stop_reason`?** Any value except `end_turn`, `tool_use` or an expected `stop_sequence` has its own handling.
+3. **Does the raw content already contain the error?** No: parser, stream handler, storage or display.
+4. **Was the request right?** Compare it with what you think you sent: history, order, tools, documents, model ID.
+5. **Replay it.** Then change one thing: remove the suspect document, use the full history, raise the limit.
+
+### Defects that look like the model
+
+| Symptom | You suspect | Real defect | Evidence |
+|---|---|---|---|
+| Answers stop in the middle of a sentence | "The model is lazy" | `max_tokens` too low | `stop_reason: "max_tokens"`, `output_tokens` equal to the limit |
+| No visible text at all | "It ignores us" | Thinking used the whole output limit | `max_tokens`; `thinking_tokens` close to `output_tokens` |
+| `content[0].text` fails or is empty | "Broken answer" | The first block is `thinking` or `tool_use` | Block types in the raw response |
+| It forgets the previous message | "Bad memory" | The history isn't sent. By default, the Messages API keeps no conversation for you | `messages` has one entry |
+| It answers about another customer | "Hallucination" | Shared state between sessions, wrong ID in the tool call | IDs in the request |
+| It ignores half of the PDF | "Superficial" | Text extraction cut the document | Token count of the request |
+| JSON has strange fragments | "Format drift" | Stream deltas joined in the wrong order, or parsed before the block ended | The raw events are right |
+| Answers changed overnight | "The model got worse" | A new prompt, SDK, default or document version | Diff of two request bodies |
+| An agent repeats a call forever | "It's stuck" | Errors arrive as empty text, or the results of two parallel calls have swapped IDs. (A missing or unknown `tool_use_id` isn't silent: it's a 400) | `tool_result` blocks |
+
+### Read usage as evidence
+
+```json
+{
+  "stop_reason": "max_tokens",
+  "content": [{"type": "thinking", "thinking": "", "signature": "..."}],
+  "usage": {
+    "input_tokens": 3120,
+    "output_tokens": 2048,
+    "output_tokens_details": {"thinking_tokens": 2045}
+  }
+}
+```
+
+The request had `max_tokens: 2048`. Thinking counts toward this limit, so nothing was left for the answer. The cause is the configuration: raise the limit, lower the effort, or both. A retry with the same values will probably end in the same way.
+
+### A handler that keeps the causes apart
+
+```python
+def read_answer(response) -> str:
+    reason = response.stop_reason
+    if reason == "refusal":
+        details = response.stop_details
+        raise Refused(details.category if details else None)
+    if reason in ("max_tokens", "model_context_window_exceeded"):
+        raise Truncated(reason, response.usage.output_tokens)
+    if reason == "schema_enforcement_failed":
+        raise SchemaFailed()
+    if reason in ("tool_use", "pause_turn"):
+        raise NotFinished(reason)          # the loop must continue
+    text = "".join(b.text for b in response.content if b.type == "text")
+    if not text.strip():
+        raise EmptyAnswer()
+    return text
+```
+
+`Refused`, `Truncated` and the others are your own exceptions. If all of them end in one "no answer" counter, you can't see which one is growing.
+
+### The replay test
+
+| Replay of the raw request, 10 times | Meaning |
+|---|---|
+| 10 wrong, the error is in the input | Data or integration |
+| 10 wrong, the input is right | Prompt or capability |
+| 3 wrong | Variation: an open rule or a hard case |
+| 0 wrong, but production is wrong | Your code after the response, or the production request differs from the one you replayed |
+
+Replay from the **logged** body. If you build the request again with a script, you repeat your assumption and not the fault.
+
+<Outside source="https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions">
+
+**Can a pinned model change?** The weights behind a model ID don't. The docs add that infrastructure around it, such as safety classifiers or sampling logic, can change and cause small differences. They call this the most likely cause when a stable model ID suddenly behaves differently. That assumes that your side is unchanged, so compare your own request bodies first, and then consider the service.
+
+</Outside>
+
+<Trap>
+
+"HTTP 200, so the API part is fine, and the rest is the model." A refusal, a cut answer and a failed schema are all 200. The status tells you that a response exists, not that it's complete.
+
+</Trap>
+
+<Trap>
+
+Testing the prompt in the Console, seeing a good answer, and closing the ticket. The Console request has other parameters, no history and clean input. It proves only that the prompt can work.
+
+</Trap>
+
+</Item>
+
+<Item id="D4.2.3">
+
+<Rules>
+- **Fix at the layer where the first wrong step happened.**
+- **A retry helps only against variation and transient errors.** A deterministic cause returns.
+- **Truncation:** raise `max_tokens`, lower effort, shorten the output, or continue. Not a new prompt about completeness.
+- **Refusal by a classifier:** change or remove the declined content, or use a permitted fallback model. Not backoff.
+- **Hallucination:** supply the source, allow "not found", demand quotes. A bigger model with no source can still invent.
+- **Format:** structured outputs or strict tools. Not "PLEASE return only JSON".
+- **Context loss:** put facts in state that's sent again; prune or compact with care.
+- **Prove the fix:** the failing case becomes a test, and the regression suite runs.
+</Rules>
+
+### Cause, fix, symptom patch
+
+| Cause | Fix for the cause | Patch that hides it |
+|---|---|---|
+| Empty tool result, no rule for it | Return "no contract found for this name"; tell the model to say so | "Don't hallucinate" in capitals |
+| `max_tokens` stop | More room, less effort, shorter output | A retry with the same limit |
+| Tool error returned as an empty list | `is_error: true` with a message that says what to do | A second agent that checks for missing data |
+| Rule sent only in turn 1, and compaction dropped it | Keep it in the system prompt or in a state block | Repeating it in each user message |
+| Rule leaves a case open | Decide the case and write it down, with an example | Majority vote over five runs |
+| JSON sometimes with a preamble | `output_config.format` with a schema | A regular expression that cuts text |
+| Text after `tool_result` causes empty turns | Send only the `tool_result` blocks | Automatic "please continue" |
+| Old document in the index | Update the index | A disclaimer in the answer |
+| Task needs six steps, effort is `low` | Raise effort for that route and measure | A longer prompt with "think hard" |
+
+### Recovery at run time and correction afterwards
+
+At run time, the user needs something now. Afterwards, the cause has to go.
+
+| Situation | Now | Afterwards |
+|---|---|---|
+| Truncated text | Show it as incomplete, or continue it | Set the limit from the real length distribution |
+| Truncated tool call | Don't run it. Send again with a higher limit | Shorter arguments |
+| Refusal of a harmless request | Fallback model, or an honest message | Find which content triggers it, for example a document that you add |
+| Schema failure | Discard, send again | Simplify the schema |
+| Unsupported claim found by a check | Withhold it, or say what's missing | Repair retrieval or the rule |
+| Wrong action by an agent | Stop, undo what can be undone | A hook or a permission before the action |
+
+Two details about refusals from the [docs](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/responses): the same request to the same model usually gets refused again, and so does the next turn, as long as the declined turn stays in the history. A `reasoning_extraction` refusal means that the prompt asks the model to print its internal reasoning. Another model isn't the answer; change that instruction.
+
+### Which fix for which kind of inconsistency
+
+- **Different inputs that should be equal:** normalize them, sort the documents, remove the timestamp.
+- **An open rule:** define it. This is the most frequent case.
+- **A hard task:** more effort, a stronger tier, or smaller steps.
+- **Free wording that a program must read:** a schema with fixed values.
+- **Variation that doesn't matter:** leave it, and make the test accept equivalent answers.
+
+`temperature: 0` isn't on the list. The [current API version rejects it](https://platform.claude.com/docs/en/api/versioning), and it never guaranteed equal output.
+
+### Close the case
+
+1. Reduce the failure to the smallest request that still fails.
+2. Add it to the golden set. It fails.
+3. Change **one** thing.
+4. Run the case several times, then the whole suite.
+5. Watch the failure's signal in production: share of `max_tokens`, refusals by category, unsupported claims.
+
+<Trap>
+
+Two fixes at once: a new prompt and a bigger model. The case passes, and you don't know why. You may pay for the model forever while one sentence in the prompt did the work.
+
+</Trap>
+
+<Trap>
+
+Adding an instruction for a defect in the code. "Always remember the customer's name" can't help if the history isn't sent. The prompt grows and the defect stays.
+
+</Trap>
+
+</Item>

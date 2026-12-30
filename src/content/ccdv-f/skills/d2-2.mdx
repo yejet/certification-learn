@@ -1,0 +1,270 @@
+---
+id: D2.2
+domain: D2
+title: Application Boundary and Surface Behavior
+summary: Whether you can predict which instructions Claude really receives on each surface, decide what data goes into a request and what may leave it, and choose schemas and session storage that fit the stated requirements.
+items:
+  - id: D2.2.1
+    title: Predict how Claude reads instructions on each surface
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.2.2
+    title: Control what content crosses the application boundary
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.2.3
+    title: Design schemas and session state for the requirements
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.2.1">
+
+<Rules>
+- **The same model behaves differently on each surface,** because each surface puts other instructions around your prompt.
+- **On the API there is only what you send.** No hidden system prompt, no memory, no files, no tools.
+- **claude.ai adds Anthropic's own system prompt.** It doesn't apply to the API.
+- **Claude Code adds its system prompt, tools and `CLAUDE.md`.**
+- **The Agent SDK is in between:** a minimal system prompt by default, but file settings are loaded unless you turn them off.
+- **`CLAUDE.md` is context, not system prompt and not enforcement.**
+- **When behavior differs, compare the inputs first,** then the model.
+</Rules>
+
+### What surrounds your prompt
+
+| | Messages API | claude.ai | Claude Code (`claude`, `claude -p`) | Agent SDK, defaults |
+|---|---|---|---|---|
+| System prompt | Only your `system` | Published by Anthropic, plus the features in use | Claude Code's own | Minimal: how to call tools |
+| Project instructions | None | Project instructions and preferences | `CLAUDE.md`, rules, auto memory | `CLAUDE.md` and settings, as in the CLI |
+| Tools | Only those in `tools` | Those of the product | Files, shell, search and more | The same as Claude Code |
+| History | Only your `messages` | Kept by the product | Kept as a session on disk | Kept as a session on disk |
+| Who limits actions | Your code | The product | Permission rules and mode | Permission rules, mode, your callback |
+
+Sources: [system prompts of claude.ai](https://platform.claude.com/docs/en/release-notes/system-prompts/overview) and [modifying system prompts in the Agent SDK](https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts).
+
+### Four predictions that you should be able to make
+
+**A prompt is tuned in claude.ai and copied into the API.** Tone, formatting, today's date and web results came from the product. On the API you get different answers until you write the needed parts into `system`: date, format, role, and the tools.
+
+**A team runs `claude -p` and then moves to the Agent SDK.** The behavior changes, because the CLI uses Claude Code's prompt and the SDK doesn't by default. To get it back:
+
+```python
+from claude_agent_sdk import ClaudeAgentOptions
+
+options = ClaudeAgentOptions(
+    system_prompt={
+        "type": "preset",
+        "preset": "claude_code",
+        "append": "All answers must name the file they refer to.",
+    },
+)
+```
+
+A plain string in `system_prompt` replaces everything instead. Then the guidance on tools and safety is your job as well.
+
+**A service based on the Agent SDK follows rules that nobody wrote in its code.** When `setting_sources` is omitted, user, project and local settings are loaded, as in the CLI. The `CLAUDE.md` of the working directory is part of that. Use `setting_sources=[]` to load none of them.
+
+**The preset is active, but `CLAUDE.md` has no effect.** These are two separate switches. The preset selects the system prompt; `setting_sources` decides whether files are read.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/claude-code-features">
+
+`setting_sources=[]` isn't full isolation. Managed policy, `~/.claude.json` and auto memory are still read. For several customers in one service, the docs ask for a separate file system per tenant, `setting_sources=[]` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`.
+
+</Outside>
+
+### Where an instruction has which force
+
+| Place | Force | Use it for |
+|---|---|---|
+| `system` | Operator. Highest level that you control in the API | Role, policy, format, limits |
+| `CLAUDE.md` | Context, delivered with the conversation. Claude usually follows it | Conventions, commands, layout |
+| User message | The user's wish, inside the limits of the operator | The task |
+| Tool result, document | **Data.** Instructions in it aren't orders | Facts |
+| Permission rule, hook, your handler | Enforced by code | Everything that must never happen |
+
+If two `CLAUDE.md` files contradict each other, both are in the context and Claude may follow either one. There is no order of precedence as in settings files. So "never run migrations" in `CLAUDE.md` is a request; a `deny` rule is a barrier.
+
+### Instructions in a running session
+
+A resumed Agent SDK session doesn't necessarily see a changed `append` text or a changed custom prompt; the docs say it takes effect after a compaction or in a new session. If the rule must apply now, send it as a message in the conversation. In a plain API app the question doesn't arise: `system` is sent with each request, so the change is immediate, at the price of a new cache write. On the newest models, a changed `system` can also conflict with thinking blocks from earlier turns (D2.1.4).
+
+<Trap>
+
+"It works in Claude Code, so the prompt is good. The API must have a problem." In Claude Code, Claude could read the repository, run the tests and see `CLAUDE.md`. The API call received three sentences.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.2.2">
+
+<Rules>
+- **Everything in the request leaves your application:** system prompt, history, tool definitions, tool results, files.
+- **Decide field by field.** Send what the task needs, not the whole record.
+- **Remove data before the call.** An instruction such as "ignore the card number" doesn't keep the number inside.
+- **Outside text enters as data:** in a `tool_result` or in a clearly marked block, never in `system`.
+- **Model output is untrusted input** for your database, your shell and your browser.
+- **Identity and permissions come from your session,** never from an argument that Claude wrote.
+- **Secrets stay in the tool handler.** Neither prompt nor tool definition needs them.
+</Rules>
+
+### Two directions, two checks
+
+```text
+your data ──► [ select · redact · mark ] ──► Claude ──► [ validate · authorize · encode ] ──► your systems
+```
+
+**On the way in**
+
+| Content | Decision |
+|---|---|
+| Customer record with 40 columns | Send the four that the answer needs |
+| Internal ids | Send a short reference and keep the mapping on your side |
+| API keys, connection strings | Never. The handler reads them |
+| E-mail from a stranger | Yes, as data; and Claude gets no dangerous tool in the same step |
+| Tool result of 2 MB | Summarize or filter it in the handler |
+| Earlier turns with personal data | They go out again with **each** request, until you drop them |
+
+**On the way out**
+
+| Output | Check |
+|---|---|
+| `tool_use.input` | Schema, plausible values, and "may **this user** do that?" |
+| Text for a web page | Encode it. It can contain markup that came from a document |
+| SQL or a shell command | Don't execute it freely. Offer a narrow tool with parameters |
+| JSON for another service | Validate form and business rules |
+
+### Identity: the most frequent design error
+
+```python
+# Wrong: Claude, and so everybody who can influence the text, chooses the account.
+get_invoices_tool = {
+    "name": "get_invoices",
+    "description": "List the invoices of an account.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"account_id": {"type": "string"}, "year": {"type": "integer"}},
+        "required": ["account_id", "year"],
+    },
+}
+
+# Right: the schema has only what Claude may decide. The rest comes from the session.
+def handle_get_invoices(tool_input, session):
+    return billing.list_invoices(account=session.account_id, year=tool_input["year"])
+```
+
+With the second version, `account_id` disappears from the schema too. A sentence in the prompt such as "only use the account of the current user" doesn't replace this. The same is true for `file_id` values: never accept them from a browser, because every key in the workspace can read every file in it.
+
+### Mark outside text
+
+Instructions in a web page, a ticket or a PDF can try to take over the task. No marker makes that impossible, so combine three things:
+
+1. Put the text in a `tool_result`, or inside tags such as `<ticket>` in the user message, and say in `system` that the content is material and not a command.
+2. Limit the tools in that step. A summarizer needs no `send_email`.
+3. Check the output in code before it has an effect.
+
+### What the platform stores
+
+What crosses the boundary may also stay for some time. The Messages API can run under zero data retention if your organization has that agreement. **Batches and the Files API aren't eligible,** because they must store data to work. The model counts as well: some of the newest ones, for example Claude Opus 5.6, require 30 days of retention unless your organization qualifies for an exemption. If a contract forbids storage at the provider, that decides the architecture before price or speed do. See [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
+
+The surface matters too: on a partner-operated cloud platform, your requests are handled under the terms of that platform.
+
+<Trap>
+
+Logging complete requests "to debug quality". The log now has the personal data that you carefully protected in the main database, and more people can read it. Log ids, sizes, `request_id`, `usage` and the stop reason; store content only in a protected place with a deletion date.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.2.3">
+
+<Rules>
+- **Start with the consumer.** The schema serves the code that reads the result, not the text that Claude read.
+- **Represent "unknown" explicitly:** a nullable field or an enum value such as `unclear`.
+- **Enum instead of free text** when code branches on the value.
+- **The history is your data.** The API doesn't store the conversation, so you decide where it lives and for how long.
+- **Session state must survive what the requirement names:** a restart, a second server, a second device.
+- **Durable facts go into fields, not into the transcript.** A transcript gets shortened.
+- **Version the schema** together with the prompt and the reading code.
+</Rules>
+
+### Design a schema from the requirement
+
+Requirement: "Classify claims. Unclear ones go to a person. Auditors must see why."
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "category": {"type": "string", "enum": ["water", "fire", "theft", "other", "unclear"]},
+    "amount_eur": {"type": ["number", "null"]},
+    "evidence": {"type": "array", "items": {"type": "string"}},
+    "schema_version": {"type": "string", "enum": ["3"]}
+  },
+  "required": ["category", "amount_eur", "evidence", "schema_version"],
+  "additionalProperties": false
+}
+```
+
+| Decision | Reason |
+|---|---|
+| `unclear` as a category | Without it, Claude must choose a wrong class |
+| `amount_eur` nullable, not `0` | Zero is a value. A reader can't distinguish it from "missing" |
+| `evidence` as quotes from the claim | An auditor, or your code, can look for the text in the source |
+| No `confidence` field that decides | A number that Claude estimates about itself isn't calibrated. Measure it before you use it as a threshold |
+
+Frequent defects: one `result` string that contains everything; a boolean where three states exist; an amount as text with currency; a field that no code reads. More on parsing in D6.
+
+### Where does the session live?
+
+| Requirement | Suitable design |
+|---|---|
+| One question, one answer | No session |
+| Chat in one browser tab, may be lost on reload | Memory of the process or the client |
+| Same chat after a restart, or behind a load balancer | Database or shared store, with the conversation id as key |
+| Case that several people work on for weeks | Structured case record plus recent messages |
+| Agent SDK in containers | Resume by session id, **and** the transcript in shared storage. The file is on the local disk of one machine |
+| Two variants from the same point | Copy the history, or fork the session in the Agent SDK |
+
+For a chat on the plain Messages API, store the **complete blocks**: role, content list, model, prompt version. If you store text only, tool and thinking blocks are lost, and the next request may be rejected or lose context.
+
+```python
+def answer(conversation_id: str, user_id: str, text: str) -> str:
+    convo = store.load(conversation_id)
+    if convo.user_id != user_id:                 # the id alone isn't a permission
+        raise PermissionError
+    convo.messages.append({"role": "user", "content": text})
+    response = client.messages.create(
+        model=convo.model, max_tokens=2000, system=PROMPTS[convo.prompt_version],
+        messages=convo.messages,
+    )
+    convo.messages.append({
+        "role": "assistant",
+        "content": [block.to_dict(mode="json") for block in response.content],
+    })
+    store.save(convo)
+    return "".join(b.text for b in response.content if b.type == "text")
+```
+
+Two people who write to the same conversation at the same time overwrite each other. Use a version number or a lock per conversation.
+
+### Agent SDK sessions
+
+- **continue** takes the most recent session in the current directory. Suitable for one conversation at a time.
+- **resume** takes one session by id. Necessary as soon as an app has several users.
+- **fork** starts a new session with a copy of the history. Files aren't copied; both branches see the same disk.
+
+Source: [sessions](https://code.claude.com/docs/en/agent-sdk/sessions).
+
+### When the history becomes too long
+
+Trim whole rounds, never between `tool_use` and its result. Or summarize old turns, and keep facts such as order number, agreed amount and open promises in a separate record that you add to the request. Then a summary that forgets one detail does no harm. Details are in D7.
+
+<Trap>
+
+`continue` in a service with many users. In the test there is one user, and it works. In production, the most recent session of the directory can belong to somebody else, and a customer sees a stranger's data.
+
+</Trap>
+
+</Item>

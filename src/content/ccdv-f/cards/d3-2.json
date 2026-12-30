@@ -1,0 +1,17 @@
+[
+ {"id": "D3.2.1-c1", "item": "D3.2.1", "front": "A step must happen after every edit, without exception. Which mechanism?", "back": "A hook. It runs on the event. All others depend on Claude's judgment."},
+ {"id": "D3.2.1-c2", "item": "D3.2.1", "front": "Rule or Skill?", "back": "**Rule with `paths`**: a convention for certain files, loaded by location.\n**Skill**: a procedure or reference, loaded by need."},
+ {"id": "D3.2.1-c3", "item": "D3.2.1", "front": "Reading 30 log files fills the conversation. Which mechanism?", "back": "A subagent. It reads in its own context and returns only the result."},
+ {"id": "D3.2.1-c4", "item": "D3.2.1", "front": "When does a plugin become useful?", "back": "When a second repository or team needs the same extensions. It's a package, not another kind of behavior."},
+ {"id": "D3.2.1-c5", "item": "D3.2.1", "front": "What's a slash command in the current docs?", "back": "A Skill that you start with `/name`. Files in `.claude/commands/` still work."},
+ {"id": "D3.2.2-c1", "item": "D3.2.2", "front": "Claude never starts a Skill by itself, but `/name` works. What do you check?", "back": "The description: does it name the task in the words that users type? And whether `disable-model-invocation` is set."},
+ {"id": "D3.2.2-c2", "item": "D3.2.2", "front": "What does `allowed-tools` in a Skill do?", "back": "It approves these tools in advance. It doesn't forbid others. For that, use `disallowed-tools` or deny rules."},
+ {"id": "D3.2.2-c3", "item": "D3.2.2", "front": "What does a Skill with `context: fork` know about the conversation?", "back": "Nothing. A subagent gets the Skill's text as its task, so the text must be complete."},
+ {"id": "D3.2.2-c4", "item": "D3.2.2", "front": "How does a hook block a tool call?", "back": "On `PreToolUse`, with exit code 2 and the reason on stderr, or with JSON that contains `permissionDecision: \"deny\"`. Exit code 1 doesn't block."},
+ {"id": "D3.2.2-c5", "item": "D3.2.2", "front": "Which fields does a subagent file need, and what happens without `tools`?", "back": "`name` and `description`. Without `tools`, it inherits the available tools, including those that edit."},
+ {"id": "D3.2.3-c1", "item": "D3.2.3", "front": "What belongs in a plugin's `.claude-plugin/` folder?", "back": "Only `plugin.json`. `skills/`, `agents/` and `hooks/` are in the plugin's root."},
+ {"id": "D3.2.3-c2", "item": "D3.2.3", "front": "Which path does a plugin's hook use for its own script?", "back": "`${CLAUDE_PLUGIN_ROOT}/scripts/…`. The plugin runs from a copy, not from the user's project."},
+ {"id": "D3.2.3-c3", "item": "D3.2.3", "front": "You pushed a fix to a plugin, and users still have the old copy. First check?", "back": "Whether `version` in `plugin.json` changed. The same version string means no update."},
+ {"id": "D3.2.3-c4", "item": "D3.2.3", "front": "Which keys does `marketplace.json` need?", "back": "`name`, `owner` and `plugins`. Each entry needs `name` and `source`."},
+ {"id": "D3.2.3-c5", "item": "D3.2.3", "front": "How do you give a plugin's users general instructions?", "back": "In a Skill. A `CLAUDE.md` in the root of a plugin isn't loaded."}
+]

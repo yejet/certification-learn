@@ -1,0 +1,14 @@
+[
+  { "id": "D6.3.1-c1", "item": "D6.3.1", "front": "`output_config.format` or a strict tool?", "back": "Data for your code: `output_config.format`, JSON in a text block. An action with arguments: a tool with `strict: true`. Both can be in one request." },
+  { "id": "D6.3.1-c2", "item": "D6.3.1", "front": "Where does `strict` stand in a tool definition?", "back": "Next to `name` and `input_schema`, not inside the schema. The schema also needs `additionalProperties: false`." },
+  { "id": "D6.3.1-c3", "item": "D6.3.1", "front": "How do you model a value that may be missing?", "back": "Required and nullable, with a description of when to use `null`. A plain required string makes Claude invent something." },
+  { "id": "D6.3.1-c4", "item": "D6.3.1", "front": "What does the API do with `minimum`, `minLength` and a recursive schema?", "back": "`minimum`: 400. `minLength`: accepted, not enforced. Recursion: 400. Check such rules in code." },
+  { "id": "D6.3.1-c5", "item": "D6.3.1", "front": "Pydantic field with `ge=0`, and `parse()` raises a `ValidationError` for -3. Why?", "back": "The helper takes the limit out of the schema and puts it into the description. Then it validates the answer on the client with the original class." },
+  { "id": "D6.3.1-c6", "item": "D6.3.1", "front": "Which two features can't be combined with JSON outputs?", "back": "Citations and prefill. Both give a 400." },
+  { "id": "D6.3.2-c1", "item": "D6.3.2", "front": "In which order do you check a response?", "back": "Stop reason, block type, syntax, schema, business rules. Then safe use: SQL parameters, HTML escaping, allowed lists." },
+  { "id": "D6.3.2-c2", "item": "D6.3.2", "front": "`JSONDecodeError` with `stop_reason: \"max_tokens\"`. What do you do?", "back": "Repeat with a higher limit or a smaller task. Never close the brackets yourself: the rest of the data is missing." },
+  { "id": "D6.3.2-c3", "item": "D6.3.2", "front": "What's special about `refusal` with structured outputs?", "back": "Status 200, but the text doesn't have to match the schema. Don't parse it and don't repeat it unchanged." },
+  { "id": "D6.3.2-c4", "item": "D6.3.2", "front": "How do you read a decision from free text safely?", "back": "A marked place such as `<decision>`, exactly one hit, compared with a list of allowed values. Everything else goes to a person." },
+  { "id": "D6.3.2-c5", "item": "D6.3.2", "front": "Why is `content[0].text` fragile?", "back": "A thinking or tool block can come first. Select blocks by `type`, and report an error if none fits." },
+  { "id": "D6.3.2-c6", "item": "D6.3.2", "front": "What belongs in a retry after failed validation?", "back": "The source, the wrong answer and the concrete error. A fixed number of attempts, then a person. Useless if the value isn't in the source." }
+]

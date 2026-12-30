@@ -1,0 +1,18 @@
+[
+ {"id": "D5.1.1-c1", "item": "D5.1.1", "front": "`stop_reason: \"model_context_window_exceeded\"`: does a higher `max_tokens` help?", "back": "No. The window is full, so only less input makes room. `max_tokens` helps when the stop reason is `max_tokens`."},
+ {"id": "D5.1.1-c2", "item": "D5.1.1", "front": "How large was the whole prompt, according to `usage`?", "back": "`input_tokens` + `cache_read_input_tokens` + `cache_creation_input_tokens`. `input_tokens` alone is only the part after the last cache breakpoint."},
+ {"id": "D5.1.1-c3", "item": "D5.1.1", "front": "Do cached tokens occupy the context window?", "back": "Yes, all of them. They're only cheaper."},
+ {"id": "D5.1.1-c4", "item": "D5.1.1", "front": "How do you measure a prompt before sending it?", "back": "`client.messages.count_tokens(...)` with the **target** model. It's free, an estimate, and it generates nothing."},
+ {"id": "D5.1.1-c5", "item": "D5.1.1", "front": "What does the API do if the input alone is larger than the window?", "back": "It returns a 400 `invalid_request_error`: \"prompt is too long\"."},
+ {"id": "D5.1.1-c6", "item": "D5.1.1", "front": "What's context rot?", "back": "Accuracy and recall decline as the context gets longer, before the window is full."},
+ {"id": "D5.1.2-c1", "item": "D5.1.2", "front": "What does API version `2026-10-21` do with `temperature`, `top_p` and `top_k`?", "back": "It rejects them with a 400, on every model."},
+ {"id": "D5.1.2-c2", "item": "D5.1.2", "front": "Does temperature 0 prevent hallucinations?", "back": "No. It makes the most probable token win, and without a source that's still a guess. It didn't even guarantee equal output."},
+ {"id": "D5.1.2-c3", "item": "D5.1.2", "front": "What replaces `temperature=0` for stable labels?", "back": "A schema with fixed values, plus a written rule for each unclear case."},
+ {"id": "D5.1.2-c4", "item": "D5.1.2", "front": "Two runs differ. Which source of variation do you check first?", "back": "Your own input: dates, order of documents, tool list. You can remove that one."},
+ {"id": "D5.1.2-c5", "item": "D5.1.2", "front": "`top_k` and `top_p`: what does each one cut?", "back": "`top_k` keeps the k most probable tokens. `top_p` keeps the smallest group of tokens whose probabilities add up to p."},
+ {"id": "D5.1.3-c1", "item": "D5.1.3", "front": "How do you control the depth of thinking on current models?", "back": "`thinking: {\"type\": \"adaptive\"}` with `output_config: {\"effort\": ...}`. `budget_tokens` returns a 400 from Claude Opus 4.7 on."},
+ {"id": "D5.1.3-c2", "item": "D5.1.3", "front": "What does effort influence besides thinking?", "back": "All output: text and the number of tool calls. At `low`, an agent may skip a search or a check."},
+ {"id": "D5.1.3-c3", "item": "D5.1.3", "front": "Does hidden thinking cost less?", "back": "No. `display` changes only what you see. Thinking is billed as output and counts toward `max_tokens`."},
+ {"id": "D5.1.3-c4", "item": "D5.1.3", "front": "Which effort level do you choose?", "back": "The lowest one that meets the eval threshold in every important slice."},
+ {"id": "D5.1.3-c5", "item": "D5.1.3", "front": "Same code, new model ID, higher cost. Which setting do you check?", "back": "Thinking and effort. Without a `thinking` field, Opus 4.8 doesn't think, and Opus 5.6 does. The default effort differs too."}
+]

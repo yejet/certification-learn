@@ -1,0 +1,585 @@
+---
+id: D1.2
+domain: D1
+title: Agent SDK Construction and Hooks
+summary: Whether you can write and repair Agent SDK options, agent definitions, a hand-written tool loop and hook configurations, so that a required action runs because the code says so and not because Claude remembered it.
+items:
+  - id: D1.2.1
+    title: Build and correct an agent definition
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.2.2
+    title: Write a custom agent loop or harness
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.2.3
+    title: Configure hooks so that required actions always run
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.2.4
+    title: Find the defect in a hook or agent configuration
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.2.1">
+
+<Rules>
+- **`tools` decides what exists. `allowed_tools` decides what runs without asking.** They aren't the same list.
+- **`description` is for the caller, `prompt` is for the subagent.** Claude reads the first to decide on delegation.
+- **A subagent gets its own prompt and the text of the call.** It doesn't get the conversation or the parent's system prompt.
+- **Omit `tools` and the subagent inherits the parent's tools.** List them to restrict it.
+- **`Bash` can write.** A "read-only" agent with `Bash` isn't read-only.
+- **In-process tools are named `mcp__<key>__<tool>`.** The key is the one in `mcp_servers`.
+- **Set limits:** `max_turns` and `max_budget_usd` have no default.
+- **Check the end:** read `subtype` and also `is_error`.
+</Rules>
+
+### The options that questions use
+
+| Python | TypeScript | What it does |
+|---|---|---|
+| `tools` | `tools` | Built-in tools that exist in the session. An empty list removes them all; MCP tools stay |
+| `allowed_tools` | `allowedTools` | Calls that are approved in advance. Other tools stay visible |
+| `disallowed_tools` | `disallowedTools` | A bare name removes the tool. A rule such as `Bash(rm *)` denies matching calls in every mode |
+| `permission_mode` | `permissionMode` | What happens to calls that no rule decides |
+| `can_use_tool` | `canUseTool` | Your callback for calls that would ask |
+| `agents` | `agents` | Subagent definitions |
+| `mcp_servers` | `mcpServers` | External servers and in-process tools |
+| `setting_sources` | `settingSources` | Files to load: `user`, `project`, `local`. Omitted means all three; an empty list means none |
+| `max_turns`, `max_budget_usd` | `maxTurns`, `maxBudgetUsd` | Hard stops |
+| `resume`, `fork_session` | `resume`, `forkSession` | Continue a session, or copy its history into a new one |
+
+A call passes through [these checks in order](https://code.claude.com/docs/en/agent-sdk/permissions): hooks → deny rules → ask rules → permission mode → allow rules → your callback. Two consequences: a deny rule wins over every allow rule, and the callback never sees a call that an allow rule already approved.
+
+For an unattended agent, the usual combination is a short `allowed_tools` list with `permission_mode="dontAsk"`. Each call that would ask is denied, and nothing waits for a person. Calls that never ask still run without an entry in the list: file reads in the working directory, read-only shell commands and `Agent`. To take a tool away, leave it out of `tools` or put its bare name in `disallowed_tools`.
+
+### A complete agent with a custom tool
+
+```python
+import asyncio
+from typing import Any
+
+from claude_agent_sdk import (
+    AgentDefinition,
+    ClaudeAgentOptions,
+    ResultMessage,
+    ToolAnnotations,
+    create_sdk_mcp_server,
+    query,
+    tool,
+)
+
+STOCK = {"A-100": 12, "B-200": 0}
+
+
+@tool(
+    "get_stock",
+    "Returns the units in stock for one SKU, for example A-100.",
+    {"sku": str},
+    annotations=ToolAnnotations(readOnlyHint=True),
+)
+async def get_stock(args: dict[str, Any]) -> dict[str, Any]:
+    if args["sku"] not in STOCK:
+        return {
+            "content": [{"type": "text", "text": f"Unknown SKU {args['sku']}"}],
+            "is_error": True,
+        }
+    return {"content": [{"type": "text", "text": str(STOCK[args["sku"]])}]}
+
+
+warehouse = create_sdk_mcp_server(name="warehouse-tools", version="1.0.0", tools=[get_stock])
+
+options = ClaudeAgentOptions(
+    system_prompt="You answer stock questions for the sales team.",
+    mcp_servers={"warehouse": warehouse},
+    tools=["Read", "Grep", "Agent"],
+    allowed_tools=["Read", "Grep", "Agent", "mcp__warehouse__get_stock"],
+    permission_mode="dontAsk",
+    setting_sources=[],
+    max_turns=15,
+    max_budget_usd=0.50,
+    agents={
+        "catalog-reader": AgentDefinition(
+            description="Finds product details in the catalog files. Use it when "
+            "a question names a product but no SKU.",
+            prompt="Search ./catalog for the product. Return SKU, name and file.",
+            tools=["Read", "Grep"],
+        )
+    },
+)
+
+
+async def main() -> None:
+    try:
+        async for message in query(prompt="Is the blue lamp in stock?", options=options):
+            if isinstance(message, ResultMessage):
+                if message.subtype == "success" and not message.is_error:
+                    print(message.result)
+                else:
+                    print("run failed:", message.subtype, message.session_id)
+    except Exception as error:  # a single query() raises after an error result
+        print("query ended with an error:", error)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Look at the names. The server calls itself `warehouse-tools`, but the tool is `mcp__warehouse__get_stock`, because the key in `mcp_servers` is `warehouse`. In TypeScript the handler returns `isError`, and the schema is written with Zod.
+
+### Fields of an agent definition
+
+`description` and `prompt` are required. The optional ones that matter most are `tools`, `disallowedTools`, `model`, `skills`, `mcpServers`, `maxTurns`, `memory` and `permissionMode`. In Python, `AgentDefinition` keeps these camelCase names, while `ClaudeAgentOptions` uses snake_case. `max_turns=5` on an `AgentDefinition` is a `TypeError`.
+
+A definition in `agents` and a file in `.claude/agents/` do the same job. With the same name, the one in code wins. A file loads only if the setting sources include its level.
+
+### What a subagent receives
+
+| Receives | Doesn't receive |
+|---|---|
+| Its own `prompt` | The parent's system prompt |
+| The text that Claude writes in the `Agent` call | The conversation and earlier tool results |
+| The `CLAUDE.md` files that the session loads | Preloaded skill content, unless `skills` lists the skill. It can still call the others with the `Skill` tool, if it has that tool |
+| Its `tools`, or the inherited ones | Permission: `tools` here doesn't approve anything in advance |
+
+A subagent also inherits the parent's `acceptEdits`, `bypassPermissions`, `auto` or `plan` mode, whatever its own `permissionMode` says. Restrict it with `tools`, not with a mode.
+
+**On the exam:** older text says Claude Code SDK and `ClaudeCodeOptions`. The current names are Claude Agent SDK and `ClaudeAgentOptions`.
+
+<Trap>
+Treating `allowed_tools=["Read", "Grep"]` as "this agent can only read". `Bash` and `Write` still exist, and the permission mode decides about them. To remove them, set `tools=["Read", "Grep"]`.
+</Trap>
+
+<Trap>
+A vague `description` such as "Helps with code". Claude does the work itself and the subagent never starts. Say what it does and when to use it. If it must run in this task, name it in the prompt.
+</Trap>
+
+</Item>
+
+<Item id="D1.2.2">
+
+<Rules>
+- **Continue on `stop_reason`, not on text.** `tool_use` means run the tools and call again.
+- **Append the assistant's content unchanged,** then one user message with the results.
+- **One `tool_result` for each `tool_use`,** all in the same user message, each with its `tool_use_id`.
+- **Results first, text after them** in that message.
+- **A failed or refused call also gets a result,** with `is_error: true`.
+- **Handle each stop reason:** `end_turn`, `max_tokens`, `pause_turn`, `refusal` and the rest.
+- **Set your own limit** on iterations, time or cost. The API has none for a client loop.
+</Rules>
+
+### A correct loop
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()
+MAX_STEPS = 12
+
+
+def run_agent(task: str, tools: list[dict], handlers: dict) -> str:
+    messages = [{"role": "user", "content": task}]
+    for _ in range(MAX_STEPS):
+        response = client.messages.create(
+            model="claude-opus-5-6",
+            max_tokens=8000,
+            tools=tools,
+            messages=messages,
+        )
+        if response.stop_reason == "end_turn":
+            return "".join(b.text for b in response.content if b.type == "text")
+
+        messages.append({"role": "assistant", "content": response.content})
+        if response.stop_reason == "pause_turn":
+            continue  # a server tool isn't finished: send the same turn back
+        if response.stop_reason != "tool_use":
+            raise RuntimeError(f"incomplete: {response.stop_reason}")
+
+        results = []
+        for block in response.content:
+            if block.type != "tool_use":
+                continue
+            try:
+                output, failed = str(handlers[block.name](**block.input)), False
+            except Exception as error:
+                output, failed = f"{type(error).__name__}: {error}", True
+            results.append(
+                {
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": output,
+                    "is_error": failed,
+                }
+            )
+        messages.append({"role": "user", "content": results})
+    raise RuntimeError(f"no answer after {MAX_STEPS} steps")
+```
+
+Follow the message list for a turn with two calls: user task → assistant with two `tool_use` blocks → user with two `tool_result` blocks → assistant. If one result is missing, the next request fails with a 400 error.
+
+### What each stop reason asks of the loop
+
+| `stop_reason` | Action |
+|---|---|
+| `tool_use` | Run the calls, return all the results, call again |
+| `end_turn`, `stop_sequence` | Finish and return the text |
+| `pause_turn` | Send the assistant content back with the same tools. Don't add a user message |
+| `max_tokens` | The output was cut. Don't run a tool call that may be incomplete; repeat with a higher limit |
+| `model_context_window_exceeded` | The window is full. Reduce the history before you continue |
+| `refusal` | The HTTP status is 200. Don't treat the text as an answer. Read `stop_details`, then report it or [try another model](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback) |
+
+The [stop reasons page](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) is the reference for this table.
+
+### Your hooks are ordinary code
+
+In your own loop, you don't need a hook system. The line before the handler call is your "before tool" point, and the line after it is your "after tool" point:
+
+```python
+def guarded(name: str, arguments: dict, handlers: dict) -> tuple[str, bool]:
+    if name == "send_refund" and arguments["amount"] > 200:
+        return "Refunds above 200 need approval. Call request_approval.", True
+    output = str(handlers[name](**arguments))
+    audit_log(name, arguments, output)  # runs on each call, not when Claude decides
+    return output, False
+```
+
+### The tool runner: a loop you don't write
+
+The Anthropic SDKs contain a [tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner), in beta. It runs the functions, builds the results and stops when Claude asks for no more tools:
+
+```python
+import anthropic
+from anthropic import beta_tool
+
+client = anthropic.Anthropic()
+
+
+@beta_tool
+def get_stock(sku: str) -> str:
+    """Return the units in stock.
+
+    Args:
+        sku: Product code, for example A-100.
+    """
+    return "12"
+
+
+runner = client.beta.messages.tool_runner(
+    model="claude-opus-5-6",
+    max_tokens=4000,
+    max_iterations=10,
+    tools=[get_stock],
+    messages=[{"role": "user", "content": "How many A-100 do we have?"}],
+)
+final = runner.until_done()
+```
+
+It isn't a complete harness. It has no built-in file tools, no permission system, no sandbox and no stored sessions. Write your own loop when a person must approve a call, when calls run under conditions, or when your code changes the history between turns.
+
+<Trap>
+Checking `response.content[0].type == "text"` to detect the end. Claude often writes a sentence before a tool call, so the loop stops with work still open. Only `stop_reason` tells you.
+</Trap>
+
+<Trap>
+One user message for each result. The request is accepted, but the [docs warn](https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use) that this history teaches Claude to stop making parallel calls. Collect the results and append once.
+</Trap>
+
+</Item>
+
+<Item id="D1.2.3">
+
+<Rules>
+- **A hook runs when its event fires. Claude doesn't choose.** Use it for "always" and "never".
+- **To prevent, use `PreToolUse`.** `PostToolUse` runs after the effect.
+- **To require something before the end, use `Stop`.** It can send Claude back to work.
+- **Command hook: exit 2 blocks, and stderr is the reason.** Exit 0 with JSON gives finer control. Exit 1 doesn't block.
+- **The matcher filters tool names,** not paths or arguments. Check those in `tool_input`.
+- **Several hooks on one event run in parallel.** The strictest decision wins: deny, defer, ask, allow.
+- **Decide what a broken hook does.** By default, most failures let the action continue.
+- **Do the required action in the hook itself.** Telling Claude to do it leaves the choice with Claude.
+</Rules>
+
+### Pick the event
+
+| Requirement | Event | Can it block? |
+|---|---|---|
+| Check or change a call before it runs | `PreToolUse` | Yes, the call |
+| Format, log or clean up after a call | `PostToolUse` | No. The tool has run; it can add context or replace what Claude sees |
+| Reject or enrich a user message | `UserPromptSubmit` | Yes, the prompt |
+| Don't finish before the tests pass | `Stop` | Yes, the stop |
+| Check a subagent's result | `SubagentStop` | Yes, the subagent continues |
+| Save the transcript before a summary | `PreCompact` | Yes, the compaction |
+| Load context when a session begins | `SessionStart` | No |
+
+The [hooks reference](https://code.claude.com/docs/en/hooks) has the complete list. In the Python SDK, some events, such as `SessionStart`, exist only as shell hooks in a settings file.
+
+### The configuration has three levels
+
+Event → matcher group → handlers:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect_paths.py"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/format.sh",
+            "args": []
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+A matcher with only letters, digits, `_`, `-`, spaces, commas and `|` is a list of exact names. Any other character makes it a regular expression without anchors. So `mcp__crm__.*` matches every tool of the server `crm`, and `mcp__crm` alone matches nothing.
+
+<Outside source="https://code.claude.com/docs/en/hooks">
+A handler can also have an `if` field with one permission rule, such as `"if": "Edit(src/**)"`. It filters by arguments, after the matcher. For shell commands it's a best effort, so enforce a ban with a deny rule or in the script.
+</Outside>
+
+### Input and output
+
+The handler receives JSON on stdin: `session_id`, `cwd`, `hook_event_name`, `tool_name`, `tool_input` and more. It answers in one of two ways:
+
+```python
+import json
+import sys
+
+event = json.load(sys.stdin)
+path = event["tool_input"].get("file_path", "")
+
+if "/migrations/" in path:
+    print(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": "Migrations are generated. "
+                    "Change the model and run make migration.",
+                }
+            }
+        )
+    )
+sys.exit(0)
+```
+
+The short form is `print(reason, file=sys.stderr)` and `sys.exit(2)`. Choose one form. With exit 2, a decision of `allow` in the JSON doesn't lift the block.
+
+| Event | JSON to block |
+|---|---|
+| `PreToolUse` | `hookSpecificOutput.permissionDecision`: `"deny"` |
+| `Stop`, `SubagentStop`, `UserPromptSubmit`, `PreCompact` | Top level: `"decision": "block"` with `"reason"` |
+
+### The same check as an SDK callback
+
+```python
+from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
+
+
+async def limit_refund(input_data, tool_use_id, context):
+    try:
+        if input_data["tool_input"]["amount"] <= 200:
+            return {}
+        reason = "Above 200: use request_approval."
+    except Exception as error:  # a check that fails must also deny
+        reason = f"The refund check failed: {type(error).__name__}"
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        }
+    }
+
+
+options = ClaudeAgentOptions(
+    hooks={
+        "PreToolUse": [
+            HookMatcher(
+                matcher="mcp__billing__send_refund",
+                hooks=[limit_refund],
+                timeout=10,
+                on_failure="block",
+            )
+        ]
+    }
+)
+```
+
+In TypeScript, the names are camelCase and the callback receives a third argument with an abort `signal`:
+
+```typescript
+import { query, type HookCallback } from "@anthropic-ai/claude-agent-sdk";
+
+const limitRefund: HookCallback = async (input) => {
+  if (input.hook_event_name !== "PreToolUse") return {};
+  const { amount } = input.tool_input as { amount?: number };
+  if (amount !== undefined && amount <= 200) return {};
+  return {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: "Above 200 or no amount: use request_approval.",
+    },
+  };
+};
+
+for await (const message of query({
+  prompt: "Refund order 5521",
+  options: {
+    maxTurns: 15,
+    env: { ...process.env, LOG_LEVEL: "info" }, // env replaces the environment here
+    hooks: {
+      PreToolUse: [
+        { matcher: "mcp__billing__send_refund", hooks: [limitRefund], onFailure: "block" },
+      ],
+    },
+  },
+})) {
+  if (message.type === "result" && message.subtype === "success" && !message.is_error) {
+    console.log(message.result);
+  }
+}
+```
+
+### What happens when the hook itself fails
+
+| Failure on `PreToolUse` | Default result |
+|---|---|
+| Command hook exits with 1, or can't be started | The call continues. Only if stdout is valid hook JSON does that JSON decide |
+| Command hook prints JSON that can't be parsed | The call continues |
+| Command hook reaches its timeout | The call continues |
+| SDK callback raises, or returns an invalid value | The call continues |
+| SDK callback reaches its timeout | The call is blocked |
+
+For a control that must hold, catch the errors yourself. A callback returns a deny in its `except` branch, and a script ends with exit 2. Returning `{}` there means "no objection", and the call runs.
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/hooks">
+Your own `except` can't help if the script is missing or the output is invalid. For these cases, recent versions have a failure setting: `on_failure="block"` in Python (SDK 0.2.177 or later), `onFailure: "block"` in TypeScript and in a settings file. A callback without an opinion must then return an empty object, not `None`.
+</Outside>
+
+<Outside source="https://code.claude.com/docs/en/hooks">
+The failure setting has no effect on `Stop`, `SubagentStop` and asynchronous hooks. A `Stop` hook is also overridden after eight continuations in a row without a tool call. So a `Stop` hook is a strong quality gate, but a rule that must hold for a release also belongs in CI.
+</Outside>
+
+<Trap>
+A `PostToolUse` hook that "blocks" a payment. The money has left. Its message can tell Claude to correct the error, but only `PreToolUse` prevents the call.
+</Trap>
+
+<Trap>
+A prompt hook (`"type": "prompt"`) for a rule with a fixed pattern. It always runs, but a model gives the verdict. Use it for judgment and use a command hook or callback for facts such as amounts, paths and formats.
+</Trap>
+
+</Item>
+
+<Item id="D1.2.4">
+
+<Rules>
+- **Ask three questions in order:** did the hook fire, did it decide, and did the decision count?
+- **It didn't fire:** wrong event, wrong matcher, wrong file, or settings that weren't loaded.
+- **It fired but decided nothing:** exit 1, a crash, or text before the JSON.
+- **It decided but it didn't count:** wrong field, wrong place, or an event that can't block.
+- **Agent problems have the same order:** does the tool exist, is it approved, did the agent know what to do?
+- **Read the evidence before you change the prompt.** A tool that isn't in the `init` message can't be fixed with instructions.
+</Rules>
+
+### Symptom to cause
+
+| Symptom | Probable defect | Correction |
+|---|---|---|
+| The hook never fires for an MCP tool | Matcher `mcp__crm` is an exact name | `mcp__crm__.*` |
+| The hook never fires at all | `pretooluse`: event names are case-sensitive | `PreToolUse` |
+| The hook misses some writes | The matcher is `Edit\|Write`, and Claude writes with `Bash` | Also check `Bash`, or remove it |
+| A matcher such as `src/.*` never matches | The matcher sees the tool name | Match `Edit\|Write` and test `tool_input.file_path` |
+| Project hooks don't run in the SDK app | `setting_sources` excludes `"project"` | Add it, or pass the hooks in code |
+| "Blocked" in the log, but the call ran | The script ended with exit 1 | Exit 2, or JSON with `deny` |
+| `updatedInput` is ignored | It's at the top level | Put it in `hookSpecificOutput`, with the complete input |
+| Claude wants to finish and is sent back again and again | A `Stop` hook without a check of `stop_hook_active` | Let it stop when the condition can't change |
+| Valid JSON, no effect | A shell profile prints text first | Only JSON on stdout |
+
+And for agent definitions:
+
+| Symptom | Probable defect | Correction |
+|---|---|---|
+| The custom tool is always denied | `allowed_tools` has the server's name, not its key | `mcp__<key>__<tool>` |
+| The subagent never starts | Vague `description`, or `Agent` isn't in `tools` | Precise text; add `Agent` |
+| The subagent asks for facts that the user already gave | It can't see the conversation | Put the facts in the brief |
+| `CLAUDE.md` rules are ignored | `setting_sources=[]` | Include `"project"` |
+| The approval callback isn't called | An allow rule covers the tool | Remove the rule, or check in `PreToolUse` |
+| TypeScript: the process loses `PATH` | `env` replaces the environment | Spread `process.env` first |
+
+### A worked repair
+
+A team wants to stop deployments on Fridays. Claude deployed anyway:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "deploy",
+        "hooks": [
+          { "type": "command", "command": "./check_day.sh" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+```bash
+#!/bin/bash
+if [ "$(date +%u)" = "5" ]; then
+  echo "No deployments on Friday"
+  exit 1
+fi
+```
+
+There are three defects, and each is enough to let the call pass:
+
+1. **The matcher.** The tool is `mcp__ops__deploy`. A matcher `deploy` is an exact name, so the hook doesn't fire.
+2. **The path.** `./check_day.sh` depends on the current directory. When Claude has changed it, the script isn't found, and a missing script doesn't block. Use `${CLAUDE_PROJECT_DIR}`.
+3. **The exit code.** Exit 1 is an error that doesn't block, and the reason is on stdout. Write it to stderr and use exit 2.
+
+If you correct only the first, the log shows a hook that runs and fails, and the deployment continues. That's why you repeat the test after each correction, with an input that must be blocked.
+
+### Test a hook without an agent
+
+A command hook is a program that reads JSON. You can call it directly:
+
+```bash
+echo '{"tool_name":"Write","tool_input":{"file_path":"/app/migrations/7.py"}}' \
+  | python3 .claude/hooks/protect_paths.py; echo "exit: $?"
+```
+
+Test one input that must be blocked, one that must pass, and one that's malformed. The third shows whether the hook fails open.
+
+<Trap>
+Answering a configuration defect with a stronger prompt. "You must never deploy on Friday" lowers the frequency. A trace that shows a hook that doesn't fire asks for a corrected matcher.
+</Trap>
+
+<Trap>
+Assuming that two hooks run one after the other. If the first rewrites the input and the second validates it, the second sees the original. Put both steps in one hook.
+</Trap>
+
+</Item>

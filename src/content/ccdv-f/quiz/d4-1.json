@@ -1,0 +1,338 @@
+[
+ {
+  "id": "D4.1.1-q1",
+  "item": "D4.1.1",
+  "kind": "single",
+  "stem": "A gas network operator uses Claude to mark incoming messages as `danger` or `normal`. The product owner's requirement: \"At least 95% of the dangerous messages must be marked. A false alarm costs one minute and is acceptable.\"\n\nResult on 2,000 labeled messages, 40 of them dangerous:\n\n| | Really dangerous | Really normal |\n|---|---|---|\n| Marked `danger` | 34 | 36 |\n| Marked `normal` | 6 | 1,924 |\n\nWhat do you report?",
+  "options": [
+   {
+    "text": "The requirement is met: 1,958 of 2,000 messages are marked correctly, which is 97.9%.",
+    "correct": false,
+    "why": "That's accuracy. The many normal messages dominate it, and it hides the 6 missed dangers."
+   },
+   {
+    "text": "The requirement is missed: 34 of the 40 dangerous messages are marked, which is 85%.",
+    "correct": true,
+    "why": "The sentence describes recall for `danger`: 34 / 40 = 85%, below 95%."
+   },
+   {
+    "text": "The requirement is missed: 34 of the 70 marked messages are dangerous, which is 49%.",
+    "correct": false,
+    "why": "That's precision, the share of real dangers among the alarms. The owner accepts false alarms."
+   },
+   {
+    "text": "The requirement is met: 6 of the 1,930 messages marked `normal` are dangerous, or 0.3%.",
+    "correct": false,
+    "why": "This share is small because dangers are rare. Of the 40 dangers, 15% were still missed."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.1-q2",
+  "item": "D4.1.1",
+  "kind": "single",
+  "stem": "An app imports handwritten recipe cards. Claude returns JSON with `ingredient`, `quantity` and `unit`. Cooks complain that cards **without** a quantity come back with a plausible invented one. The team wants one release criterion that shows whether this complaint is solved. Which one fits?",
+  "options": [
+   {
+    "text": "On 500 cards from last month, at least 99% of the responses are valid JSON that contains all three fields.",
+    "correct": false,
+    "why": "An invented quantity is valid JSON too. This criterion measures the shape."
+   },
+   {
+    "text": "On 500 cards from last month, at least 95% of the `quantity` values are equal to the value on the card.",
+    "correct": false,
+    "why": "If few of the cards lack a quantity, all of them can fail and the total still passes."
+   },
+   {
+    "text": "On 200 cards without a quantity, `quantity` is `null` for at least 98%.",
+    "correct": true,
+    "why": "It names the behavior, the population in which the error occurs, a number and a threshold."
+   },
+   {
+    "text": "On 200 cards without a quantity, an LLM judge gives the import an average of at least 4 of 5 for plausibility.",
+    "correct": false,
+    "why": "The invented values are plausible; that's the complaint. A judge isn't needed for a `null` check."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.1-q3",
+  "item": "D4.1.1",
+  "kind": "single",
+  "stem": "Two prompt versions for a crossword-clue checker ran once on the same 100 cases:\n\n| | Passed |\n|---|---|\n| Version X (live) | 88 |\n| Version Y (new) | 91 |\n\n5 cases passed only with X, and 8 passed only with Y. Y costs the same. A colleague wants to announce \"Y is 3 points better\". What's the sound conclusion?",
+  "options": [
+   {
+    "text": "Y is better, because both versions ran on the same cases and so the difference of 3 points can't be chance.",
+    "correct": false,
+    "why": "Equal cases reduce noise, but 8 against 5 is still a split that chance produces easily."
+   },
+   {
+    "text": "X is better, because Y broke 5 cases that worked before, and each broken case counts as a regression.",
+    "correct": false,
+    "why": "With one run each, the 5 can be variation. They deserve a look, but they don't prove that X is better."
+   },
+   {
+    "text": "Both are equal, because the intervals of 88% and 91% overlap, so further tests can't separate them.",
+    "correct": false,
+    "why": "Overlap means \"not shown\", not \"equal\". More cases can separate them."
+   },
+   {
+    "text": "It's undecided, because 8 against 5 differing cases fits chance; run more cases, and repeat the differing ones.",
+    "correct": true,
+    "why": "Only 13 cases separate the versions, almost evenly. More data on the same cases can decide it."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.1-q4",
+  "item": "D4.1.1",
+  "kind": "multi",
+  "stem": "A theater's agent exchanges tickets with the tools `find_booking`, `list_seats`, `exchange` and `send_receipt`. Requirements: the guest gets the new seat exactly once, and nothing is exchanged after the performance has started. Several orders of the tool calls are valid. You design the automated checks. Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Read the test booking system after the run and compare the seats and the number of exchanges with the expected state.",
+    "correct": true,
+    "why": "The final state shows whether the result exists, once, independent of the path."
+   },
+   {
+    "text": "Compare the sequence of tool calls with a recorded reference run, and fail the case at the first difference.",
+    "correct": false,
+    "why": "The stem says that several orders are valid, so this rejects correct runs."
+   },
+   {
+    "text": "Search the last message for a confirmation such as \"your ticket has been exchanged\", and pass the case if it's there.",
+    "correct": false,
+    "why": "The agent can write this sentence without an exchange having happened."
+   },
+   {
+    "text": "Add cases in which the performance has already started, and check that no exchange was written.",
+    "correct": true,
+    "why": "The second requirement is a prohibition. Only cases that tempt the agent can test it."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.2-q1",
+  "item": "D4.1.2",
+  "kind": "single",
+  "stem": "Gate rules of a museum shop's order assistant: \"Block if a critical case fails, or if a slice drops by more than 3 points.\" Repeated runs of the unchanged version move each slice by at most 1 point. Result of a new prompt:\n\n| Slice | Cases | Live | New |\n|---|---|---|---|\n| Product questions | 600 | 90% | 95% |\n| Shipping | 300 | 91% | 93% |\n| Cancellation | 100 | 96% | 89% |\n| **All** | 1,000 | 90.9% | 93.8% |\n\nCritical cases: 25 of 25 passed. What happens to the release?",
+  "options": [
+   {
+    "text": "It's blocked: cancellation fell by 7 points, beyond the limit and beyond the noise.",
+    "correct": true,
+    "why": "96% to 89% exceeds the limit of 3 points, and the noise of 1 point doesn't explain it."
+   },
+   {
+    "text": "It's released: the total rose by 2.9 points, and each of the critical cases passed.",
+    "correct": false,
+    "why": "The rule applies per slice. The large slice of product questions hides the drop in the small one."
+   },
+   {
+    "text": "It's released: cancellation has only 100 cases, too few to say anything about a drop.",
+    "correct": false,
+    "why": "The repeated runs show that this slice moves by at most 1 point without a change. The drop is 7."
+   },
+   {
+    "text": "It's blocked: a new prompt has to improve each slice before it can replace the live one.",
+    "correct": false,
+    "why": "The result is right and the reason is wrong. The rule allows drops of up to 3 points."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.2-q2",
+  "item": "D4.1.2",
+  "kind": "single",
+  "stem": "A garden center's assistant told a customer that oleander is safe for dogs. The conversation is logged in full. Its prompt has a rule about toxic plants, and the regression suite of 180 cases is green. You're responsible for the fix. What's the first step?",
+  "options": [
+   {
+    "text": "Reword the rule about toxic plants, try the customer's question in the Console, and release the prompt if the answer is right.",
+    "correct": false,
+    "why": "One good answer isn't proof, and without a case the bug can return unnoticed."
+   },
+   {
+    "text": "Run the 180 cases again several times, to find out whether the suite overlooked the error because of random variation.",
+    "correct": false,
+    "why": "The suite has no case for it. Repeating it can't find what it doesn't contain."
+   },
+   {
+    "text": "Switch to a larger model, and run the 180 cases to make sure that nothing else changes for the customers.",
+    "correct": false,
+    "why": "That's a change without evidence of the cause, and the suite still doesn't cover the error."
+   },
+   {
+    "text": "Turn the logged conversation into a case with its frozen context, and confirm that the live version fails it.",
+    "correct": true,
+    "why": "A case that fails first proves that it captures the bug. Then its passing means something."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.2-q3",
+  "item": "D4.1.2",
+  "kind": "single",
+  "stem": "A regression suite for a ferry timetable assistant is green in one week and red in the next, with no change to prompt, model or code. This is one of the failing cases:\n\n```json\n{\"id\": \"tt-031\",\n \"input\": \"When is the last ferry on Sunday?\",\n \"context\": \"live: GET /timetable\",\n \"expected\": \"21:40\"}\n```\n\nThe assistant answers \"20:15\", and today's timetable says 20:15. What do you change?",
+  "options": [
+   {
+    "text": "Change `expected` to 20:15, and check each case against the timetable on the first day of the week.",
+    "correct": false,
+    "why": "The next timetable breaks it again. The case still depends on data that changes."
+   },
+   {
+    "text": "Store the timetable response in the case, so the input and the expected answer stay together.",
+    "correct": true,
+    "why": "With frozen context, the case tests the assistant. The answer changes only if the assistant changes."
+   },
+   {
+    "text": "Run each case three times and count it as passed if the expected answer appears at least once.",
+    "correct": false,
+    "why": "The assistant answers correctly from today's data. No repetition brings back 21:40."
+   },
+   {
+    "text": "Replace the exact comparison with an LLM judge that accepts any answer with a plausible time.",
+    "correct": false,
+    "why": "A judge that accepts any plausible time also accepts wrong departures."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.2-q4",
+  "item": "D4.1.2",
+  "kind": "multi",
+  "stem": "The golden set of a phone repair chatbot reports 98%. In a random sample of real conversations, experts find 17% wrong answers. Facts about the set:\n\n- 50 cases, all written in English by one developer.\n- 30 of them also appear in the prompt as few-shot examples.\n- 40% of the real conversations are in Portuguese.\n- Input, context and expected results of the 50 cases were checked and are right.\n\nYou want the set to predict production. Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Replace the 30 cases that the prompt already contains with cases that the prompt has never shown.",
+    "correct": true,
+    "why": "The model sees the solution of these cases. They measure copying."
+   },
+   {
+    "text": "Run the 50 cases ten times each and report the average, so that the 98% becomes more exact.",
+    "correct": false,
+    "why": "This makes a number exact that measures the wrong population."
+   },
+   {
+    "text": "Raise the release threshold from 98% to 100%, so that the set becomes stricter than production.",
+    "correct": false,
+    "why": "A stricter threshold on the same unrepresentative cases doesn't show the Portuguese errors."
+   },
+   {
+    "text": "Draw cases from real conversations in both languages, and report the results for each language.",
+    "correct": true,
+    "why": "40% of the traffic is missing in the set. Results per language show where the 17% come from."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.3-q1",
+  "item": "D4.1.3",
+  "kind": "single",
+  "stem": "A canteen's menu assistant may only go live with an LLM judge that blocks answers with wrong allergen information. A blocked answer goes to a dietitian, who has time for up to 40 per 300 answers. Two judges were compared with the labels of people on the same 300 answers, 30 of them wrong:\n\n| | Wrong, blocked | Wrong, let through | Right, blocked | Right, let through |\n|---|---|---|---|---|\n| Judge X | 18 | 12 | 12 | 258 |\n| Judge Y | 27 | 3 | 24 | 246 |\n\nWhich judge do you use, and why?",
+  "options": [
+   {
+    "text": "X, because it agrees with the people in 92% of the answers, and Y agrees in only 91%.",
+    "correct": false,
+    "why": "The point comes from the many right answers. X lets four times as many wrong ones through."
+   },
+   {
+    "text": "X, because it blocks 30 answers in total, which stays within the dietitian's 40.",
+    "correct": false,
+    "why": "The capacity is met, and 40% of the wrong allergen answers reach the guests."
+   },
+   {
+    "text": "Y as it is, because it lets 3 wrong answers through instead of 12, and the dietitian can handle the rest.",
+    "correct": false,
+    "why": "The first half is right. But Y blocks 27 + 24 = 51 answers, more than the 40 that the dietitian can check."
+   },
+   {
+    "text": "Y as the basis, because it misses 3 instead of 12; reduce its 24 false blocks before going live.",
+    "correct": true,
+    "why": "Letting errors through is the dangerous direction. Y sends 51 answers to a person who has time for 40, so its false blocks must fall."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.3-q2",
+  "item": "D4.1.3",
+  "kind": "single",
+  "stem": "A team reports: \"Our judge is calibrated: 95% agreement with the experts.\" The data behind it:\n\n```text\nanswers            200\nexperts: good      190\nexperts: bad        10\njudge:   pass      200\njudge:   fail        0\n```\n\nThe judge is meant to find bad answers in production. What do you conclude?",
+  "options": [
+   {
+    "text": "Kappa is 0 here: the judge found none of the 10 bad answers, so it needs work and a set with more bad answers.",
+    "correct": true,
+    "why": "A judge that always says \"pass\" gets 95% on this mix. Agreement by chance is also 95%, so kappa is 0."
+   },
+   {
+    "text": "Kappa is 0.95 here: the agreement is almost perfect, so the judge can start and be checked again later.",
+    "correct": false,
+    "why": "0.95 is the raw agreement. Kappa subtracts the 95% that chance would give."
+   },
+   {
+    "text": "The judge is too strict: with 200 verdicts and no variation, its rubric leaves no room for good answers.",
+    "correct": false,
+    "why": "It passed everything, so it's too lenient, not too strict."
+   },
+   {
+    "text": "The sample is too small: with 2,000 answers of the same kind, the agreement would show the judge's quality.",
+    "correct": false,
+    "why": "A judge that always passes would again get 95%. The problem is the measure and the mix."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.3-q3",
+  "item": "D4.1.3",
+  "kind": "single",
+  "stem": "You calibrate a judge for the criterion \"the reply is professional\" on 300 replies of a car-sharing service, half of them labeled bad. Agreement:\n\n- Expert 1 with expert 2: 68%\n- Judge with expert 1: 67%\n- Judge with expert 2: 69%\n\nThe rubric has one sentence: \"Pass if the reply sounds professional.\" What do you do next?",
+  "options": [
+   {
+    "text": "Use the average of both experts as the truth, and tune the judge's prompt until it reaches 90% agreement.",
+    "correct": false,
+    "why": "For a pass/fail label, the average of a disagreement isn't a truth. The judge would learn noise."
+   },
+   {
+    "text": "Replace the judge with a larger model, because 67% to 69% is too low for a decision about a release.",
+    "correct": false,
+    "why": "The judge agrees with people as well as people agree with each other. The model isn't the limit."
+   },
+   {
+    "text": "Go through the replies on which the experts differ, and write concrete conditions into the rubric.",
+    "correct": true,
+    "why": "The people don't share a rule yet. Until they do, no judge can be measured against them."
+   },
+   {
+    "text": "Accept the judge, because it has reached the level of the experts and can't get any better than that.",
+    "correct": false,
+    "why": "It has reached the level of an unclear rule. With a clear one, people and judge can both improve."
+   }
+  ]
+ },
+ {
+  "id": "D4.1.3-q4",
+  "item": "D4.1.3",
+  "kind": "single",
+  "stem": "A weather service grades 1,000 generated warnings each night. Excerpt of the run log:\n\n```text\nnight  app_model   app_prompt  judge_model  rubric  pass_rate\n12-14  opus-5-5    v31         opus-5-5     r7      91.2%\n12-15  opus-5-5    v31         opus-5-5     r7      90.8%\n12-16  opus-5-5    v31         opus-5-6     r7      83.9%\n12-17  opus-5-5    v31         opus-5-6     r7      84.3%\n```\n\nThe warnings come from the same kind of input each night. You still have 300 warnings with labels from meteorologists. What's the right next step?",
+  "options": [
+   {
+    "text": "Roll back the app prompt to v30, since the pass rate of the warnings fell by 7 points within one night.",
+    "correct": false,
+    "why": "The app didn't change on 12-16. The measuring device did."
+   },
+   {
+    "text": "Run the new judge on the 300 labeled warnings, and compare both error rates with those of the old judge.",
+    "correct": true,
+    "why": "Only labels from people show whether the new judge finds real errors or fails good warnings."
+   },
+   {
+    "text": "Lower the pass threshold by 7 points, so that the nights before and after 12-16 can be compared again.",
+    "correct": false,
+    "why": "It assumes that the new judge is wrong by a constant amount. Perhaps it finds errors that the old one missed."
+   },
+   {
+    "text": "Trust the new judge, because a newer model is the better grader, and look for the errors in the warnings.",
+    "correct": false,
+    "why": "Newer doesn't mean calibrated for this rubric. The strictness can move with the model."
+   }
+  ]
+ }
+]

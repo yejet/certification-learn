@@ -1,0 +1,478 @@
+[
+ {
+  "id": "D5.3.1-q1",
+  "item": "D5.3.1",
+  "kind": "single",
+  "stem": "Usage of a horoscope app for one day, with the prices of its model:\n\n| Kind | Tokens | Price per million |\n|---|---|---|\n| Uncached input | 60M | $2.00 |\n| Cache writes (5 min) | 15M | $2.50 |\n| Cache reads | 800M | $0.10 |\n| Output | 45M | $10.00 |\n\nOf the output, 6M tokens are thinking. The team has time for one measure. Which one do you examine first?",
+  "options": [
+   {
+    "text": "Shorten the cached system prompt, since the cache reads are 87% of all tokens.",
+    "correct": false,
+    "why": "They're the largest number and cost only $80 of $687.50."
+   },
+   {
+    "text": "Lower the effort level, since thinking is billed at the output price of $10.",
+    "correct": false,
+    "why": "Thinking is 6M of 45M output tokens, so $60. The visible text costs $390."
+   },
+   {
+    "text": "Add a second cache breakpoint, since 60M tokens of input are still uncached.",
+    "correct": false,
+    "why": "The uncached input costs $120, and nothing shows that it repeats."
+   },
+   {
+    "text": "Ask for shorter horoscopes, since the visible output costs $390 of $687.50.",
+    "correct": true,
+    "why": "Output costs $450 (65%), and 39M of its 45M tokens are visible text."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.1-q2",
+  "item": "D5.3.1",
+  "kind": "single",
+  "stem": "A translation helper for a choir sends the same 18,000 tokens of rules with each of its 20,000 daily requests. Caching was \"turned on\" last week, and the bill rose. A typical usage record, the same all day long, with several requests per second:\n\n```json\n{\"input_tokens\": 500, \"cache_creation_input_tokens\": 18000,\n \"cache_read_input_tokens\": 0, \"output_tokens\": 300}\n```\n\nWhat's the cost driver, and where do you look?",
+  "options": [
+   {
+    "text": "Cache writes without reads: compare the start of two requests, since something in the prefix differs each time.",
+    "correct": true,
+    "why": "Each request pays the higher write price. With several requests per second, only a changed prefix explains 0 reads."
+   },
+   {
+    "text": "Cache writes without reads: change to the lifetime of one hour, since the entries expire before the next request.",
+    "correct": false,
+    "why": "Requests arrive several times per second. Nothing expires, and the longer lifetime makes each write more expensive."
+   },
+   {
+    "text": "Uncached input: move the breakpoint behind the 500 tokens, since they're still billed at the full price.",
+    "correct": false,
+    "why": "500 tokens are 3% of the input. A breakpoint behind text that changes would prevent hits as well."
+   },
+   {
+    "text": "Output: ask for shorter translations, since output has the highest price per token of all four kinds.",
+    "correct": false,
+    "why": "300 output tokens cost far less than 18,000 written tokens, even at a price several times higher."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.1-q3",
+  "item": "D5.3.1",
+  "kind": "single",
+  "stem": "An agent sorts a photographer's archive. One run has 40 turns. Input costs $2 and output $10 per million tokens.\n\n```text\nturn   input_tokens  cache_read  cache_creation  output_tokens\n1             8,000           0               0            400\n2            11,500           0               0            410\n3            15,000           0               0            390\n...\n40          144,500           0               0            400\n```\n\nWhich diagnosis and lever fit?",
+  "options": [
+   {
+    "text": "Output is the driver, since the agent writes in each turn; let it give shorter comments.",
+    "correct": false,
+    "why": "40 × 400 output tokens cost $0.16. The input of the run costs about $6."
+   },
+   {
+    "text": "The system prompt is the driver, since it's sent 40 times; cache this part and leave the rest.",
+    "correct": false,
+    "why": "The start is at most 8,000 tokens per turn. The growth to 144,500 comes from the history."
+   },
+   {
+    "text": "The history that's sent again each turn is the driver; let a breakpoint move with its end.",
+    "correct": true,
+    "why": "The input grows by 3,500 tokens per turn, and each turn pays for all earlier ones in full."
+   },
+   {
+    "text": "The number of turns is the driver; put the 40 turns into one batch at half the price.",
+    "correct": false,
+    "why": "Each turn needs the result of the one before, so they can't run as independent requests."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.1-q4",
+  "item": "D5.3.1",
+  "kind": "multi",
+  "stem": "Two features of a cooking platform, one day, same model. Prices per million tokens: input $2, cache write $2.50, cache read $0.10, output $10.\n\n| Per request | Requests | Uncached input | Cache write | Cache read | Output |\n|---|---|---|---|---|---|\n| Chat | 100,000 | 500 | 50 | 9,500 | 200 |\n| Cookbook import | 2,000 | 90,000 | 0 | 0 | 1,500 |\n\nEach cookbook is imported once. Which two statements do the data support? Choose two.",
+  "options": [
+   {
+    "text": "In the import, about 92% of the cost is uncached input, so shorter excerpts save more than shorter answers.",
+    "correct": true,
+    "why": "180M × $2 = $360 of $390 in total. The output costs $30."
+   },
+   {
+    "text": "The import needs a cache breakpoint after each book, because its cache fields show 0 in all requests.",
+    "correct": false,
+    "why": "Each book is sent once. An entry would be written at a higher price and never read."
+   },
+   {
+    "text": "The chat's cache is broken, because 500 tokens per request are still billed as uncached input.",
+    "correct": false,
+    "why": "9,500 tokens are read per request. The 500 are the new part, such as the question."
+   },
+   {
+    "text": "In the chat, output is the largest part of the cost, although it's 2% of the tokens.",
+    "correct": true,
+    "why": "Output $200, input $100, reads $95, writes $12.50. 200 of 10,250 tokens are output."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.2-q1",
+  "item": "D5.3.2",
+  "kind": "single",
+  "stem": "A developer adds `cache_control` to the last system block of a tide-table bot. The system prompt and tools have 3,100 tokens together and are identical in each request. Requests come every few seconds. For the model in use, the docs state a minimum cacheable length of 4,096 tokens. Usage from the second request on:\n\n```json\n{\"input_tokens\": 3240, \"cache_creation_input_tokens\": 0,\n \"cache_read_input_tokens\": 0, \"output_tokens\": 120}\n```\n\nWhy is nothing cached?",
+  "options": [
+   {
+    "text": "The entry has already expired, because the bot has to renew it with a separate request.",
+    "correct": false,
+    "why": "Hits renew an entry by themselves. And an expired entry would show a new write."
+   },
+   {
+    "text": "The prefix is shorter than the model's minimum, and the API ignores the marker without an error.",
+    "correct": true,
+    "why": "3,100 is below 4,096. Then both cache fields are 0, and the input is billed normally."
+   },
+   {
+    "text": "The marker belongs on the first system block, because the cache begins at the marked position.",
+    "correct": false,
+    "why": "The cache covers everything **up to** the marker. The last stable block is the right place."
+   },
+   {
+    "text": "The question after the marker is different each time, which makes the prefix in front of it invalid.",
+    "correct": false,
+    "why": "What comes after the marker doesn't affect the prefix."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.2-q2",
+  "item": "D5.3.2",
+  "kind": "single",
+  "stem": "A forum assistant uses one breakpoint, always on the newest block. In one turn, a moderator imports a discussion as **35 separate text blocks**. The next request reads nothing from the cache, although no earlier block has changed and only 20 seconds have passed.\n\n- Previous request: 50 blocks, entry written at block 50\n- This request: 85 blocks, breakpoint at block 85\n- The API checks at most 20 positions back from each breakpoint, counting the breakpoint itself\n\nWhat do you change?",
+  "options": [
+   {
+    "text": "Set the lifetime to one hour, so that the entry at block 50 still exists for the next request.",
+    "correct": false,
+    "why": "After 20 seconds, it still exists. It just isn't found."
+   },
+   {
+    "text": "Move the only breakpoint to block 1, so that the search begins at the start of the prompt.",
+    "correct": false,
+    "why": "The search goes backward. From block 1, nothing comes before it, and the other 84 blocks stay uncached."
+   },
+   {
+    "text": "Distribute 20 breakpoints evenly over the 85 blocks, so that each entry can be found.",
+    "correct": false,
+    "why": "A request may have at most 4 breakpoints."
+   },
+   {
+    "text": "Set a second breakpoint at block 50, so that its search finds the earlier entry there.",
+    "correct": true,
+    "why": "From block 85, the API checks back to 66. A breakpoint at 50 matches the entry written there."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.2-q3",
+  "item": "D5.3.2",
+  "kind": "single",
+  "stem": "A tutor for sailing exams has conversations of about 30 turns, a few seconds apart. The system prompt has 10,000 tokens, and each turn adds about 1,500. There's one breakpoint, at the end of the system prompt. Usage in turn 25:\n\n```json\n{\"cache_read_input_tokens\": 10000, \"cache_creation_input_tokens\": 0,\n \"input_tokens\": 37500, \"output_tokens\": 350}\n```\n\nWhat lowers the input cost most, without changing the content?",
+  "options": [
+   {
+    "text": "Keep the breakpoint, and add one on the newest message in each request.",
+    "correct": true,
+    "why": "The next turn then reads the whole history so far, and only about 1,500 new tokens are written."
+   },
+   {
+    "text": "Move the breakpoint from the system prompt to the first user message, and leave it there.",
+    "correct": false,
+    "why": "That adds one turn to the cached part. The 24 later ones stay uncached."
+   },
+   {
+    "text": "Change the breakpoint of the system prompt to a lifetime of one hour.",
+    "correct": false,
+    "why": "The 10,000 tokens are already read each time. The cost is in the 37,500."
+   },
+   {
+    "text": "Write the conversation into the text of the system prompt in each turn.",
+    "correct": false,
+    "why": "Then the system prompt changes each turn, and the 10,000 tokens no longer match either."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.2-q4",
+  "item": "D5.3.2",
+  "kind": "single",
+  "stem": "An editing assistant for radio plays. Its request consists of:\n\n1. Tools and style guide, 25,000 tokens, the same for all authors. Between two sessions, 20 to 45 minutes often pass.\n2. The conversation of the session. Turns follow within one or two minutes.\n\nA one-hour cache write costs 2 times the input price, and a five-minute write costs 1.25 times. Each read of an entry renews its lifetime. Which layout do you choose?",
+  "options": [
+   {
+    "text": "One hour for both parts, since a request can only use one lifetime for all of its breakpoints.",
+    "correct": false,
+    "why": "A request can combine both. The conversation would pay twice the input price for writes without a benefit."
+   },
+   {
+    "text": "Five minutes after the style guide, and one hour at the end of the conversation.",
+    "correct": false,
+    "why": "The guide expires between sessions. And a longer lifetime isn't allowed after a shorter one."
+   },
+   {
+    "text": "One hour after the style guide, and five minutes at the end of the conversation.",
+    "correct": true,
+    "why": "The guide survives the pauses, the conversation uses the cheaper write, and the longer lifetime comes first."
+   },
+   {
+    "text": "Five minutes for both parts, since each read renews the entry at no extra cost.",
+    "correct": false,
+    "why": "Nothing reads the guide during a pause of 20 to 45 minutes. Each session would write it again."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.2-q5",
+  "item": "D5.3.2",
+  "kind": "multi",
+  "stem": "A museum café's ordering agent never gets a cache hit. The code:\n\n```python\ntools = [TOOLS[name] for name in set(enabled)]   # same names in each request\nsystem = [\n    {\"type\": \"text\", \"text\": f\"Time: {now()}. Table {table}.\"},\n    {\"type\": \"text\", \"text\": MENU_AND_RULES,      # 14,000 tokens\n     \"cache_control\": {\"type\": \"ephemeral\"}},\n]\n```\n\nThe order of a Python `set` of strings can differ between processes, and the service runs many of them. Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Build the tool list in a fixed order, for example with `sorted(enabled)`.",
+    "correct": true,
+    "why": "Tools are at the very front. Another order is another prefix."
+   },
+   {
+    "text": "Add a second `cache_control` to the first system block, so that time and table are cached separately.",
+    "correct": false,
+    "why": "The time still comes before the menu and changes the prefix of everything after it."
+   },
+   {
+    "text": "Move the time and the table into the user message, after the last breakpoint.",
+    "correct": true,
+    "why": "What changes in each request belongs behind the stable part."
+   },
+   {
+    "text": "Move the menu and the rules into the first user message, and keep the marker on them.",
+    "correct": false,
+    "why": "The system block with the time still comes before the messages, so the prefix keeps changing."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.3-q1",
+  "item": "D5.3.3",
+  "kind": "multi",
+  "stem": "A publisher for hiking maps wants to use Message Batches: half the price, and a processing time of up to 24 hours. Which two of its workloads fit? Choose two.",
+  "options": [
+   {
+    "text": "Weather warnings that must be on the hikers' phones ten minutes after a report arrives.",
+    "correct": false,
+    "why": "A batch can take up to 24 hours. Ten minutes aren't guaranteed."
+   },
+   {
+    "text": "Tagging of 40,000 old trail descriptions for a new search that opens next month.",
+    "correct": true,
+    "why": "The requests are independent, and nobody waits for the single result."
+   },
+   {
+    "text": "An agent that plans a route and decides after each tool result what it looks up next.",
+    "correct": false,
+    "why": "Each step depends on the one before, so each would need a batch of its own."
+   },
+   {
+    "text": "The regression suite with 3,000 cases for a prompt that's released at the end of the week.",
+    "correct": true,
+    "why": "Independent cases with time to spare. It gets the same evaluation at half the price."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.3-q2",
+  "item": "D5.3.3",
+  "kind": "single",
+  "stem": "To save money, a genealogy service lowered `max_tokens` from 4,000 to 1,200. The code repeats a request if `stop_reason` is `max_tokens`, up to two times. After one week:\n\n| | Before | After |\n|---|---|---|\n| Responses with `max_tokens` | 0.5% | 31% |\n| API calls per question | 1.0 | 1.4 |\n| Output cost per question | $0.011 | $0.014 |\n\nWhat's the right correction?",
+  "options": [
+   {
+    "text": "Allow four repetitions instead of two, so that more of the cut answers are completed.",
+    "correct": false,
+    "why": "The limit is the same in each attempt. More repetitions pay for more cut answers."
+   },
+   {
+    "text": "Lower the limit to 600, so that a cut answer costs less before it's repeated.",
+    "correct": false,
+    "why": "More answers would be cut, and even fewer questions answered."
+   },
+   {
+    "text": "Restore the limit, and ask for shorter answers in the prompt.",
+    "correct": true,
+    "why": "The model doesn't see `max_tokens`, but it does follow an instruction about length. The limit remains a protection."
+   },
+   {
+    "text": "Keep the limit, and remove the repetition, so that each question is paid for only once.",
+    "correct": false,
+    "why": "Then 31% of the users get an answer that breaks off."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.3-q3",
+  "item": "D5.3.3",
+  "kind": "single",
+  "stem": "A research agent for a board game publisher runs in your own loop. Usually a task costs $0.40. Last night, one task ran for 310 steps and cost $58. Each request had `max_tokens: 4000`, and none reached that limit. Finance requires that **no task may cost more than about $3**. What do you build?",
+  "options": [
+   {
+    "text": "Lower `max_tokens` to 1,000, so that all the steps of a task stay below the amount.",
+    "correct": false,
+    "why": "The limit applies to each response. 310 steps remain possible, and the input isn't limited at all."
+   },
+   {
+    "text": "Add up the cost from `usage` after each response, and end the task in code when it reaches the limit.",
+    "correct": true,
+    "why": "The loop is the place that sees the whole task. Code stops it for certain, and can hand over the state."
+   },
+   {
+    "text": "Write into the system prompt that a task may cost at most $3 and that the agent must watch its spending.",
+    "correct": false,
+    "why": "The model doesn't see its bill, and an instruction guarantees nothing."
+   },
+   {
+    "text": "Set a monthly spend limit for the workspace, calculated as $3 for each expected task.",
+    "correct": false,
+    "why": "It limits the total of all tasks. One task can still use up the share of many others."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.3-q4",
+  "item": "D5.3.3",
+  "kind": "single",
+  "stem": "A batch with 20,000 product texts for a tea shop has ended:\n\n```text\nsucceeded 19,640   errored 45   canceled 0   expired 315\n```\n\nAmong the succeeded ones, 22 have `stop_reason: \"max_tokens\"`. A colleague wants to submit the whole batch again \"to be safe\". What do you do instead?",
+  "options": [
+   {
+    "text": "Submit the 360 errored and expired requests again unchanged, and publish the 19,640 texts that succeeded.",
+    "correct": false,
+    "why": "22 of the succeeded texts are cut off. And errored requests may contain a mistake that returns."
+   },
+   {
+    "text": "Wait for another 24 hours, since the expired requests are processed at the next free opportunity.",
+    "correct": false,
+    "why": "Expired is a final state. Nobody processes these requests any more."
+   },
+   {
+    "text": "Submit the first 360 texts of the original file again, since the results come in the order of the requests.",
+    "correct": false,
+    "why": "Results come in any order. The `custom_id` tells which request each one belongs to."
+   },
+   {
+    "text": "Select by `custom_id`: expired ones again, errored ones after a correction, and the 22 with a higher limit.",
+    "correct": true,
+    "why": "Each group has its own cause. The other 19,618 texts are finished and paid for."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.4-q1",
+  "item": "D5.3.4",
+  "kind": "single",
+  "stem": "A ski resort's assistant answers 10,000 questions per day. Each request has a stable prefix of 20,000 tokens, a question of 400 tokens and an answer of 500. Prices per million tokens: input $2, cache write $2.50, cache read $0.10, output $10. With a breakpoint after the prefix, you expect 40 writes per day, and hits otherwise. What do you forecast for the daily cost?",
+  "options": [
+   {
+    "text": "From $458 to about $80, a reduction of about 83%.",
+    "correct": true,
+    "why": "Before: 204M × $2 + 5M × $10 = $458. After: questions $8 + writes $2 + reads $19.92 + output $50 = $79.92."
+   },
+   {
+    "text": "From $458 to about $23, a reduction of about 95%.",
+    "correct": false,
+    "why": "This applies the discount for reads to the whole bill. Output and questions keep their price."
+   },
+   {
+    "text": "From $408 to about $30, a reduction of about 93%.",
+    "correct": false,
+    "why": "That's the input alone. The daily cost also contains $50 of output."
+   },
+   {
+    "text": "From $458 to about $560, an increase of about 22%.",
+    "correct": false,
+    "why": "This assumes a write in each request. Expected are 40 writes and 9,960 reads."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.4-q2",
+  "item": "D5.3.4",
+  "kind": "single",
+  "stem": "A quiz show's assistant costs $1,000 per day: $150 for input that's repeated in each request, $50 for new input and $800 for output. A colleague proposes caching: \"Cache reads cost 90% less, so we'll save about $900.\" What's your estimate for this proposal?",
+  "options": [
+   {
+    "text": "About $900, provided that the hit rate stays close to 100% during the day.",
+    "correct": false,
+    "why": "Even with perfect hits, only the repeated $150 become cheaper."
+   },
+   {
+    "text": "About $180, since the 90% applies to all input, both repeated and new.",
+    "correct": false,
+    "why": "New input is never in the cache. Its $50 stay."
+   },
+   {
+    "text": "At most $135, since the 90% applies only to the repeated input.",
+    "correct": true,
+    "why": "0.9 × $150 = $135, minus the extra cost of the writes. The driver is the output with $800."
+   },
+   {
+    "text": "About $0, since the cost of the writes uses up the discount of the reads.",
+    "correct": false,
+    "why": "The write costs a little more than normal input once, and many reads follow it."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.4-q3",
+  "item": "D5.3.4",
+  "kind": "single",
+  "stem": "An expert tool for old violins sends a dossier of 40,000 tokens. Each dossier is used by **exactly two** requests, about 40 minutes apart, and never again. Prices per million tokens:\n\n| Input | Write, 5 min | Write, 1 hour | Read |\n|---|---|---|---|\n| $2.00 | $2.50 | $4.00 | $0.10 |\n\nWhich setting is cheapest for the dossier?",
+  "options": [
+   {
+    "text": "Five minutes: $0.104, since the second request reads the entry at the low price.",
+    "correct": false,
+    "why": "After 40 minutes, the entry has expired. Both requests write: $0.20."
+   },
+   {
+    "text": "One hour: $0.164, since the entry survives the pause and the second request reads it.",
+    "correct": false,
+    "why": "The amount is right, but two normal requests cost $0.160. One read doesn't pay for the double write price."
+   },
+   {
+    "text": "Both lifetimes cost the same here, since each of them leads to one write and one read.",
+    "correct": false,
+    "why": "Five minutes lead to two writes here, and the write prices differ."
+   },
+   {
+    "text": "No cache: $0.160, slightly less than one hour with $0.164 and five minutes with $0.200.",
+    "correct": true,
+    "why": "2 × 0.04M × $2 = $0.160. One hour: 0.04 × $4 + 0.04 × $0.10 = $0.164. Five minutes: 2 × 0.04 × $2.50 = $0.200."
+   }
+  ]
+ },
+ {
+  "id": "D5.3.4-q4",
+  "item": "D5.3.4",
+  "kind": "single",
+  "stem": "A stamp catalog generates descriptions each night. Today: 60,000 normal requests with 3,000 input and 400 output tokens each, at $2 and $10 per million, so **$600** per night. Two measures are planned:\n\n1. Message Batches, with 50% off input and output\n2. A shorter format that lowers the output from 400 to 250 tokens, already confirmed by the eval\n\nWhich cost per night do you forecast with both?",
+  "options": [
+   {
+    "text": "$210, since the 50% and the 15% that the shorter format saves add up to 65%.",
+    "correct": false,
+    "why": "The batch halves what's left after the shorter format. The two shares can't be added."
+   },
+   {
+    "text": "$255, since the shorter format leaves $510, and the batch halves that.",
+    "correct": true,
+    "why": "Input 180M × $2 = $360, output 15M × $10 = $150. Together $510, and half of it is $255."
+   },
+   {
+    "text": "$300, since the batch halves the bill, and the shorter format changes only the quality.",
+    "correct": false,
+    "why": "9 million fewer output tokens per night also lower the bill."
+   },
+   {
+    "text": "$435, since the batch discount applies to the input, and the output keeps its price.",
+    "correct": false,
+    "why": "The stem says that the discount applies to input and output."
+   }
+  ]
+ }
+]

@@ -1,0 +1,68 @@
+---
+title: "Failure modes: what the trace shows, how to confirm it, what fixes it"
+items: [D4.2.1, D4.2.2, D4.2.3]
+---
+
+## Verdict
+
+- Read `stop_reason` first, then the **request**, then the text.
+- The raw response is right and the application is wrong → **integration defect**
+- The request is wrong or incomplete → **integration defect**, even if the answer looks like a model error
+- The request is right and the raw response is wrong → **model output**: now name the mode
+
+| Mode | What the trace shows | How to confirm it | Fix for the cause |
+|---|---|---|---|
+| **Hallucination** | A specific claim without a source in messages or tool results | Search the request for each claim | Supply the source, allow "not found", demand quotes, check in code |
+| **Refusal** (classifier) | `stop_reason: "refusal"`, `content` empty or incomplete | Read `stop_details`. `category` may be `null` | Permitted fallback model, or change or remove the declined content |
+| **Refusal** (in words) | `end_turn` and a polite decline | Read the text. No field marks it | Clarify purpose and limits in the prompt; test harmless borderline cases |
+| **Under-acting** | `end_turn`, action announced, no `tool_use` | Tool was offered? Limit not reached? | Clear tool descriptions, "act without asking when…", more effort |
+| **Context loss** | An earlier fact or rule has no effect | Is it still in this request? | In the request: shorten the rest. Not there: system prompt or state block |
+| **Format drift** | Content right, shape changes | Compare raw responses; exclude `max_tokens` | `output_config.format`, strict tools |
+| **Inconsistent output** | Same input, different decisions | Compare the hashes of the requests, then repeat | Decide the open rule; schema with fixed values; more effort for hard cases |
+| **Integration defect** | Raw response and application differ, or the request isn't what you think | Replay the logged request | Correct parser, history, IDs, limits or error handling |
+
+## The same symptom, different causes
+
+| Symptom | Possible causes | The evidence that decides |
+|---|---|---|
+| Empty answer | Refusal; thinking used the limit; text after `tool_result`; code reads the wrong block | `stop_reason`, `thinking_tokens`, block types |
+| JSON can't be parsed | Cut off; preamble; parsed too early | `max_tokens` or `end_turn`; the raw text |
+| "No orders found" | True; timeout returned as `[]`; wrong argument; no tool call | `tool_use` input and `tool_result` |
+| Wrong customer's data | Shared store or session; wrong ID; hallucination | Is the data in the request? |
+| Rule ignored | Never sent; lost in compaction; contradicts another rule | The full request of that turn |
+| Different from yesterday | New prompt, SDK, document or default; variation | Diff of two request bodies |
+
+## When to pick each one
+
+<div className="picks">
+
+### Repeat the request
+- The error is transient (429, 5xx, 529), or a single schema failure.
+- Not for `refusal`, `max_tokens` or a missing history: the cause returns.
+
+### Change the request
+- Limit, effort, schema, missing context, order of the content.
+- The replay is wrong **each** time.
+
+### Change the code
+- The raw response is right, or the request was assembled wrongly.
+- Tool errors arrive as empty results.
+
+### Change the rule
+- The replay is wrong **sometimes**, and two experts disagree too.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **"HTTP 200, so it worked":** refusals and cut answers are 200 too.
+- **Every wrong answer is a hallucination:** faithful to a wrong document is a data defect.
+- **Backoff against refusals:** they aren't a load problem.
+- **Running a `tool_use` after `max_tokens`:** its arguments may be incomplete.
+- **A prompt line for a code defect:** "remember the customer" doesn't help if the history isn't sent.
+- **Repairing the last symptom:** the first wrong step comes earlier.
+- **Two changes at once:** nobody knows which one worked.
+
+</div>

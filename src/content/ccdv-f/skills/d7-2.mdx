@@ -1,0 +1,264 @@
+---
+id: D7.2
+domain: D7
+title: Deterministic Guardrails and Least Privilege
+summary: Whether you can make a destructive action impossible in code, with hooks, permission rules, sandboxing and narrow credentials, whatever a prompt or a hostile text says.
+items:
+  - id: D7.2.1
+    title: Enforce limits with hooks and permission rules
+    priority: high
+    sources: [gaps/D7]
+  - id: D7.2.2
+    title: Give each tool the least privilege it needs
+    priority: high
+    sources: [gaps/D7]
+---
+
+<Item id="D7.2.1">
+
+<Rules>
+- **A prompt asks, code decides.** "Never delete production data" in the system prompt or in `CLAUDE.md` isn't a control.
+- **`PreToolUse` runs before the action and can stop it.** `PostToolUse` runs afterwards and can only report or clean the output.
+- **Block with exit code 2 or with `permissionDecision: "deny"`.** Exit code 1 is an error of the hook, and the call goes ahead.
+- **Rules are checked in the order deny, ask, allow.** A deny can't be opened again by a more specific allow.
+- **A hook can tighten, not loosen:** its `allow` doesn't cancel a deny rule.
+- **Deny rules also apply in `bypassPermissions` mode.**
+- **Check the effect, not the spelling.** A pattern for `rm` doesn't know `find -delete` or a Python script.
+- **Fail closed:** a crash, a timeout or unreadable input of the guard must end in "no".
+</Rules>
+
+### Which means for which limit
+
+| Limit | Means | Why |
+|---|---|---|
+| The tool must never be used | Deny rule with the bare name | Claude doesn't even see the tool |
+| Depends on the arguments (amount, path, table) | `PreToolUse` hook | Code can read the arguments and look things up |
+| A person should decide | Ask rule, or hook with `ask` | Stops until the answer |
+| Must hold for every caller, not only for this agent | Check in the tool or in the backend | Can't be bypassed with another client |
+| Must hold for all developers | Managed settings | Project and user settings can't override them |
+| Remove personal data from a result | `PostToolUse` with `updatedToolOutput` | The action is done, only the text changes |
+| Preference of style | Prompt | A deviation does no harm |
+
+### A hook that blocks
+
+An agent maintains a database through `mcp__warehouse__run_sql`. Destructive statements must not run:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__warehouse__run_sql",
+        "hooks": [
+          { "type": "command", "command": "python3 .claude/hooks/sql_guard.py" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+```python
+import json
+import re
+import sys
+
+READ_ONLY = re.compile(r"^\s*(select|explain)\b", re.IGNORECASE)
+
+def main() -> int:
+    try:
+        event = json.load(sys.stdin)
+        sql = event["tool_input"]["sql"]
+    except (ValueError, KeyError, TypeError):
+        print("Guard could not read the call.", file=sys.stderr)
+        return 2
+    statements = [s for s in sql.split(";") if s.strip()]
+    if len(statements) == 1 and READ_ONLY.match(statements[0]):
+        return 0
+    print("Only one SELECT or EXPLAIN is allowed. Propose the change as a migration file.", file=sys.stderr)
+    return 2
+
+sys.exit(main())
+```
+
+Three decisions make this guard good. It allows what's known and doesn't list what's forbidden. It returns 2 when it doesn't understand the call. And the text on stderr goes to Claude and names the permitted way, so the agent doesn't try variants. Still, in some databases a `SELECT` can call a function that writes. The real border is a database user with read rights only (next item).
+
+### Exit codes and JSON
+
+| The hook does | Effect in `PreToolUse` |
+|---|---|
+| Exit 0 without output | No objection. The normal permission check follows |
+| Exit 0 with JSON `permissionDecision` | `deny`, `ask`, `allow` or `defer` |
+| **Exit 2** | Blocked. Claude gets stderr |
+| Exit 1 or another code without valid JSON, crash, timeout | Error is shown, **the call goes ahead** |
+| Exit 1 or another code with valid JSON | The exit code is ignored, and the JSON decides |
+
+```json
+{
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "deny",
+    "permissionDecisionReason": "Refunds above the limit need a team lead."
+  }
+}
+```
+
+If several hooks answer, the strictest wins: `deny` before `defer` before `ask` before `allow`. With `updatedInput`, a hook can also change the arguments; it must return the complete input, not only the changed field.
+
+<Outside source="https://code.claude.com/docs/en/hooks">
+
+Current versions know `"onFailure": "block"` for a hook. Then a crash or a timeout also blocks. Use it for guards. Without it, a missing Python on a colleague's machine silently switches off your protection.
+
+</Outside>
+
+### The same in the Agent SDK
+
+```python
+from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
+
+LIMIT_CENTS = 20_000
+
+async def check_refund(input_data, tool_use_id, context):
+    amount = input_data["tool_input"].get("amount_cents")
+    if isinstance(amount, int) and 0 < amount <= LIMIT_CENTS:
+        return {}
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": "Only refunds up to 200.00 are automatic. Use request_approval.",
+        }
+    }
+
+options = ClaudeAgentOptions(
+    hooks={"PreToolUse": [HookMatcher(matcher="mcp__shop__refund", hooks=[check_refund])]},
+)
+```
+
+An empty object means "no objection" and not "allowed". And why not in `can_use_tool`? This callback is asked only if no rule has decided before. A tool in `allowed_tools` never reaches it. The hook sees every call.
+
+### Permission rules
+
+```json
+{
+  "permissions": {
+    "allow": ["Bash(npm test *)", "Bash(git diff *)"],
+    "ask": ["Bash(git push *)"],
+    "deny": ["Read(./.env)", "Read(./secrets/**)", "mcp__billing__delete_customer"]
+  }
+}
+```
+
+[The rules](https://code.claude.com/docs/en/permissions) are enforced by Claude Code, not by the model. Know their limits:
+
+- **`Read(./.env)`** blocks the read tool and known commands such as `cat .env`. A script that opens the file isn't detected.
+- **`Bash(rm *)`** compares text. `/bin/rm`, `bash -c '…'` or a script run past it. In compound commands, each part is checked.
+- **`Write|Edit` as a hook matcher** doesn't see a file that Bash writes with `>`.
+
+If the thing itself must be protected and not only the usual way, go one level lower: file rights, sandbox, container, or not mounting the file at all.
+
+### Layer them
+
+For "the agent must not delete customer data", from the outside in: the tool for deleting doesn't exist for this agent → the database user has no `DELETE` → a hook refuses destructive statements and explains the alternative → backups can be restored → the prompt says how to propose deletions. Each layer covers an error of another one. The prompt is the last, and it's there for good work, not for protection.
+
+<Trap>
+
+A `PostToolUse` hook that checks if a payment was too high. The money has already left. After the fact, you can only report.
+
+</Trap>
+
+<Trap>
+
+A guard that prints "blocked" and ends with `exit 1`. In the test, the red message looks like success. Test the effect: is the file still there?
+
+</Trap>
+
+</Item>
+
+<Item id="D7.2.2">
+
+<Rules>
+- **Least privilege is a property of the credential,** not of the tool description. A tool named `read_orders` with an admin login can do everything.
+- **Start with nothing and add** what the task needs, and not the other way round.
+- **Narrow along five axes:** which tools, which actions, which data, which network, how long.
+- **One narrow tool beats a general one.** `cancel_order(order_id)` is easier to limit than `run_sql(sql)`.
+- **Identity comes from the session, not from the model.** The customer's ID isn't an argument that Claude fills in.
+- **`allowed_tools` in the Agent SDK approves in advance. It doesn't remove other tools.**
+- **Keep secrets out of the agent's reach:** a proxy adds them outside of its environment.
+- **A sandbox limits commands, not everything.** For a hard border, take a container or a VM.
+</Rules>
+
+### Narrow it down
+
+Example: an agent answers questions about invoices and can send a copy to the customer.
+
+| Axis | Too wide | Enough |
+|---|---|---|
+| Tools | The complete MCP server of the accounting system, 34 tools | `find_invoice`, `send_copy` |
+| Actions | Read and write | Read; send a copy |
+| Data | All customers | Rows of the customer who's logged in |
+| Recipients | Any address | Address stored in the account |
+| Time | Fixed password in the configuration | Token for this session, 15 minutes |
+| Network | Everything | Accounting API and Claude API |
+
+### Put the limit where the model has no say
+
+```python
+def make_find_invoice(db, session):
+    def find_invoice(arguments: dict) -> dict:
+        row = db.execute(
+            "SELECT number, total, status FROM invoices WHERE number = ? AND customer_id = ?",
+            (arguments["invoice_number"], session.customer_id),
+        ).fetchone()
+        if row is None:
+            return {"error": "No invoice with this number for this customer."}
+        return {"number": row[0], "total": row[1], "status": row[2]}
+    return find_invoice
+```
+
+`customer_id` isn't in the tool's schema. Whatever an injected text says, the query is limited to this customer. If the ID were an argument with the description "only use the customer's own ID", the limit would be a request to the model. The error message, too, doesn't reveal whether the invoice exists for somebody else.
+
+### In the Agent SDK
+
+| Option | What it does | What it doesn't do |
+|---|---|---|
+| `allowed_tools=["Read"]` | Read runs without asking | Bash is still there and goes through the normal check |
+| `disallowed_tools=["Bash"]` | Bash is gone, in every mode | |
+| `permission_mode="dontAsk"` | What would need an approval is refused, not asked | Stop calls that never need one, such as reading files in the working directory |
+| `permission_mode="bypassPermissions"` | Approves everything that no deny, ask rule or hook stops | Limit to `allowed_tools` |
+
+For a service without a person at the screen: `allowed_tools` with the short list **and** `dontAsk`. Give subagents their own, smaller tool list; a subagent for research doesn't need to write.
+
+### Secrets and network
+
+An agent with Bash can read everything that its process can read, environment variables too. So the instruction "don't print the key" protects nothing. [Secure deployment](https://code.claude.com/docs/en/agent-sdk/secure-deployment) describes the alternative: the agent runs without the secret in a container. Its requests go through a proxy that knows the allowed destinations, adds the credential and writes a log.
+
+Such a proxy hides the key but doesn't check the meaning. The agent can still send data to each allowed domain, in the name of the credential. So choose few domains and a credential with few rights.
+
+### Sandbox, container, VM
+
+| | Limits | Remember |
+|---|---|---|
+| Claude Code sandbox | Files and network for shell commands | Has to be switched on. Reads are widely permitted by default. File tools, hooks and MCP servers run outside |
+| Container | Whole process: mounts, network, user | Mount only what's needed, read-only where possible. No `~/.ssh`, no `~/.aws` |
+| VM or gVisor | Kernel too | For foreign code or several tenants |
+
+The [sandbox page](https://code.claude.com/docs/en/sandboxing) itself says that it isn't a security boundary: by default, a command that fails in the sandbox can be tried again outside of it with approval. It lowers the number of approvals and accidents. Against an attacker, isolate the whole process.
+
+### Review the rights
+
+Rights grow with every "just for this test". Compare the tools that were granted with the ones that were used in the logs of the last month. Remove what nobody called. If a new tool brings reading of foreign content or a new way out, draw the injection map (D7.1) again.
+
+<Trap>
+
+`allowed_tools` with three names and `bypassPermissions`, "so that it doesn't ask". All other tools are now approved as well. The list looks like a limit and isn't one.
+
+</Trap>
+
+<Trap>
+
+One service account with write access for all agents, because it's simple. An injection into the harmless FAQ agent then writes to the same tables as the billing agent.
+
+</Trap>
+
+</Item>

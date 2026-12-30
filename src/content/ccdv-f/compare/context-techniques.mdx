@@ -1,0 +1,80 @@
+---
+title: "Compaction, clearing, subagent, memory or fresh session"
+items: [D6.1.1, D6.1.2, D6.1.3]
+---
+
+## Verdict
+
+- **Find out what fills the window first.** Each technique removes something else.
+- **Old tool output → clear it. Long dialog → compact it. Much reading for a small answer → subagent.**
+- **What must survive for certain goes into memory or a file,** whatever else you do.
+- **A fresh session is best when the history itself does harm:** failed attempts, outdated data, another task.
+- **None of them replaces a tool that returns less.**
+
+## Side by side
+
+| | Tool-result clearing | Compaction | Subagent | Memory or file | Fresh session |
+|---|---|---|---|---|---|
+| **Removes** | Old tool outputs | Old turns of all kinds | Keeps work out from the start | Nothing by itself | Everything |
+| **Leaves** | A placeholder; dialog word for word | A summary | The final report | Exact facts | What you hand over |
+| **Main risk** | A result that's still needed is gone | Details and rules get lost | Report too thin or too long | Notes get outdated | Decisions forgotten |
+| **Extra cost** | Cache written again from the cut | One summary call, new cache | A second context | Reading and writing notes | Finding the way in again |
+| **Who does it** | API, by configuration | API or your code | Main agent | Agent or your code | User or your code |
+| **Exact values** | Safe in the dialog | Not safe | Only if the report names them | Safe | Only if written down |
+
+## By symptom
+
+| Symptom | Technique |
+|---|---|
+| 80% of the tokens are log files | Clearing, plus a filter in the tool |
+| 70 turns of negotiation, few tools | Compaction with instructions |
+| "Which of the 200 files uses this function?" | Subagent |
+| The customer number must be right after 100 turns | Memory, or added by code in each turn |
+| Two corrections, same mistake | Fresh session with a better prompt |
+| High from the first turn on | None of them: reduce tool definitions and preloaded documents |
+
+## When to pick each one
+
+<div className="picks">
+
+### Tool-result clearing
+
+- Results can be fetched again.
+- The dialog must stay word for word.
+- Exclude tools whose result counts for the whole session.
+
+### Compaction
+
+- The thread matters, the wording doesn't.
+- There's still room for the summary call.
+- Rules and images are supplied again afterwards.
+
+### Subagent
+
+- The side task reads much and reports little.
+- It needs no knowledge that's only in the main conversation.
+
+### Memory or file
+
+- Facts that have to outlive a summary or a session.
+- Work over several days.
+
+### Fresh session
+
+- New, unrelated task.
+- The history is wrong, outdated or influenced by an attack.
+- An independent review.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **Prompt caching isn't in this table.** It lowers the price and removes nothing from the window.
+- **The summarized messages stay in the list** behind the summary: you pay for both.
+- **"Return everything" as a subagent's task** cancels the isolation.
+- **Clearing a result that can't be repeated,** such as an approval.
+- **A larger window as a solution** for a context that's full of noise.
+
+</div>

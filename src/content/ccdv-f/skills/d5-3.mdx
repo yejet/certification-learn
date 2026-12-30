@@ -1,0 +1,384 @@
+---
+id: D5.3
+domain: D5
+title: Cost Diagnosis and Optimization
+summary: Whether you can find the dominant cost driver in usage data, choose the lever that addresses it, place cache breakpoints correctly, and state the expected saving as a number.
+items:
+  - id: D5.3.1
+    title: Find the dominant cost driver in usage data
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.3.2
+    title: "Place cache breakpoints: single, layered and rolling"
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.3.3
+    title: Use batches and token budgets
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.3.4
+    title: Quantify the expected saving
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.3.1">
+
+<Rules>
+- **Tokens × price, for each of the four kinds:** uncached input, cache writes, cache reads, output. The largest product is the driver.
+- **The largest token number often isn't the largest cost.** 800 million cached tokens can cost less than 45 million output tokens.
+- **`input_tokens` isn't the whole input.** It's only the part after the last cache breakpoint.
+- **`output_tokens` contains the thinking.** Look at `output_tokens_details.thinking_tokens` before you ask for shorter answers.
+- **Group by feature, model and prompt version.** A total over the whole company shows no cause.
+- **Look at the distribution.** A few long agent runs can cause half of the bill.
+- **Choose the lever after the driver.** Caching doesn't help with output, and a shorter answer doesn't help with input.
+</Rules>
+
+### Calculate the four parts
+
+The examples on this page use these prices per million tokens: input **$2**, cache write for 5 minutes **$2.50**, write for 1 hour **$4**, cache read **$0.10**, output **$10**. That's Claude Sonnet 5.6 in December 2026. Check the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) for current values.
+
+Writes cost 1.25× (5 minutes) or 2× (1 hour) the input price on every model. The **read** price depends on the model: 0.1× is the standard, 0.05× on Opus and Sonnet 5.5 and 5.6, and 0.025× on Fable 5.1 and 5.2. Claude Haiku 5.5 also has two price levels: a request with more than 100,000 prompt tokens, cached ones included, costs five times as much per token.
+
+One day of an assistant with 50,000 requests:
+
+| Part | Tokens per request | Calculation | Per day | Share |
+|---|---|---|---|---|
+| Uncached input | 1,200 | 60M × $2 | $120.00 | 17% |
+| Cache writes | 300 | 15M × $2.50 | $37.50 | 5% |
+| Cache reads | 16,000 | 800M × $0.10 | $80.00 | 12% |
+| **Output** | 900 | 45M × $10 | **$450.00** | **65%** |
+
+The cache reads are 87% of all tokens and 12% of the cost. More caching could save a part of the $120 at best. The work belongs in the output: how much of it is thinking, and does anyone read the long answers?
+
+### From the driver to the lever
+
+| Driver | Typical sign | First levers |
+|---|---|---|
+| **Uncached input**, repeated | `input_tokens` high, cache fields 0, same system prompt in each request | Prompt caching |
+| **Uncached input**, new each time | Every request has a different long document | Send only the relevant part; batches; smaller tier |
+| **Growing history** | `input_tokens` rises with each turn | Rolling breakpoint, clear old tool results, compact |
+| **Cache writes** | Writes in each request, reads near 0 | Something in the prefix changes, or the lifetime is too short |
+| **Output, mostly thinking** | `thinking_tokens` close to `output_tokens` | Lower effort, after an eval |
+| **Output, mostly text** | Long visible answers | Ask for less, return only changes, use fields instead of prose |
+| **Number of requests** | Many small calls, retries, long loops | Fix the errors, combine steps, use code for simple decisions |
+| **Everything, but nobody waits** | Nightly jobs | Batches: half price on all parts |
+
+### Collect the data
+
+```python
+def cost_parts(usage, price) -> dict[str, float]:
+    """price: USD per million tokens, same keys as below."""
+    creation = usage.cache_creation
+    write_5m = creation.ephemeral_5m_input_tokens if creation else 0
+    write_1h = creation.ephemeral_1h_input_tokens if creation else 0
+    tokens = {
+        "input": usage.input_tokens,
+        "write_5m": write_5m,
+        "write_1h": write_1h,
+        "read": usage.cache_read_input_tokens or 0,
+        "output": usage.output_tokens,
+    }
+    return {kind: n * price[kind] / 1_000_000 for kind, n in tokens.items()}
+```
+
+Log the result with feature, model ID, prompt version and the ID of the task. Then you can add up the cost of a **completed task**, retries included.
+
+<Trap>
+
+"Output costs five times as much as input, so output is the driver." The price is only one factor. An agent with 3.05 million input tokens and 16,000 output tokens pays $6.10 for input and $0.16 for output.
+
+</Trap>
+
+<Trap>
+
+A low `input_tokens` read as "small prompt". With 42,000 tokens in `cache_read_input_tokens`, the prompt is large. It's only cheap.
+
+</Trap>
+
+</Item>
+
+<Item id="D5.3.2">
+
+<Rules>
+- **A cache hit needs an identical prefix,** in the order tools → system → messages. One changed character at the front invalidates everything after it.
+- **Static first, variable last.** The breakpoint goes on the **last block that stays the same**.
+- **The API writes only at breakpoints,** and looks back up to 20 positions from each one for something written earlier.
+- **Single:** one stable prefix for all requests. **Layered:** parts that change at different rates, one breakpoint after each. **Rolling:** a conversation that grows; the breakpoint moves with the end.
+- **At most 4 breakpoints per request.** They cost nothing themselves; writes and reads do.
+- **Below the minimum length, nothing is cached, and there's no error.** The minimum depends on the model.
+- **Two lifetimes:** 5 minutes (write 1.25× input) and 1 hour (write 2×). The longer one must come first in the prompt.
+</Rules>
+
+**On the exam:** the guide says "checkpoint placement". The docs say *cache breakpoint*: a block with `cache_control`.
+
+### Three patterns
+
+```text
+SINGLE     [tools + system ●] [question]
+           All requests share one prefix.
+
+LAYERED    [shared rules ●] [customer or document ●] [question]
+           Requests share the first part, groups share the second.
+
+ROLLING    [tools + system ●] [turn 1] [turn 2] ... [newest turn ●]
+           Each request finds what the one before it has written.
+```
+
+**Single.** The classic error is a breakpoint **after** the question. Each question is different, so each request writes a new entry, and none is read. The API doesn't look for the stable part by itself.
+
+**Layered.** The first breakpoint isn't there for the current group. It makes the shared part available to **every other** group. Without it, each new document writes the shared rules again.
+
+**Rolling.** Each request marks the newest block. The next one looks back, finds the last write, reads everything up to there, and writes only what's new.
+
+```python
+response = client.messages.create(
+    model="claude-sonnet-5-6",
+    max_tokens=8000,
+    system=[{
+        "type": "text",
+        "text": RULES,
+        "cache_control": {"type": "ephemeral", "ttl": "1h"},
+    }],
+    cache_control={"type": "ephemeral"},      # moves with the conversation
+    messages=messages,
+)
+```
+
+The top-level `cache_control` is [automatic caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching). It places a breakpoint on the last cacheable block and uses one of the four slots. It suits conversations. It doesn't suit requests whose last block is new each time and never comes back.
+
+### The 20 positions
+
+The lookback counts the breakpoint itself as the first position. An example from the docs: an entry was written at block 15, and the next request ends at block 35. It checks blocks 35 to 16 and misses the entry by one. **A second breakpoint near the last write** solves it.
+
+It happens when one turn adds many blocks, for example imported messages. On the Claude API, a run of parallel `tool_use` blocks counts as one position, and so does a run of `tool_result` blocks.
+
+### What breaks the cache
+
+| Change | What's lost |
+|---|---|
+| Time, user name or request ID at the start of the system prompt | Everything after it |
+| Tool list in a different order, or a changed description | Everything |
+| Model changed | Everything: each model has its own cache |
+| `tool_choice` or images added or removed | The messages |
+| Thinking type or top-level effort | The messages, and on some models also tools and system prompt |
+| Old messages edited, shortened or summarized | Everything from the edited place on. On [models with preserved thinking](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks), the request can also fail with a 400 if it sends thinking blocks back |
+| More than the lifetime without a request | The entry |
+
+Put the time and the user's data into the newest message. If tools come from a set or a dictionary, sort them.
+
+### Check it
+
+The proof is in `usage`, from the second request on:
+
+- **reads high, writes low:** it works.
+- **writes high, reads 0:** the prefix changes, or the entry has expired.
+- **both 0:** no breakpoint, or the prefix is below the minimum. It's 512 tokens on the current models, and more on some older ones, up to 4,096.
+
+An entry becomes available when the first response **begins**. If you start 50 requests at the same time, all 50 write. Send one first, and the rest after it starts to answer.
+
+### Which lifetime
+
+| Gaps between requests | Choice |
+|---|---|
+| Seconds to a few minutes | 5 minutes. Each hit renews it at no extra cost |
+| Often between 5 minutes and 1 hour | 1 hour |
+| Mostly over 1 hour | 5 minutes, or no cache for this part |
+
+In a request with both, the 1-hour breakpoint comes **before** the 5-minute one.
+
+The lifetime runs from the **start** of the request that wrote or read the entry. If a response streams for 4 minutes, the next request has about 1 minute left.
+
+Hits also shorten the time to the first token, because the prefix isn't processed again. They don't make the generation of the output faster.
+
+<Trap>
+
+Four breakpoints "to be safe". More breakpoints don't repair a prefix that changes at the front. Each one makes sense only if some later request shares exactly that prefix.
+
+</Trap>
+
+<Trap>
+
+Clearing old tool results in **every** turn to save tokens. Each time, the prefix changes at the place of the edit, and everything after it is written again. Clear seldom and in large portions.
+
+</Trap>
+
+</Item>
+
+<Item id="D5.3.3">
+
+<Rules>
+- **Batches: 50% off everything,** for work that can wait up to 24 hours. Most batches finish within an hour, and nobody guarantees that.
+- **The test is "does someone or something wait?"** and not "are there many?".
+- **A single tool loop with your own tools doesn't fit a batch:** each turn would be a batch of its own.
+- **Batch and cache discounts combine.** Cache hits in a batch are possible, but not guaranteed.
+- **"Token budget" can mean three things:** `max_tokens` for one response, a task budget for an agent loop, or a limit in your own code. Know which one stops what.
+- **`max_tokens` protects. It doesn't save.** The model doesn't see it, and a cut answer is paid for.
+- **To spend less, change what the model aims for:** effort, a requested length, a smaller task.
+</Rules>
+
+### Batches
+
+| Fits | Doesn't fit |
+|---|---|
+| Nightly evaluation, classification of an archive, descriptions for a catalog | Chat, search while typing |
+| Reports for tomorrow morning | An alarm that someone needs in five minutes |
+| Independent single requests | Steps in which each one needs the result of the one before |
+
+- A batch holds [up to 100,000 requests or 256 MB](https://platform.claude.com/docs/en/build-with-claude/batch-processing).
+- Results come in **any order**. Match them by `custom_id`.
+- Each request ends as `succeeded`, `errored`, `canceled` or `expired`. Only the succeeded ones are billed. Send only the others again.
+- A `succeeded` result can still contain a refusal or a cut answer. Check `stop_reason` here too.
+- Not possible in a batch: streaming, and `max_tokens: 0`.
+- After 24 hours, unfinished requests **expire**. The limit ends the batch. It doesn't promise a result for each request.
+- Batches store requests and results for up to 29 days, so they aren't eligible for zero data retention.
+
+For a batch with a large shared prefix, the docs suggest considering the 1-hour lifetime, since a batch often runs longer than 5 minutes.
+
+### Which budget stops what
+
+| Control | Scope | Who respects it | At the limit |
+|---|---|---|---|
+| `max_tokens` | One response, thinking included | The API, hard | `stop_reason: "max_tokens"`, incomplete output |
+| Effort | One response | The model, as a tendency | Nothing stops |
+| Limit in your loop: steps, tokens, dollars | One task | Your code, hard | You end it in a controlled way |
+| Task budget (beta) | One agent loop over several requests | The model, as a guide | It tries to finish. It can exceed it |
+| Spend limit of a workspace | All its requests | The platform | Requests fail |
+
+`max_tokens: 8000` allows a loop of 100 steps to produce 800,000 tokens. For an agent, count in the loop:
+
+```python
+spent = 0.0
+while spent < MAX_USD:
+    response = client.messages.create(**request(messages))
+    spent += sum(cost_parts(response.usage, PRICE).values())
+    if response.stop_reason != "tool_use":
+        break
+    messages += run_tools(response)       # your own function
+else:
+    escalate(messages)                    # limit reached: hand over with the state
+```
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/task-budgets">
+
+**Task budgets** are in beta. `output_config.task_budget` tells the model how many tokens the whole loop should use, and the model sees a countdown. It's "a soft hint, not a hard cap", with a minimum of 20,000 tokens. The docs advise measuring real runs first, for example the 99th percentile, because a budget that's too small makes the model stop early or decline. Keep `max_tokens` as the hard limit for each request.
+
+</Outside>
+
+**On the exam:** the guide says "token budgets". Read which scope the question describes: one answer, one task, or all traffic.
+
+### Output: ask for less
+
+- "Answer in at most three sentences" works better than a small limit.
+- Return IDs or changed lines instead of repeating the input.
+- In an agent loop you pay for each written token again as input in later turns.
+
+<Trap>
+
+Lowering `max_tokens` from 4,000 to 1,000 to save money. Answers up to 1,000 cost the same as before. Longer ones are cut, are billed, and are requested again. The bill can rise.
+
+</Trap>
+
+<Trap>
+
+A batch for work with a deadline of one hour, since "most finish within an hour". A batch may run for 24 hours, and what isn't finished then expires. If the deadline is binding, use normal requests, or start earlier.
+
+</Trap>
+
+</Item>
+
+<Item id="D5.3.4">
+
+<Rules>
+- **Before and after, with the same volume,** in dollars per day or per completed task.
+- **A lever reduces only its part.** 90% off a part that makes up 20% of the bill saves 18%.
+- **Calculate the write costs too.** An entry that nobody reads makes the request more expensive.
+- **Multiply discounts, don't add them.** 50% and then 40% off leave 0.5 × 0.6 = 30%, a saving of 70%.
+- **State the assumptions:** hit rate, output length, volume, prices, date.
+- **Measure after the release.** Compare the forecast with `usage`, and check quality at the same time.
+</Rules>
+
+### Single breakpoint
+
+A prefix of 20,000 tokens, a question of 400, an answer of 500, and 10,000 requests per day. The traffic is steady, and the entry is written about 40 times.
+
+| | Without cache | With cache |
+|---|---|---|
+| Uncached input | 204M × $2 = $408 | 4M × $2 = $8 |
+| Writes | | 40 × 20,000 × $2.50/M = $2 |
+| Reads | | 9,960 × 20,000 × $0.10/M = $19.92 |
+| Output | 5M × $10 = $50 | $50 |
+| **Total** | **$458** | **$79.92** |
+
+A saving of 83%. After that, the output is 63% of the bill, so the next lever is a different one.
+
+### Layered breakpoints
+
+8,000 tokens of shared rules, 30,000 per dossier, 25 dossiers with 12 questions each of 300 tokens: 300 requests. All questions about a dossier come within 5 minutes, and the dossiers follow each other without a pause.
+
+| Layout | Input cost |
+|---|---|
+| No cache | $22.98 |
+| One breakpoint after the dossier | $3.60 |
+| Two breakpoints: after the rules and after the dossier | $3.14 |
+
+The first breakpoint brings most of the saving. The second one saves another 13%, because the rules are written once instead of 25 times. The larger the shared part and the more groups there are, the more it matters.
+
+### Rolling breakpoint
+
+A prefix of 10,000 tokens, 30 turns, 1,500 new tokens per turn. All turns together send 997,500 input tokens.
+
+| Layout | Input cost for the conversation |
+|---|---|
+| No cache | $2.00 |
+| Only the prefix is cached | $1.45 |
+| Breakpoint moves with the conversation | $0.23 |
+
+In a long conversation, the history is the largest part. Caching only the system prompt misses it.
+
+### Is caching worth it?
+
+Costs of a prefix for the first request plus N reads, in multiples of the normal input price, with reads at 0.1×:
+
+| Later reads within the lifetime | No cache | 5 minutes | 1 hour |
+|---|---|---|---|
+| 0 | 1.00 | 1.25 | 2.00 |
+| 1 | 2.00 | 1.35 | 2.10 |
+| 2 | 3.00 | 1.45 | 2.20 |
+
+So 5 minutes pays off from the first read, and 1 hour from the second. Some current models read at 0.05× or less. That changes little here, because the write decides.
+
+### Batch, and batch with cache
+
+60,000 documents with 3,000 input and 400 output tokens cost $360 + $240 = $600. As a batch: **$300**.
+
+With a shared prefix of 12,000 tokens, 1,000 per document and 300 output tokens, the 60,000 requests cost:
+
+| | Cost |
+|---|---|
+| Normal, no cache | $1,740 |
+| Batch, no cache | $870 |
+| Batch, 70% cache hits, the rest written for 5 minutes | about $445 |
+| Batch, no hits, everything written for 5 minutes | $1,050 |
+
+The hit rate in a batch isn't guaranteed, so give a range. The last line shows the risk: without hits, caching costs more than the batch without a cache.
+
+### Present it
+
+> Today: $687 per day, 65% of it output. Proposal: effort from `high` to `medium` for the route "summaries". Measured on 400 cases: output −45%, quality 96.1% instead of 96.4%, limit 95%. Expected: 0.65 × 0.45 ≈ 29% less, about $200 per day. We check after 7 days with `usage` and the same eval.
+
+This contains the driver, the lever, the evidence, the number and the check.
+
+<Trap>
+
+Taking the discount of the part for the discount of the bill. "Cache reads cost 95% less, so we save 95%." The reads replace only the repeated input. Writes, new input and output remain.
+
+</Trap>
+
+<Trap>
+
+Comparing the first day after the release with the day before. The volume was different, the cache was cold, and the mixture of requests changed. Compare per completed task.
+
+</Trap>
+
+</Item>

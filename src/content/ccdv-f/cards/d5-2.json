@@ -1,0 +1,13 @@
+[
+ {"id": "D5.2.1-c1", "item": "D5.2.1", "front": "In which order do you choose a model tier?", "back": "Binding constraints remove candidates. Then the eval threshold. Then the lowest cost per completed task."},
+ {"id": "D5.2.1-c2", "item": "D5.2.1", "front": "Attempt $0.012, 80% success, each failure costs $0.50. Cost per task?", "back": "0.012 + 0.20 × 0.50 = $0.112. A model at $0.040 with 95% costs $0.065."},
+ {"id": "D5.2.1-c3", "item": "D5.2.1", "front": "When does \"small model first, large one after a failure\" work?", "back": "When code can detect the failure: a test, a schema, a sum. Undetected errors aren't escalated."},
+ {"id": "D5.2.1-c4", "item": "D5.2.1", "front": "The company has zero data retention. What do you check for each model?", "back": "Whether it requires 30-day retention. Claude Fable 5.2 and Claude Opus 5.6 do, unless Anthropic has approved an exception for your organization. Claude Opus 5.5 doesn't."},
+ {"id": "D5.2.1-c5", "item": "D5.2.1", "front": "Quality is just short of the threshold. What do you try before a larger tier?", "back": "A higher effort level on the same model, and a look at the failed cases for a gap in the prompt."},
+ {"id": "D5.2.2-c1", "item": "D5.2.2", "front": "Is `claude-sonnet-5-6` an alias for the latest Sonnet?", "back": "No. From the 4.6 generation on, the ID without a date is a fixed version."},
+ {"id": "D5.2.2-c2", "item": "D5.2.2", "front": "Deprecated and retired: what's the difference?", "back": "Deprecated: it still works, with a retirement date and a recommended replacement. Retired: requests fail, on the Claude API with a 404."},
+ {"id": "D5.2.2-c3", "item": "D5.2.2", "front": "How much notice does Anthropic give before retiring a public model?", "back": "At least 60 days. Bedrock and Google-managed Claude models have their own dates."},
+ {"id": "D5.2.2-c4", "item": "D5.2.2", "front": "Which changes of a new model don't show in the error rate?", "back": "Behavior: other answers, other tool use, other length. They return 200. Only an eval shows them."},
+ {"id": "D5.2.2-c5", "item": "D5.2.2", "front": "What belongs to one release, and to its rollback?", "back": "Model ID, prompt, effort and other parameters together. Restoring only one creates an untested combination."},
+ {"id": "D5.2.2-c6", "item": "D5.2.2", "front": "What does the `anthropic-version` header fix?", "back": "The format of requests and responses. Not the model, and not its behavior."}
+]

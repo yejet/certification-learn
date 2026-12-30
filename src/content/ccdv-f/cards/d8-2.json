@@ -1,0 +1,17 @@
+[
+ {"id": "D8.2.1-c1", "item": "D8.2.1", "front": "Tool, resource, prompt: who decides to use each?", "back": "Tool: the model. Resource: the application. Prompt: the user."},
+ {"id": "D8.2.1-c2", "item": "D8.2.1", "front": "Claude must look up data by itself during the work. Tool or resource?", "back": "A tool. An application attaches resources, and many clients don't let the model fetch them."},
+ {"id": "D8.2.1-c3", "item": "D8.2.1", "front": "From what does the Python MCP SDK build a tool's definition?", "back": "Name from the function, description from the docstring, input schema from the type hints, output schema from the return type."},
+ {"id": "D8.2.1-c4", "item": "D8.2.1", "front": "`isError: true` or a JSON-RPC error?", "back": "`isError` for failures that the model should react to. JSON-RPC errors for unknown tools and malformed requests."},
+ {"id": "D8.2.1-c5", "item": "D8.2.1", "front": "What's elicitation, and what's forbidden in its form mode?", "back": "The server asks the user for missing data. A form must not ask for passwords or keys. Those go through a URL."},
+ {"id": "D8.2.2-c1", "item": "D8.2.2", "front": "stdio or Streamable HTTP?", "back": "stdio: one user, local files, started by the client.\nStreamable HTTP: several users, a service with a URL that you deploy once."},
+ {"id": "D8.2.2-c2", "item": "D8.2.2", "front": "Why does `print()` break a stdio server?", "back": "Standard output carries the JSON-RPC messages. Write logs to stderr."},
+ {"id": "D8.2.2-c3", "item": "D8.2.2", "front": "What changed with MCP version 2026-07-28?", "back": "No `initialize` handshake and no sessions. Each request carries version and capabilities, so any instance can answer it."},
+ {"id": "D8.2.2-c4", "item": "D8.2.2", "front": "Two calls belong together, and the server has several instances. How do you connect them?", "back": "The first call returns a handle, such as `draft_id`. The state is in a shared database, and the second call passes the handle."},
+ {"id": "D8.2.2-c5", "item": "D8.2.2", "front": "How do you protect a local HTTP server against websites in the browser?", "back": "Listen on `127.0.0.1` and check the `Origin` header."},
+ {"id": "D8.2.3-c1", "item": "D8.2.3", "front": "What does an MCP server check in an access token?", "back": "Signature, expiry, scopes, and that the token was issued for this server. On every request."},
+ {"id": "D8.2.3-c2", "item": "D8.2.3", "front": "May an MCP server pass the client's token on to a backend API?", "back": "No. Token passthrough is forbidden. It gets its own token for the backend."},
+ {"id": "D8.2.3-c3", "item": "D8.2.3", "front": "What are the limits of the MCP connector in the Messages API?", "back": "Only tools, and only servers that are public over HTTP. No stdio, resources or prompts."},
+ {"id": "D8.2.3-c4", "item": "D8.2.3", "front": "How do you allow only two tools of a connected MCP server?", "back": "In the `mcp_toolset`: `default_config` with `enabled: false`, and `configs` that enables the two."},
+ {"id": "D8.2.3-c5", "item": "D8.2.3", "front": "Which scope of `claude mcp add` shares a server with the team?", "back": "`--scope project`: it writes `.mcp.json`. The default, `local`, is only for you in this project."}
+]

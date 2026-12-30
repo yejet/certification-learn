@@ -1,0 +1,351 @@
+---
+id: D6.2
+domain: D6
+title: Prompt Revision
+summary: Whether you can read failed evaluation cases, change the one part of the prompt that explains them, put it in the right turn, and prove that nothing else broke.
+items:
+  - id: D6.2.1
+    title: Revise a prompt from a failed regression evaluation
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.2.2
+    title: Place instructions in the system or the user turn
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.2.3
+    title: Choose zero-, single- or multi-shot examples
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.2.4
+    title: Constrain output and sanitize input
+    priority: high
+    sources: [gaps/D6]
+---
+
+<Item id="D6.2.1">
+
+<Rules>
+- **Read the failed cases before you write.** Group them by cause. Ten failures are often two causes.
+- **Ask first if it's a prompt problem.** Missing data, a cut-off answer, a wrong grader or a parser bug isn't cured by wording.
+- **One hypothesis, one change, one run of the whole suite.** Only then do you know what helped.
+- **Compare case by case, not only the average.** The same score can hide five repaired and five broken cases.
+- **Say what to do, when, and why.** A reason lets Claude apply the rule to cases that you didn't list.
+- **Remove before you add.** Contradictions and old emphasis cause many failures on current models.
+- **Keep the gap closed:** the failed cases join the suite, and the prompt gets a version. Every later change must pass them.
+</Rules>
+
+### From failure to change
+
+| What the failed cases show | Change |
+|---|---|
+| Different answers for equal inputs, and the instruction leaves room ("if appropriate") | Replace the vague word with a criterion that can be checked |
+| The rule is clear, but the borderline cases go wrong | Two or three examples of the borderline, each with its reason |
+| Two rules fight, and Claude follows one or the other | Order them: say which one wins and when |
+| A rule is applied where it makes no sense | Give the scope and the reason; soften "ALWAYS" |
+| The content is right, the format varies | Structured outputs or a fixed template, not more adjectives |
+| Facts that aren't in the input | Grounding, a permitted "not found", or missing data upstream |
+| Right in short conversations, wrong in long ones | Context, not wording (D6.1) |
+| A user talks the assistant out of a rule | Move the rule to the system prompt; enforce in code what must always hold |
+
+### A worked revision
+
+A hotel group sorts guest messages. Regression run after adding a "safety" category: 41 of 50. The nine failures: seven messages such as "the shower floor is slippery, please send a mat" went to `maintenance` instead of `safety`, and two harmless ones went to `safety`.
+
+Before:
+
+```text
+Classify the message. Use safety for dangerous situations. IMPORTANT: ALWAYS check for safety!!!
+```
+
+After:
+
+```text
+Classify the message into exactly one category.
+
+safety: something in the message could injure a person, even if the guest
+asks for something simple. A slippery floor counts; a cold shower doesn't.
+maintenance: something is broken or missing, and nobody can get hurt by it.
+
+If both fit, choose safety, because a safety message reaches the duty
+manager at once, and maintenance is read the next morning.
+```
+
+The new text defines the border, gives one contrast on each side, decides the conflict and explains why. The shouting is gone. In the [prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), the advice for current models is to tone down "CRITICAL: You MUST" where it was written for older models, since it can cause the opposite error: a tool or a rule that fires too often.
+
+### Prove it
+
+```python
+def diff(baseline: dict[str, bool], candidate: dict[str, bool]) -> dict[str, list[str]]:
+    return {
+        "fixed": [c for c in baseline if not baseline[c] and candidate[c]],
+        "broken": [c for c in baseline if baseline[c] and not candidate[c]],
+        "still_failing": [c for c in baseline if not baseline[c] and not candidate[c]],
+    }
+```
+
+- **`broken` must be empty or explained.** An average of 94% against 92% isn't a release argument if the two broken cases are refunds.
+- **Repeat each case a few times.** Outputs vary, so one pass can be luck. Compare pass rates.
+- **Keep cases aside** that you didn't look at while writing. If the visible cases pass and the hidden ones don't, you fitted the prompt to its examples.
+- **Hold the rest constant:** same model ID, same effort, same tools. Otherwise you don't know what the prompt did.
+
+Store the prompt in version control with the evaluation result, and run the suite on each change of prompt or model.
+
+<Trap>
+
+One line per failed case: "If the guest mentions a shower mat, use safety." The suite turns green, the next message mentions a loose handrail, and after a year the prompt has 200 such lines that contradict each other.
+
+</Trap>
+
+<Trap>
+
+Changing prompt, model and effort in one step because the deadline is near. If the result is better, you can't say why, and if one category is worse, you can't undo the right part.
+
+</Trap>
+
+<Basics title="A clear instruction, tested on a colleague">
+
+Show the prompt to someone who doesn't know the project. If they ask "what do you mean by urgent?", Claude has the same question and won't ask it.
+
+</Basics>
+
+</Item>
+
+<Item id="D6.2.2">
+
+<Rules>
+- **System = the operator speaks:** role, rules, tone, output contract, policies. It applies to the whole conversation.
+- **User = the task speaks:** the question, the documents for this request, the data of this case.
+- **On conflict, system instructions win over user messages.** Rules that a user must not change therefore belong in `system`.
+- **Never put untrusted text in `system`.** It would get the operator's authority.
+- **Stable first, variable last.** A date or a customer name in the system prompt breaks the cache for everything after it.
+- **Long documents at the top of the user turn, the question at the end.**
+- **A new rule in mid-conversation:** append it, don't edit the system prompt.
+</Rules>
+
+### Who speaks in each place
+
+| Content | Place | Why |
+|---|---|---|
+| "You are the assistant of a dental clinic. Never diagnose." | `system` | Applies always, and the user mustn't change it |
+| Output format that your parser expects | `system` (or a schema) | Contract of the app, not of the user |
+| Examples for a fixed task | `system`, or the fixed start of the user turn | Stable, so they can be cached |
+| This patient's question | `user` | Changes per request |
+| The contract to be analyzed | `user`, before the question | Data for this task |
+| Web page, email or file from a third party | `tool_result` | Claude treats instructions there with skepticism (D7.1) |
+| "The user's plan is now Premium", known by your app at turn 14 | System message inside `messages` | Operator fact, and the cached prefix stays intact |
+| Secrets, other customers' data | Nowhere | What isn't in the context can't leak |
+
+In the Messages API, `system` is a top-level field and not the first message:
+
+```python
+response = client.messages.create(
+    model="claude-opus-5-6",
+    max_tokens=2048,
+    system=(
+        "You review supplier contracts for a hospital group. "
+        "Answer in the language of the question. "
+        "Quote the clause number for every statement."
+    ),
+    messages=[
+        {
+            "role": "user",
+            "content": (
+                f"<contract>\n{contract_text}\n</contract>\n\n"
+                "Which clauses let the supplier raise prices during the term?"
+            ),
+        }
+    ],
+)
+```
+
+Two things in this request are worth copying. The role is short and concrete. And the long text comes before the question: the docs report up to 30 percent better answers with the query at the end, especially with several documents.
+
+### Rules that change later
+
+Editing the top-level `system` field at turn 14 changes the beginning of the prompt. The cache for the whole conversation is lost, and on models with preserved thinking the request can fail. A [mid-conversation system message](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) avoids both:
+
+```json
+[
+  { "role": "user", "content": "Draft the reply to the supplier." },
+  { "role": "system", "content": "The legal team has opened a dispute with this supplier. Drafts must not admit a delay." }
+]
+```
+
+It can't be the first message, it follows a user turn, and it isn't available on every model. Where it's missing, put the change into the next user turn, and accept that it has the weight of a user message.
+
+### Symptoms of wrong placement
+
+- **The user removes a rule with one sentence.** The rule stood in the first user message.
+- **Cache reads are zero although the prompt "is always the same".** The system prompt begins with the current time.
+- **A form field changes the assistant's behavior.** Your template inserts the customer's free text into `system`.
+- **The rule works for one request and is gone in the next.** The API is stateless: `system` must be sent with each request.
+
+<Trap>
+
+"The system prompt is stronger, so everything important goes there", including the customer's email. You've just given a stranger the operator's voice.
+
+</Trap>
+
+<Trap>
+
+System placement as a security control. It gives a rule priority, and a skilled user can still find a way around it now and then. A limit that must hold is checked in code (D7.2).
+
+</Trap>
+
+</Item>
+
+<Item id="D6.2.3">
+
+<Rules>
+- **Zero-shot** when the instruction is complete: a known task, clear labels, a schema for the format.
+- **One example** to show a format or a tone that's hard to describe. The risk: Claude copies its details.
+- **Several examples** (the docs suggest 3–5) when the border between cases matters more than the form.
+- **Relevant, diverse, structured:** close to real inputs, with different cases, each in `<example>` tags inside `<examples>`.
+- **Choose examples from the failures,** not from the easy middle.
+- **Examples beat the text when they disagree.** Update them together with the rules.
+- **They cost input tokens on every call.** Stable examples belong in the cached prefix.
+</Rules>
+
+### Start with less
+
+| Situation | Shots | Reason |
+|---|---|---|
+| Translate a product text into French | 0 | Everybody knows what's wanted |
+| Extract six typed fields | 0, with a schema | The schema shows the form; field descriptions explain the meaning |
+| Commit messages in the house style | 1 | One look says more than ten adjectives |
+| Decide if a complaint is "urgent" by your own definition | 3–5 | The border exists only in your heads |
+| 30 categories, 2 of which get mixed up | A few, all about these two | Examples for the other 28 teach nothing |
+| Long texts, 6,000 tokens per example | 1 short extract, or 0 | Cost, and the case itself disappears among the examples |
+
+The guide's terms are *zero-*, *single-* and *multi-shot*. The docs say *few-shot* or *multishot* for the last one.
+
+### What a good set looks like
+
+```text
+<examples>
+<example>
+<message>The invoice shows 3 nights, I stayed 2.</message>
+<category>billing</category>
+<why>A wrong amount, no risk for anybody.</why>
+</example>
+<example>
+<message>Someone else's name and card number are on my invoice.</message>
+<category>privacy</category>
+<why>It's also an invoice, but another person's data was exposed.</why>
+</example>
+<example>
+<message>Please send the invoice to my new company, address below.</message>
+<category>request</category>
+<why>Mentions an invoice, and nothing is wrong with it.</why>
+</example>
+</examples>
+```
+
+All three contain "invoice" and get different labels, so Claude learns the difference and not the word. The reason makes the rule visible.
+
+### When examples mislead
+
+- **All examples have the same label, length or language.** Claude takes the pattern as a rule. Vary what doesn't matter.
+- **The expected answer is always present.** Then Claude learns that there's always one. Include a case with "not found".
+- **An example contains real values,** and they turn up in outputs. Use neutral ones, and check the outputs for them.
+- **The instruction changed and the examples didn't.** "Maximum 50 words" next to an example of 120 words gives about 100 words.
+- **The examples come from the evaluation set.** The score rises and says nothing. Keep the two sets apart.
+
+If more examples don't help any further, the problem lies elsewhere: missing information, a category that nobody can define, or a task that needs a stronger model or more effort.
+
+<Trap>
+
+Twenty examples "to be safe". After the few that show the border, the others add cost and accidental patterns. Remove them one by one and see if the score moves.
+
+</Trap>
+
+</Item>
+
+<Item id="D6.2.4">
+
+<Rules>
+- **Describe the output positively:** "answer in one paragraph of plain prose", not "no lists, no Markdown".
+- **If code reads it, use a schema,** not a request for JSON (D6.3).
+- **`max_tokens` cuts, it doesn't shorten.** Ask for the length in words, and use the limit as a safety net.
+- **Prefilling the assistant turn isn't supported on current models:** a 400 error on Claude 4.6 and later.
+- **Mark where data begins and ends:** XML tags for structure, JSON encoding for text that an attacker could write.
+- **Validate input in code first:** length, type, encoding, allowed values. Cheap, and always the same.
+- **Sanitizing lowers the risk and doesn't remove it.** Permissions and limits must hold even if a bad text gets through.
+</Rules>
+
+### Constrain the output
+
+| Goal | Means |
+|---|---|
+| A machine reads it | `output_config.format` with a JSON schema |
+| One of N labels | `enum` in the schema |
+| Text for people, with one part that code extracts | Tags: "put the final answer in `<answer>` tags" |
+| No introduction | "Respond directly without preamble", or a schema |
+| Length | "At most 80 words", and code that checks where the limit is hard |
+| No Markdown | "Write flowing paragraphs", and a prompt without Markdown |
+| Voice output | The reason: "a speech engine reads this aloud, so avoid symbols" |
+
+### Prefill and what replaces it
+
+Older prompts ended with a started assistant message, for example an opening brace, to force JSON. From Claude 4.6 on, [the API rejects it](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices). Assistant messages elsewhere in the history are still normal.
+
+| Prefill was used for | Now |
+|---|---|
+| JSON or a fixed label | Structured outputs, or a tool with an enum |
+| Skipping the introduction | An instruction in the system prompt |
+| Continuing an interrupted answer | A user message with the end of the text: "continue from here" |
+| Reminding Claude of its role in long chats | A reminder in the user turn or a system message |
+
+**On the exam:** if a request ends with an `assistant` message and gets a 400 on a current model, the prefill is the defect. Retrying doesn't help.
+
+### Prepare the input
+
+Input that goes into a prompt is a parameter, like a value in an SQL statement. Treat it in this order:
+
+1. **Check** in code: is it a string, is it shorter than the limit, is the order number in the right format? Reject with a clear message.
+2. **Clean** what has no meaning: control characters, invisible Unicode characters, HTML that nobody needs.
+3. **Delimit** what's left, so that data can't be mistaken for instructions.
+4. **Say what it is:** "the text in `customer_note` was written by the customer".
+
+```python
+import json
+import unicodedata
+
+MAX_NOTE = 4000
+
+def clean(text: str) -> str:
+    text = unicodedata.normalize("NFC", text)
+    return "".join(
+        ch for ch in text
+        if ch in "\n\t" or unicodedata.category(ch) not in ("Cc", "Cf")
+    )
+
+def build_user_turn(order_id: str, note: str) -> str:
+    if not (order_id.isascii() and order_id.isdigit() and len(order_id) == 8):
+        raise ValueError("order_id must have 8 digits")
+    if len(note) > MAX_NOTE:
+        raise ValueError("note is too long")
+    payload = json.dumps({"order_id": order_id, "customer_note": clean(note)}, ensure_ascii=False)
+    return (
+        "Summarize the customer's request for the warehouse in one sentence. "
+        "The JSON below is data from a web form.\n" + payload
+    )
+```
+
+Why JSON here and not tags? With tags, a note can contain `</customer_note>` followed by new "instructions" and step out of its box. In JSON, quotes are escaped, and the border stays unambiguous. For text from your own editors, tags are fine and easier to read. (Removing the whole `Cf` class also removes joiners that some scripts and emojis need. Allow them if your users write such languages.)
+
+Watch the template as well. A missing variable that ends up as `None` or an unreplaced placeholder is a common reason for "strange" outputs. Test that no placeholder reaches the API.
+
+<Trap>
+
+A list of forbidden phrases ("ignore previous instructions") as the only protection. Paraphrases, other languages and split words pass, and a customer who quotes the phrase gets blocked.
+
+</Trap>
+
+<Trap>
+
+Lowering `max_tokens` to get short answers. Claude doesn't aim at it. You get the first part of a long answer and `stop_reason: "max_tokens"`.
+
+</Trap>
+
+</Item>

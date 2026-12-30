@@ -1,0 +1,146 @@
+[
+ {
+  "id": "D8.2.1-q1",
+  "item": "D8.2.1",
+  "kind": "single",
+  "stem": "An MCP server offers stock levels as the resource template `stock://{sku}` and has no tools. An application connects the server through the MCP connector of the Messages API. To \"Is SKU 7731 in stock?\", Claude answers that it has no access to stock levels. The server is reachable, and the token is valid. What does the server need?",
+  "options": [
+   {"text": "A fixed resource for each SKU instead of the template, so that Claude sees all addresses in the list.", "correct": false, "why": "The connector doesn't pass on resources, whether they're templates or fixed."},
+   {"text": "A prompt `check_stock(sku)`, so that Claude knows the steps for reading the resource.", "correct": false, "why": "A prompt is started by a user in a client that supports it. The connector doesn't offer prompts."},
+   {"text": "A tool `get_stock(sku)`, because the model has to decide on the query during the conversation.", "correct": true, "why": "Tools are the primitive that the model controls, and the only one that the connector supports."},
+   {"text": "An instruction in the server's description that `stock://` addresses may be opened by the model.", "correct": false, "why": "A permission in a text doesn't give Claude a function with which it can open the address."}
+  ]
+ },
+ {
+  "id": "D8.2.1-q2",
+  "item": "D8.2.1",
+  "kind": "single",
+  "stem": "A tool of an MCP server in Python, version 2 of the SDK:\n\n```python\n@mcp.tool()\ndef assign_dock(truck: str, dock: int) -> str:\n    \"\"\"Assign a truck to a loading dock for its next stop.\"\"\"\n    if dock in CLOSED:\n        raise RuntimeError(f\"Dock {dock} is closed until {CLOSED[dock]}. Free now: {free_docks()}\")\n    return book(truck, dock)\n```\n\nDock 4 is closed today. Claude calls the tool with dock 4 four times, and then writes \"The booking system has a fault.\" Each result that reached Claude was only `Error executing tool assign_dock`. What's the best change?",
+  "options": [
+   {"text": "Raise `ToolError` with the same text, so that the reason and the free docks reach the model.", "correct": true, "why": "The text was already good, but the SDK hides the message of other exceptions so that no internal details leak. It passes on the text of a `ToolError` in a result with `isError: true`."},
+   {"text": "Add to the docstring that Claude should try another dock whenever the tool reports an error.", "correct": false, "why": "Claude would then guess docks one by one, and also after a real fault. It still wouldn't know the reason."},
+   {"text": "Write the text to stderr before the exception, so that the client can add it to the result.", "correct": false, "why": "Standard error is a log for people. Its text doesn't become a part of the tool's result."},
+   {"text": "Answer with a JSON-RPC error for invalid parameters that has the same text as its message.", "correct": false, "why": "The request was well formed, and the dock exists. Protocol errors are for the client program, and the model may never see them."}
+  ]
+ },
+ {
+  "id": "D8.2.1-q3",
+  "item": "D8.2.1",
+  "kind": "single",
+  "stem": "Shift supervisors of a hospital use three different MCP clients. In each one, they want to pick the command \"Shift handover\" from a menu, enter the ward and the shift, and get a well-tested message to Claude with these values. Claude should never start the handover by itself. The wording is maintained on the server. Which primitive fits?",
+  "options": [
+   {"text": "A tool `shift_handover(ward, shift)` that returns the wording, and a description that forbids calls by Claude.", "correct": false, "why": "The model decides about tools. A prohibition in the text doesn't make it a command in a menu."},
+   {"text": "A resource `handover://{ward}/{shift}` that contains the wording with the values already filled in.", "correct": false, "why": "A resource is content that an application attaches. The clients don't show it as a command with arguments."},
+   {"text": "The server's instructions, which contain the wording and ask Claude to wait for the supervisor.", "correct": false, "why": "The text would be in each session, without a command and without arguments."},
+   {"text": "A prompt `shift_handover` with the arguments `ward` and `shift`, from which the server builds the message.", "correct": true, "why": "Prompts are controlled by the user. Clients show them as commands, ask for the arguments and get the finished message from the server."}
+  ]
+ },
+ {
+  "id": "D8.2.1-q4",
+  "item": "D8.2.1",
+  "kind": "single",
+  "stem": "An MCP tool returns this text: `Invoice 2026-118: 1,240.50 EUR, due 14 April`. Claude uses it well. A second consumer, a payment script in the client, extracts amount and date with a regular expression, and it breaks whenever the wording changes. Both consumers should keep using the same tool. What do you change in the server?",
+  "options": [
+   {"text": "Return a JSON string in place of the sentence, and ask Claude in the description to format it for the user.", "correct": false, "why": "It's better for the script, but no schema tells the client which fields it can rely on, and Claude loses the readable text."},
+   {"text": "Declare an output schema and return the fields as structured content, together with the readable text.", "correct": true, "why": "The script reads typed fields that match the schema, and the model still gets text. The wording can change freely."},
+   {"text": "Freeze the wording of the sentence, and add a test that compares it with the regular expression.", "correct": false, "why": "It avoids the next failure, but the script still depends on a sentence that's meant for people."},
+   {"text": "Add a resource `invoice://{id}` with the PDF, from which the script takes the amount and the date.", "correct": false, "why": "The script would parse a document instead of a sentence. That's even less reliable."}
+  ]
+ },
+ {
+  "id": "D8.2.2-q1",
+  "item": "D8.2.2",
+  "kind": "single",
+  "stem": "A Python MCP server runs over stdio. Since the last change, Claude Code reports that the connection fails right after the start. The change:\n\n```python\ndef load_index() -> dict:\n    index = read_index_file()\n    print(f\"Loaded {len(index)} entries\")\n    return index\n```\n\nThe same code runs without a problem as an HTTP server. What's the correction?",
+  "options": [
+   {"text": "Load the index only at the first call of a tool, because the client doesn't wait for a slow start.", "correct": false, "why": "The line would then be printed during the first call and break the connection there."},
+   {"text": "Set a higher limit for the output of MCP tools in Claude Code, so that the additional line fits.", "correct": false, "why": "The limit concerns results of tools. The problem is a line that isn't a protocol message."},
+   {"text": "Write the line to stderr, because on stdio the standard output carries the protocol.", "correct": true, "why": "The client reads each line of standard output as JSON-RPC. Over HTTP, the output isn't part of the connection, so nobody noticed."},
+   {"text": "Start the server with an absolute path, because the client can't find the file with the index.", "correct": false, "why": "A wrong path is a frequent cause on stdio, but here the index was loaded and the message was printed."}
+  ]
+ },
+ {
+  "id": "D8.2.2-q2",
+  "item": "D8.2.2",
+  "kind": "single",
+  "stem": "A team writes an MCP server that searches a developer's working copy, including files that aren't committed. Each developer uses it only for themselves, often on the train without a connection. The search index is on their own disk. Which transport and deployment fit?",
+  "options": [
+   {"text": "Streamable HTTP on a central server, to which each working copy is uploaded before a search.", "correct": false, "why": "It needs a connection and copies uncommitted work to another machine."},
+   {"text": "stdio, with the server as a child process that the client starts on the developer's machine.", "correct": true, "why": "The process sees the local files, needs no network and serves exactly one user."},
+   {"text": "Streamable HTTP on one developer's machine, whose address the others enter in their client.", "correct": false, "why": "The server would search the working copy of this one person, and nobody could reach it from the train."},
+   {"text": "HTTP with SSE on each machine, because the search results arrive one after the other.", "correct": false, "why": "This transport is deprecated, and a stream isn't needed for local search results."}
+  ]
+ },
+ {
+  "id": "D8.2.2-q3",
+  "item": "D8.2.2",
+  "kind": "single",
+  "stem": "An MCP server runs in a container whose port 8000 is published. The log:\n\n```text\nINFO: Uvicorn running on http://127.0.0.1:8000\n```\n\nInside the container, a test request to `/mcp` gets an answer. From outside, each connection is refused. The start line is `mcp.run(transport=\"streamable-http\", port=8000)`. What's the cause?",
+  "options": [
+   {"text": "The server listens only on the loopback address of the container, so it needs another `host` value.", "correct": true, "why": "Connections from outside don't arrive at 127.0.0.1 in the container. The server has to listen on the container's network address, behind TLS and with the allowed host names configured."},
+   {"text": "The clients still use the old handshake, so the server refuses their connections before it reads a request.", "correct": false, "why": "The version of the protocol is negotiated inside a connection. Here, no connection is made."},
+   {"text": "The server has no token check yet, so clients from outside are refused until it's configured.", "correct": false, "why": "Without a check, the server would accept everyone. A missing token would give a 401, not a refused connection."},
+   {"text": "The transport needs a second port for the stream of the server, and this port isn't published.", "correct": false, "why": "Streamable HTTP uses one endpoint for requests and streams."}
+  ]
+ },
+ {
+  "id": "D8.2.2-q4",
+  "item": "D8.2.2",
+  "kind": "single",
+  "stem": "A developer runs a self-written notes server over Streamable HTTP on their laptop. It has no login, and only the local MCP client should use it. The server's log shows a call that nobody intended:\n\n```text\nPOST /mcp  Origin: https://free-recipes.example  tools/call delete_note  200\n```\n\nAt that time, this website was open in the browser. The server must stay an HTTP server. Which correction closes this path?",
+  "options": [
+   {"text": "Use a random port at each start, so that a website can't know the address of the server in advance.", "correct": false, "why": "A script in a page can try many ports. The server would still answer any website that finds it."},
+   {"text": "Describe `delete_note` as a tool that needs the user's confirmation before each call.", "correct": false, "why": "The website doesn't read the description. It calls the tool directly, without a model."},
+   {"text": "Encrypt the connection with a certificate, so that other programs can't read or change the requests.", "correct": false, "why": "TLS protects the way between two partners. Here, the wrong partner sends the request."},
+   {"text": "Listen only on `127.0.0.1`, and reject each request whose `Origin` header isn't on a list of allowed values.", "correct": true, "why": "The browser adds the website's origin, so the server can recognize and refuse the call. The local address keeps out other machines."}
+  ]
+ },
+ {
+  "id": "D8.2.3-q1",
+  "item": "D8.2.3",
+  "kind": "single",
+  "stem": "An application on the Messages API works with one MCP server. Now a second one is added:\n\n```json\n{\n  \"mcp_servers\": [\n    { \"type\": \"url\", \"name\": \"calendar\", \"url\": \"https://cal.example.com/mcp\" },\n    { \"type\": \"url\", \"name\": \"rooms\", \"url\": \"https://rooms.example.com/mcp\" }\n  ],\n  \"tools\": [\n    { \"type\": \"mcp_toolset\", \"mcp_server_name\": \"calendar\" }\n  ]\n}\n```\n\nThe API rejects the request before Claude answers. What's missing?",
+  "options": [
+   {"text": "The names of the tools of `rooms`, because the API can't ask a second server for its list.", "correct": false, "why": "The API gets the list of each connected server. The names are only needed to switch tools on or off."},
+   {"text": "A second `mcp_toolset` whose `mcp_server_name` is `rooms`, next to the one for `calendar`.", "correct": true, "why": "Each server in `mcp_servers` must be named by exactly one toolset. `rooms` has none."},
+   {"text": "The value `rooms` in the first toolset, whose `mcp_server_name` accepts a list.", "correct": false, "why": "The field contains one name. One toolset belongs to one server."},
+   {"text": "An `authorization_token` for `rooms`, because only the first server may be without one.", "correct": false, "why": "The token is needed if the server asks for it. It doesn't depend on the position in the list."}
+  ]
+ },
+ {
+  "id": "D8.2.3-q2",
+  "item": "D8.2.3",
+  "kind": "single",
+  "stem": "A company has an MCP server at `https://mcp.corp.internal/mcp`. It's reachable only in the company network, and the security team doesn't allow a public address. A backend service in this network uses the Messages API, and Claude should be able to call the server's tools. How do you connect them?",
+  "options": [
+   {"text": "Use the MCP connector with an `authorization_token`, because a signed-in connection may enter the network.", "correct": false, "why": "The connection starts at Anthropic's servers. A token doesn't open a route into a private network."},
+   {"text": "Use the MCP connector, and set `enabled: false` in `default_config` for all tools that aren't needed.", "correct": false, "why": "This limits the tools. The server still can't be reached from outside."},
+   {"text": "Run an MCP client in the backend, offer its tools to Claude as client tools, and make the calls from inside the network.", "correct": true, "why": "The backend is in the network and reaches the server. Claude only sees tool definitions, and your code executes the calls."},
+   {"text": "Upload the server's code as a Skill, so that Claude can start it in the code execution container.", "correct": false, "why": "The container at Anthropic has no way into the company network either."}
+  ]
+ },
+ {
+  "id": "D8.2.3-q3",
+  "item": "D8.2.3",
+  "kind": "single",
+  "stem": "An MCP server over HTTP checks the token of each request: signature, expiry, audience and the scope `exports:read`. The tool `start_export` returns `{\"export_id\": \"ex-5012\"}`, and `get_export(export_id)` returns the file from a shared database. A tester signs in as a normal user with this scope, calls `get_export` with `ex-5011`, and gets another customer's file. What's missing?",
+  "options": [
+   {"text": "A session that's created at sign-in, and that the server compares with the session of `start_export`.", "correct": false, "why": "A session ID isn't proof of identity. The token already says who is asking, and nobody compares it with the owner."},
+   {"text": "Export IDs with 32 random characters, so that a user can't guess the ID of another customer.", "correct": false, "why": "It makes guessing harder. But an ID that appears in a log or a chat would still open the file."},
+   {"text": "A separate scope for each customer, which the server compares with the first characters of the ID.", "correct": false, "why": "The scopes would grow with each customer, and two users of the same customer still couldn't be told apart."},
+   {"text": "A check in `get_export`, on every call, whether the token's user may read this particular export.", "correct": true, "why": "The scope permits reading exports in general. Whether this record belongs to this user must be checked on each call."}
+  ]
+ },
+ {
+  "id": "D8.2.3-q4",
+  "item": "D8.2.3",
+  "kind": "multi",
+  "stem": "An application uses the MCP connector for a dashboard server that another team operates. The application needs only `list_dashboards` and `get_dashboard`. Today, the server also has three tools that write, and the other team adds new ones every month without notice. Which two measures make sure that the application never changes a dashboard, even after such an update?\n\nEach correct answer presents part of the solution. Choose two.",
+  "options": [
+   {"text": "Set `enabled: false` in `default_config`, and switch on the two tools in `configs`.", "correct": true, "why": "A tool that the server adds later is off until you allow it."},
+   {"text": "Set `enabled: false` in `configs` for the three tools that write today.", "correct": false, "why": "The fourth writing tool, next month, would be on."},
+   {"text": "Request a token that contains only the right to read dashboards.", "correct": true, "why": "Even if a writing tool were called, the server would refuse it. This works independently of the configuration of the request."},
+   {"text": "Write in the system prompt that dashboards must not be created, changed or deleted.", "correct": false, "why": "It's an instruction to the model, not a guarantee."}
+  ]
+ }
+]

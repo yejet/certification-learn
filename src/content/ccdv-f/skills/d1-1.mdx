@@ -1,0 +1,303 @@
+---
+id: D1.1
+domain: D1
+title: Architecture and Runtime Selection
+summary: Whether you can read a set of requirements and decide who controls the steps (your code or the model), how the work is divided between agents, and where the loop and its tools run.
+items:
+  - id: D1.1.1
+    title: Choose a workflow or an agent from requirements, error tolerance and audit needs
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.1.2
+    title: Split work between an orchestrator and subagents
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.1.3
+    title: Choose a self-hosted harness or a managed, sandboxed runtime
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.1.1">
+
+<Rules>
+- **Ask who decides the next step.** In a workflow, your code decides. In an agent, Claude decides.
+- **Known steps → workflow.** If you can draw the flowchart before you see the input, write it in code.
+- **Unknown steps → agent.** If the path depends on what each step finds, let Claude direct it.
+- **Low error tolerance needs a gate.** Put the check in code between two steps, or in a hook. A sentence in the prompt isn't a gate.
+- **"Same steps, same order, provable" → workflow.** An agent can log what it did. It can't promise what it'll do.
+- **Start with the simplest option:** one call, then a workflow, then an agent, then several agents.
+- **The two combine.** An agent can be one step of a workflow, and a workflow can be one tool of an agent.
+</Rules>
+
+Anthropic calls both of them agentic systems and [draws the line at control](https://www.anthropic.com/engineering/building-effective-agents): workflows run through predefined code paths, and agents direct their own process and tool use. The definition is official. The way of weighing requirements below is engineering judgment.
+
+### Read the requirements for three signals
+
+| Signal | Points to a workflow | Points to an agent |
+|---|---|---|
+| **Path** | The steps are the same for each input | The number and the order of the steps depend on the findings |
+| **Error tolerance** | A wrong step costs money or can't be undone | A wrong step is visible, cheap and can be repeated |
+| **Audit** | You must prove that step X always runs before step Y | You must be able to explain afterwards what happened |
+| **Latency and cost** | A fixed number of calls, known in advance | A variable number is acceptable, with a limit |
+| **Check** | Each step has its own test | Only the final result can be tested, for example by a test suite |
+
+Audit needs the closest reading. "We need a record of each action" is satisfied by an agent with a hook that writes a log. "We need evidence that the credit check always precedes the offer" is a statement about order, and only code gives that guarantee.
+
+### The workflow shapes
+
+| Shape | Use it when | Example |
+|---|---|---|
+| **Prompt chaining** | Fixed steps, each one uses the last output | Extract clauses → check that all are present → write the summary |
+| **Routing** | Distinct kinds of input that need different handling | Classify a ticket, then use the prompt for that class |
+| **Parallelization** | Independent parts, or several votes on one question | Check one document against six policies at the same time |
+| **Orchestrator-workers** | The subtasks depend on the input | Change the files that a feature needs |
+| **Evaluator-optimizer** | Clear criteria, and feedback improves the result | Translate, criticize, revise |
+
+Parallelization and orchestrator-workers look alike in a diagram. In the first, your code knows the parts. In the second, a model chooses them.
+
+### A workflow with a gate
+
+The model reads and writes. The code owns the order, and nothing goes out without the check:
+
+```python
+import json
+
+import anthropic
+
+client = anthropic.Anthropic()
+REQUIRED = {"supplier", "amount", "due_date"}
+
+
+def ask(prompt: str) -> str:
+    response = client.messages.create(
+        model="claude-sonnet-5-6",
+        max_tokens=2000,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    if response.stop_reason != "end_turn":
+        raise RuntimeError(f"unexpected stop: {response.stop_reason}")
+    return next(b.text for b in response.content if b.type == "text")
+
+
+def process_invoice(document: str) -> str:
+    fields = json.loads(ask(f"Return only JSON with {sorted(REQUIRED)}:\n{document}"))
+    missing = REQUIRED - fields.keys()
+    if missing:  # the gate: plain code, the same result every time
+        raise ValueError(f"missing fields: {missing}")
+    return ask(f"Write a two-line payment note for: {json.dumps(fields)}")
+```
+
+A production version would use structured outputs instead of "Return only JSON". The point here is that `process_invoice` can't skip the gate.
+
+### Mixed requirements
+
+Many scenarios contain both kinds of work. Divide them at the point where the path stops being predictable:
+
+1. **Code** receives the case and validates it.
+2. **An agent** investigates with read-only tools, because nobody knows in advance which records matter.
+3. **Code** checks the shape of the finding and applies the threshold.
+4. **A person or code** starts the action with an effect.
+
+The agent gets its freedom in the step where a mistake costs only time. This is usually a better answer than "all agent" or "all workflow".
+
+### When the model must decide, and a step must also run
+
+Autonomy and guarantees aren't opposites. The agent can choose its path while [a hook](../d1-2/#i-d1-2-3) enforces one rule on each tool call. Use that when there's one fixed rule inside an open task. When most of the rules are about order, it's a workflow.
+
+<Trap>
+"The task uses several tools, so it needs an agent." The number of tools says nothing. A nightly job that always calls the same four tools in the same order is a workflow, and four function calls are cheaper to run and easier to test.
+</Trap>
+
+<Trap>
+"The process is regulated, so an agent is forbidden." Regulation asks for control over certain actions. Read which ones. An agent that investigates and proposes, with code or a person that decides, often satisfies the rule.
+</Trap>
+
+<Basics title="The difference between a workflow and Claude Code's dynamic workflows">
+In architecture questions, a workflow is any system in which your code fixes the steps. Claude Code also has a feature named [dynamic workflows](https://code.claude.com/docs/en/workflows): Claude writes a script, and the runtime executes it with many subagents. The script holds the plan, but a model wrote it for this task.
+</Basics>
+
+</Item>
+
+<Item id="D1.1.2">
+
+<Rules>
+- **The orchestrator owns** the plan, the briefs, the synthesis and the final answer. **A subagent owns** one self-contained task.
+- **Split by context, not by job title.** A good subagent reads a lot and returns a little.
+- **Independent work goes in parallel.** Work that needs the previous result stays in sequence.
+- **The brief is everything.** A normal subagent doesn't see the orchestrator's conversation.
+- **Define the return format:** findings, sources and what wasn't checked. Only the last message comes back.
+- **Give each subagent the fewest tools** that its task needs.
+- **Two writers on the same file are a conflict.** Subagents of one session share the working directory.
+</Rules>
+
+### Decide whether to split at all
+
+| Keep the work in one agent | Give it to a subagent |
+|---|---|
+| The phases share most of their context | The task creates a lot of output that nobody needs later |
+| It needs questions back and forth | The task can be described completely in one brief |
+| It's a small, targeted change | It needs other tools, another prompt or another model |
+| Latency matters more than thoroughness | Several such tasks can run at the same time |
+
+The [Claude Code docs](https://code.claude.com/docs/en/sub-agents) give nearly the same list. Each subagent starts from zero and has to find its bearings, so a split has a price. Planner, coder and tester as three agents for one small change is the usual mistake: each handoff loses what the last agent knew.
+
+### What each side needs
+
+A brief that works contains the goal, the scope, the inputs, the limits and the output format:
+
+```text
+Goal: find every place where the service "billing" writes to the table invoices.
+Scope: only src/billing. Ignore tests and migrations.
+Known already: writes through InvoiceRepository are listed; look for the others.
+Return: a table with file, line, function and SQL operation. Below it, list the
+folders that you didn't read. Don't propose changes.
+```
+
+"Known already" and "didn't read" are the two lines that people leave out. The first avoids repeated work. The second lets the orchestrator tell "nothing there" from "not checked".
+
+### Choose the decomposition
+
+| Shape of the work | Decomposition |
+|---|---|
+| Six documents, the same question | One subagent for each document, the same definition, in parallel |
+| One question from different angles | One subagent for each angle, with scopes that don't overlap |
+| A list first, then work on each entry | One step to get the list, then a parallel group |
+| Produce, then verify | The verifier gets the result and the criteria, not the author's reasoning |
+| Hundreds of similar units | A script or a dynamic workflow, so that the results don't all go through one context |
+
+The last row has a practical reason. Each final message returns to the orchestrator's window. Eighty reports of 1,500 tokens are 120,000 tokens before the synthesis starts. Let subagents write details to files and return a path and a short summary.
+
+### In the Agent SDK
+
+```python
+from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions
+
+options = ClaudeAgentOptions(
+    allowed_tools=["Read", "Grep", "Glob", "Agent"],
+    agents={
+        "contract-reader": AgentDefinition(
+            description="Reads one supplier contract and extracts renewal terms. "
+            "Use once per contract.",
+            prompt="Read the contract at the path you receive. Return the notice "
+            "period, the renewal date and the clause number. Write NOT FOUND for "
+            "a missing term.",
+            tools=["Read", "Grep"],
+            model="haiku",
+        )
+    },
+)
+```
+
+Claude starts a subagent with the `Agent` tool. The `description` tells it when, and `prompt` becomes the subagent's system prompt. The task itself is in the call.
+
+**On the exam:** the guide speaks of an orchestrator and subagents. Older material calls the tool `Task`. The [current name is `Agent`](https://code.claude.com/docs/en/agent-sdk/subagents), and the old one still appears in some places, such as the tool list of the `init` message.
+
+<Outside source="https://code.claude.com/docs/en/sub-agents">
+Subagents can start their own subagents, by default up to three layers below the main conversation. Older material says that it's impossible. Leave `Agent` out of a subagent's `tools` if it must not delegate.
+</Outside>
+
+<Trap>
+A subagent that returns "no problems found" after its database refused the connection. The orchestrator reads it as a result. Require a status in the return format, so that a failed check doesn't look like a clean one.
+</Trap>
+
+<Trap>
+Parallel subagents for steps that depend on each other. If the email needs the price list, the email subagent either waits or invents prices. Draw the dependencies first. Only the independent parts belong in one group.
+</Trap>
+
+</Item>
+
+<Item id="D1.1.3">
+
+<Rules>
+- **Two separate questions:** who runs the loop, and where do the tools run?
+- **Self-hosted harness:** your process runs the loop, with your own code or the Claude Agent SDK. You own the container, the state, the network and the scaling.
+- **Managed runtime:** Claude Managed Agents. Anthropic runs the loop and stores the session, and the tools run in a sandbox.
+- **A self-hosted sandbox moves only the tools.** The history and the tool results still go to the managed service.
+- **The Agent SDK isn't a sandbox.** Permissions decide which calls run. Isolation comes from the container around the process.
+- **Read the hard constraints first:** where data may be stored, which network is reachable, who operates it.
+- **Everything else is a trade:** less to operate against less control over the loop.
+</Rules>
+
+**On the exam:** the guide says "a self-hosted harness or a managed, sandboxed agent runtime". In the docs, the second one is [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview), which is in beta.
+
+### What runs where
+
+| Option | Runs the loop | Runs the tools | Stores the session |
+|---|---|---|---|
+| Messages API with your own loop | You | You | You |
+| Claude Agent SDK | You (the SDK, in your process) | You, on the host or in your container | You, as files on local disk by default |
+| Managed Agents, cloud environment | Anthropic | A container that Anthropic manages, new for each session | Anthropic |
+| Managed Agents, self-hosted sandbox | Anthropic | Your worker, on your infrastructure | Anthropic |
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/self-hosted">
+There's also a self-hosted version of the whole service, with access on request. You run the server with the agent loop, its database and the workers, so sessions are stored with you. Each model call still sends the conversation and the tool results to the inference provider, by default the Claude API.
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/choosing-an-environment">
+A self-hosted sandbox doesn't put everything in your network. Web search and web fetch run on Anthropic's side, and Anthropic, not your worker, connects to the agent's MCP servers. For an internal system, use a custom tool that your worker or client answers.
+</Outside>
+
+The [comparison sheet](../../compare/agent-harness-options/) has more detail on each option.
+
+### The concepts of Managed Agents
+
+| Concept | Meaning |
+|---|---|
+| **Agent** | A versioned configuration: model, system prompt, tools, MCP servers, skills |
+| **Environment** | Where the tools run: a cloud container with packages and network rules, or your own sandbox |
+| **Session** | One running instance of an agent in an environment, with its own history |
+| **Events** | What you send and receive: user messages, tool calls, results, status changes |
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()
+
+environment = client.beta.environments.create(
+    name="report-sandbox",
+    config={
+        "type": "cloud",
+        "networking": {"type": "limited", "allowed_hosts": ["data.example.com"]},
+    },
+)
+agent = client.beta.agents.create(
+    name="report-writer",
+    model="claude-opus-5-6",
+    system="You write the weekly stock report from the data service.",
+    tools=[{"type": "agent_toolset_20260401"}],
+)
+session = client.beta.sessions.create(agent=agent.id, environment_id=environment.id)
+```
+
+A custom tool still runs in your code: the session emits `agent.custom_tool_use`, waits, and continues when you send `user.custom_tool_result`. So a managed agent can use an internal system through your client without a route from the sandbox to that system.
+
+### Decide from the constraints
+
+| Requirement in the scenario | Consequence |
+|---|---|
+| Session transcripts may not be stored by the vendor | No service that Anthropic hosts, whatever the sandbox. Your own loop, the Agent SDK or the self-hosted service |
+| Files and commands must stay in our network, stored history is accepted | Managed Agents with a self-hosted sandbox, or the Agent SDK |
+| Nobody can operate containers; sessions last hours | Managed Agents with a cloud environment |
+| Our code must change the history before each model call | Your own Messages API loop |
+| A callback in our process must inspect each built-in tool call | The Agent SDK with hooks |
+| We want file, shell and search tools without writing them | The Agent SDK or Managed Agents, not a bare loop |
+| Users' laptops may not run agent commands (strict IT policy) | A remote sandbox: managed, or your own container |
+
+### If you host the Agent SDK
+
+The SDK starts a [Claude Code process for each session](https://code.claude.com/docs/en/agent-sdk/hosting) and talks to it over standard input and output. This has consequences that you must plan for:
+
+- **Isolation:** run each tenant in its own container, with limited outbound traffic and no secrets that the agent doesn't need.
+- **State:** transcripts are on the local disk. A new container has none, unless you add a `session_store` or a persistent volume.
+- **Capacity:** each session needs memory and CPU of its own.
+
+<Trap>
+"The sandbox is on our servers, so no data leaves." With a self-hosted sandbox, commands and files stay with you. The model still needs the results, so tool outputs and the conversation go to the managed service.
+</Trap>
+
+<Trap>
+`permission_mode="dontAsk"` with a short allow list as the only protection against hostile input. It limits which tools run, not what an allowed `Bash` command can reach. Combine the permission rules with a container and network limits.
+</Trap>
+
+</Item>

@@ -1,0 +1,280 @@
+---
+id: D5.1
+domain: D5
+title: Generation Mechanics and Model Options
+summary: Whether you can predict and explain what a request does from its tokens, its context window, its sampling and its thinking settings, and change the right one.
+items:
+  - id: D5.1.1
+    title: Reason about tokens and context windows
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.1.2
+    title: Explain sampling and non-determinism
+    priority: medium
+    sources: [gaps/D5]
+  - id: D5.1.3
+    title: Set adaptive thinking and effort
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.1.1">
+
+<Rules>
+- **The model reads and writes tokens,** not words. Cost, limits and speed all count tokens.
+- **The context window holds everything:** system prompt, tools, messages, tool results, images, thinking and the answer that's being written.
+- **Cached tokens are cheaper, not smaller.** They still occupy the window.
+- **Count with the token counting endpoint and the target model.** It's free, and it's an estimate.
+- **Three limits, three signals:** input too long → 400 error; your `max_tokens` reached → `max_tokens`; window full during generation → `model_context_window_exceeded`.
+- **A longer context isn't a better one.** Accuracy declines as irrelevant content grows.
+- **Output is generated token by token.** Long answers are slow; long inputs mainly delay the first token.
+</Rules>
+
+### What fills the window
+
+```text
+tools + system + messages (text, images, tool calls, tool results, kept thinking)
+                                                    + thinking and answer of this turn
+≤ context window of the model
+```
+
+The window is 1M tokens on the current models, and 200K on some older ones such as Claude Haiku 4.5. The [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) has the values, and the Models API returns them for your code. The maximum **output** of a request is a separate and smaller limit.
+
+Follow an agent with these numbers: 14,000 tokens of tools, 6,000 of system prompt, and 9,000 per step for tool result and answer. Before step 40, it has 20,000 + 39 × 9,000 = **371,000 tokens** of input. Nobody typed a long message. The tool results did it.
+
+### Count before you send
+
+```python
+count = client.messages.count_tokens(
+    model="claude-sonnet-5-6",
+    system=SYSTEM,
+    tools=TOOLS,
+    messages=messages,
+)
+if count.input_tokens > 700_000:
+    messages = compact(messages)        # your own function
+```
+
+- The endpoint takes the same structure as a message request and returns `input_tokens`. It creates no answer.
+- It's free, with [rate limits of its own](https://platform.claude.com/docs/en/build-with-claude/token-counting).
+- The number is an estimate, and it knows nothing about caching. What was billed is in `usage` of the real response.
+- **Use the model that will get the request.** Models from Claude Opus 4.7 on use a newer tokenizer that produces about 30% more tokens for the same text. A limit that you measured with an older model can break after the change.
+- Tokenizers of other vendors, or "4 characters per token", are rough guesses. Code, tables and other languages differ.
+
+### Three limits, three signals
+
+| What happened | Signal | What helps |
+|---|---|---|
+| The input alone is larger than the window | HTTP 400, `invalid_request_error`, "prompt is too long" | Less input: retrieve, prune, compact |
+| The answer reached your `max_tokens` | 200, `stop_reason: "max_tokens"` | Raise the limit, lower effort, ask for less |
+| The answer filled the rest of the window | 200, `stop_reason: "model_context_window_exceeded"` | Less input. A higher `max_tokens` doesn't help |
+
+On models from Claude 4.5 on, a request whose input plus `max_tokens` exceeds the window is [accepted](https://platform.claude.com/docs/en/build-with-claude/context-windows), and generation stops where the window ends. Older models rejected it.
+
+`max_tokens` is a hard cut, and the model doesn't know the number. It doesn't write a shorter answer because of it. If you want a short answer, ask for one in the prompt.
+
+### Read `usage`
+
+```json
+{
+  "input_tokens": 180,
+  "cache_read_input_tokens": 42000,
+  "cache_creation_input_tokens": 1500,
+  "output_tokens": 950,
+  "output_tokens_details": {"thinking_tokens": 610}
+}
+```
+
+- The prompt had 180 + 42,000 + 1,500 = **43,680 tokens**. `input_tokens` alone counts only what comes after the last cache breakpoint.
+- `output_tokens` contains the thinking: 610 of 950. The visible part is about 340.
+
+### Long doesn't mean better
+
+The docs describe [context rot](https://platform.claude.com/docs/en/build-with-claude/context-windows): with more tokens, accuracy and recall go down. So a window of 1M is no reason to send 900,000 tokens. Send the passages that matter, put long documents before the question, and remove tool results that nobody needs any more.
+
+Earlier thinking blocks also count. Newer models keep them in the history and bill them as input.
+
+<Trap>
+
+"It's cached, so it doesn't count toward the context." It doesn't count toward the **input rate limit** on most models, and it costs less. The window is just as full.
+
+</Trap>
+
+<Trap>
+
+Raising `max_tokens` after `model_context_window_exceeded`. Your limit wasn't reached. The input takes the space.
+
+</Trap>
+
+</Item>
+
+<Item id="D5.1.2">
+
+<Rules>
+- **The model computes probabilities for the next token, and one is drawn.** Then it repeats with that token added.
+- **One different token early changes everything after it.** Small differences grow.
+- **Expect different wording for the same request.** Design for it, and test for meaning.
+- **`temperature`, `top_p` and `top_k` are history on current models.** API version `2026-10-21` rejects them on every model.
+- **Temperature 0 was never a guarantee** of equal output, and never a protection against false claims.
+- **Control the output with:** clear rules, examples, structured outputs, effort, and code for what must be exact.
+- **If a result has to be the same twice, store it.**
+</Rules>
+
+### What sampling does
+
+Suppose the text so far is "The delivery arrives on". The model gives each token a probability:
+
+| Next token | Probability |
+|---|---|
+| Monday | 0.46 |
+| Tuesday | 0.31 |
+| Friday | 0.14 |
+| all others | 0.09 |
+
+- **`temperature`** below 1 sharpens the distribution: the first candidate wins more often. 
+- **`top_k`** keeps only the k most probable tokens.
+- **`top_p`** keeps the smallest group whose probabilities add up to p. With 0.9: Monday, Tuesday and Friday (0.91).
+
+None of them makes "Monday" true. If the context doesn't contain the day, each choice is a guess. A low temperature only repeats the same guess more often.
+
+### What the API accepts today
+
+| Situation | Sampling parameters |
+|---|---|
+| API version `2026-10-21`, any model | `temperature`, `top_p`, `top_k` → **400** |
+| Version `2023-06-01`, Claude Opus 4.7 and later models | Only the default values pass. Anything else → 400 |
+| Version `2023-06-01`, Claude Opus 4.6, Sonnet 4.6, Haiku 4.5 | `temperature` from 0 to 1 without thinking. `temperature` and `top_p` together → 400 |
+
+Sources: [API versions](https://platform.claude.com/docs/en/api/versioning) and [sampling parameters by model](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration#sampling-parameters). The current Python SDK sends the new version by default, and its `messages.create` has no `temperature` argument any more.
+
+Sampling itself hasn't gone away. Without the parameters, a request samples at the default temperature of 1.0, and [no other setting replaces them](https://platform.claude.com/docs/en/api/migration-2026-10-21#sampling-parameters). Effort isn't a new temperature. A request that depends on a low value can stay on version `2023-06-01`, as long as its older model is available. Otherwise you reduce the effect of the variation with the means in the next table.
+
+**On the exam:** the guide speaks of explaining and controlling a behavior. Know what the parameters do, and know that the fix on a current model isn't one of them.
+
+### Replace the habit
+
+| Old habit | What it was for | Do this now |
+|---|---|---|
+| `temperature=0` for classification | Stable labels | `enum` in a schema, a rule for each unclear case |
+| `temperature=0` for extraction | No invention | "Use `null` if it's missing", and a check against the source |
+| `temperature=1` for ideas | Variety | Ask for five different ideas in one request, or vary the instruction |
+| `temperature=0` in tests | Same text each time | Compare fields or meaning, and repeat critical cases |
+| `temperature=0` for calculation | Exact numbers | Compute in code, through a tool |
+
+### Where differences come from
+
+1. **Sampling:** each run draws again.
+2. **Computation:** parallel hardware and batching can shift results slightly. That's a general property of such systems, and why even temperature 0 varied. The [glossary](https://platform.claude.com/docs/en/about-claude/glossary) says that results at 0 aren't fully deterministic.
+3. **Your input:** a date in the prompt, documents in a different order, a changed tool list. Check this one first, because you can remove it.
+
+### Work with variation
+
+- **It's useful in an evaluation:** if 10 runs give 6 to 4, the case is unclear for the model. Look at the rule.
+- **It isn't a confidence measure for facts.** Ten equal answers can be wrong ten times.
+- **Best of n** compares several answers. The docs list it among the ways to detect hallucinations. It costs n calls.
+- **For audits,** store the output together with model ID, prompt version and input. Running it again isn't evidence of what was said.
+
+<Trap>
+
+"Set the temperature to 0 to stop the hallucinations." On a current model this request fails with a 400. On an older one, the model gives the same unsupported answer more reliably. The remedy is a source, and permission to say "not found".
+
+</Trap>
+
+<Trap>
+
+A test that compares the full text with a stored answer. It turns red on a changed comma and says nothing about quality.
+
+</Trap>
+
+</Item>
+
+<Item id="D5.1.3">
+
+<Rules>
+- **Adaptive thinking:** the model decides for each request whether and how much it thinks. `thinking: {"type": "adaptive"}`.
+- **Effort is the control:** `output_config: {"effort": "low" | "medium" | "high" | "xhigh" | "max"}`.
+- **Effort affects all output:** thinking, text and the number of tool calls. It's a signal, not a token limit.
+- **A fixed thinking budget is the old way.** `budget_tokens` returns a 400 from Claude Opus 4.7 on.
+- **Thinking is billed as output and counts toward `max_tokens`,** even if you hide it.
+- **Tune per route, with your eval.** Start at the default, and compare one level down and one up.
+- **Set effort explicitly.** The default differs between models.
+</Rules>
+
+### The request
+
+```python
+response = client.messages.create(
+    model="claude-sonnet-5-6",
+    max_tokens=16000,
+    thinking={"type": "adaptive"},
+    output_config={"effort": "medium"},
+    messages=[{"role": "user", "content": question}],
+)
+```
+
+`max_tokens` is the hard limit, and it includes the thinking. Leave room. If it's too low, the response can end with `stop_reason: "max_tokens"` before the first visible word.
+
+### Which model takes what
+
+| Model | Thinking if you send nothing | Turn it off | `budget_tokens` |
+|---|---|---|---|
+| Fable 5.2, Opus 5.6, Opus 5.5, Sonnet 5.6 | Adaptive | Not possible | 400 |
+| Opus 5, Haiku 5.5 | Adaptive | `disabled`, at effort `high` or lower | 400 |
+| Opus 4.8, 4.7 | **Off** | It's off already | 400 |
+| Opus 4.6, Sonnet 4.6 | **Off** | It's off already | Deprecated |
+| Haiku 4.5 | Off | It's off already | The only way to think; no effort setting |
+
+Source: [thinking configuration](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration) and [effort](https://platform.claude.com/docs/en/build-with-claude/effort). The table shows why "same code, new model ID" can change cost and latency: on Opus 4.8 without a `thinking` field, there's no thinking, and on Opus 5.6 there is.
+
+The default effort is `medium` on Opus 5.6, Opus 5.5, Sonnet 5.6 and Haiku 5.5, and `high` on the other models that support it. `xhigh` needs Claude Opus 4.7 or a later model: Opus 4.6 and Sonnet 4.6 accept `max`, but not `xhigh`.
+
+### What a level changes
+
+| | Lower effort | Higher effort |
+|---|---|---|
+| Thinking | Short, or skipped on easy requests | Longer, more checks |
+| Tool calls | Fewer, combined | More searches and verification |
+| Cost, latency | Lower | Higher |
+| Risk | Stops early, skips a needed search | Pays for care that an easy task doesn't need |
+| Good for | Classification, short lookups, subagents with a small task | Hard code changes, long agent runs, analysis |
+
+- **Effort isn't a length control.** On current models it hardly changes how long the reply is. Ask for the length in the prompt.
+- **Levels aren't comparable between models.** `medium` on a new model can beat `high` on the previous one. Test again after a change of model.
+- **Try effort before another model.** The docs say that tuning effort is often the better lever than switching.
+
+### Find the level
+
+1. Take the eval set of this route. Without one, you compare impressions.
+2. Run `low`, `medium` and `high`. Record score, cost per case, p95 latency, and the share of `max_tokens` stops.
+3. Choose the lowest level that meets the threshold **in every important slice**.
+4. If only a few cases need more and you can detect them, for example by failing tests, run at `low` and repeat the failures at `high`.
+
+An example with $2 per million input tokens and $10 per million output tokens: 1,000 requests with 2,000 input tokens cost $4 for input. At `high` with 6,000 output tokens each, the output costs $60, and at `medium` with 2,600 it costs $26. Together **$64 against $30**. If both levels pass the eval, that's 53% less.
+
+### Thinking that you can and can't see
+
+- `display: "summarized"` returns a summary, and `"omitted"` returns empty thinking blocks. The bill is the same.
+- Pass thinking blocks back **unchanged** in a tool loop. They belong to the turn.
+- Changing the thinking type or the top-level effort in the middle of a conversation can invalidate the prompt cache. Keep both constant within a session.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/effort">
+
+A message-level effort setting (beta) changes the effort for later turns and keeps the cached prefix. It's useful when a long session switches from research to simple edits.
+
+</Outside>
+
+**On the exam:** the guide names adaptive thinking and effort levels, and it also says "thinking options". Older material describes a fixed thinking budget for the same purpose. If an option offers `budget_tokens` for a current model, it's the outdated one.
+
+<Trap>
+
+"Think step by step" plus a request to print the full reasoning. The model already thinks. Asking it to write out its internal reasoning adds visible tokens, and on current models it can lead to a refusal of the category `reasoning_extraction`. Ask for a short justification of the result instead.
+
+</Trap>
+
+<Trap>
+
+Using `max_tokens` to make the model think less. It doesn't know the limit and thinks as before. The answer is cut, and you pay for the tokens up to there.
+
+</Trap>
+
+</Item>

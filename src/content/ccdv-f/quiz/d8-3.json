@@ -1,0 +1,98 @@
+[
+ {
+  "id": "D8.3.1-q1",
+  "item": "D8.3.1",
+  "kind": "single",
+  "stem": "An insurance company's chat service is a single Python application on the Messages API. Claude should be able to call the function `estimate_premium(age, sum_insured, term)`. The function is in the same repository, changes with the service, and no other system uses it or plans to. A premium must be calculated by exactly this function. What do you choose?",
+  "options": [
+   {"text": "A Skill with the formula and three examples, so that Claude can calculate the premium in its answer.", "correct": false, "why": "Claude would calculate itself, and the premium must come from the function."},
+   {"text": "An MCP server with this one tool, so that the function is ready for other applications in the future.", "correct": false, "why": "Nobody plans a second consumer. The company would operate another process and another login for nothing."},
+   {"text": "The code execution tool, with the source code of the function as a part of each request.", "correct": false, "why": "The function would run as a copy outside the service. It's an unnecessary detour with a second version of the code."},
+   {"text": "A custom tool in the application, whose handler calls the function that already exists there.", "correct": true, "why": "One consumer, one repository, one owner: the direct way is enough. If a second consumer appears, a server can be put around the function."}
+  ]
+ },
+ {
+  "id": "D8.3.1-q2",
+  "item": "D8.3.1",
+  "kind": "single",
+  "stem": "A railway company already has an MCP server for its incident system, and Claude reads the incidents correctly. But the passenger notices that Claude writes from them are often wrong in form: the order of the parts, the words for delays, the rules for replacement buses. The communications team, which doesn't program, changes these 20 rules almost every week. Only about 5% of the conversations concern a notice. What do you add?",
+  "options": [
+   {"text": "A Skill with the rules and an example, which the communications team maintains.", "correct": true, "why": "Access exists already, and what's missing is a procedure. A Skill is text that its owners can change, and its body loads only when a notice is written."},
+   {"text": "A tool `format_notice` in the MCP server, which the developers change on request.", "correct": false, "why": "Much of it is wording that a function can't decide, and each weekly change would need a release by another team."},
+   {"text": "All 20 rules in the system prompt, so that they're present in each conversation.", "correct": false, "why": "In 95% of the conversations, the rules would be useless context, and each change would be a change to the application."},
+   {"text": "A second MCP server that offers the 20 rules as tools with one rule in each.", "correct": false, "why": "The rules give no access to a system. As tools, they'd be always loaded and rarely called."}
+  ]
+ },
+ {
+  "id": "D8.3.1-q3",
+  "item": "D8.3.1",
+  "kind": "single",
+  "stem": "A Skill for the Messages API contains `SKILL.md` with the steps of a monthly closing, and a script that reads the balances from `https://erp.example.com`. In Claude Code on a developer's machine, it works. On the API, where the Skill runs in the code execution container, each call of the script ends with a connection error. What's the right division?",
+  "options": [
+   {"text": "Pass the ERP password to the Skill as a file, so that the script can sign in from the container.", "correct": false, "why": "The connection fails before a login takes place. A password in a Skill would also be a secret in the wrong place."},
+   {"text": "Keep the steps in the Skill, and get the balances through a tool that runs in your application.", "correct": true, "why": "The container has no network access. The Skill supplies the procedure, and a client tool supplies the access."},
+   {"text": "Repeat the script's request with a pause, since the container has a network only after some seconds.", "correct": false, "why": "The missing network is a property of the environment, not a temporary error."},
+   {"text": "Write the address of the ERP into the Skill's description, so that the container allows the connection.", "correct": false, "why": "The description helps Claude to choose the Skill. It sets no network rule."}
+  ]
+ },
+ {
+  "id": "D8.3.1-q4",
+  "item": "D8.3.1",
+  "kind": "multi",
+  "stem": "A city's geodata team offers address validation. A developer has built it as a custom tool in the citizens' portal. The architecture board discusses whether it should become an MCP server. Which two facts support the change?\n\nEach correct answer presents part of the solution. Choose two.",
+  "options": [
+   {"text": "The input schema has nine fields, and Claude needs examples to fill them in correctly.", "correct": false, "why": "The schema would be the same in both cases. Better descriptions and examples help here."},
+   {"text": "Two other applications and the staff's Claude Code sessions need the same validation.", "correct": true, "why": "With several consumers, one implementation behind a common protocol replaces several copies."},
+   {"text": "The results are long, and they fill the context of the portal's conversations.", "correct": false, "why": "A result is just as long from an MCP server. The tool should return less."},
+   {"text": "The geodata team wants to publish corrections itself, without a release of the portal.", "correct": true, "why": "The owner of the capability then deploys it alone. A custom tool is tied to the release of its application."}
+  ]
+ },
+ {
+  "id": "D8.3.1-q5",
+  "item": "D8.3.1",
+  "kind": "single",
+  "stem": "A museum wants an assistant on the Messages API that answers questions about current exhibitions of other museums in the region. The information is on their public websites and changes weekly. The answers must name the source. The museum has one part-time developer and no server of its own for additional services. What do you choose?",
+  "options": [
+   {"text": "A custom tool with a scraper for each website, because each site has a different structure.", "correct": false, "why": "It works until the first site changes. A part-time developer would maintain it all the time."},
+   {"text": "A Skill that lists the exhibitions of the region, and that the developer updates every Monday.", "correct": false, "why": "It would always be a little out of date, and the work is repeated each week."},
+   {"text": "The web search tool of the API, with `allowed_domains` set to the websites of the museums.", "correct": true, "why": "The pages are public and current, Anthropic runs the search, and the results contain the sources. Nothing has to be operated."},
+   {"text": "An MCP server that collects the websites each night and offers them as resources.", "correct": false, "why": "It would need hosting and maintenance, which the museum doesn't have, for a function that already exists."}
+  ]
+ },
+ {
+  "id": "D8.3.1-q6",
+  "item": "D8.3.1",
+  "kind": "single",
+  "stem": "The lawyers of a housing company wrote a Skill `lease-summary` and use it on claude.ai with good results. Now the tenant portal should produce the same summaries. Its backend sends the text of the lease and this configuration to the Messages API:\n\n```json\n{\n  \"system\": \"Summarize leases with the Skill lease-summary.\",\n  \"tools\": [{ \"type\": \"code_execution_20250825\", \"name\": \"code_execution\" }]\n}\n```\n\nThe answers are fluent, but none of the lawyers' rules appear in them. What's missing?",
+  "options": [
+   {"text": "The Skill itself: upload it to the API, and list its ID in the `container` of each request.", "correct": true, "why": "A Skill on claude.ai isn't available on the API. Claude can only find a Skill whose name and description are loaded, and the request has to name it for that."},
+   {"text": "A tool search tool, with which Claude can find the lawyers' Skill in the company's account.", "correct": false, "why": "Tool search looks through the tool definitions of the request. It doesn't search an account for Skills."},
+   {"text": "A stronger instruction in `system` that Claude must open the Skill before it starts to write.", "correct": false, "why": "The name is already there. An instruction can't load a file that isn't in the environment."},
+   {"text": "An MCP server of the legal department, because the portal is the second consumer of the rules.", "correct": false, "why": "The portal needs a procedure, not access to a system. A server would be a new service for a text that already exists as a Skill."}
+  ]
+ },
+ {
+  "id": "D8.3.1-q7",
+  "item": "D8.3.1",
+  "kind": "single",
+  "stem": "A platform engineer maintains an MCP server `repo-tools` that only the developers of one repository use, in Claude Code. Its tools:\n\n| Tool | What the code does |\n|---|---|\n| `read_source` | Reads a file |\n| `search_source` | Starts `grep` |\n| `run_checks` | Starts the command that Claude passes |\n\nIn the traces, Claude mostly uses `Read`, `Grep` and `Bash` instead. The integration tests often fail, because Claude doesn't know that `make db-up` and `make seed` have to run first. What do you recommend?",
+  "options": [
+   {"text": "Keep the server, and deny `Read`, `Grep` and `Bash`, so that Claude has to use the tools of the team.", "correct": false, "why": "It forces the use of three copies of existing tools. The order of the test commands would still be unknown."},
+   {"text": "Keep the server, and describe its three tools in more detail, so that Claude prefers them to its own.", "correct": false, "why": "Better descriptions help if a tool can do something that the others can't. These three add nothing."},
+   {"text": "Move the three functions to custom tools in a program of the team that's based on the Agent SDK.", "correct": false, "why": "The team would maintain a program in addition to the copies, and the developers work in Claude Code."},
+   {"text": "Remove the server, and write a Skill with the steps for the integration tests, run with `Bash`.", "correct": true, "why": "The access exists already in built-in tools that Anthropic maintains. What's missing is a procedure, and that's a Skill in the repository."}
+  ]
+ },
+ {
+  "id": "D8.3.1-q8",
+  "item": "D8.3.1",
+  "kind": "multi",
+  "stem": "A construction company plans an assistant for tenders. It runs in one backend on the Messages API. The draft:\n\n| Need | Planned as |\n|---|---|\n| Material prices from the purchasing system, which two other applications also query | MCP server of the purchasing team |\n| Structure and tone of a tender: 15 rules, which the sales team rewrites every month | Tool `format_tender` in the backend, released each quarter |\n| Totals and comparisons over a spreadsheet that the user attaches | Code execution tool |\n| Filing the finished tender in the archive, which is in the company network | Script in a Skill on the API |\n\nWhich two rows do you change?\n\nEach correct answer presents part of the solution. Choose two.",
+  "options": [
+   {"text": "The prices: a custom tool in each of the three applications, so that no extra service is needed.", "correct": false, "why": "Three copies would have to follow each change in the purchasing system. With three consumers and an owner, the server is right."},
+   {"text": "The structure of the tender: a Skill that the sales team maintains and updates by itself.", "correct": true, "why": "The rules are a procedure in words. As a Skill, their owners can change them each month without waiting for a release of the backend."},
+   {"text": "The spreadsheet: an MCP server with a function for each kind of total and comparison.", "correct": false, "why": "The file comes with the request, and no system of the company is involved. The existing sandbox can calculate."},
+   {"text": "The archive: a custom tool, whose handler in the backend files the finished document.", "correct": true, "why": "A Skill on the API runs in a container without network access. The backend can reach the archive, and it's the only consumer."}
+  ]
+ }
+]

@@ -1,0 +1,17 @@
+[
+  { "id": "D1.1.1-c1", "item": "D1.1.1", "front": "What separates a workflow from an agent?", "back": "Who decides the next step. In a workflow, your code does. In an agent, the model does." },
+  { "id": "D1.1.1-c2", "item": "D1.1.1", "front": "\"We must prove that check X always runs before action Y.\" Workflow or agent?", "back": "Workflow, or at least a gate in code between X and Y. An agent's log shows the order afterwards; it doesn't guarantee it." },
+  { "id": "D1.1.1-c3", "item": "D1.1.1", "front": "Which three signals point to an agent?", "back": "The path depends on the findings, a wrong step is cheap and visible, and a variable number of turns is acceptable." },
+  { "id": "D1.1.1-c4", "item": "D1.1.1", "front": "Parallelization and orchestrator-workers look alike. What's the difference?", "back": "In parallelization, your code knows the parts in advance. In orchestrator-workers, a model chooses the subtasks for each input." },
+  { "id": "D1.1.1-c5", "item": "D1.1.1", "front": "An open investigation ends in an action that can't be undone. How do you divide it?", "back": "An agent with read-only tools investigates. Code validates the finding, and code or a person starts the action." },
+  { "id": "D1.1.2-c1", "item": "D1.1.2", "front": "What does the orchestrator keep, and what does a subagent get?", "back": "The orchestrator keeps the plan, the briefs, the synthesis and the final answer. A subagent gets one self-contained task." },
+  { "id": "D1.1.2-c2", "item": "D1.1.2", "front": "Five parts of a good brief for a subagent?", "back": "Goal, scope, what is already known, limits, and the return format, including what wasn't checked." },
+  { "id": "D1.1.2-c3", "item": "D1.1.2", "front": "Parallel subagents all have to change one shared file. What do you do?", "back": "Let them return their part, and give the file one writer, for example the orchestrator." },
+  { "id": "D1.1.2-c4", "item": "D1.1.2", "front": "Hundreds of equal units, and the results fill the orchestrator's window. Which pattern?", "back": "A script (or a dynamic workflow) starts the agents and keeps the results in variables or files." },
+  { "id": "D1.1.2-c5", "item": "D1.1.2", "front": "When is one agent better than several?", "back": "When the phases share most of their context, the task needs dialog, or the change is small." },
+  { "id": "D1.1.3-c1", "item": "D1.1.3", "front": "Which two questions separate the runtimes?", "back": "Who runs the loop? Where do the tools run?" },
+  { "id": "D1.1.3-c2", "item": "D1.1.3", "front": "Managed Agents with a self-hosted sandbox: what stays with you, and what doesn't?", "back": "Commands and files run on your infrastructure. The loop, the session history and the tool results are at Anthropic." },
+  { "id": "D1.1.3-c3", "item": "D1.1.3", "front": "Agent, environment, session, events: what is each one in Managed Agents?", "back": "Agent: versioned configuration. Environment: where the tools run. Session: one running instance with history. Events: what you send and receive." },
+  { "id": "D1.1.3-c4", "item": "D1.1.3", "front": "What do you still own when you host the Claude Agent SDK?", "back": "The container and its isolation, the network limits, durable storage for sessions, scaling and the memory for each process." },
+  { "id": "D1.1.3-c5", "item": "D1.1.3", "front": "How does a managed agent use a database that can't be reached from outside?", "back": "With a custom tool. Your client, inside the network, receives the call as an event and sends back the result." }
+]

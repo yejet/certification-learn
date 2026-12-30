@@ -1,0 +1,534 @@
+[
+  {
+    "id": "D2.4.1-q1",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "A home-made stream reader fails with `JSONDecodeError: Extra data` whenever Claude calls two tools in one turn. With one call it works. Shortened log:\n\n```text\ncontent_block_start  index=1  tool_use set_light\ncontent_block_delta  index=1  input_json_delta {\"room\": \"ha\ncontent_block_delta  index=1  input_json_delta ll\"}\ncontent_block_stop   index=1\ncontent_block_start  index=2  tool_use set_heat\ncontent_block_delta  index=2  input_json_delta {\"temp\": 21}\ncontent_block_stop   index=2\nmessage_delta        stop_reason=tool_use\nmessage_stop\n```\n\nThe reader appends each `partial_json` to one string and parses it at `message_stop`. What is the right repair?",
+    "options": [
+      {
+        "text": "Parse each `partial_json` as soon as it arrives, and merge the resulting objects into one input.",
+        "correct": false,
+        "why": "The first piece, `{\"room\": \"ha`, isn't valid JSON on its own. And the inputs belong to two different calls."
+      },
+      {
+        "text": "Split the collected string at each `}{`, and assign the parts to the tools in order of their names.",
+        "correct": false,
+        "why": "The characters can also occur inside a value, and the names say nothing about the order."
+      },
+      {
+        "text": "Forbid parallel calls with `disable_parallel_tool_use`, so that one string per turn is sufficient.",
+        "correct": false,
+        "why": "It avoids the symptom at the price of additional rounds. The reader would still ignore the index."
+      },
+      {
+        "text": "Keep one string per `index`, and parse it when the `content_block_stop` of this block has arrived.",
+        "correct": true,
+        "why": "The index says to which block a piece belongs. At the end of the block, its JSON is complete."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.1-q2",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "Your cost report shows almost twice as many output tokens for streamed answers as the invoice. The stream of one answer contains these events:\n\n```text\nmessage_start   usage: input_tokens=900  output_tokens=1\nmessage_delta   usage: output_tokens=310\nmessage_delta   usage: output_tokens=655\nmessage_stop\n```\n\nThe report adds up all values of `output_tokens` and records 966. Which number is right, and why?",
+    "options": [
+      {
+        "text": "655, because the usage in `message_delta` is cumulative, so the last value is the total.",
+        "correct": true,
+        "why": "Each value contains the earlier ones. Later values replace them and aren't added."
+      },
+      {
+        "text": "965, because the first token in `message_start` is only a placeholder and isn't billed.",
+        "correct": false,
+        "why": "310 and 655 don't belong together as a sum. 655 already includes the 310."
+      },
+      {
+        "text": "345, because the output is the difference between the last and the second-to-last value.",
+        "correct": false,
+        "why": "That's the growth between two events, not the output of the whole answer."
+      },
+      {
+        "text": "1,555, because the input tokens from `message_start` are part of the output of a stream.",
+        "correct": false,
+        "why": "Input and output are counted and priced separately, also in a stream."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.1-q3",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "A Python service streams answers with SDK 2.x. When the API is overloaded, some users see half an answer and then a general error page. The code:\n\n```python\ntry:\n    with client.messages.stream(**params) as stream:\n        for text in stream.text_stream:\n            send(text)\nexcept anthropic.InternalServerError:\n    offer_retry()\n```\n\nThe log of these cases shows HTTP status 200, some text, and then an event `error` of type `overloaded_error`. Why isn't `offer_retry()` called, and what do you change?",
+    "options": [
+      {
+        "text": "The SDK is still busy with its own retries. Set `max_retries=0`, so that the exception arrives sooner.",
+        "correct": false,
+        "why": "The SDK doesn't repeat an error inside an open stream. The exception arrives at once, but as another class."
+      },
+      {
+        "text": "Overload is reported as a 429 in streams. Catch `RateLimitError`, and wait as long as `retry-after` says.",
+        "correct": false,
+        "why": "The status was already 200, and overload isn't the limit of your organization."
+      },
+      {
+        "text": "Errors after the 200 have no 5xx status. Catch `APIStatusError`, and look at the error type in `e.type`.",
+        "correct": true,
+        "why": "The classes for single statuses don't match an error event. The type in the body names the cause."
+      },
+      {
+        "text": "A stream raises no exceptions after it has started. Check the last text for the word \"overloaded\" instead.",
+        "correct": false,
+        "why": "The error event does raise an exception, as the error page shows. And it isn't part of the text."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.1-q4",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "A gateway written in Go reads the events of the Messages API without an SDK. Its `switch` has a case for each event type of the day it was written, and the `default` branch closes the connection with \"protocol error\". For a year it worked. Since yesterday some streams end this way, although the version header didn't change. The log shows an event type that the code doesn't know, followed by normal deltas. What is the right correction?",
+    "options": [
+      {
+        "text": "Send an older `anthropic-version`, so that the API returns to the set of event types from last year.",
+        "correct": false,
+        "why": "New event types may appear within a version. An older one isn't a promise of a closed list."
+      },
+      {
+        "text": "Let the `default` branch log the event and go on reading, since new types may be added at any time.",
+        "correct": true,
+        "why": "The versioning policy allows new event types. A client has to skip what it doesn't know."
+      },
+      {
+        "text": "Treat the unknown event like `message_stop`, and deliver the text that has been collected until then.",
+        "correct": false,
+        "why": "Normal deltas follow it. The answer would be cut off without a notice."
+      },
+      {
+        "text": "Add a case for the new type, and keep the strict `default` branch, so that further changes are noticed.",
+        "correct": false,
+        "why": "The next new type would interrupt the users again. A log entry is enough to notice it."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.1-q5",
+    "item": "D2.4.1",
+    "kind": "single",
+    "stem": "A text editor streams long drafts. When a connection breaks, it sends the saved part back as the last message with role `assistant`, so that Claude continues from there. After the change from a 4.5 model to a current one, each of these recovery requests returns a 400: the conversation must end with a user message. The saved part is plain text. How should the recovery work now?",
+    "options": [
+      {
+        "text": "Send the saved part as a `system` prompt, and leave `messages` as it was before the interruption.",
+        "correct": false,
+        "why": "Claude would see the draft as an instruction, and it wouldn't know that it should continue it."
+      },
+      {
+        "text": "Add an empty user message after the assistant message, so that the formal rule of the API is met.",
+        "correct": false,
+        "why": "An empty message isn't a valid instruction. Claude has to be told what to do with the draft."
+      },
+      {
+        "text": "Repeat the recovery request with backoff, because the server needs time to release the old stream.",
+        "correct": false,
+        "why": "The 400 describes the form of the request. Waiting doesn't change it."
+      },
+      {
+        "text": "Send a user message that contains the saved part and asks Claude to continue from where it stopped.",
+        "correct": true,
+        "why": "Models from 4.6 on don't accept a prefilled answer. The documented way for them is a user message."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.1-q6",
+    "item": "D2.4.1",
+    "kind": "multi",
+    "stem": "Review of a stream handler for an agent that can delete calendar entries:\n\n```python\nfor ev in stream:\n    if ev.type == \"message_start\":\n        stop = ev.message.stop_reason\n    elif ev.type == \"content_block_start\":\n        buf[ev.index] = \"\"\n    elif ev.type == \"content_block_delta\" and ev.delta.type == \"input_json_delta\":\n        buf[ev.index] += ev.delta.partial_json\n    elif ev.type == \"content_block_stop\" and buf[ev.index]:\n        run_tool(ev.index, json.loads(buf[ev.index]))\n```\n\nWhich two defects do you report? Choose two.",
+    "options": [
+      {
+        "text": "Tools run before the response has ended, so a deletion can happen although the stream fails later.",
+        "correct": true,
+        "why": "First wait for the end and for the stop reason `tool_use`. An action can't be undone after an `error` event."
+      },
+      {
+        "text": "The pieces are collected per `index`, although the id of the tool call is the correct key for them.",
+        "correct": false,
+        "why": "The deltas carry only the index. It identifies the block."
+      },
+      {
+        "text": "The stop reason is read from `message_start`, where it's always `null`, instead of `message_delta`.",
+        "correct": true,
+        "why": "It's known only at the end. The variable `stop` never gets a usable value."
+      },
+      {
+        "text": "The input is parsed at the end of the block, although it's complete only after `message_stop`.",
+        "correct": false,
+        "why": "The input of a block is complete with its `content_block_stop`. Parsing there is fine; executing isn't."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.2-q1",
+    "item": "D2.4.2",
+    "kind": "multi",
+    "stem": "A worker writes failed calls into a table. For which two rows is an automatic new attempt with the unchanged request sensible? Choose two.\n\n| Row | Status | `error.type` | Detail |\n|---|---|---|---|\n| K | 529 | `overloaded_error` | – |\n| L | 429 | `rate_limit_error` | `error_code: enforced_spend_limit_reached` |\n| M | 429 | `rate_limit_error` | header `retry-after: 12` |\n| N | 413 | `request_too_large` | body of 140 MB |",
+    "options": [
+      {
+        "text": "Row K, after a wait that grows with each attempt and has a random part",
+        "correct": true,
+        "why": "Overload concerns all users and passes. Backoff with jitter avoids an additional load."
+      },
+      {
+        "text": "Row L, after the minute in which the limit for requests was used up",
+        "correct": false,
+        "why": "The code names the monthly spend cap. The calls fail until somebody changes something about it."
+      },
+      {
+        "text": "Row M, after the twelve seconds that the API states in its header",
+        "correct": true,
+        "why": "It's a normal rate limit, and the header says when a new attempt makes sense."
+      },
+      {
+        "text": "Row N, after a pause in which the server has processed other bodies",
+        "correct": false,
+        "why": "The size of the body is the problem, and it's the same at each attempt."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.2-q2",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "An evaluation service reached the monthly spend cap on Friday evening. Until Monday it repeated its calls every 30 seconds, and nobody was informed. The code:\n\n```python\ntry:\n    return client.messages.create(**params)\nexcept anthropic.RateLimitError:\n    schedule_retry(30)\nexcept anthropic.EnforcedSpendLimitReachedError:\n    page_owner(\"spend cap reached\")\n```\n\n`EnforcedSpendLimitReachedError` is a subclass of `RateLimitError`. Which change is right?",
+    "options": [
+      {
+        "text": "Raise the wait in the first branch from 30 seconds to one hour, so that the cap is reached less often.",
+        "correct": false,
+        "why": "The cap was already reached. Waiting longer doesn't inform anybody, and it slows down real rate limits."
+      },
+      {
+        "text": "Put the branch for the spend cap before the branch for `RateLimitError`, so that it can be reached.",
+        "correct": true,
+        "why": "Python takes the first matching branch. The narrow class has to stand before the broad one."
+      },
+      {
+        "text": "Replace both branches by `except Exception`, and let `page_owner` decide from the text of the message.",
+        "correct": false,
+        "why": "The wording can change, and programming errors would land in the same branch."
+      },
+      {
+        "text": "Set `max_retries=0` in the client, so that the SDK passes on the second exception and not the first.",
+        "correct": false,
+        "why": "The setting changes the number of attempts, not the order in which Python checks the branches."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.2-q3",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "On the 27th of the month, all calls of a service begin to fail with a 400 `invalid_request_error`. No release took place. The body says:\n\n```text\nYou have reached your specified API usage limits. You will regain access on …\n```\n\nThe on-call developer compares the JSON of the requests with the schema and finds no defect. What do you recommend?",
+    "options": [
+      {
+        "text": "Go on searching in the request. A 400 always means that a field has a wrong name, type or position.",
+        "correct": false,
+        "why": "Normally a 400 is about the request, but the message names another cause, and nothing was changed."
+      },
+      {
+        "text": "Wait for a few minutes with backoff. The message describes a rate limit that refills continuously.",
+        "correct": false,
+        "why": "A rate limit is a 429. This block ends on the date in the message or after a change of the limit."
+      },
+      {
+        "text": "Check the spend limit that your own organization has set in the Console, and decide whether to raise it.",
+        "correct": true,
+        "why": "A limit that you set yourself is reported as a 400. The request is fine, and a person has to decide."
+      },
+      {
+        "text": "Create a new API key in the same workspace, because the old one has used up its number of requests.",
+        "correct": false,
+        "why": "The limit belongs to the organization or workspace. A second key falls under the same one."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.2-q4",
+    "item": "D2.4.2",
+    "kind": "single",
+    "stem": "A retry function decides as follows:\n\n```python\nexcept anthropic.APIStatusError as e:\n    if \"overloaded\" in str(e).lower() or \"rate limit\" in str(e).lower():\n        return backoff()\n    raise\n```\n\nSince this week, many 429 errors are no longer retried. The status and `error.type` are the same as before; only the explanation in `message` has a new wording. How do you make the decision robust?",
+    "options": [
+      {
+        "text": "Decide by `e.type` and `e.error_code`, which are meant for programs, and log the message only for people.",
+        "correct": true,
+        "why": "Type and code are stable. The wording of the message may change at any time."
+      },
+      {
+        "text": "Add the new wording to the condition, and check each month whether the API documentation has changed.",
+        "correct": false,
+        "why": "The next change breaks it again, and the wordings aren't documented as an interface."
+      },
+      {
+        "text": "Retry every `APIStatusError`, so that the function no longer depends on the kind of an error at all.",
+        "correct": false,
+        "why": "Then invalid requests and missing rights are repeated too, without any chance of success."
+      },
+      {
+        "text": "Let a small model classify the message as temporary or permanent before the function decides about it.",
+        "correct": false,
+        "why": "It costs time, can be wrong, and calls the same API that has just returned an error."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.3-q1",
+    "item": "D2.4.3",
+    "kind": "single",
+    "stem": "A developer ports a service from Python to TypeScript:\n\n```ts\nconst client = new Anthropic({ timeout: 30, maxRetries: 2 });\n```\n\nIn Python, `timeout=30` worked well. In TypeScript, each call fails after about two seconds in total with `APIConnectionTimeoutError`; the API's logs show no completed request. What is the cause?",
+    "options": [
+      {
+        "text": "`maxRetries` divides the timeout among the attempts, so each one has only ten seconds. Set it to 0.",
+        "correct": false,
+        "why": "The timeout applies to each attempt in full. And ten seconds don't fit the observed time either."
+      },
+      {
+        "text": "The TypeScript SDK opens a new connection for each call, which takes too long. Use a keep-alive agent.",
+        "correct": false,
+        "why": "Opening a connection takes milliseconds. It doesn't explain that every call fails."
+      },
+      {
+        "text": "`timeout` is valid only for streams in TypeScript. Pass it per request, as the second argument.",
+        "correct": false,
+        "why": "The option applies to calls without streaming too, on the client as well as per request."
+      },
+      {
+        "text": "The TypeScript SDK expects milliseconds, so each attempt ends after 30 ms. Write `30_000` instead.",
+        "correct": true,
+        "why": "Python counts in seconds, TypeScript in milliseconds. The rest of the two seconds is the backoff between attempts."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.3-q2",
+    "item": "D2.4.3",
+    "kind": "single",
+    "stem": "A nightly job creates long technical manuals. After `max_tokens` was raised from 16,000 to 64,000, this line fails at once:\n\n```python\nresponse = client.messages.create(model=MODEL, max_tokens=64000, messages=messages)\n# ValueError: Streaming is required for operations that may take longer than 10 minutes\n```\n\nNo `request_id` exists. The following code expects a complete `Message` object. What is the most suitable change?",
+    "options": [
+      {
+        "text": "Catch the `ValueError` and repeat the call with backoff until the API has enough capacity for long answers.",
+        "correct": false,
+        "why": "The SDK itself refuses to send the request. It does so at each attempt."
+      },
+      {
+        "text": "Open the call with `client.messages.stream(…)`, and take the result from `stream.get_final_message()`.",
+        "correct": true,
+        "why": "Data flows during the whole generation, and the following code gets the same `Message` object as before."
+      },
+      {
+        "text": "Set `timeout=3600` on the client, because the exception disappears and the connection is then safe.",
+        "correct": false,
+        "why": "The exception does disappear. But a connection that's silent for many minutes can still be cut on the way."
+      },
+      {
+        "text": "Install an older version of the SDK that doesn't know this check, and pin it in the requirements file.",
+        "correct": false,
+        "why": "The risk of a dropped connection remains, and the job loses all later corrections of the SDK."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.3-q3",
+    "item": "D2.4.3",
+    "kind": "single",
+    "stem": "A checkout page asks Claude for a delivery note. The page gives up after 45 seconds. Answers normally take 6 to 9 seconds. The client is created with `anthropic.Anthropic(timeout=60.0)`, all else is default. In a disturbance, the backend is still busy with a request three minutes after the user left. Which setting fits the page?",
+    "options": [
+      {
+        "text": "`timeout=20.0, max_retries=1`, so that two attempts with the pause between them end before 45 seconds.",
+        "correct": true,
+        "why": "20 + 20 seconds plus a short wait stay below the limit, and one attempt has twice the normal time."
+      },
+      {
+        "text": "`timeout=45.0, max_retries=2`, so that the backend waits exactly as long as the page that has called it.",
+        "correct": false,
+        "why": "The timeout applies per attempt. Three attempts can last more than two minutes."
+      },
+      {
+        "text": "`timeout=60.0, max_retries=0`, so that the SDK makes one attempt and leaves the rest to the page.",
+        "correct": false,
+        "why": "One attempt alone can last longer than the page waits, and a short disturbance leads to an error at once."
+      },
+      {
+        "text": "`timeout=5.0, max_retries=8`, so that a slow attempt is soon replaced by a new and faster one.",
+        "correct": false,
+        "why": "Normal answers take 6 to 9 seconds, so each attempt would be cut off."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.3-q4",
+    "item": "D2.4.3",
+    "kind": "single",
+    "stem": "A service has a main model and a fallback model:\n\n```python\ntry:\n    return ask(MAIN, params)\nexcept anthropic.APIStatusError:\n    return ask(FALLBACK, params)\n```\n\nAfter a release, all users report weaker answers. No alarm was triggered, the error rate is 0%. The log of the main model shows only `400 invalid_request_error: thinking…`, a parameter that the fallback model accepts. Which correction addresses the design?",
+    "options": [
+      {
+        "text": "Exchange the two models, because the one that accepts all parameters is the more reliable main model.",
+        "correct": false,
+        "why": "It makes the weaker answers permanent. The next defect would be hidden in the same way."
+      },
+      {
+        "text": "Add a third model behind the fallback, so that the service still has a reserve when both reject a call.",
+        "correct": false,
+        "why": "Availability wasn't the problem. A longer chain hides defects even better."
+      },
+      {
+        "text": "Switch only on overload, server errors and lost connections; let a 400 fail, and count each switch.",
+        "correct": true,
+        "why": "A 400 is a defect in your own request and has to become visible. The counter shows a silent permanent switch."
+      },
+      {
+        "text": "Retry the main model five times before the switch, because the 400 may disappear at a later attempt.",
+        "correct": false,
+        "why": "The request stays invalid. All users would wait longer and then get the same weaker answer."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.4-q1",
+    "item": "D2.4.4",
+    "kind": "single",
+    "stem": "A claims portal uploads all attachments through the Files API and then builds this block for each one:\n\n```python\n{\"type\": \"document\", \"source\": {\"type\": \"file\", \"file_id\": f.id}}\n```\n\nAll uploads succeed. The message requests give this result:\n\n| Attachment | Result |\n|---|---|\n| `report.pdf` | works |\n| `damage.png` | 400, file type doesn't match the block |\n| `letter.docx` | 400, file type doesn't match the block |\n\nClaude should read all three. Which change is right?",
+    "options": [
+      {
+        "text": "Upload all three files with the type `application/pdf`, as the block accepts this type without a check.",
+        "correct": false,
+        "why": "The label doesn't change the content. A PNG with a PDF label can't be read as a PDF."
+      },
+      {
+        "text": "Put the `file_id` of the PNG and the DOCX into a `text` block, so that Claude opens the files by itself.",
+        "correct": false,
+        "why": "In a text block, the id is only a word. Claude doesn't get the content that way."
+      },
+      {
+        "text": "Send the PNG and the DOCX as base64 in the same block, as the check applies only to uploaded files.",
+        "correct": false,
+        "why": "The `document` block supports neither format, regardless of the source."
+      },
+      {
+        "text": "Use an `image` block for the PNG, and convert the DOCX to PDF or text before it's uploaded as a document.",
+        "correct": true,
+        "why": "The block depends on the format, and DOCX isn't supported directly. As a PDF, its pictures are kept too."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.4-q2",
+    "item": "D2.4.4",
+    "kind": "single",
+    "stem": "In a finance tool, users upload CSV files with up to 50,000 lines and ask for \"the total per cost center\". The file is uploaded as `text/plain` and passed as a `document` block. Small files give correct totals. Larger ones give plausible but wrong totals, and the largest don't fit in the context window. Which design is suitable?",
+    "options": [
+      {
+        "text": "Pass the file as a `container_upload` block, and enable the code execution tool, which computes the totals.",
+        "correct": true,
+        "why": "A program reads all lines and adds them exactly, and the lines don't have to pass through the context."
+      },
+      {
+        "text": "Split the file into parts of 2,000 lines, let Claude add each of them, and let it add up the partial totals.",
+        "correct": false,
+        "why": "The parts fit, but each total is still estimated by reading. The errors add up."
+      },
+      {
+        "text": "Convert the CSV into a PDF with a clear layout, so that Claude sees the columns as they are in a table.",
+        "correct": false,
+        "why": "It increases the number of tokens, and the arithmetic is still done by reading."
+      },
+      {
+        "text": "Raise `max_tokens` and the effort, so that Claude can write down each line and check its total at the end.",
+        "correct": false,
+        "why": "The largest files don't even fit as input, and copying 50,000 lines isn't a reliable calculation."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.4-q3",
+    "item": "D2.4.4",
+    "kind": "single",
+    "stem": "A script uploads product manuals once and writes the `file_id` values into a configuration file, which is delivered with the app. In staging everything works. In production, each request with a manual fails:\n\n```text\n404 not_found_error   File `file_011C…` not found.\n```\n\nThe script used the key of the staging workspace; production has a workspace of its own. Nobody deleted a file. What do you do?",
+    "options": [
+      {
+        "text": "Add a retry with backoff to the production app, since a new file needs some time to reach all regions.",
+        "correct": false,
+        "why": "The files work in staging, so they've been available for long. The 404 is permanent."
+      },
+      {
+        "text": "Give the production app the staging key as well, and use it for the requests that contain a manual.",
+        "correct": false,
+        "why": "It works technically, but it mixes the environments, their limits and their access rights."
+      },
+      {
+        "text": "Run the upload per environment with the key of its workspace, and keep the ids in its configuration.",
+        "correct": true,
+        "why": "Files belong to the workspace of the key that uploaded them. Each environment needs its own ids."
+      },
+      {
+        "text": "Download the manuals in staging through the Files API, and send them as base64 from production.",
+        "correct": false,
+        "why": "Files that you uploaded yourself can't be downloaded. And the originals are there anyway."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.4-q4",
+    "item": "D2.4.4",
+    "kind": "multi",
+    "stem": "A recruiting platform has uploaded 90,000 CVs through the Files API over two years, without further options. New rule: applicants' files must no longer be retrievable through the API 30 days after the upload; that includes the old ones. Which two measures are needed? Choose two.",
+    "options": [
+      {
+        "text": "Set an expiry of 30 days on the existing files with an update call",
+        "correct": false,
+        "why": "An expiry can be set only during the upload. Files can't be changed later."
+      },
+      {
+        "text": "Pass `expires_in_seconds` with 30 days at each upload from now on",
+        "correct": true,
+        "why": "Without this value, a file stays until somebody deletes it."
+      },
+      {
+        "text": "Wait until the API removes files that no request has used for 30 days",
+        "correct": false,
+        "why": "There's no such automatic removal. Unused files stay too."
+      },
+      {
+        "text": "List the existing files, and delete those that are older than 30 days",
+        "correct": true,
+        "why": "The old uploads have no expiry, so only a deletion removes them. Repeat it until the last of them is 30 days old."
+      }
+    ]
+  },
+  {
+    "id": "D2.4.4-q5",
+    "item": "D2.4.4",
+    "kind": "single",
+    "stem": "A document assistant moves from the Claude API to Claude in Amazon Bedrock. Requests with only text and tools work there. Requests with attachments are rejected. They contain these blocks:\n\n```json\n{\"type\": \"document\", \"source\": {\"type\": \"file\", \"file_id\": \"file_011…\"}}\n{\"type\": \"image\", \"source\": {\"type\": \"url\", \"url\": \"https://cdn.shop.example/a.jpg\"}}\n```\n\nWhat has to change?",
+    "options": [
+      {
+        "text": "Upload the PDF again with the AWS credentials, because a `file_id` is valid only on the platform of its upload.",
+        "correct": false,
+        "why": "Bedrock has no Files API, so there's no upload that returns an id. The image would fail as well."
+      },
+      {
+        "text": "Put the PDF into a bucket too, and send both attachments as `url` sources with signed links.",
+        "correct": false,
+        "why": "Bedrock accepts no `url` sources, signed or not."
+      },
+      {
+        "text": "Let the backend read both files, and send their bytes as `base64` sources within the size limits of Bedrock.",
+        "correct": true,
+        "why": "Base64 is the only source type for images and PDFs there. The limits are lower than on the Claude API, so check the sizes."
+      },
+      {
+        "text": "Add the beta header for files to each request, since cloud platforms activate attachments only on demand.",
+        "correct": false,
+        "why": "No header activates these sources. Which features exist differs from platform to platform."
+      }
+    ]
+  }
+]

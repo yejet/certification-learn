@@ -1,0 +1,85 @@
+---
+title: "Streaming events and stop reasons"
+items: [D2.4.1, D2.1.5, D2.1.2]
+---
+
+## Verdict
+
+- The stream is complete → only after **`message_stop`**
+- Why Claude stopped → **`stop_reason` in `message_delta`**
+- One block is complete → **`content_block_stop`**; other blocks can follow
+- A tool may be executed → after the end, with **`stop_reason: "tool_use"`**
+- No `message_stop`, or an `error` event → the answer is **incomplete**, although the HTTP status was 200
+
+## The events
+
+| Event | Contains | Your handler |
+|---|---|---|
+| `message_start` | Message id, model, first usage; `stop_reason` is `null` | Start a new answer |
+| `content_block_start` | `index`, type; sometimes the complete block | Create the block. Don't expect a delta |
+| `content_block_delta` | `index` and one piece | Append by delta type |
+| `content_block_stop` | `index` | Finish this block; parse a tool input |
+| `message_delta` | `stop_reason`, `stop_sequence`, **cumulative** usage | Store the last value |
+| `message_stop` | Nothing more | Finish the answer |
+| `ping` | Nothing | Ignore |
+| `error` | `error.type`, for example `overloaded_error` | Mark as failed; decide on a new request |
+| Unknown type | – | Ignore, log |
+
+| Delta | Field | Note |
+|---|---|---|
+| `text_delta` | `text` | Can be shown at once |
+| `input_json_delta` | `partial_json` | Text, not an object. The first piece can be empty |
+| `thinking_delta` | `thinking` | An empty string when the text is omitted |
+| `signature_delta` | `signature` | Keep it. The block goes back unchanged |
+| `citations_delta` | `citation` | One citation. Append it to the `citations` of the text block |
+
+## The stop reasons
+
+| `stop_reason` | Complete? | Next request |
+|---|---|---|
+| `end_turn` | Yes | None |
+| `stop_sequence` | Yes, if you expected this mark | None |
+| `tool_use` | Claude waits | Assistant turn plus all `tool_result` blocks |
+| `max_tokens` | **No** | Continue, or repeat with a higher limit |
+| `pause_turn` | **No** | Assistant turn unchanged, no user message |
+| `refusal` | No answer | Message for the user, or another model. Not the same one again |
+| `model_context_window_exceeded` | **No** | Less input |
+| `schema_enforcement_failed` | Unusable | Discard, send again |
+
+Sources: [streaming](https://platform.claude.com/docs/en/build-with-claude/streaming) and [stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons).
+
+## Recovery after an interruption
+
+| What was interrupted | Claude 4.5 and earlier | Claude 4.6 and later |
+|---|---|---|
+| Text | Partial answer as the last assistant message | User message with the partial answer and "continue" |
+| Tool call or thinking | Not recoverable; go back to the last text block | The same |
+| Structured output or strict tool | Discard and repeat | Discard and repeat |
+
+## When to pick each one
+
+<div className="picks">
+
+### SDK helper with the final message
+- The normal case. `get_final_message()` in Python, `finalMessage()` in TypeScript. Also for long answers that nobody watches.
+
+### Raw events
+- A language without an SDK, a proxy, or a display that shows tool inputs while they grow. You then write the collection yourself.
+
+### No streaming
+- Short answers for a program. The stop reasons are the same; there's only no event to misread.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **HTTP 200 as success:** in a stream it only says that the answer has begun.
+- **Adding up `output_tokens`:** the values are running totals.
+- **One buffer for all tool inputs:** with parallel calls, the texts run into each other. Use the `index`.
+- **SDK retries as protection:** an error inside an open stream isn't retried.
+- **`pause_turn` as a question to the user:** Claude is in the middle of its work. Send the turn back.
+- **A closed list of event types:** the API may add new ones without a new version.
+
+</div>

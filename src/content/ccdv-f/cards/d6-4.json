@@ -1,0 +1,18 @@
+[
+  { "id": "D6.4.1-c1", "item": "D6.4.1", "front": "How do you switch on citations?", "back": "`\"citations\": {\"enabled\": true}` on the document blocks: on all documents of the request or on none." },
+  { "id": "D6.4.1-c2", "item": "D6.4.1", "front": "How does an answer with citations look in the response?", "back": "Several text blocks, each with its own `citations` list. Join all blocks for the text." },
+  { "id": "D6.4.1-c3", "item": "D6.4.1", "front": "How are text, PDF and custom content positions counted?", "back": "Characters from 0, pages from 1, blocks from 0. The end is always exclusive." },
+  { "id": "D6.4.1-c4", "item": "D6.4.1", "front": "What does the citations feature guarantee, and what not?", "back": "The pointer leads to a passage that exists. It doesn't guarantee that the passage supports the statement." },
+  { "id": "D6.4.1-c5", "item": "D6.4.1", "front": "You need fields and reliable sources. Which way?", "back": "Citations on, one `field: value` line per field, and parse the blocks. `output_config.format` with citations gives a 400." },
+  { "id": "D6.4.1-c6", "item": "D6.4.1", "front": "How does your own search deliver passages that can be cited?", "back": "As `search_result` blocks with `source`, `title` and `content`, in a `tool_result` or in the user message, with citations enabled." },
+  { "id": "D6.4.2-c1", "item": "D6.4.2", "front": "The prompt permits \"not found\", and Claude still invents. Where do you look?", "back": "At the schema. A single required string leaves no room for a missing answer. Add a status field." },
+  { "id": "D6.4.2-c2", "item": "D6.4.2", "front": "False \"not found\": prompt or retrieval?", "back": "Look in the log for the passages. If the right one wasn't in the prompt, it's the retrieval. If it was, it's the instruction or too much text." },
+  { "id": "D6.4.2-c3", "item": "D6.4.2", "front": "Which three kinds of unanswerable questions belong in the evaluation?", "back": "Near misses (similar topic), facts that Claude knows from training, and questions with a false premise." },
+  { "id": "D6.4.2-c4", "item": "D6.4.2", "front": "Which two rates do you watch for a grounded assistant?", "back": "Invented answers to unanswerable questions, and \"not found\" for answerable ones. A stricter prompt moves them in opposite directions." },
+  { "id": "D6.4.2-c5", "item": "D6.4.2", "front": "Why is a confidence number no protection against invention?", "back": "It's generated text as well. A citation or a passage that code finds in the document can be checked." },
+  { "id": "D6.4.3-c1", "item": "D6.4.3", "front": "When do you put the whole document set into the prompt?", "back": "It's small and stable, questions come often enough to keep the cache warm, or they compare across the whole set." },
+  { "id": "D6.4.3-c2", "item": "D6.4.3", "front": "When do you use retrieval?", "back": "The set is large, questions need a few passages, documents change often, or users have different rights." },
+  { "id": "D6.4.3-c3", "item": "D6.4.3", "front": "Why can caching be more expensive than no caching?", "back": "Writing costs more than normal input. If the entry expires before the next question, you pay for a write each time." },
+  { "id": "D6.4.3-c4", "item": "D6.4.3", "front": "Stock levels or order status: context, index or tool?", "back": "A tool call at the time of the question. An index or a prompt is always older." },
+  { "id": "D6.4.3-c5", "item": "D6.4.3", "front": "The search doesn't find product codes. What helps?", "back": "Keyword search in addition to embeddings. Context per chunk and reranking improve it further." }
+]

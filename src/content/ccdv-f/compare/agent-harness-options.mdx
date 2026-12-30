@@ -1,0 +1,95 @@
+---
+title: "Agent harness options: own loop, tool runner, Agent SDK, headless Claude Code, Managed Agents"
+items: [D1.1.3, D1.2.1, D1.2.2, D1.3.1, D1.3.3]
+---
+
+## Verdict
+
+- Your code must control each request or change the history → **your own Messages API loop**
+- A few functions of your own, no approvals, no files → **the SDK's tool runner**
+- File, shell and search tools, hooks and subagents inside your application → **Claude Agent SDK**
+- One step in a script or a CI job → **headless Claude Code** (`claude -p`)
+- Long sessions, nobody to operate containers, stored history is accepted → **Claude Managed Agents**
+- Session history may not be stored by the vendor → **any of the first four**, or the self-hosted version of Managed Agents
+
+| | Own loop | Tool runner | Agent SDK | `claude -p` | Managed Agents |
+|---|---|---|---|---|---|
+| Who runs the loop | Your code | The Anthropic SDK, in your process | Claude Code, started by your process | Claude Code, started by your script | Anthropic |
+| Built-in file and shell tools | No | No | **Yes** | **Yes** | **Yes**, in the sandbox |
+| Your own tools | Functions that you call | Decorated functions | In-process tools or MCP | MCP | Custom tools that your client answers, or MCP |
+| Check before a call | Any code | Limited; use your own loop | Hooks, rules, callback | Hooks and rules | Permission policies with confirmation events |
+| Subagents | You write them | You write them | Yes | Yes | Yes |
+| Limits | You write them | `max_iterations` | Turns and budget | Turns and budget | Session budget; count turns in the client |
+| Session history | You store it | In memory | Files on local disk | Files on local disk | On the server |
+| Sandbox | You | You | You: container and network | You: the CI container | Included, or your own worker |
+| Status | Stable | Beta | Stable | Stable | Beta |
+
+Sources: [tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner), [Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), [headless mode](https://code.claude.com/docs/en/headless), [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview).
+
+**On the exam:** the guide says "a self-hosted harness or a managed, sandboxed agent runtime". The first four columns are self-hosted. The last one is managed.
+
+## What you still own
+
+| Option | You still have to |
+|---|---|
+| Own loop | Handle each stop reason, return all tool results, retry, limit, store the history, manage the context |
+| Tool runner | Write the tools, set `max_iterations`, store the history, isolate the process |
+| Agent SDK | Isolate each tenant, limit the network, keep sessions on durable storage, plan memory per process |
+| `claude -p` | Set the allowed tools, check `is_error`, protect the job against untrusted repositories |
+| Managed Agents | React to events, answer custom tools and confirmations, configure the network, accept the stored history |
+
+## Which requirement asks for which option
+
+| Requirement | Option |
+|---|---|
+| "Remove personal data from the history before each model call" | Own loop |
+| "Three read-only functions, one answer, little code" | Tool runner |
+| "Our service must inspect each `Bash` call in the same process" | Agent SDK with a `PreToolUse` callback |
+| "Comment on each pull request from the pipeline" | `claude -p` |
+| "Runs for hours, survives a client that disconnects" | Managed Agents |
+| "Commands must run in our network, Anthropic may store the history" | Managed Agents with a self-hosted sandbox |
+| "The service is written in Go, and the agent needs file tools" | `claude -p` with JSON output, or Managed Agents |
+
+## When to pick each one
+
+<div className="picks">
+
+### Own loop
+- A person approves some calls, and the wait can last for hours.
+- The history needs changes that no library offers.
+- You accept the work: stop reasons, parallel results, limits.
+
+### Tool runner
+- The loop is the standard one, and only the functions are yours.
+- An exception in a function should reach Claude as an error result.
+- Change to your own loop when you need approvals or conditions.
+
+### Claude Agent SDK
+- You want the tools and the permission system of Claude Code in Python or TypeScript.
+- Required actions must run in hooks.
+- You can operate containers.
+
+### Headless Claude Code
+- The caller is a script, and each run is independent.
+- You read the result from JSON: `result`, `is_error`, `session_id`.
+- `--bare` starts faster, but it doesn't run hooks.
+
+### Claude Managed Agents
+- You want the loop, the sandbox and the history as a service.
+- The same agent configuration serves many sessions and has versions.
+- Your client sends events and listens. It can disconnect and read the history later.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **The Agent SDK isn't hosted.** The model runs at Anthropic. The loop, the tools and the files are on your machine.
+- **A self-hosted sandbox isn't a self-hosted agent.** Anthropic still runs the loop and stores the session. Only the [self-hosted service](https://platform.claude.com/docs/en/managed-agents/self-hosted) moves both to you.
+- **The tool runner isn't the Agent SDK.** It has no file tools, permissions or sessions.
+- **`session.status_idle` isn't always the end.** With the stop reason `requires_action`, the session waits for your answer.
+- **A sandbox doesn't replace permissions,** and permissions don't replace a sandbox. One limits the damage, and the other limits the calls.
+- **More control isn't better by itself.** If no requirement needs it, each line of your own loop is work to maintain.
+
+</div>

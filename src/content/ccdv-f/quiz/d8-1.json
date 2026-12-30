@@ -1,0 +1,194 @@
+[
+ {
+  "id": "D8.1.1-q1",
+  "item": "D8.1.1",
+  "kind": "single",
+  "stem": "A spa's booking assistant has this schema:\n\n```json\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"service\": { \"type\": \"string\" },\n    \"date\": { \"type\": \"string\", \"description\": \"YYYY-MM-DD\" },\n    \"therapist_id\": { \"type\": \"string\", \"description\": \"ID of the therapist\" }\n  },\n  \"required\": [\"service\", \"date\", \"therapist_id\"]\n}\n```\n\nA guest writes: \"A back massage on 11 May 2026, please.\" Claude calls the tool with `\"therapist_id\": \"T-1\"`, an ID that doesn't exist. The backend can assign a free therapist itself. What do you change in the tool?",
+  "options": [
+   {"text": "Add `strict: true`, so that an ID that isn't in the conversation is rejected before the call.", "correct": false, "why": "Strict mode checks the shape. `T-1` is a string, so it's valid."},
+   {"text": "Add an `enum` with the IDs of all therapists, so that Claude can only choose one that exists.", "correct": false, "why": "The value would exist, but it would still be invented. The guest didn't choose a therapist."},
+   {"text": "Take `therapist_id` out of `required`, and say that it's only set if the guest names someone.", "correct": true, "why": "The required field forced a value that nobody gave. Now Claude can leave it out, and the backend assigns someone."},
+   {"text": "Set `tool_choice` to `any`, so that Claude pays more attention to the parameters of the call.", "correct": false, "why": "This would force a call, and it already took place. It has no effect on the quality of the arguments."}
+  ]
+ },
+ {
+  "id": "D8.1.1-q2",
+  "item": "D8.1.1",
+  "kind": "single",
+  "stem": "A tool `save_report` has `strict: true`. One response ends like this:\n\n```json\n{\n  \"stop_reason\": \"max_tokens\",\n  \"content\": [\n    { \"type\": \"tool_use\", \"id\": \"toolu_07\", \"name\": \"save_report\",\n      \"input\": { \"title\": \"Quarter 2\", \"sections\": [ { \"heading\": \"Rev\" } ] } }\n  ]\n}\n```\n\nThe report should have five sections, each with a heading and a text. A developer says: \"The tool is strict, so we can run the call.\" What's right?",
+  "options": [
+   {"text": "Don't run it. Repeat the request with a higher `max_tokens`, because the output was cut off in the middle.", "correct": true, "why": "The guarantee concerns complete calls. A response that stops at the limit can contain unfinished arguments, so check the stop reason first."},
+   {"text": "Run it, and add the missing texts with a second call, because strict mode has already checked the first section.", "correct": false, "why": "The section has no text, so even the first one is incomplete. The tool would save a broken report."},
+   {"text": "Don't run it. Remove `strict: true`, because the check of the schema interrupted the output of the arguments.", "correct": false, "why": "The stop reason names the cause: the output reached its token limit. Without strict mode, it would be cut off as well."},
+   {"text": "Run it if the JSON can be parsed, because a call that can be parsed is complete in every case.", "correct": false, "why": "The example can be parsed, and four sections are missing. Valid JSON isn't proof of completeness."}
+  ]
+ },
+ {
+  "id": "D8.1.1-q3",
+  "item": "D8.1.1",
+  "kind": "single",
+  "stem": "An HR assistant uses one of the newest Claude models and has the tool `get_policy(topic)` with the description \"Returns policy text.\" About 70% of the messages are small talk or thanks. To the question \"How many vacation days can I take into next year?\", Claude answered without a call: \"Usually five.\" The company's rule is ten. What corrects this with the fewest side effects?",
+  "options": [
+   {"text": "Force the tool with `tool_choice` in each request, so that no answer is given without the policy.", "correct": false, "why": "Then \"thank you\" would also lead to a call, and the newest models reject a forced choice."},
+   {"text": "Lower the temperature, so that Claude answers less often from its general knowledge.", "correct": false, "why": "The temperature affects the variation of the text. It doesn't say when the tool is needed."},
+   {"text": "Add `input_examples` with ten typical topics, so that Claude knows which values it can use.", "correct": false, "why": "Examples show how to fill in the arguments. Claude didn't decide on a wrong argument, but against the call."},
+   {"text": "State in the description that every question about company rules needs it, even a common one.", "correct": true, "why": "\"Returns policy text\" doesn't say when to use the tool. The trigger condition is what Claude is missing."}
+  ]
+ },
+ {
+  "id": "D8.1.1-q4",
+  "item": "D8.1.1",
+  "kind": "multi",
+  "stem": "The tool `update_ticket(ticket_id, fields)` describes `fields` as `{\"type\": \"object\", \"description\": \"Fields to change\"}`. The log shows three calls with the same intention:\n\n```text\n{\"ticket_id\": \"T-88\", \"fields\": {\"prio\": \"urgent\"}}\n{\"ticket_id\": \"T-91\", \"fields\": {\"priority\": \"P1\"}}\n{\"ticket_id\": \"T-95\", \"fields\": {\"Priority\": 1}}\n```\n\nThe backend accepts only `priority` with `low`, `normal` or `high`. Which two changes to the tool prevent such calls?\n\nEach correct answer presents part of the solution. Choose two.",
+  "options": [
+   {"text": "Define `priority` as its own property with an `enum` of the three values.", "correct": true, "why": "The free object said nothing about names and values. Now both are visible in the schema."},
+   {"text": "Let the backend save an unknown field silently, and correct the tickets each week.", "correct": false, "why": "The calls stay wrong, and nobody notices until the correction."},
+   {"text": "Set `strict: true`, with `additionalProperties: false` for each object.", "correct": true, "why": "Now the arguments must follow the schema. Fields such as `prio` can't be generated."},
+   {"text": "Raise the limit for retries, so that Claude can try out the different spellings.", "correct": false, "why": "Each attempt costs a turn, and the next conversation begins with the same guess."}
+  ]
+ },
+ {
+  "id": "D8.1.2-q1",
+  "item": "D8.1.2",
+  "kind": "single",
+  "stem": "The tool `find_flights(from, to, date)` returns the complete answer of the booking system: about 300 offers with 48 fields each, 90,000 tokens. A typical question is \"What's the cheapest direct flight before noon?\" The answers are slow, expensive and sometimes wrong. After the choice, `book_flight(offer_id)` follows. What do you change?",
+  "options": [
+   {"text": "Ask Claude in the system prompt to summarize the 300 offers first, and then to answer from its own summary.", "correct": false, "why": "The 90,000 tokens are still in the context, and the summary adds output and another source of errors."},
+   {"text": "Add filters and sorting to the tool, and return a few offers with price, times, `offer_id` and the total number.", "correct": true, "why": "The code does the search, and the model gets what the answer and the next call need. The total tells Claude that there's more."},
+   {"text": "Return the 300 offers as a CSV table instead of JSON, so that the names of the fields aren't repeated.", "correct": false, "why": "The result gets smaller, but Claude still has to compare 300 rows, and most of the fields don't help."},
+   {"text": "Return only a sentence with the cheapest flight, so that the result has less than 50 tokens.", "correct": false, "why": "Without the `offer_id`, the booking can't follow, and the cheapest flight may not be direct or before noon."}
+  ]
+ },
+ {
+  "id": "D8.1.2-q2",
+  "item": "D8.1.2",
+  "kind": "single",
+  "stem": "Claude's response contained three `tool_use` blocks: `toolu_1`, `toolu_2` and `toolu_3`. The user cancelled the third action in the interface, so the application sent back only two results. The next request fails with status 400. The history must show that the third call was requested and not executed. What does the application send?",
+  "options": [
+   {"text": "The two results, and after them a text block in the same message: \"The user cancelled the third action\".", "correct": false, "why": "A text isn't a result. The block `toolu_3` would still have no answer, and the request would fail again."},
+   {"text": "The two results now, and the result for `toolu_3` in the next user message, after Claude has reacted.", "correct": false, "why": "All results of a response belong in the message that directly follows it. Claude can't react before that."},
+   {"text": "The two results, and an assistant message from which the application has removed `toolu_3`.", "correct": false, "why": "The request may then be valid, but the history no longer shows that the call was requested."},
+   {"text": "Three results in one message, with `is_error: true` and \"Not executed: user cancelled\" for `toolu_3`.", "correct": true, "why": "Each `tool_use` needs its `tool_result` in the next user message. The text tells Claude what happened."}
+  ]
+ },
+ {
+  "id": "D8.1.2-q3",
+  "item": "D8.1.2",
+  "kind": "single",
+  "stem": "From a trace of a theater's ticket assistant:\n\n```text\ntool_use    reserve_seats {\"show\": \"HAM-0612\", \"seats\": [\"F11\", \"F13\"]}\ntool_result is_error=true  \"E_4107\"\ntool_use    reserve_seats {\"show\": \"HAM-0612\", \"seats\": [\"F11\", \"F13\"]}\ntool_result is_error=true  \"E_4107\"\n… (four more times)\n```\n\nIn the backend, `E_4107` means that a reservation may not leave a single empty seat between two others. What's the best correction?",
+  "options": [
+   {"text": "Return the rule in words, and name seats that are possible, such as F11 and F12.", "correct": true, "why": "Claude repeats the call because the code tells it nothing. With the rule and an alternative, it can make another proposal."},
+   {"text": "Return `is_error: false` for this code, so that Claude doesn't see a reason to repeat the call.", "correct": false, "why": "Then Claude could tell the guest that the seats are reserved."},
+   {"text": "Repeat the reservation in the tool three times with a growing pause before it returns the error.", "correct": false, "why": "This helps with temporary errors. A rule gives the same answer each time."},
+   {"text": "End the loop after two equal calls, and show the guest a general message about a technical problem.", "correct": false, "why": "A limit is useful as a safety net. But the guest could still have the seats F11 and F12, and doesn't learn it."}
+  ]
+ },
+ {
+  "id": "D8.1.2-q4",
+  "item": "D8.1.2",
+  "kind": "single",
+  "stem": "A user of a banking app asks: \"How much did I spend in March?\" The tool `list_transactions` finds 640 entries, but returns only the newest 100, without a remark. Claude adds them up and answers \"4,310 euros\", which is far too low. Such questions about totals are frequent. Which change solves the problem at its root?",
+  "options": [
+   {"text": "Raise the limit to 1,000 entries, so that the entries of a normal month fit into one result.", "correct": false, "why": "It costs many tokens in each request, a longer period fails again, and adding up hundreds of numbers remains unreliable."},
+   {"text": "Add to the system prompt that Claude should mention possible gaps when it gives a total.", "correct": false, "why": "Claude can't know about the gap. Every answer would get a warning, and the total would still be wrong."},
+   {"text": "Let the tool calculate totals for a period, and let it state in lists how many entries it left out.", "correct": true, "why": "Code calculates reliably, and the result is small. The note about the omitted entries prevents the same error with lists."},
+   {"text": "Return an error with `is_error: true` when there are more than 100 entries in the chosen period.", "correct": false, "why": "It prevents the wrong number, but the user gets no answer to a normal question."}
+  ]
+ },
+ {
+  "id": "D8.1.3-q1",
+  "item": "D8.1.3",
+  "kind": "single",
+  "stem": "A developer adds Anthropic's bash tool to a Messages API request and asks how much disk space is free. The response:\n\n```json\n{\n  \"stop_reason\": \"tool_use\",\n  \"content\": [\n    { \"type\": \"tool_use\", \"id\": \"toolu_31\", \"name\": \"bash\", \"input\": { \"command\": \"df -h\" } }\n  ]\n}\n```\n\nThe developer waits for the output, but nothing more arrives. What's missing?",
+  "options": [
+   {"text": "The same request again with the response attached, because the command is still running at Anthropic.", "correct": false, "why": "Nothing is running there. A pause of a server tool would have another stop reason and another type of block."},
+   {"text": "The application has to run the command and return the output as a `tool_result`.", "correct": true, "why": "Only the schema of the bash tool comes from Anthropic. It's a client tool, so your code runs it."},
+   {"text": "A container ID in the request, so that Anthropic knows on which machine it should run the command.", "correct": false, "why": "This belongs to the code execution tool, which runs on Anthropic's servers. It couldn't see the developer's disk."},
+   {"text": "A description for the bash tool, because Claude doesn't know what it should do with the output.", "correct": false, "why": "Claude knows this tool and made a correct call. The next step is the application's."}
+  ]
+ },
+ {
+  "id": "D8.1.3-q2",
+  "item": "D8.1.3",
+  "kind": "single",
+  "stem": "A research assistant uses web search, a server tool. Some answers end in the middle. In these cases, the log shows:\n\n```text\nstop_reason: pause_turn\ncontent: text, server_tool_use, web_search_tool_result, server_tool_use\n```\n\nThe application shows the text and ends the loop. What should it do instead?",
+  "options": [
+   {"text": "Run the last search itself, and send its output as a `tool_result` with the ID of the `server_tool_use` block.", "correct": false, "why": "Server tools run at Anthropic. A `tool_result` for such an ID isn't valid."},
+   {"text": "Repeat the original request with a higher `max_tokens`, because there was no space for the end of the answer.", "correct": false, "why": "The stop reason would be `max_tokens` then. The searches would also be done again."},
+   {"text": "Send the original request again, and add a user message with the text \"Continue\" to the end.", "correct": false, "why": "Without the assistant's content, Claude doesn't know what it has already searched and written."},
+   {"text": "Add the content of the response to the history unchanged, and send the request again with the same tools.", "correct": true, "why": "The turn is paused, not finished. With its own content in the history, Claude continues where it stopped."}
+  ]
+ },
+ {
+  "id": "D8.1.3-q3",
+  "item": "D8.1.3",
+  "kind": "single",
+  "stem": "An assistant for property managers has the tool `send_notice(tenant_id, notice_type, confirmed)`. The description says: \"Set `confirmed` to true only after the manager has agreed.\" The application runs each call immediately. Last week, eleven notices with `confirmed: true` were sent, and three managers had never agreed. Which change makes the approval reliable?",
+  "options": [
+   {"text": "The application stops at a `send_notice` call, shows the manager its arguments, and runs it only after a click.", "correct": true, "why": "The decision now takes place in code, between the request and the execution, and a person sees what will be sent."},
+   {"text": "The description gets an example of a conversation in which the manager agrees before the call is made.", "correct": false, "why": "It can lower the number of errors. The model would still be the one that confirms."},
+   {"text": "The tool gets a second parameter, `confirmation_text`, in which Claude quotes the manager's words.", "correct": false, "why": "Claude fills this in as well. It could quote a sentence that meant something else."},
+   {"text": "The application writes each notice to a log, which the managers check every evening for errors.", "correct": false, "why": "The notice has already reached the tenant. A check afterwards isn't an approval."}
+  ]
+ },
+ {
+  "id": "D8.1.3-q4",
+  "item": "D8.1.3",
+  "kind": "multi",
+  "stem": "A compliance team plans an application on the Messages API with four capabilities. Its own infrastructure should stay as small as possible. Which two can be given to Anthropic's server tools?\n\nEach correct answer presents part of the solution. Choose two.",
+  "options": [
+   {"text": "Read the current notices on the public website of the supervisory authority.", "correct": true, "why": "The pages are public. Web fetch or web search reads them without code of your own."},
+   {"text": "Query the customer database, which accepts connections only from the company network.", "correct": false, "why": "Anthropic's servers can't reach it. This needs a client tool that runs inside the network."},
+   {"text": "Calculate percentiles and draw a chart from a CSV file that's sent with the request.", "correct": true, "why": "The code execution tool runs such calculations in a sandbox at Anthropic. The data is already in the request."},
+   {"text": "Set the status of a case in the internal system after a person has approved it.", "correct": false, "why": "This needs your credentials, your network and your approval step, so your application must run it."}
+  ]
+ },
+ {
+  "id": "D8.1.4-q1",
+  "item": "D8.1.4",
+  "kind": "single",
+  "stem": "A service runs in four identical processes. All use the same 30 tool definitions, with a cache breakpoint on the last one. The usage record depends on which process answers:\n\n| Request | Process | `cache_creation_input_tokens` | `cache_read_input_tokens` |\n|---|---|---|---|\n| 1 | P1 | 18,200 | 0 |\n| 2 | P1 | 0 | 18,200 |\n| 3 | P2 | 18,200 | 0 |\n| 4 | P1 | 0 | 18,200 |\n| 5 | P3 | 18,200 | 0 |\n\nThe requests are seconds apart. The code builds the list with `tools = list({make_tool(n) for n in names})`, a Python set. What's the correction?",
+  "options": [
+   {"text": "Choose a longer lifetime for the cache, because the entry expires before another process can use it.", "correct": false, "why": "The requests are seconds apart, and P1 still finds its entry at request 4."},
+   {"text": "Move the breakpoint from the last tool to the system prompt, which is the same text in all processes.", "correct": false, "why": "The tools come before the system prompt in the prefix. If they differ, the system prompt isn't found either."},
+   {"text": "Build the list in a fixed order, for example sorted by the name of the tool.", "correct": true, "why": "A set can have another order in each process. The cache needs an identical prefix, so each order created its own entry."},
+   {"text": "Send all the requests of a conversation to the same process, so that it can use its own cache again.", "correct": false, "why": "The cache is at the API, not in the process. This would hide the effect, and each process would still pay for its own entry."}
+  ]
+ },
+ {
+  "id": "D8.1.4-q2",
+  "item": "D8.1.4",
+  "kind": "single",
+  "stem": "At the start of a conversation, Claude requests four independent stock levels in one response. The application runs them one after the other and appends the results like this:\n\n```python\nfor block in tool_uses:\n    out = run(block)\n    messages.append({\"role\": \"user\", \"content\": [\n        {\"type\": \"tool_result\", \"tool_use_id\": block.id, \"content\": out}\n    ]})\n```\n\nLater in the same conversation, Claude requests only one stock level per response, and the answers take much longer. What do you change?",
+  "options": [
+   {"text": "Add `disable_parallel_tool_use: true`, so that the application gets the calls in a defined order.", "correct": false, "why": "This prevents exactly the parallel calls that made the beginning fast."},
+   {"text": "Run the four calls at the same time, and put all four results into one user message.", "correct": true, "why": "Separate messages show Claude a pattern of single calls, which it then follows. The simultaneous execution saves the waiting time."},
+   {"text": "Merge the four outputs into one `tool_result` for the first ID, so that fewer blocks are in the history.", "correct": false, "why": "Then three calls have no result, and the request isn't valid."},
+   {"text": "Give each stock level its own tool, so that Claude sees that the calls don't depend on each other.", "correct": false, "why": "Claude already knew that at the start. More tools only make the definitions longer."}
+  ]
+ },
+ {
+  "id": "D8.1.4-q3",
+  "item": "D8.1.4",
+  "kind": "single",
+  "stem": "A team has code execution available and wants to introduce programmatic tool calling: Claude writes code that calls the team's tools, and only the output of the code enters the context. For which of its tasks does this bring the most?",
+  "options": [
+   {"text": "A diagnosis in three steps, in which Claude interprets each result before it decides on the next small query.", "correct": false, "why": "The judgment between the steps is the task. Claude has to see each result, so nothing is saved."},
+   {"text": "A single lookup of a customer's address, about 40 tokens long, which Claude inserts into a letter.", "correct": false, "why": "One small result gains nothing. The code and the container only add work."},
+   {"text": "A payment that a person has to approve, after which Claude writes a short confirmation to the customer.", "correct": false, "why": "The value is in the approval, which your application controls. There's no large amount of data."},
+   {"text": "A check of 200 sensors with 3,000 tokens of readings each, of which only the ones above a limit are reported.", "correct": true, "why": "The code queries the sensors in a loop and filters. About 600,000 tokens of readings don't enter the context."}
+  ]
+ },
+ {
+  "id": "D8.1.4-q4",
+  "item": "D8.1.4",
+  "kind": "single",
+  "stem": "A time-tracking assistant has four tools: `start_timer`, `stop_timer`, `pause_timer` and `delete_all_entries`. The first three take the same argument, `project_id`. In the traces, Claude often mixes up `stop_timer` and `pause_timer`. The deletion can't be undone, and a person should approve it. Which design is the best?",
+  "options": [
+   {"text": "One tool `time_tracking` with an `action` for all four operations, so that Claude has only one to choose.", "correct": false, "why": "It hides an irreversible deletion next to harmless actions. The approval and the rights would have to look into the arguments."},
+   {"text": "Four tools as before, with a note in the system prompt about the difference between stopping and pausing.", "correct": false, "why": "The note is far from the tools, and three nearly identical definitions remain."},
+   {"text": "One tool `timer` whose `action` explains start, pause and stop, and a separate deletion with approval.", "correct": true, "why": "Related operations with the same risk are together, with their difference in one place. The dangerous one stays separate and can be controlled by its name."},
+   {"text": "Two subagents, one for the timer and one for the deletion, each with the tools that it has today.", "correct": false, "why": "The timer agent would still mix up the same two tools, and each handoff costs time and context."}
+  ]
+ }
+]

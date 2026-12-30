@@ -1,0 +1,17 @@
+[
+  {"id": "D2.2.1-c1", "item": "D2.2.1", "front": "Which system prompt does a plain Messages API call have?", "back": "Only your own `system`. The prompt of claude.ai doesn't apply to the API."},
+  {"id": "D2.2.1-c2", "item": "D2.2.1", "front": "`claude -p` and the Agent SDK with defaults: what differs in the system prompt?", "back": "The CLI uses Claude Code's prompt. The SDK uses a minimal one, until you select the preset `claude_code`."},
+  {"id": "D2.2.1-c3", "item": "D2.2.1", "front": "Agent SDK: `setting_sources` isn't set. What is loaded?", "back": "User, project and local settings, `CLAUDE.md` included, as in the CLI. `[]` loads none of them."},
+  {"id": "D2.2.1-c4", "item": "D2.2.1", "front": "Is `CLAUDE.md` part of the system prompt?", "back": "No. It's delivered as context with the conversation. Claude usually follows it, but nothing enforces it."},
+  {"id": "D2.2.1-c5", "item": "D2.2.1", "front": "You change `append` and resume an Agent SDK session. When does Claude see the text?", "back": "After a compaction or in a new session. If it's urgent, send it as a message."},
+  {"id": "D2.2.2-c1", "item": "D2.2.2", "front": "\"Never mention the card number\": does this keep the number inside your company?", "back": "No. It's in the request, so it has already left. Remove or mask it before the call."},
+  {"id": "D2.2.2-c2", "item": "D2.2.2", "front": "Where does the customer id for a tool call come from?", "back": "From the login session, in the handler. Not from an argument that Claude wrote."},
+  {"id": "D2.2.2-c3", "item": "D2.2.2", "front": "Where does text from outside belong in the request?", "back": "In a `tool_result` or in a marked part of a user message. Never in `system`, where it would have the operator's authority."},
+  {"id": "D2.2.2-c4", "item": "D2.2.2", "front": "What do you check in model output before it has an effect?", "back": "Form, plausible values, and whether this user may do it. Encode text before you put it in a web page."},
+  {"id": "D2.2.2-c5", "item": "D2.2.2", "front": "Which two API features aren't eligible for zero data retention?", "back": "Message Batches and the Files API. Both must store data to work."},
+  {"id": "D2.2.3-c1", "item": "D2.2.3", "front": "The reader branches on a value with three outcomes. Which type?", "back": "An enum with three values, including one for \"can't be judged\". A boolean forces a wrong answer."},
+  {"id": "D2.2.3-c2", "item": "D2.2.3", "front": "Chat behind a load balancer: where is the history?", "back": "In a shared store, with the conversation id as key and a check of the owner."},
+  {"id": "D2.2.3-c3", "item": "D2.2.3", "front": "Agent SDK: `continue`, `resume` or `fork`?", "back": "Most recent session in the directory; a session by id; a new session with a copy of the history."},
+  {"id": "D2.2.3-c4", "item": "D2.2.3", "front": "What does a fork of a session not separate?", "back": "The files. Both branches work on the same disk, so give each one its own working copy."},
+  {"id": "D2.2.3-c5", "item": "D2.2.3", "front": "Agent SDK in containers: why isn't the session id enough for `resume`?", "back": "The transcript is on the local disk of one machine. It must be mirrored to shared storage."}
+]

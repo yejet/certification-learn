@@ -1,0 +1,87 @@
+---
+title: "API errors and retries: which error, which reaction"
+items: [D2.4.2, D2.4.3]
+---
+
+## Verdict
+
+- The request is wrong (400, 413) → **repair it**, don't repeat it
+- Access or billing (401, 402, 403) → **a person** changes something
+- Your limit (429) → **wait for `retry-after`**, then send more slowly
+- Load of all users (529) → **backoff, then another model or platform**
+- Fault or timeout (500, 504, no answer) → **a few attempts**; for long answers, streaming
+- `stop_reason: "refusal"` → no error at all. Don't repeat it on the same model
+
+## Every class
+
+| Status and `error.type` | Meaning | Retry? | What to do |
+|---|---|---|---|
+| 400 `invalid_request_error` | Form or values are invalid. Also: a spend limit that you set yourself | No | Read the message, correct the request or the limit |
+| 401 `authentication_error` | Key is missing, wrong or revoked | No | Check the variable and the environment |
+| 402 `billing_error` | Problem with billing or payment | No | Billing page in the Console |
+| 403 `permission_error` | The key may not do that | No | Rights, workspace |
+| 404 `not_found_error` | ID or path unknown; model retired; file in another workspace | No | Check ID and environment |
+| 409 `conflict_error` | State has changed in the meantime | After resolving | Read the state, then decide |
+| 413 `request_too_large` | Body above the limit | No | Files API, fewer files, split |
+| 429 `rate_limit_error` | Your organization or workspace reached a limit | Yes | `retry-after`, queue, fewer uncached tokens |
+| 429, code `enforced_spend_limit_reached` | Monthly cap of the usage tier | **No** | Alert the owner |
+| 500 `api_error` | Internal fault | Yes, a few times | Backoff; report with the `request_id` |
+| 504 `timeout_error` | Processing took too long | Yes, but differently | Streaming or batch |
+| 529 `overloaded_error` | High load across all users | Yes | Backoff with jitter, fallback |
+
+A header `x-should-retry` decides over this table. Source: [errors](https://platform.claude.com/docs/en/api/errors).
+
+## Without an HTTP status
+
+| Situation | Python | TypeScript |
+|---|---|---|
+| No connection | `APIConnectionError` | `APIConnectionError` |
+| Client stopped waiting | `APITimeoutError` | `APIConnectionTimeoutError` |
+| `error` event in an open stream | `APIStatusError`; check `e.type` | `APIError`; check `type` |
+| Connection lost in the middle of a stream | `httpx2.TransportError`, from the HTTP library | `AnthropicError` from `.stream()` |
+| `max_tokens` too high without streaming | `ValueError`, nothing was sent | `AnthropicError`, nothing was sent |
+
+Sources: [Python SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python) and [TypeScript SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript).
+
+## What the SDK already does
+
+| | Default |
+|---|---|
+| Attempts | 3 (one call, two retries) |
+| Retried | Connection errors, timeouts, 408, 409, 429, 5xx |
+| Wait | `retry-after`; without it exponential, 0.5 to 8 s |
+| Timeout per attempt | 10 minutes; Python in seconds, TypeScript in milliseconds |
+| Stream without data | Ends after 5 minutes |
+| Error inside a stream | No retry |
+
+## When to pick each one
+
+<div className="picks">
+
+### Retry the same request
+- 429 with `retry-after`, 500, 529, a lost connection. With backoff, jitter, a maximum number and a deadline.
+
+### Change the request
+- 400 and 413. Also a timeout of a long answer: the same call is as long again.
+
+### Fallback
+- 529 or 5xx after the retries, and 429 if the second model has its own limit. Test the second path, and count its use.
+
+### Stop and alert
+- 401, 402, 403, the spend cap, and a retired model. Only a person or a release can change it.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **429 and 529 as the same thing:** more quota helps only with 429.
+- **"400 is always our JSON":** a spend limit of your own has this status too.
+- **"429 always gets better":** not with the monthly cap.
+- **Two layers of retries:** 5 attempts of your own × 3 of the SDK = 15 requests.
+- **A fallback for a 400:** it hides a defect, and users silently get the weaker path.
+- **Decisions by message text:** use `error.type` and `error.details.error_code`.
+- **A timeout as proof that nothing happened:** the result is unknown. Protect effects against duplicates.
+
+</div>

@@ -1,0 +1,320 @@
+---
+id: D1.3
+domain: D1
+title: Agent Pattern Diagnosis
+summary: Whether you can read a trace or a description of an agent that misbehaves, name the pattern that is missing or misused (loop termination, isolation, memory or context management), and choose the change that corrects it.
+items:
+  - id: D1.3.1
+    title: Fix loops that stop too early or never stop
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.3.2
+    title: Isolate work in subagents
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.3.3
+    title: Add memory that outlives the session
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.3.4
+    title: Keep the context window under control
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.3.1">
+
+<Rules>
+- **Look at the last response before the end.** Its `stop_reason` tells you if the stop was right.
+- **Stopped with `tool_use`** → the loop has the wrong exit condition.
+- **Stopped with `max_tokens` or `pause_turn`** → the loop treats "not finished" as "finished".
+- **Never stops, same call again and again** → the results don't help Claude, or don't reach it.
+- **Never stops, new calls each time** → there's no clear definition of done.
+- **A limit protects your budget. It doesn't correct the cause.** You need both.
+- **A run that reached its limit is incomplete,** also when its last text sounds like a result.
+</Rules>
+
+### From the trace to the cause
+
+| What the trace shows | Cause | Correction |
+|---|---|---|
+| Last response: text, then `tool_use`; the answer is "I'll check the order" | The loop ends on the first text block | Decide by `stop_reason` |
+| Last response: `max_tokens` in the middle of a tool input | The output limit cut the call | Higher `max_tokens`; don't run the call |
+| Last response: `pause_turn` | A server tool needs another request | Send the content back and continue |
+| `end_turn` with almost no text after each tool result | Text was placed after the `tool_result` blocks | Send only the results |
+| Error 400 that names `tool_use` ids without results | One of several parallel calls has no result | One result for each call |
+| The same call with the same input ten times | An empty or unclear result, or an error that looks like a success | A result that says what happened and what to do next |
+| Alternates between two tools | Each result asks for the other one | A budget and a rule for the tie |
+| Endless refinement of a good result | "Until it's perfect" | A criterion that can be checked, and a maximum number of rounds |
+
+### Repeated calls: read the tool result
+
+```text
+turn 4  tool_use     search_orders {"email": "kim@example.com"}
+        tool_result  ""
+turn 5  tool_use     search_orders {"email": "kim@example.com"}
+        tool_result  ""
+turn 6  tool_use     search_orders {"email": "kim@example.com"}
+```
+
+Claude can't tell whether the search failed or found nothing, so it tries again. The correction belongs in the tool: `"0 orders for this email. Search by phone or ask the customer."` For a real failure, return `is_error: true` with the reason, and say whether another attempt makes sense.
+
+As a second protection, the harness can count identical calls:
+
+```python
+import json
+from collections import Counter
+
+seen: Counter[str] = Counter()
+
+
+def repeated(name: str, arguments: dict, limit: int = 3) -> bool:
+    key = name + json.dumps(arguments, sort_keys=True)
+    seen[key] += 1
+    return seen[key] > limit
+```
+
+When it returns `True`, don't end the program silently. Return an error result: "This call was already made three times with the same result. Use another approach or report what's missing."
+
+### Stops too early, although the code is correct
+
+Sometimes the loop is right and Claude itself ends with `end_turn` before the work is done. Then the missing part is a definition of done:
+
+- Give a list of requirements that can be checked, not "do it completely".
+- Let the harness check. In your own loop, run the test after `end_turn` and send the failure as a new user message. In the Agent SDK, use a `Stop` hook.
+- Limit the number of these returns, too.
+
+### In the Agent SDK
+
+The SDK owns the loop, so you diagnose from the [`ResultMessage`](https://code.claude.com/docs/en/agent-sdk/agent-loop):
+
+| Result | Meaning | Next step |
+|---|---|---|
+| `success`, `is_error` false | Claude finished | Use `result`; also look at `stop_reason` |
+| `success`, `is_error` true | An API request failed and ended the run | Treat it as a failure |
+| `error_max_turns` | Your turn limit was reached | Find out why, then resume the session with a higher limit |
+| `error_max_budget_usd` | Your cost limit was reached | The same |
+| `error_during_execution` | The run was interrupted by an error | Read the error; resume or repeat |
+
+Count the turns before you set `max_turns`. One turn is one response from Claude, with all the tool calls in it. Three rounds of tool calls and a final answer are four turns. With a limit of three, the work is done but the run ends as `error_max_turns`, without the final text.
+
+<Trap>
+Removing `max_turns` because some runs reach it. If the trace shows repetition, a higher limit only makes the same failure more expensive. If it shows steady progress, resume the session with more turns.
+</Trap>
+
+<Trap>
+Asking Claude to write `DONE` and searching for that word. Claude can write it in a plan or a quotation. The API already has a structured signal.
+</Trap>
+
+</Item>
+
+<Item id="D1.3.2">
+
+<Rules>
+- **The signal for isolation:** much output is read once and never used again.
+- **The gain is a clean main window,** and also separate tools and an unbiased view.
+- **The cost:** the subagent knows only its brief, and you see only its last message.
+- **"Doesn't know what we agreed" is a brief problem.** Isolation works as designed.
+- **Isolated context isn't an isolated disk.** Subagents edit the same files, unless each has its own worktree or folder.
+- **Don't isolate work that needs the whole conversation.** Keep it in the main agent, or use a fork.
+</Rules>
+
+### Is isolation missing or misused?
+
+| Symptom | Diagnosis | Pattern |
+|---|---|---|
+| After it reads 60 log files, the agent forgets the user's goal | Isolation is missing | A subagent reads the logs and returns the cause with three lines of evidence |
+| The reviewer approves all the code that it wrote | Isolation is missing | A fresh subagent gets the diff and the criteria |
+| The subagent asks which customer is meant | The brief is incomplete | Put the facts in the brief |
+| Two subagents overwrite each other's changes | The scopes overlap | Divide the files, or use separate worktrees |
+| The orchestrator repeats the subagent's search | The report has no evidence | Ask for file, line and what was searched |
+| Reports fill the orchestrator's window | Too much comes back | Details in a file; return the path and a summary |
+| Five agents for a change of ten lines | Isolation is misused | One agent |
+
+### Repair a brief
+
+In the main conversation, the user explained that price files from the supplier Nordlicht contain net prices, that files before March are already corrected, and that the results go into a table with four columns. Then the trace shows this call:
+
+```json
+{
+  "type": "tool_use",
+  "id": "toolu_01",
+  "name": "Agent",
+  "input": {
+    "description": "Check price files",
+    "prompt": "Check the remaining price files. Use the special rule for the one supplier, and return the usual table.",
+    "subagent_type": "price-checker"
+  }
+}
+```
+
+"Remaining", "special rule", "the one supplier" and "usual table" each stand for a fact that only the main conversation contains. The subagent will guess, and its table will look complete. A better `prompt` names the folder and the files from March on, says that Nordlicht's prices are net, and lists the four columns. The definition can help: a `description` such as "Needs the file list, exceptions for each supplier and the columns" tells Claude what to include.
+
+### A fork is the exception
+
+A [fork](https://code.claude.com/docs/en/sub-agents) starts with a copy of the conversation. Its intermediate tool output stays out of your window, but it carries all the earlier context, including the opinions. Use it for a side task that needs the background. Don't use it for an independent review.
+
+### Check that the report is real
+
+- A subagent that reached its `maxTurns` returns work that's marked as partial. Continue it, or treat it as incomplete.
+- By default, subagents start in the background. The first tool result can say only that the launch worked. The report comes later.
+- In the message stream, `parent_tool_use_id` tells you which subagent call a message belongs to.
+
+<Trap>
+Copying the complete conversation into each brief "to be safe". The subagent then starts with the same full window that you wanted to avoid. Pass decisions and facts, not the transcript.
+</Trap>
+
+<Trap>
+Using a subagent as a security boundary. It has its own window and its own tool list, but the process, the disk and the network are the same. For untrusted code, use a sandbox.
+</Trap>
+
+</Item>
+
+<Item id="D1.3.3">
+
+<Rules>
+- **Three different things:** the conversation (session), facts for later (memory) and standing rules (`CLAUDE.md` or the system prompt).
+- **Continue the same task → resume the session.** Remember facts in a new task → memory.
+- **The memory tool runs in your code.** Claude asks for file operations; you store the files.
+- **Each user needs a separate store.** The path or the store comes from your code, not from Claude.
+- **Reject paths outside `/memories`.** This is your job.
+- **Containers lose local files.** Sessions and memory on local disk disappear with them.
+- **Write progress before the end,** because a session can stop at any time.
+</Rules>
+
+### Which kind of persistence is missing?
+
+| Symptom | Missing | Solution |
+|---|---|---|
+| Each new chat asks for the user's language again | Facts across sessions | Memory for each user |
+| After a restart, the agent forgets half of a task | The session | `resume` with the session ID, and storage that survives the restart |
+| A migration over many days begins again each morning | A record of progress | A progress file or memory that is read first and updated last |
+| Each developer explains the build command | A rule for the project | `CLAUDE.md` in the repository |
+| A reviewing subagent makes the same wrong remark each week | Learning by one agent | The `memory` field in its definition |
+
+### The memory tool in the Messages API
+
+It's a tool with a schema from Anthropic, but [your application executes it](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool). Claude sends commands such as `view`, `create` and `str_replace` for paths under `/memories`, and your handler does the work:
+
+```python
+from pathlib import Path
+
+
+def resolve_memory_path(user_root: Path, requested: str) -> Path:
+    prefix = "/memories"
+    if requested != prefix and not requested.startswith(prefix + "/"):
+        raise ValueError("path must start with /memories")
+    root = user_root.resolve()
+    target = (root / requested[len(prefix):].lstrip("/")).resolve()
+    if not target.is_relative_to(root):
+        raise ValueError("path leaves the memory directory")
+    return target
+```
+
+`user_root` comes from the authenticated user. If all users share one folder, one customer's facts appear in another customer's chat. The Python SDK also has a ready handler for a local folder, `BetaLocalFilesystemMemoryTool`.
+
+### Sessions in the Agent SDK
+
+| Option | Effect |
+|---|---|
+| `continue_conversation=True` | The most recent session in this directory |
+| `resume="<id>"` | One exact session. Use this in a service with several users |
+| `resume` with `fork_session=True` | A new session that starts with the old history. The original doesn't change |
+
+A session stores the conversation, not your files. Transcripts are on the local disk of the machine that ran the session. So `resume` on another host, or in a new container, doesn't find them. For containers, attach a `session_store`, or keep the results you need and put them in the prompt of a new session.
+
+In Managed Agents, the service keeps the history of each session. Facts that must reach the next session go into a [memory store](https://platform.claude.com/docs/en/managed-agents/memory), which is attached when you create the session.
+
+### What to write
+
+Memory gets worse when everything goes in. Store decisions, preferences, corrections and the state of the work. Leave out raw tool output, secrets and facts that a system already holds: an order status from last week is wrong today. For long projects, the first session creates a checklist and a progress log, and each later session reads them, does one part, tests it and updates them.
+
+<Trap>
+Resuming one endless session so that the agent "remembers" the user. The history grows, costs more with each request and is finally summarized. Preferences are a few lines of memory.
+</Trap>
+
+<Trap>
+Letting an agent that reads untrusted text write to a shared memory. An instruction that's hidden in a web page can come back in every later session. Make shared stores read-only, and check what is written.
+</Trap>
+
+</Item>
+
+<Item id="D1.3.4">
+
+<Rules>
+- **Each turn sends the whole history again.** Old tool results are usually the largest part.
+- **First, let less in:** smaller results, filters, pages, subagents.
+- **Old tool results you don't need → clear them.** A long conversation you do need → compact it.
+- **A summary loses details.** Exact IDs, rules and decisions belong in a file, memory or a prompt that's sent each time.
+- **Prompt caching lowers the price, not the size.**
+- **A larger window only delays the problem.** Quality can fall before the window is full.
+</Rules>
+
+This item is about recognizing the pattern in an agent. Domain D6 explains the mechanisms and their parameters.
+
+### From the symptom to the pattern
+
+| Symptom in a long run | Diagnosis | Pattern |
+|---|---|---|
+| Input tokens grow by 15,000 per turn, almost all of it from one tool | The tool returns too much | Return the fields that are needed, with a limit and a filter |
+| 80 old file contents that nobody reads again | Old results stay | Clear old tool results |
+| A long discussion with many decisions, few tools | The dialog itself is long | Compaction |
+| One phase reads a lot and gives a short finding | Exploration in the main window | A subagent |
+| A rule from the first message is ignored after the summary | The rule was only in the history | `CLAUDE.md` or the system prompt |
+| The IDs are wrong after the summary | Exact values were compressed | Write them to a file and read them again |
+| 60 tool definitions, and three are used | The definitions fill the window | Load tools when needed (tool search) |
+
+### Measure before you choose
+
+Print the sizes for each turn. The growth shows the cause:
+
+```python
+import json
+
+
+def report(messages: list[dict]) -> dict[str, int]:
+    """Characters per tool for a history of plain dictionaries."""
+    names: dict[str, str] = {}
+    sizes: dict[str, int] = {}
+    for message in messages:
+        if isinstance(message["content"], str):
+            continue
+        for block in message["content"]:
+            if block["type"] == "tool_use":
+                names[block["id"]] = block["name"]
+            elif block["type"] == "tool_result":
+                name = names.get(block["tool_use_id"], "unknown")
+                size = len(json.dumps(block.get("content", "")))
+                sizes[name] = sizes.get(name, 0) + size
+    return sizes
+```
+
+If one tool has 80% of the total, correct that tool first. It's the only change that helps on every turn, without losing anything that you need.
+
+### Don't cut the history blindly
+
+A frequent home-made solution keeps the last 20 messages. It has two defects:
+
+1. **It can separate a pair.** If the assistant message with `tool_use` is dropped and its `tool_result` stays, the API rejects the request.
+2. **It drops the task.** The first user message often contains the goal and the limits.
+
+If you trim it yourself, remove complete exchanges and keep the task. The server features do this for you: [context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing) replaces old tool results with a placeholder, and [compaction](https://platform.claude.com/docs/en/build-with-claude/compaction) replaces older conversation with a summary. Both are in beta.
+
+### In the Agent SDK
+
+The SDK compacts automatically when the window is nearly full, and you see a `compact_boundary` system message. What you control:
+
+- **Standing rules in `CLAUDE.md`,** which enters again with each request, if the project settings are loaded.
+- **A `PreCompact` hook** that stores the full transcript before the summary.
+- **Subagents** for exploration, so that their reading never arrives.
+- **Fewer tools,** because each definition takes space on each turn.
+
+<Trap>
+Choosing prompt caching for an agent that hits the context limit. Cached tokens cost less and are read faster, but they fill the window in the same way.
+</Trap>
+
+<Trap>
+Choosing compaction when 90% of the window is old file contents. The summary also compresses the reasoning and the decisions, which are small and useful. Clear the results and keep the rest.
+</Trap>
+
+</Item>

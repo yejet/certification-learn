@@ -1,0 +1,13 @@
+[
+  { "id": "D7.2.1-c1", "item": "D7.2.1", "front": "`PreToolUse` or `PostToolUse` for a limit on payments?", "back": "`PreToolUse`. It runs before the action and can stop it. `PostToolUse` sees it when it has happened." },
+  { "id": "D7.2.1-c2", "item": "D7.2.1", "front": "Which results of a `PreToolUse` command hook block the call?", "back": "Exit code 2, or JSON with `permissionDecision: \"deny\"`. Exit 1, a crash or a timeout lets it go ahead, unless the hook is set to block on failure." },
+  { "id": "D7.2.1-c3", "item": "D7.2.1", "front": "In which order does Claude Code check permission rules?", "back": "Deny, ask, allow. The first match decides. A more specific allow can't make an exception to a deny." },
+  { "id": "D7.2.1-c4", "item": "D7.2.1", "front": "Can a hook with `allow` cancel a deny rule?", "back": "No. Hooks can tighten and not loosen. Deny rules also apply in `bypassPermissions`." },
+  { "id": "D7.2.1-c5", "item": "D7.2.1", "front": "Why doesn't `Read(./.env)` protect the file completely?", "back": "It covers the read tool and known commands. A script can still open the file. Safe: the file isn't in the agent's environment." },
+  { "id": "D7.2.1-c6", "item": "D7.2.1", "front": "Why use a hook and not `can_use_tool` for a hard check?", "back": "Tools approved in advance never reach the callback. The `PreToolUse` hook sees every call." },
+  { "id": "D7.2.2-c1", "item": "D7.2.2", "front": "What does `allowed_tools` do in the Agent SDK?", "back": "It approves tools in advance. It doesn't remove others. For a limit, combine it with `dontAsk`, or use `disallowed_tools`." },
+  { "id": "D7.2.2-c2", "item": "D7.2.2", "front": "A tool has `customer_id` as an argument. What's the risk?", "back": "The model fills it in, so a text can change it. Take the identity from the login session." },
+  { "id": "D7.2.2-c3", "item": "D7.2.2", "front": "The agent has Bash, and a token is in the environment. How do you protect the token?", "back": "Keep it out of the environment. A proxy outside adds it to requests for permitted hosts." },
+  { "id": "D7.2.2-c4", "item": "D7.2.2", "front": "Along which axes do you narrow the rights of an agent?", "back": "Tools, actions, data, network and recipients, time." },
+  { "id": "D7.2.2-c5", "item": "D7.2.2", "front": "Is the Claude Code sandbox a hard security boundary?", "back": "No, the docs say so themselves. It limits shell commands, and file tools and hooks run outside. For a hard border: container or VM." }
+]
