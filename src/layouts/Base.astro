@@ -11,7 +11,7 @@ const { base, exam, items, itemHref, totalWeight } = cert;
 const description = Astro.props.description ?? `${exam} study console: the exam outline as a review screen.`;
 const longDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 const order = await cramOrder(cert);
-const cram = order.map((i) => ({ id: i.id, href: itemHref(i.id), title: i.title, prio: i.priority, share: i.weight / totalWeight, domain: i.domain }));
+const cram = order.map((i) => ({ id: i.id, pos: i.idx, href: itemHref(i.id), title: i.title, prio: i.priority, share: i.weight / totalWeight, domain: i.domain }));
 const weights = Object.fromEntries(items.map((i) => [i.id, i.weight / totalWeight]));
 const nav = [
   { key: 'review', label: 'Review', href: base },
@@ -79,7 +79,7 @@ const nav = [
     </script>
     <script>
       import { load, onChange, daysTo, update, storageOk } from '../lib/store';
-      import { picks, type PickItem } from '../lib/pick';
+      import { following, picks, type PickItem } from '../lib/pick';
       if (!storageOk()) (document.querySelector('[data-storage-warn]') as HTMLElement).hidden = false;
       const meta = (window as any).__STUDY as { cram: PickItem[]; weights: Record<string, number> };
 
@@ -97,10 +97,12 @@ const nav = [
         const known = Object.entries(meta.weights).reduce((sum, [id, w]) => sum + (s.items[id]?.known ? w : 0), 0);
         document.querySelector('[data-known]')!.textContent = Math.round(known * 100) + '%';
 
-        // Next item: the first pick, the same list the home shows under "Study next".
+        // Next item: inside a skill group, the one after the item being read (or the group's first, before reaching it).
+        // Everywhere else, the first pick, the same list the home shows under "Study next".
         const next = document.querySelector<HTMLAnchorElement>('[data-next]')!;
         const label = document.querySelector('[data-next-label]')!;
-        const first = picks(s, meta.cram, 1)[0];
+        const reading = document.querySelector<HTMLElement>('[data-reading]')?.dataset;
+        const first = (reading && following(s, meta.cram, reading.reading!, reading.reached !== 'true')) ?? picks(s, meta.cram, 1)[0];
         if (first) {
           next.href = first.it.href;
           next.title = `${first.it.id} ${first.it.title}: ${first.why}`;
