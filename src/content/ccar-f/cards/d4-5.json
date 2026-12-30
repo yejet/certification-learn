@@ -1,0 +1,11 @@
+[
+  {"id": "D4.5.1-c1", "item": "D4.5.1", "front": "What are the three key facts about the Message Batches API?", "back": "50% lower price, up to 24 hours of processing, and no guaranteed latency."},
+  {"id": "D4.5.1-c2", "item": "D4.5.1", "front": "Which workflows fit the batch API?", "back": "Work that nobody waits for: a report for the next morning, a weekly audit, tests generated at night, a large archive."},
+  {"id": "D4.5.1-c3", "item": "D4.5.1", "front": "Why is a pre-merge check wrong for the batch API?", "back": "Developers are blocked until the answer arrives, and a batch can take up to 24 hours."},
+  {"id": "D4.5.1-c4", "item": "D4.5.1", "front": "What can't one batch request do with your own tools?", "back": "Run a tool and continue with its result. It ends with `tool_use`, and you need a new request for the result."},
+  {"id": "D4.5.2-c1", "item": "D4.5.2", "front": "How do you calculate the longest submission interval?", "back": "Deadline − 24 hours − time for your own steps. A deadline of 24 hours or less can't be guaranteed."},
+  {"id": "D4.5.2-c2", "item": "D4.5.2", "front": "What is `custom_id` for?", "back": "It connects each result with its request. Results can arrive in any order."},
+  {"id": "D4.5.2-c3", "item": "D4.5.2", "front": "Some requests of a batch failed. What do you resubmit?", "back": "Only the failed ones, found by `custom_id`, after you've removed the cause. Split documents that were too long."},
+  {"id": "D4.5.2-c4", "item": "D4.5.2", "front": "Why test a prompt on a sample before a large batch?", "back": "An error in the prompt would affect all documents, and you'd pay again and lose up to a day."},
+  {"id": "D4.5.2-c5", "item": "D4.5.2", "front": "How do you know that a batch is finished, and that it was successful?", "back": "Poll until `processing_status` is `ended`. Then check the result type of each request: `succeeded`, `errored`, `canceled` or `expired`."}
+]

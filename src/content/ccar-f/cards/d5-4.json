@@ -1,0 +1,11 @@
+[
+  {"id": "D5.4.1-c1", "item": "D5.4.1", "front": "Sign of context degradation in a long session", "back": "Answers become inconsistent or speak of \"typical patterns\" instead of the classes that were found earlier."},
+  {"id": "D5.4.1-c2", "item": "D5.4.1", "front": "What is a scratchpad file for?", "back": "It keeps key findings outside the context, so that they survive compaction and new sessions."},
+  {"id": "D5.4.1-c3", "item": "D5.4.1", "front": "When do you send exploration to a subagent?", "back": "When it produces a lot of output and you only need the conclusion. The main session keeps the overview."},
+  {"id": "D5.4.1-c4", "item": "D5.4.1", "front": "How does the next phase learn the findings of the last one?", "back": "Summarize them and put the summary into the prompt of each new subagent."},
+  {"id": "D5.4.1-c5", "item": "D5.4.1", "front": "`/compact` or `/clear`?", "back": "`/compact` summarizes and continues the same task; you can say what to keep. `/clear` starts empty, for an unrelated task."},
+  {"id": "D5.4.2-c1", "item": "D5.4.2", "front": "What is a manifest in a multi-agent run?", "back": "A file that lists each unit of work with its status and the path of its result. The coordinator reads it on restart."},
+  {"id": "D5.4.2-c2", "item": "D5.4.2", "front": "Save the result or update the manifest first?", "back": "The result first. If a crash comes in between, the unit counts as open and is repeated."},
+  {"id": "D5.4.2-c3", "item": "D5.4.2", "front": "Who writes the manifest when agents work in parallel?", "back": "Only the coordinator. Each agent writes its own result file, so nothing is overwritten."},
+  {"id": "D5.4.2-c4", "item": "D5.4.2", "front": "What must the coordinator do after it has loaded the manifest?", "back": "Put the relevant state and decisions into the prompts of the new subagents. They don't know the earlier run."}
+]

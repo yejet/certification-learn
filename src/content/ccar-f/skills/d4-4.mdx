@@ -1,0 +1,207 @@
+---
+id: D4.4
+domain: D4
+title: Implement validation, retry, and feedback loops for extraction quality
+summary: Whether you can turn a validation failure into a useful second attempt, stop when no attempt can succeed, catch data that is valid but wrong, and learn from the findings that people reject.
+items:
+  - id: D4.4.1
+    title: Retry with specific errors, and know when a retry can't help
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.4.2
+    title: Catch semantic errors and learn from dismissed findings
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.4.1">
+
+<Rules>
+- **Validation failed → send a new request with three things**: the source document, the rejected output and the exact errors.
+- **An identical retry repeats the error.** The second attempt needs information that the first one didn't have.
+- **Retry if the answer is in the document**: wrong format, wrong field, a sum that Claude can check again.
+- **Don't retry if the information isn't in the document**, or is in another file that you didn't send. Return `null`, get the source or ask a person.
+- **Limit the attempts**, for example to two. Then send the document to a person, with the errors.
+- **The same error in many documents → fix the prompt or the schema**, not each document.
+</Rules>
+
+### The loop with Pydantic
+
+```python
+from pydantic import BaseModel, ValidationError, model_validator
+
+class Line(BaseModel):
+    description: str
+    amount: float
+
+class Invoice(BaseModel):
+    invoice_number: str
+    lines: list[Line]
+    total: float
+
+    @model_validator(mode="after")
+    def lines_match_total(self):
+        s = round(sum(l.amount for l in self.lines), 2)
+        if abs(s - self.total) > 0.01:
+            raise ValueError(f"lines add up to {s}, but total is {self.total}")
+        return self
+
+def extract(document: str, max_retries: int = 2) -> Invoice | None:
+    prompt = f"<document>\n{document}\n</document>\nExtract the invoice."
+    for _ in range(max_retries + 1):
+        raw = call_claude(prompt)          # returns the tool_use input as a dict
+        try:
+            return Invoice.model_validate(raw)
+        except ValidationError as e:
+            errors = "\n".join(
+                f"- {'.'.join(map(str, x['loc'])) or 'invoice'}: {x['msg']}"
+                for x in e.errors()
+            )
+            prompt = (
+                f"<document>\n{document}\n</document>\n"
+                f"<previous_extraction>\n{raw}\n</previous_extraction>\n"
+                f"<validation_errors>\n{errors}\n</validation_errors>\n"
+                "Check each error against the document and correct the extraction. "
+                "If the document doesn't contain a value, or contradicts itself, "
+                "say so. Don't change a number only to pass the check."
+            )
+    send_to_person(document, raw, errors)
+    return None
+```
+
+Pydantic checks two levels here. The field types are the **schema**. The `model_validator` is a **semantic** rule that JSON Schema can't express. Both produce text that Claude can use.
+
+The last line of the prompt is important. Without it, Claude can change `total` to the sum of the lines. The check passes, and the data no longer matches the invoice.
+
+### Why the three parts
+
+| Missing part | Consequence |
+|---|---|
+| The document | Claude can only rearrange the wrong data |
+| The failed extraction | Claude starts again and can make a new error in a field that was right |
+| The specific error | Claude has to guess what you rejected |
+
+"The extraction is invalid, please correct it" is almost an identical retry. "`lines[3].amount` is 450, and the lines add up to 1,290 instead of 1,340" shows where to look.
+
+### Will a retry help?
+
+| Failure | Retry? | Reason |
+|---|---|---|
+| Date as "April 3" and not as `2025-04-03` | Yes | Format. The value is there |
+| Vendor and customer are swapped | Yes | Structure. Both are in the document |
+| The sum differs because a line was missed | Yes | Claude can read the table again |
+| Tax number required, and the invoice has none | No | Not in the document |
+| "Prices according to annex B", and annex B wasn't sent | No | It's in another document |
+| The printed total on the invoice is wrong | No | The source contradicts itself. Record the conflict (D4.4.2) |
+
+Ask this question first: **could a careful person find the correct value in what I sent?** If not, more attempts only increase the chance that Claude invents something that passes your check.
+
+For the "no" cases, change the input or the result: attach annex B, allow `null`, or send the case to a person.
+
+### Learn from the retries
+
+Record for each document how many attempts it needed and which rule failed. If 30% of invoices fail with the same date error, a normalization rule in the prompt (D4.3.3) is cheaper than thousands of second requests.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">
+
+- In strict mode, format and type errors are almost eliminated, so your retries are mainly about semantic errors.
+- `client.messages.parse()` raises `pydantic.ValidationError` when the JSON was cut. In that case, raise `max_tokens`. An error message to Claude doesn't solve it.
+- In an agent, you return an invalid tool call as a `tool_result` with `is_error: true` and a specific message.
+
+</Outside>
+
+<Trap>
+"Raise the maximum number of retries from 3 to 10." If the value is missing in the document, 10 attempts fail like 3, or worse: one of them invents a value. First, separate the errors that can be corrected from those that can't.
+</Trap>
+
+</Item>
+
+<Item id="D4.4.2">
+
+<Rules>
+- **Extract the stated value and calculate your own.** `stated_total` and `calculated_total` in two fields show a discrepancy.
+- **The source contradicts itself → a `conflict_detected` flag plus both values.** Don't choose silently.
+- **Do the arithmetic and the comparison in code.** Claude extracts, and the program checks.
+- **Add `detected_pattern` to each finding.** It says which construct in the code triggered it.
+- **Dismissed findings are data.** Group them by pattern, and correct the pattern with the most dismissals.
+</Rules>
+
+### Two types of validation error
+
+| | Schema error | Semantic error |
+|---|---|---|
+| Example | `total` is text | `total` isn't the sum of the lines |
+| Who finds it | Strict schema, Pydantic types | Your rules, a second source or a person |
+| Prevented by tool use | Yes, in strict mode | No |
+| Typical cause | Output format | Misread document, or an error in the document |
+
+If you only validate the schema, you see 100% valid results and don't know how many are correct.
+
+### Self-checking fields
+
+```json
+{
+  "line_items": [
+    {"description": "Cable 10 m", "amount": 120.0},
+    {"description": "Installation", "amount": 380.0}
+  ],
+  "stated_total": 550.0,
+  "calculated_total": 500.0,
+  "conflict_detected": true,
+  "conflict_note": "The lines add up to 500.00. The printed total is 550.00."
+}
+```
+
+With a single field `total`, Claude has to choose 500 or 550. Each choice hides the problem. With two fields, your system knows that somebody must look at the invoice.
+
+What each field is for:
+
+- **`stated_total`:** the number as it's printed, also if it's wrong.
+- **`calculated_total`:** the sum of the lines. It makes Claude look at the lines again. Calculate it in code as well, because Claude can make an arithmetic error.
+- **`conflict_detected`:** for contradictions that a sum doesn't show. The contract says 30 days on page 2 and 45 days on page 9.
+
+The routing is simple:
+
+```python
+code_total = round(sum(x["amount"] for x in d["line_items"]), 2)
+needs_review = d["conflict_detected"] or abs(code_total - d["stated_total"]) > 0.01
+```
+
+A discrepancy has two possible causes: Claude missed a line, or the document is wrong. A retry with the specific error distinguishes them. If the second extraction still shows the difference, the problem is probably in the document.
+
+### A feedback loop for reviews
+
+A reviewer in CI reports findings, and developers accept or dismiss them. "38% were dismissed" doesn't tell you what to change. Add the trigger to each finding:
+
+```json
+{
+  "file": "src/report.py",
+  "line": 57,
+  "category": "performance",
+  "detected_pattern": "query_inside_loop",
+  "issue": "One query per row of the result.",
+  "suggested_fix": "Load the rows with one query and a join."
+}
+```
+
+After a month, you count by pattern:
+
+| `detected_pattern` | Findings | Dismissed |
+|---|---|---|
+| `query_inside_loop` | 60 | 8% |
+| `string_concat_in_loop` | 85 | 91% |
+| `unbounded_list_read` | 25 | 20% |
+
+Now the action is clear. Exclude short string concatenation, or limit it to loops without a fixed size. The `performance` category stays, because two of its three patterns are good. Without the field, you'd have turned off the whole category.
+
+To make the counts useful:
+
+- Use a **fixed list** of pattern names, with `other` for new ones. With free text, the same pattern gets ten names.
+- Store the **decision and its reason**: wrong, intended, or not worth it now. "Not now" isn't a false positive.
+- Read some of the dismissed cases before you change the prompt. A high rate can also mean that developers don't understand the finding.
+
+<Trap>
+"Add a confidence score to each finding to analyze why developers dismiss them." The score says how sure Claude was. It doesn't say **what** triggered the finding, so you can't group the errors by cause. For this analysis you need the pattern.
+</Trap>
+
+</Item>

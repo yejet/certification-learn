@@ -1,0 +1,110 @@
+[
+  {
+    "id": "D4.2.1-q1",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "A support agent chooses between `get_customer` and `lookup_order`. It's right for clear messages. For messages such as \"my last purchase never arrived\", it chooses differently each time, although the prompt describes both tools in detail. What is the most effective addition?",
+    "options": [
+      {"text": "Three examples of ambiguous messages, with the chosen tool and why it beats the other one", "correct": true, "why": "The examples cover the cases where the agent hesitates, and the reasons can be applied to new messages."},
+      {"text": "An instruction to think carefully and to choose the most suitable tool for each message", "correct": false, "why": "This doesn't say what makes a tool suitable, so the choice remains unstable."},
+      {"text": "A longer description of both tools, with every parameter and every field that they return", "correct": false, "why": "The descriptions are already detailed. The missing part is how to decide when a message fits both."},
+      {"text": "Twenty examples of clear messages for each tool, taken from last month's correct conversations", "correct": false, "why": "The agent already handles the clear messages. These examples don't show how to decide in the unclear ones."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q2",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "An automated review reports every broad `except` block, including those that log the error and return a fallback on purpose. You want fewer false positives, but the reviewer must still recognize new variants of hidden errors. What do you add to the prompt?",
+    "options": [
+      {"text": "An instruction to ignore all `except` blocks, because developers reject most of these comments", "correct": false, "why": "This also removes the reports of errors that are really hidden."},
+      {"text": "A pair of examples: a handled exception that is fine and a hidden one to report, each with its reason", "correct": true, "why": "The contrast shows which feature matters, so Claude can judge variants that you haven't listed."},
+      {"text": "A list of the files in which broad `except` blocks have already been accepted by the team", "correct": false, "why": "This silences known places. The reviewer learns nothing about the next file."},
+      {"text": "Three examples of hidden exceptions, so that the reviewer knows exactly what it has to look for", "correct": false, "why": "Only positive examples can strengthen the tendency to report every similar block."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q3",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "You have space for three examples in a prompt that classifies customer messages by urgency. Which selection teaches the most?",
+    "options": [
+      {"text": "The three most frequent messages, each with its class and the date when it was received", "correct": false, "why": "Frequent messages are usually easy. The date doesn't explain the class."},
+      {"text": "Three very similar urgent messages, each with its class and a slightly different wording", "correct": false, "why": "Similar examples teach one pattern, and none of them shows what isn't urgent."},
+      {"text": "Three clear messages, one for each class, without any comment on the classification", "correct": false, "why": "This shows the labels, but not how to decide when a message is between two classes."},
+      {"text": "Three borderline messages of different types, each with its class and the deciding reason", "correct": true, "why": "Borderline cases with reasons define the limit, and different types help Claude to generalize."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q4",
+    "item": "D4.2.1",
+    "kind": "single",
+    "stem": "Claude Code suggests tests for a codebase. It considers a function covered as soon as a test calls it, and it misses branches that no test reaches. The instruction says \"find coverage gaps\". Which change helps most?",
+    "options": [
+      {"text": "Add examples of an untested branch that is a gap and one that isn't, with the reasoning for both", "correct": true, "why": "They show the level of analysis that you want, and where the line is between a relevant and an irrelevant branch."},
+      {"text": "Repeat the instruction with more emphasis, and add that gaps are often easy to overlook", "correct": false, "why": "Emphasis doesn't explain that a called function can have untested branches."},
+      {"text": "Ask for at least five gaps per function, so that Claude has to look beyond the first one", "correct": false, "why": "A quota leads to invented or irrelevant gaps in simple functions."},
+      {"text": "Add the total coverage percentage of the project, with a target value for the next release", "correct": false, "why": "A percentage doesn't show which branches are missing or which of them matter."}
+    ]
+  },
+  {
+    "id": "D4.2.1-q5",
+    "item": "D4.2.1",
+    "kind": "multi",
+    "stem": "Your few-shot examples improved a classifier, but new inputs still fail. Claude also repeats phrases from the examples. Which two changes address this? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Remove the instructions, so that Claude depends on nothing but the examples.", "correct": false, "why": "The instructions state the rule. Without them, the examples are more open to interpretation."},
+      {"text": "Add to each example the reason why its label is right and the alternative is wrong.", "correct": true, "why": "The reason is the part that Claude can apply to inputs that look different."},
+      {"text": "Make the examples more diverse, so that only the deciding feature is common to them.", "correct": true, "why": "When the examples differ in everything else, Claude can't confuse a superficial detail with the rule."},
+      {"text": "Add ten more examples with the same structure as those that already work well.", "correct": false, "why": "More of the same strengthens the superficial pattern that Claude is copying."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q1",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "A review tool must print each finding with location, issue, severity and suggested fix. The prompt describes the four parts. Sometimes a part is missing, and sometimes the order changes. People read the output in a chat channel, so there's no schema. What is the best fix?",
+    "options": [
+      {"text": "Reduce the format to location and issue, because short formats are more consistent.", "correct": false, "why": "This removes information that the team needs. The full format can be demonstrated."},
+      {"text": "Run each review twice, and publish the version that contains more of the four parts.", "correct": false, "why": "This doubles the cost and doesn't guarantee that either version has the right format."},
+      {"text": "Add two or three complete findings in the exact format, with all four parts.", "correct": true, "why": "Examples show the structure, the order and the level of detail better than a description."},
+      {"text": "Add a sentence that says that all four parts are mandatory in every single finding.", "correct": false, "why": "The prompt already describes the parts. Another sentence leaves the layout and the depth open."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q2",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "An extraction system reads clinical study reports. The `sample_size` field is null in 28% of the results. You check them and find that the number is in the document, but in table captions or in running text and not in the methods section. What do you do?",
+    "options": [
+      {"text": "Repeat the same request until the field contains a value, up to a limit of five attempts.", "correct": false, "why": "The same prompt has the same gap. The repetition only adds cost."},
+      {"text": "Change the field to required and non-null, so that Claude has to provide a number.", "correct": false, "why": "This forces a value and invites an invented one. It doesn't show where to look."},
+      {"text": "Remove the documents without a methods section before they're sent to the extraction.", "correct": false, "why": "You'd lose more than a quarter of the data, although it contains the value."},
+      {"text": "Add examples of documents with these layouts and the correct extracted value.", "correct": true, "why": "Claude has the information and doesn't recognize it in these forms. The examples show where and how it can appear."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q3",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "Recipes contain amounts such as \"a splash of vinegar\". The extraction returns 15 ml, although the text gives no such number. You want exact amounts when they exist, and no invented ones. Which addition to the prompt is the most effective?",
+    "options": [
+      {"text": "A conversion table that assigns a fixed number of milliliters to each vague expression", "correct": false, "why": "This makes the invention systematic. The number would still not come from the recipe."},
+      {"text": "An example with a vague amount that returns `null` and keeps the original words", "correct": true, "why": "It shows the exact treatment of an informal measurement, so Claude doesn't need to convert it."},
+      {"text": "An instruction to be very precise with amounts, because users depend on these numbers", "correct": false, "why": "15 ml looks precise. The instruction doesn't say what to do when there's no number."},
+      {"text": "An example with \"250 ml of milk\" that returns the number and the unit as two fields", "correct": false, "why": "This shows the easy case. It says nothing about amounts without a number."}
+    ]
+  },
+  {
+    "id": "D4.2.2-q4",
+    "item": "D4.2.2",
+    "kind": "single",
+    "stem": "A system collects references from research articles. Some articles cite authors in the text, and others use numbers with a bibliography at the end. The second type often returns an incomplete list. How do you improve the prompt?",
+    "options": [
+      {"text": "Tell Claude that references can appear anywhere, and that the list has to be complete.", "correct": false, "why": "This names the aim. It doesn't show how a number in the text connects to an entry at the end."},
+      {"text": "Ask Claude to convert each article to the first style before it extracts the references.", "correct": false, "why": "This adds an error-prone rewrite of the document. An example solves the problem directly."},
+      {"text": "Show three examples of articles with citations in the text, because that style works well.", "correct": false, "why": "This strengthens what already works. The problem is the other structure."},
+      {"text": "Show one example of each citation style, and the same output structure for both of them.", "correct": true, "why": "Varied document structures in the examples teach how different layouts lead to the same record."}
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {"id": "D1.3.1-c1", "item": "D1.3.1", "front": "Which tool launches subagents?", "back": "`Agent`. It was called `Task` until Claude Code v2.1.63, and `Task` still works as an alias. The exam guide says `Task`."},
+  {"id": "D1.3.1-c2", "item": "D1.3.1", "front": "Exam guide: what must `allowedTools` include for a coordinator to call subagents?", "back": "`\"Task\"`. In the current docs, the tool is `Agent`, and `allowed_tools` only approves calls in advance."},
+  {"id": "D1.3.1-c3", "item": "D1.3.1", "front": "What really prevents an agent from launching subagents today?", "back": "A `tools` list without `Agent`, a deny rule in `disallowed_tools`, or the depth limit."},
+  {"id": "D1.3.1-c4", "item": "D1.3.1", "front": "`AgentDefinition`: what are `description` and `prompt` for?", "back": "`description` tells the coordinator when to use the subagent. `prompt` is the subagent's system prompt. Both are required."},
+  {"id": "D1.3.1-c5", "item": "D1.3.1", "front": "How do you make a reviewer subagent unable to edit files?", "back": "Give it a `tools` list with only `Read`, `Grep` and `Glob`. A prompt rule isn't a guarantee."},
+  {"id": "D1.3.1-c6", "item": "D1.3.1", "front": "Besides delegation, what does a subagent's `description` influence?", "back": "The brief. The coordinator sees it when it writes the prompt, so \"needs the exact list of files\" leads to a better brief."},
+  {"id": "D1.3.2-c1", "item": "D1.3.2", "front": "What must the prompt for a synthesis subagent contain?", "back": "The complete findings of the earlier agents. \"Based on the results above\" gives it nothing."},
+  {"id": "D1.3.2-c2", "item": "D1.3.2", "front": "Do two calls to the same subagent share memory?", "back": "No, each call is a new instance. Exceptions in the current product: resuming it, and the `memory` setting."},
+  {"id": "D1.3.2-c3", "item": "D1.3.2", "front": "How do you keep sources attached to claims between agents?", "back": "Pass records: claim and quote, with URL, document name, page and date as separate fields."},
+  {"id": "D1.3.2-c4", "item": "D1.3.2", "front": "When is a fork better than a fresh subagent?", "back": "When both alternatives need the whole analysis made so far. Fork from the shared baseline, once for each approach."},
+  {"id": "D1.3.2-c5", "item": "D1.3.2", "front": "What belongs in a good brief for a subagent?", "back": "Goal, known facts, scope and limits, what was already tried, and the output format."},
+  {"id": "D1.3.3-c1", "item": "D1.3.3", "front": "How does a coordinator launch subagents in parallel?", "back": "With several `Agent` (`Task`) calls in a single response, not one call per turn."},
+  {"id": "D1.3.3-c2", "item": "D1.3.3", "front": "Which subagent tasks can run in parallel?", "back": "The ones that don't need each other's results. Synthesis waits for research."},
+  {"id": "D1.3.3-c3", "item": "D1.3.3", "front": "Does running subagents in parallel reduce the token cost?", "back": "No. It reduces the waiting time. Each subagent still does its own work."},
+  {"id": "D1.3.3-c4", "item": "D1.3.3", "front": "Goals or steps in a subagent's prompt?", "back": "Goals, scope and quality criteria. With fixed steps, it can't adapt to what it finds."},
+  {"id": "D1.3.3-c5", "item": "D1.3.3", "front": "Do subagents wait for each other today?", "back": "They run in the background by default. The coordinator still has to hold back work that depends on a result."}
+]

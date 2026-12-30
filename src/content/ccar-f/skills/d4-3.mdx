@@ -1,0 +1,312 @@
+---
+id: D4.3
+domain: D4
+title: Enforce structured output using tool use and JSON schemas
+summary: Whether you can get output that always parses and matches a schema, control if and which tool Claude calls, and design fields so that Claude can say "not stated" instead of inventing a value.
+items:
+  - id: D4.3.1
+    title: Guarantee schema-valid output
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.3.2
+    title: Choose tool_choice for extraction
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.3.3
+    title: Design schemas that don't force made-up values
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.3.1">
+
+<Rules>
+- **Output that a program reads → a schema that the API enforces.** Not "answer only in JSON".
+- **Extraction with tool use: the tool's `input_schema` is your output format.** You read the data from the `tool_use` block and never run anything.
+- **Add `strict: true`** to guarantee that the tool input matches the schema. Without it, types and required fields can still be wrong.
+- **You only need a JSON answer, without tools → native structured outputs** do the same with less code.
+- **A schema removes syntax errors, not wrong content.** Totals that don't add up and values in the wrong field still pass.
+- **Check `stop_reason` before you read the data.** Truncated output doesn't match any schema.
+</Rules>
+
+### The four levels
+
+| Approach | Parses | Matches your schema | Content correct |
+|---|---|---|---|
+| "Return JSON" in the prompt | Usually | Not guaranteed | Not guaranteed |
+| Tool use with a schema | Yes, normally | Usually | Not guaranteed |
+| Tool use with `strict: true` | Yes | Yes | Not guaranteed |
+| Native structured outputs | Yes | Yes | Not guaranteed |
+
+The last column is the same in all rows. That's what D4.4 is for.
+
+**On the exam:** the guide presents tool use with a JSON schema as the most reliable approach for structured output. Current docs add two points: the guarantee comes from strict mode, and for a plain JSON answer they recommend structured outputs. If the options are prompt instructions, text parsing and tool use with a schema, tool use is the answer.
+
+### Extraction with a tool
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()
+
+record_invoice = {
+    "name": "record_invoice",
+    "description": "Record the data of one supplier invoice.",
+    "strict": True,
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "invoice_number": {"type": "string"},
+            "issue_date": {
+                "type": ["string", "null"],
+                "description": "YYYY-MM-DD. Null if the invoice doesn't state it.",
+            },
+            "total": {"type": "number"},
+            "currency": {"type": "string", "enum": ["USD", "EUR", "MXN", "other"]},
+        },
+        "required": ["invoice_number", "issue_date", "total", "currency"],
+        "additionalProperties": False,
+    },
+}
+
+response = client.messages.create(
+    model="claude-opus-5-6",
+    max_tokens=2048,
+    tools=[record_invoice],
+    messages=[{
+        "role": "user",
+        "content": f"<invoice>{text}</invoice>\nRecord this invoice with record_invoice.",
+    }],
+)
+
+if response.stop_reason != "tool_use":
+    raise RuntimeError(f"No usable extraction: {response.stop_reason}")
+
+data = next(b.input for b in response.content if b.type == "tool_use")
+```
+
+`record_invoice` doesn't exist as a function. It's a form that Claude fills in. `data` is already a dictionary, so you don't parse text or remove Markdown fences.
+
+You also don't need to send a `tool_result` back. The extraction ends when you have the input. In an agent, where Claude must continue with the result, you do send it.
+
+### What to check
+
+| `stop_reason` | Meaning | Action |
+|---|---|---|
+| `tool_use` | Claude called the tool | Read the input |
+| `end_turn` | Claude answered with text | No extraction. Check the prompt or `tool_choice` |
+| `max_tokens` | Output was cut. Thinking counts toward the limit too | Raise `max_tokens` or split the document. Don't use the data |
+| `refusal` | Claude declined | Send it to a person or another process |
+
+### Syntax against semantics
+
+| Error | Type | Does a strict schema prevent it? |
+|---|---|---|
+| Missing comma, text before the JSON | Syntax | Yes |
+| `"total": "a hundred"` | Schema | Yes |
+| Line items add up to 940, total is 1,040 | Semantic | No |
+| Delivery date in the `issue_date` field | Semantic | No |
+| A tax number that isn't in the document | Semantic | No |
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">
+
+**Native structured outputs** put the JSON in the text of the answer:
+
+```python
+from pydantic import BaseModel
+
+class Invoice(BaseModel):
+    invoice_number: str
+    issue_date: str | None
+    total: float
+
+response = client.messages.parse(
+    model="claude-opus-5-6",
+    max_tokens=2048,
+    messages=[{"role": "user", "content": f"Extract the invoice:\n{text}"}],
+    output_format=Invoice,
+)
+invoice = response.parsed_output
+```
+
+In the raw API, the field is `output_config.format` with the type `json_schema`.
+
+**Schema limits in strict mode:** each object needs `additionalProperties: false`. Recursive schemas and numeric limits such as `minimum` aren't supported, so check ranges in your code.
+
+**Rare mismatch:** on the newest models, the stop reason `schema_enforcement_failed` says that the output doesn't match. Discard it and send the request again.
+
+</Outside>
+
+<Trap>
+"We use a strict schema, so the extracted data is validated." It's validated for its **form**. If the scenario describes wrong totals or swapped fields, a stricter schema isn't the answer. You need a semantic check.
+</Trap>
+
+</Item>
+
+<Item id="D4.3.2">
+
+<Rules>
+- **`auto` (default): Claude decides**, and it can answer with text and no tool call.
+- **`any`: Claude must call one of the tools, and chooses which.** For an unknown document type with one tool per type.
+- **`{"type": "tool", "name": "…"}`: Claude must call this tool.** For a step that has to run first.
+- **Forcing guarantees a call, not correct data.** Add `strict` for the schema.
+- **Force only the step that needs it.** Then go back to `auto`, or Claude can never finish with text.
+- **The newest models don't accept `any` or a forced tool.** Check the model before you design with them.
+</Rules>
+
+### Pick a value
+
+| Situation | `tool_choice` |
+|---|---|
+| An assistant that sometimes needs a tool | `auto` |
+| Invoice, contract or receipt: unknown, each with its own schema | `any` |
+| `extract_metadata` must run before two enrichment tools | Forced tool, then `auto` |
+| One schema, and text answers would break the pipeline | Forced tool, or structured outputs |
+| No tool should be called in this turn | `none` |
+
+### Unknown document type
+
+```python
+response = client.messages.create(
+    model="claude-opus-5",          # accepts forced tool use
+    max_tokens=4096,
+    tools=[record_invoice, record_contract, record_receipt],
+    tool_choice={"type": "any"},
+    messages=[{"role": "user", "content": document}],
+)
+call = next(b for b in response.content if b.type == "tool_use")
+save(kind=call.name, fields=call.input)
+```
+
+The name of the called tool is the classification, and the input is the extraction. With `auto`, Claude could reply "This looks like a contract. What do you need?". With a forced `record_invoice`, a contract would be pressed into the invoice schema.
+
+With `any`, Claude must choose even when nothing fits. So give it an exit: a tool such as `record_unknown`, with a field for the reason.
+
+### A fixed first step
+
+```python
+tools = [extract_metadata, find_related_articles, summarize_funding]
+messages = [{"role": "user", "content": article}]
+
+first = client.messages.create(
+    model="claude-opus-5",
+    max_tokens=2048,
+    tools=tools,
+    tool_choice={"type": "tool", "name": "extract_metadata"},
+    messages=messages,
+)
+# Run the tool, append first.content and the tool_result, and continue with auto.
+```
+
+The two enrichment tools need the DOI that `extract_metadata` returns. "Always extract the metadata first" in the prompt works most of the time. The forced call works every time, and the second request with `auto` lets Claude choose the rest.
+
+### Current restrictions
+
+**On the exam:** the guide teaches `auto`, `any` and forced tools without a limit on models. Answer with these meanings.
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">
+
+In current docs, `any` and `tool` return a **400 error** on Claude Opus 5.6 and 5.5, Sonnet 5.6 and 5.5, Fable 5.2 and 5.1, and Mythos 5.2 and 5.1, whatever the thinking setting is. Other models, such as Claude Opus 5 and Claude Haiku 5.5, accept them.
+
+What to do on a model that doesn't accept them:
+
+- **One tool must be called:** leave `auto`, ask for the tool by name in the user message, and check for a `tool_use` block. If it's missing, ask again.
+- **Fixed JSON:** use native structured outputs. For several document types, use one schema with a `document_type` field and one variant for each type.
+- **Valid tool input:** use `strict: true`, which works with `auto`.
+
+On older models that still have manual extended thinking (`thinking: {type: "enabled"}`), forced tool use also returns a 400 error. With adaptive thinking, the forced turn has no thinking.
+
+</Outside>
+
+<Trap>
+"Use `auto` and write in the prompt that a tool must always be used." This improves the probability. If the scenario says that the model **accepts** forced tool use and that a text answer breaks the next step, `any` or a forced tool is the complete answer.
+</Trap>
+
+</Item>
+
+<Item id="D4.3.3">
+
+<Rules>
+- **The document may not contain the value → allow `null`.** A required string forces Claude to write something.
+- **The list of categories isn't complete → add `"other"` and a detail field.**
+- **The evidence is ambiguous → add `"unclear"`.** It's different from `other` and from `null`.
+- **The source writes the same thing in several ways → put normalization rules in the prompt.** The schema checks the type, not the convention.
+- **Make a field required and non-null only if every valid document has it.**
+- **Say in the description what `null` means.** "Null if not stated. Don't calculate it."
+</Rules>
+
+### Why schemas cause invention
+
+A lease schema requires `"end_date": {"type": "string"}`. A lease without an end date arrives. Claude can't leave out the field or return null, so it writes a date that looks plausible. The output is valid, and nobody notices.
+
+Three kinds of "I don't have a normal value" need three representations:
+
+| Situation | Value | Example |
+|---|---|---|
+| Not in the document | `null` | The lease doesn't mention a deposit |
+| In the document, outside the list | `"other"` + detail | Payment "in cattle" |
+| In the document, but it can be read in two ways | `"unclear"` | "Payment as agreed" |
+
+If you mix them, you lose information. An `other` without its detail field also tells you nothing. With the detail, you can count the values later and add the frequent ones to the list.
+
+### A complete schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenant_name": {"type": "string"},
+    "end_date": {
+      "type": ["string", "null"],
+      "description": "YYYY-MM-DD. Null if the lease states no end date. Don't calculate it."
+    },
+    "payment_frequency": {
+      "type": "string",
+      "enum": ["monthly", "quarterly", "yearly", "unclear", "other"]
+    },
+    "payment_frequency_detail": {
+      "type": ["string", "null"],
+      "description": "Original wording if the frequency is other or unclear. Otherwise null."
+    },
+    "deposit_amount": {"type": ["number", "null"]}
+  },
+  "required": ["tenant_name", "end_date", "payment_frequency",
+               "payment_frequency_detail", "deposit_amount"],
+  "additionalProperties": false
+}
+```
+
+### Optional, nullable or both
+
+- **Optional:** the key isn't in `required`, so it can be absent.
+- **Nullable:** the key is present, and its value can be `null`.
+
+**On the exam:** the guide speaks of optional (nullable) fields for information that the source may not contain. Both forms remove the pressure to invent.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules">
+
+The docs prefer **required and nullable**. Then the key is always there, and `null` is an explicit "not found". With an optional key, you can't tell "not in the document" from "Claude skipped it".
+
+Write the type as `["string", "null"]`. The keyword `nullable` comes from OpenAPI, not from JSON Schema. For an enum that can be null, use `anyOf` with the enum and `{"type": "null"}`.
+
+</Outside>
+
+### Normalization belongs in the prompt
+
+The schema says that `issue_date` is a string. It doesn't say how to read "03/04/25". Write rules beside the schema:
+
+```text
+Normalization:
+- Dates: YYYY-MM-DD. Invoices from US suppliers use month/day/year.
+- Amounts: a number without separators. "1.250,00 EUR" is 1250.00.
+- Currency: ISO code. "$" on an invoice from Mexico is MXN.
+- If a rule doesn't settle the value, return null and don't guess.
+```
+
+A `format: date` in the schema can enforce the form of the date. Only the rule tells Claude which number is the month.
+
+<Trap>
+"Make all fields required so that no data is lost." If the source has gaps, this doesn't produce more data. It hides the gaps behind invented values. When the scenario mentions plausible values that aren't in the document, look for the option that allows `null`.
+</Trap>
+
+</Item>

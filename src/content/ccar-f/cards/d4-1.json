@@ -1,0 +1,11 @@
+[
+  {"id": "D4.1.1-c1", "item": "D4.1.1", "front": "Why doesn't \"be conservative\" reliably reduce false positives?", "back": "It names an attitude, not a condition. The model doesn't learn which findings you consider wrong or irrelevant."},
+  {"id": "D4.1.1-c2", "item": "D4.1.1", "front": "Turn \"check that comments are accurate\" into an explicit criterion.", "back": "For example: report a comment only if it describes behavior that the code contradicts."},
+  {"id": "D4.1.1-c3", "item": "D4.1.1", "front": "Which two lists does a precise review prompt need?", "back": "What to report (bugs, security, data loss) and what to skip (style, local patterns)."},
+  {"id": "D4.1.1-c4", "item": "D4.1.1", "front": "Confidence or category as the first filter?", "back": "Category. Confidence says whether a finding may be true, not whether your team cares about it."},
+  {"id": "D4.1.1-c5", "item": "D4.1.1", "front": "What do the docs say about \"be conservative\" with recent models?", "back": "They follow it literally: precision typically rises, but recall can fall. Search with full coverage, and filter in a separate step."},
+  {"id": "D4.1.2-c1", "item": "D4.1.2", "front": "What does one category with many false positives do to the others?", "back": "It destroys trust in them. Developers stop reading all comments, including the accurate ones."},
+  {"id": "D4.1.2-c2", "item": "D4.1.2", "front": "What do you do with a noisy category?", "back": "Turn it off temporarily, improve its criteria with dismissed comments, test on past data, and turn it on again."},
+  {"id": "D4.1.2-c3", "item": "D4.1.2", "front": "How do you get consistent severity levels?", "back": "Define each level by consequence, and give a concrete code example for each one."},
+  {"id": "D4.1.2-c4", "item": "D4.1.2", "front": "Severity and confidence: what's the difference?", "back": "Severity: what happens if the finding is true. Confidence: how likely it is to be true. Keep two fields."}
+]

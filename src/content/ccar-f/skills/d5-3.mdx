@@ -1,0 +1,158 @@
+---
+id: D5.3
+domain: D5
+title: Implement error propagation strategies across multi-agent systems
+summary: Whether a failure in one subagent reaches the coordinator with enough context to act on, without being hidden as success and without stopping the whole run, and whether the final report admits what it couldn't cover.
+items:
+  - id: D5.3.1
+    title: Return error context the coordinator can act on
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.3.2
+    title: Recover locally and report coverage gaps
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.3.1">
+
+<Rules>
+- **Four things go up with an error:** the type of failure, what was attempted, partial results, and possible alternatives.
+- **"Search unavailable" is almost useless.** The coordinator can't tell whether to retry, rephrase, change the source or continue.
+- **Two opposite anti-patterns:** hiding the failure as an empty success, and stopping the whole workflow for one failure.
+- **Access failure and empty result need different statuses.** One leads to a retry decision; the other is a finding.
+- **The subagent reports; the coordinator decides.** Only the coordinator knows how important that piece is to the whole.
+- **Keep partial results.** Three of five sources read is progress, not a failure.
+</Rules>
+
+### What the coordinator can do with it
+
+```json
+{
+  "status": "partial",
+  "task": "Export rules for lithium batteries, 2024-2026",
+  "failure": {
+    "type": "timeout",
+    "source": "customs-tariff API",
+    "attempts": 3,
+    "retry_may_help": true
+  },
+  "attempted_queries": ["HS 8507.60 export restrictions 2026"],
+  "partial_results": [
+    { "claim": "Special packing rules apply", "source": "transport-guide.pdf", "published": "2025-01-10" }
+  ],
+  "alternatives": ["Search the ministry's website", "Use the 2025 tariff PDF"]
+}
+```
+
+| Field | Decision that it allows |
+|---|---|
+| Failure type | Retry later, or never |
+| What was attempted | A different query instead of the same one |
+| Partial results | Continue with what exists |
+| Alternatives | Delegate to another subagent or source |
+
+With only `"error": "search failed"`, the coordinator has two options: repeat blindly or give up.
+
+### Three designs that go wrong
+
+| Design | What happens |
+|---|---|
+| Return an empty list and mark it as success | The report says that no rules exist. Nobody notices. |
+| Raise the exception to the top and stop | Four good subagents lose their work because one failed |
+| Report the failure in prose, among the findings | The coordinator overlooks it, or can't tell a gap from a result |
+
+The first is the most dangerous, because the final report looks complete.
+
+### Empty is a finding
+
+"I searched the 2024–2026 register with three queries and found no recall" is a **result**, with its scope. "The register didn't answer" is a **gap**. Use a separate status for each, such as `no_results` and `access_failure`, so that the coordinator doesn't have to interpret prose.
+
+### Subagents in the Agent SDK
+
+A subagent returns its **final message** to the parent, not its tool calls. An error that the subagent saw is invisible to the coordinator unless the final message includes it. Put the report format in the subagent's prompt:
+
+```python
+AgentDefinition(
+    description="Researches one regulation question in public registers.",
+    prompt=(
+        "End with one JSON object: status (complete, partial, no_results or access_failure), "
+        "findings, failure, attempted_queries, alternatives. "
+        "Never report an access failure as no_results."
+    ),
+    tools=["WebSearch", "WebFetch"],
+)
+```
+
+<Outside source="https://code.claude.com/docs/en/sub-agents#api-errors-in-subagents">
+
+**When the subagent itself dies.** If a rate limit or server error cuts off a foreground subagent that already produced text, the Agent tool returns that partial text with a note that the work isn't finished. If it had produced nothing, the call fails with `Agent terminated early due to an API error`. A background subagent is marked as failed, and Claude gets the error and its last output.
+
+</Outside>
+
+<Trap>
+Letting the subagent decide that a source "isn't important" and drop it without a word. It sees only its own task. The coordinator may know that this was the only primary source.
+</Trap>
+
+</Item>
+
+<Item id="D5.3.2">
+
+<Rules>
+- **Transient fault → the subagent retries**, a few times, before it says anything.
+- **Not solvable locally → pass it up**, with what was tried and what was found.
+- **Don't send every hiccup to the coordinator.** It fills its context and slows the other agents.
+- **Don't retry what can't change:** permissions, policy, a source that doesn't exist.
+- **Continue with the other branches** and decide at the end whether the gap matters.
+- **Mark coverage in the final report:** well supported, thin, or not covered, and why.
+</Rules>
+
+### Who handles what
+
+| Failure | Subagent | Coordinator |
+|---|---|---|
+| One timeout, then success | Retries; mentions it only if it changed the result | Nothing to do |
+| Timeouts after 3 attempts | Reports `access_failure` with partial results | Uses another source, or accepts the gap |
+| 403 on a paid database | Doesn't retry; uses the alternatives in its task and reports the missing access | Finds another source if there was none, or asks a person |
+| Query too broad | Narrows it and searches again | Nothing to do |
+| Task impossible as written | Reports why | Rewrites the task |
+| Sources contradict each other | Returns both, with their sources | Decides how to reconcile them (D5.6) |
+
+Local recovery has a limit. Without one, a subagent can spend its whole budget on a dead source while the others wait. Set a number of attempts, and `maxTurns` in the definition as a last barrier.
+
+### Continue with what you have
+
+One failed branch out of five gives the coordinator a choice:
+
+1. **Another way in:** delegate the same question with an alternative source.
+2. **Continue and annotate:** the topic is secondary, or time is short.
+3. **Stop:** only if the rest makes no sense without this part. Example: the source that defines which companies to analyze.
+
+Stopping is a decision with a reason. It shouldn't be the default effect of an unhandled exception.
+
+### Coverage annotations
+
+```text
+## Coverage
+| Topic              | Support | Basis                                      |
+|--------------------|---------|--------------------------------------------|
+| Battery demand     | Strong  | 4 independent sources, 2025-2026           |
+| Export rules       | Partial | Packing rules only; tariff API unavailable |
+| Recycling capacity | None    | Not covered: both registers returned 403   |
+```
+
+- Write the gap **where the reader meets the topic**, not only in a log.
+- Give the **reason**. "Source unavailable" invites a second attempt; "no data published" doesn't.
+- Pass the annotations through the synthesis. A synthesizer that receives only clean findings writes a report that sounds complete.
+
+A gap is different from a **negative finding**. "Recycling capacity: not covered" and "no recycling plant found in the register" must not look the same to the reader.
+
+<Trap>
+Asking the synthesizer to "fill the gaps with general knowledge" so that the report reads well. It turns a visible gap into an unsupported claim.
+</Trap>
+
+<Trap>
+Moving all the retry logic to the coordinator to have it in one place. Each timeout then costs a full round trip through its context, and it lacks the detail that the subagent had.
+</Trap>
+
+</Item>

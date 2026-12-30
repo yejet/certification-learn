@@ -1,0 +1,140 @@
+---
+id: D3.4
+domain: D3
+title: Determine when to use plan mode vs direct execution
+summary: Whether you can judge from a task description if a plan is worth its cost, and keep large investigations from filling the context that you need for the implementation.
+items:
+  - id: D3.4.1
+    title: Recognize work that needs plan mode
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.4.2
+    title: Keep discovery out of the main context with Explore
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.4.1">
+
+<Rules>
+- **Several valid approaches, an architecture decision, or changes across many files → plan mode.**
+- **One obvious approach, small scope, known location → direct execution.** A plan would only repeat the request.
+- **Ask what a wrong start would cost.** If you'd have to undo hours of edits, plan first.
+- **Judge from what the task already says.** If the complexity is visible in the request, don't wait for the first failure to switch.
+- **Plan, approve, then execute directly.** Plan mode is a phase of the work, not a way to do all of it.
+- **Plan mode isn't about difficulty.** A subtle bug in one function with a clear stack trace is still direct work.
+</Rules>
+
+### Decision table
+
+| Task | Mode | Signal |
+|---|---|---|
+| Move billing out of the main application, into its own service | Plan | Boundaries and data ownership must be decided first |
+| Replace a date library used in 60 files | Plan | Large, repeated change. A wrong pattern would be repeated 60 times |
+| Add notifications: polling, webhooks or a queue? | Plan | Approaches with different infrastructure |
+| Add a check that the end date is after the start date | Direct | One condition, one function |
+| Fix a null error whose stack trace names the line | Direct | Cause and place are known |
+| Rename a private function and its two callers | Direct | Mechanical, easy to verify |
+| "Make the reports faster", cause unknown | Plan, or explore first | You can't choose a change before you understand the cause |
+
+### Read the signals in a question
+
+The number of files is a hint, not a rule. Compare two tasks:
+
+- *Add a license header to 80 files.* Many files, no decision. Direct execution is fine.
+- *Change how two services share session state.* Four files, but there are three approaches, and each one affects deployment. Plan.
+
+When a scenario lists **alternatives**, **boundaries**, **dependencies** or **infrastructure**, it describes design work. When it gives a **file**, a **function** or a **stack trace**, it describes execution.
+
+### What plan mode does
+
+Claude reads files, explores and asks questions. Then it presents a plan, and you approve it or send it back. It doesn't edit your source before you approve. A misunderstanding costs you one comment on the plan, instead of a review of 45 changed files.
+
+```bash
+claude --permission-mode plan
+```
+
+In a session, press `Shift+Tab` to cycle to plan mode, or type `/plan`.
+
+### Combine the modes
+
+A library migration in four steps:
+
+1. **Plan mode:** find all uses, group them by pattern, choose the target pattern, and list the risky files.
+2. **Review:** correct the plan. This is the cheapest moment to change direction.
+3. **Direct execution:** implement the approved plan, one group at a time, with the tests after each group.
+4. **Stay in direct execution** for small corrections that come out of the tests.
+
+To stay in plan mode for every small correction is as wrong as to skip the plan.
+
+<Outside source="https://code.claude.com/docs/en/permission-modes">
+
+- When you approve a plan, you choose how Claude continues: with edits accepted automatically, or with manual approval of each edit. You can also keep planning.
+- `Ctrl+G` opens the plan in your editor.
+- From v2.1.346, `/plan` can open a plan sidebar in fullscreen terminal sessions. There, you stay in your current mode, so edits aren't held back. `--permission-mode plan` always starts real plan mode.
+- Plan mode blocks Claude's file-editing tools, but Claude can run shell commands while it explores, and a shell command can change files. If you need strict read-only behavior, add deny rules or a sandbox.
+- `"defaultMode": "plan"` in the settings starts sessions in plan mode.
+
+</Outside>
+
+<Trap>
+"80 files, so it needs a plan." The number of files alone doesn't decide. Look for an open decision: which boundary, which pattern, which infrastructure. If the request contains one, plan now. Don't wait until the code that you've already written shows it. If there's no decision, a plan only repeats the request.
+</Trap>
+
+</Item>
+
+<Item id="D3.4.2">
+
+<Rules>
+- **Discovery reads much and concludes little → give it to the Explore subagent.** The searches stay in its context, and you get a summary.
+- **Protect the main context when more phases follow.** If discovery fills it, the design and the implementation suffer.
+- **Say what the summary must contain**: files, entry points, open questions. A vague request returns a vague summary.
+- **A known file or a quick lookup → do it in the main conversation.** A subagent starts from zero and adds a round trip.
+- **Explore reads; it doesn't implement.** Edits stay in the main conversation or go to another subagent.
+</Rules>
+
+### Why the context fills up
+
+"Find out how authentication works here" can mean 40 searches and 30 opened files. In the main conversation, all of that text stays. By the time Claude writes code, the context is almost full, compaction starts, and early decisions can be lost.
+
+With Explore, the same work happens in a separate context window:
+
+| | Main conversation | Explore subagent |
+|---|---|---|
+| Search results and file contents | Stay for the whole session | Discarded with the subagent |
+| What you keep | Everything, relevant or not | A summary |
+| Sees your conversation | Yes | No, only the delegation prompt |
+| Can edit files | Yes | No |
+| Good for | Focused edits, iteration | Broad questions about the codebase |
+
+### Write the delegation
+
+> Use the Explore subagent to find how session tokens are created, checked and revoked. Look in all services. Return: the files with line numbers for each of the three steps, any place that checks a token in a different way, and what you couldn't determine. At most 30 lines.
+
+The three elements to include are the **question**, the **scope** and the **form of the answer**. Include any convention that matters, because Explore doesn't see the conversation.
+
+<Outside source="https://code.claude.com/docs/en/sub-agents">
+
+- Explore is built in. Its file-editing tools are removed, but it has a shell.
+- To start faster, it doesn't load CLAUDE.md or the git status. If the search depends on a project rule, repeat the rule in the prompt.
+- Claude chooses how thorough it is: quick, medium or very thorough. You can ask for one.
+- Claude can also delegate to a `Plan` subagent for research during plan mode.
+- Many subagents that each return a long report also fill the main context. Ask for short answers.
+
+</Outside>
+
+### Multi-phase tasks
+
+Take a task with three phases: understand the payment flow, design retries, and implement them.
+
+1. **Discovery:** one Explore subagent for the flow, another for the existing retry code. Each returns a page or less.
+2. **Design:** the main conversation, in plan mode, with both summaries. You approve the plan.
+3. **Implementation:** direct execution, in a context that still has room for code and test output.
+
+Explore and plan mode solve different problems. **Explore isolates output. Plan mode delays edits.** A large, unfamiliar task often needs both.
+
+<Trap>
+"Run `/compact` after discovery." Compaction helps when the context is already full, but it summarizes everything, including the decisions you made. Isolating the discovery means that the noise never enters. When the scenario asks how to **prevent** exhaustion, choose the subagent.
+</Trap>
+
+</Item>

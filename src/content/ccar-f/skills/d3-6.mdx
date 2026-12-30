@@ -1,0 +1,275 @@
+---
+id: D3.6
+domain: D3
+title: Integrate Claude Code into CI/CD pipelines
+summary: Whether you can run Claude Code without a person present, get output that a script can use, stop runaway jobs, and design automated reviews that developers keep reading.
+items:
+  - id: D3.6.1
+    title: Run non-interactively with structured output
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.6.2
+    title: Cap turns and spend, and set the system prompt
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.6.3
+    title: Design automated reviews that developers trust
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.6.1">
+
+<Rules>
+- **A pipeline job that hangs at `claude "…"` → add `-p` (`--print`).** It processes the prompt, prints the result and exits.
+- **A script reads the result → `--output-format json`.** Your own fields in the result → add `--json-schema`.
+- **`--output-format json` alone gives an envelope**, with free text in `result`. It doesn't structure the findings.
+- **With a schema, read `structured_output`**, not `result`, and check that it exists.
+- **Nobody can approve a tool call in CI.** Allow what the job needs in advance.
+- **CLAUDE.md gives the CI run its project context**: test standards, fixtures and review criteria.
+</Rules>
+
+### Why the job hangs
+
+Without `-p`, `claude` starts an interactive session and waits for a person. The pipeline waits until its time limit. `-p` is the documented non-interactive mode. The other part is permissions: in print mode, a tool call that needs an approval is denied, because nobody can answer. So the job ends, but without the work. Allow the necessary tools in the command.
+
+```bash
+claude -p "Check the changed migrations for blocking locks" \
+  --allowedTools "Read,Grep,Glob"
+```
+
+### From findings to inline comments
+
+To post a comment on the correct line, a script needs the file, the line and the text as separate fields.
+
+```bash
+SCHEMA='{
+  "type": "object",
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {"type": "string"},
+          "line": {"type": "integer"},
+          "severity": {"type": "string", "enum": ["important", "nit"]},
+          "issue": {"type": "string"},
+          "suggested_fix": {"type": "string"}
+        },
+        "required": ["file", "line", "severity", "issue", "suggested_fix"]
+      }
+    }
+  },
+  "required": ["findings"]
+}'
+
+git diff origin/main...HEAD | claude -p "Review this diff for bugs and security problems." \
+  --allowedTools "Read,Grep,Glob" \
+  --output-format json --json-schema "$SCHEMA" > review.json
+
+jq -e '.is_error == false and .structured_output != null' review.json
+jq -c '.structured_output.findings[]' review.json   # one JSON object per comment
+```
+
+Each object then becomes one call to the pull request API. Compare that with the alternatives:
+
+| Approach | Result |
+|---|---|
+| Plain text and regular expressions | Breaks when the wording changes |
+| "Answer only in JSON" in the prompt | Usually works. No guarantee about fields |
+| `--output-format json` | Valid envelope. The findings are still text in `result` |
+| `--output-format json` + `--json-schema` | Fields that match your schema, in `structured_output` |
+
+A schema guarantees the shape. It doesn't guarantee that line 42 is the correct line.
+
+### Project context in CI
+
+Claude Code reads the repository's CLAUDE.md in a `-p` run, as in an interactive one. So you document standards once, and both developers and the pipeline use them.
+
+This has the greatest effect on **test generation**. Without guidance, you get tests of getters and copies of existing cases. Write in CLAUDE.md:
+
+```markdown
+## Tests
+- Valuable: business rules, error paths, limits, regressions of real bugs.
+- Not valuable: getters, framework behavior, a mock that only checks itself.
+- Fixtures: use `tests/fixtures/orders.py` (`paid_order`, `refunded_order`). Don't build orders by hand.
+- One behavior per test. Name: `test_<behavior>_<condition>`.
+```
+
+Also give Claude the **existing test files** for the code under test. If it doesn't see them, it proposes scenarios that are already covered.
+
+<Outside source="https://code.claude.com/docs/en/headless">
+
+- **`--bare`** starts faster because it skips CLAUDE.md, hooks, skills, custom commands, subagents and MCP servers. The docs recommend it for scripts and plan to make it the default for `-p`. A job that depends on CLAUDE.md must not use it, or must pass the text with `--append-system-prompt-file`.
+- Without `--bare`, a `-p` run uses the hooks and MCP servers in the repository, even in a folder that nobody has trusted. Consider that before you run it on code from unknown contributors.
+- `--permission-mode dontAsk` denies everything that your rules don't allow. `--tools` limits which built-in tools exist in the run.
+- The official GitHub Action, `anthropics/claude-code-action@v1`, takes a `prompt` and passes CLI flags through `claude_args`.
+
+</Outside>
+
+<Trap>
+"Use `--output-format json`, so the findings are structured." This gives you JSON around free text. When the scenario needs fields to post automatically, the complete answer has **both** flags.
+</Trap>
+
+</Item>
+
+<Item id="D3.6.2">
+
+<Rules>
+- **Limit the steps → `--max-turns`. Limit the money → `--max-budget-usd`.** Use both in unattended jobs.
+- **Neither has a default limit.** A run without them can continue until the job's own timeout.
+- **A run that reaches a limit ends with an error.** Handle it as "not finished", not as "no findings".
+- **Add rules and keep Claude Code's behavior → `--append-system-prompt`.** It's the normal choice.
+- **Replace everything → `--system-prompt`.** Only when the job isn't a coding agent, and you accept the loss of the default guidance.
+- **A CI timeout isn't a replacement.** It kills the process from outside, and the result is lost.
+</Rules>
+
+### Limits
+
+```bash
+claude -p "Fix the lint errors and run the linter again until it passes" \
+  --allowedTools "Read,Edit,Bash(npm run lint *)" \
+  --max-turns 15 \
+  --max-budget-usd 2.00 \
+  --output-format json > result.json
+```
+
+This prompt has an open loop: "until it passes". If one error can't be fixed, Claude could try for a long time. The two flags stop it from inside.
+
+| | `--max-turns` | `--max-budget-usd` |
+|---|---|---|
+| Limits | Agentic turns: passes through the tool loop | Estimated API spend |
+| Protects against | Repeating the same attempt | Few but expensive turns, such as large files |
+| Only in print mode | Yes | Yes |
+| Error subtype in the JSON result | `error_max_turns` | `error_max_budget_usd` |
+
+A large context can make 5 turns expensive, and 40 small turns can be cheap. That's why the two limits complement each other.
+
+Set the values from normal runs. If a review takes 6 to 9 turns, 20 is a safety limit. With 8, you'd cut off good runs. If runs reach the limit often, look at the prompt or the scope before you raise the number.
+
+<Outside source="https://code.claude.com/docs/en/cli-reference">
+
+- The budget uses a client-side estimate, and Claude Code checks it after a response. The real cost can go slightly above it, so leave a margin.
+- Spend from subagents counts.
+- To choose a turn limit, count each turn with tool calls, plus one for the final text answer. Without room for that last turn, the run ends with an error and no answer.
+
+</Outside>
+
+### System prompt flags
+
+| | `--append-system-prompt` | `--system-prompt` |
+|---|---|---|
+| Default prompt of Claude Code | Kept | Removed |
+| Tool and coding guidance | Kept | You must write it |
+| Typical use | "You're reviewing for a payments team. Report only…" | A specialized agent with a different identity |
+| Risk | Low | Weaker tool use, missing safety guidance |
+
+Both have a variant that reads a file: `--append-system-prompt-file` and `--system-prompt-file`.
+
+```bash
+gh pr diff "$PR" | claude -p "Review this diff." \
+  --append-system-prompt "Focus on authorization and input validation. Skip style." \
+  --output-format json
+```
+
+**Choose between a flag and CLAUDE.md:** instructions for all work in the repository go in CLAUDE.md. Instructions for one job go in the flag.
+
+<Trap>
+"Use `--system-prompt` to add our review focus." It adds nothing: it replaces the default prompt. If the scenario wants the standard coding abilities **plus** a few rules, the answer is the append flag.
+</Trap>
+
+</Item>
+
+<Item id="D3.6.3">
+
+<Rules>
+- **The session that wrote the code shouldn't be the one that reviews it.** Start an independent instance with the diff and the criteria.
+- **A new commit triggers a new review → include the previous findings.** Ask for new or still open problems only.
+- **Say what to flag and what to skip.** A reviewer without exclusions fills the pull request with style comments.
+- **Instructions only for reviews → `REVIEW.md`. For all work → CLAUDE.md.**
+- **Don't report what CI already checks**, such as format, lint and types.
+- **Every comment needs evidence**: file, line and why it fails.
+</Rules>
+
+### Independent review
+
+The session that generated the code contains its own reasoning: "this input is validated upstream". When it reviews, it tends to accept that assumption. A new instance sees only the code and asks where the validation is.
+
+In CI you get this separation for free: each `claude -p` starts a new session, if you don't add `--continue` or `--resume`. The common mistake is to have one job "implement and then review" in the same session. D4.6 explains the pattern in detail.
+
+### Reviews after new commits
+
+A developer receives eight comments, fixes five and pushes. A review without memory comments on the other three again, and rephrases some of the fixed ones. After three commits, nobody reads the comments.
+
+Give the reviewer the state:
+
+```bash
+claude -p "Review the current diff.
+prior-findings.json holds the findings of the last review and their status.
+Report only:
+1. Problems that are new since that review.
+2. Prior findings that the current code still has. Keep their original id.
+Don't repeat findings that are fixed or that a developer dismissed." \
+  --allowedTools "Read,Grep,Glob" \
+  --output-format json --json-schema "$SCHEMA"
+```
+
+The script can then update an existing comment by its id instead of adding another one. To resume the earlier session isn't the same: you'd carry over its whole context and its assumptions. Pass the **findings**, not the conversation.
+
+If you only review the last commit, you avoid duplicates, but you miss problems between the new code and the rest of the pull request.
+
+### REVIEW.md
+
+`REVIEW.md` at the repository root contains instructions that apply **only to code review**. If you put them in CLAUDE.md, they'd also load while developers write code.
+
+```markdown
+# Review instructions
+
+## Important means
+A bug that a user can hit, a security problem, or data loss. Everything else is a nit.
+
+## Always check
+- New endpoints call `require_permission`.
+- Logs contain no customer email or address.
+
+## Skip
+- Formatting and import order: CI enforces them.
+- Files in `src/generated/` and lockfiles.
+- Missing docstrings in tests.
+
+## Limits
+Report at most five nits. Every finding needs `file:line` evidence.
+```
+
+| Text | File |
+|---|---|
+| "Amounts are integers in cents" | CLAUDE.md. Both authors and reviewers need it |
+| "Report at most five nits" | REVIEW.md |
+| "Don't comment on generated files" | REVIEW.md |
+| "Run a single test with `pytest -k`" | CLAUDE.md |
+
+When developers dismiss the same type of comment again and again, change `REVIEW.md`: add an exclusion or a precise criterion (D4.1).
+
+<Outside source="https://code.claude.com/docs/en/code-review-customize">
+
+- `REVIEW.md` is documented for the managed **Code Review** service, and the local `/code-review` command also follows it. The docs don't say that a plain `claude -p "review this"` reads it. In a job of your own, pass the text explicitly.
+- Code Review reads `REVIEW.md` from the **base or default branch**, never from the changes of the pull request, so a pull request can't loosen its own review. Exclusions, lower severities and limits for nits count only if that branch is protected.
+- The service uses three levels: **Important**, **Nit** and **Pre-existing**. It searches with several agents, verifies each candidate against the code, removes duplicates and then comments.
+
+</Outside>
+
+### Checklist for a review job
+
+1. `-p`, and a new session.
+2. The diff, plus read access to the rest of the code.
+3. CLAUDE.md for context, and review criteria with exclusions.
+4. The prior findings.
+5. A JSON schema, and a script that posts the comments.
+6. Limits for turns and budget, with an explicit state for "review not finished".
+
+<Trap>
+"The reviewer repeats comments, so post only the ones with high confidence." Confidence doesn't tell you if a finding was already reported. Repetition is a missing-context problem: give the reviewer the previous findings.
+</Trap>
+
+</Item>

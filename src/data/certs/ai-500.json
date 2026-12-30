@@ -1,5 +1,6 @@
 {
   "slug": "ai-500",
+  "vendor": "Microsoft",
   "exam": "AI-500",
   "title": "Designing and Implementing Multi-Agent AI Solutions",
   "certification": "Microsoft Certified: Multi-Agent AI Solutions Expert",
@@ -8,6 +9,7 @@
   "asOf": null,
   "reviewed": "2026-12-30",
   "minutes": null,
+  "questions": null,
   "source": "https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-500",
   "requires": "ai-103",
   "elsewhere": [

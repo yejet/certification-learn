@@ -1,0 +1,76 @@
+---
+title: "Claude Code customization: CLAUDE.md vs rules vs skills vs commands vs subagents vs hooks vs permission rules"
+items: [D3.1.3, D3.1.1, D3.1.2, D3.2.1, D3.2.2, D3.2.3, D3.3.1, D3.3.2, D3.4.2]
+---
+
+## Verdict
+
+- Every session needs it → **CLAUDE.md**
+- Only some files need it, wherever they are → **a rule with `paths`**
+- Someone starts it for one type of task → **a skill** (or a slash command)
+- It reads a lot and returns little → **a subagent**, or a skill with `context: fork`
+- It must run every time → **a hook**
+- It must never happen → **a `deny` permission rule**
+
+| | CLAUDE.md | `.claude/rules/` with `paths` | Skill | Slash command file | Subagent | Hook | Permission rule |
+|---|---|---|---|---|---|---|---|
+| Project location | `CLAUDE.md` or `.claude/CLAUDE.md` | `.claude/rules/*.md` | `.claude/skills/<name>/SKILL.md` | `.claude/commands/<name>.md` | `.claude/agents/<name>.md` | `.claude/settings.json` | `.claude/settings.json` |
+| Personal location | `~/.claude/CLAUDE.md` | `~/.claude/rules/` | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/agents/` | `~/.claude/settings.json` | `~/.claude/settings.json` |
+| Activated by | Start of the session | Work with a matching file | `/name`, or Claude by its description | `/name`, or Claude by its description | Claude delegates, or you ask | An event, such as a tool call | Each tool call |
+| Context cost | Full text, always | Only with matching files | Name and description, then the body | Same as a skill | Its result. The work stays outside | None, except its output | None |
+| Guaranteed | **No** | **No** | **No** | **No** | **No** | **Yes**, for command hooks | **Yes**, for calls that match |
+| Best content | Facts and conventions | Conventions by file type | Procedures, templates | A saved prompt | Research, review | Format, checks, audit | Prohibitions, approvals |
+| Main risk | Too long | Wrong glob | Nobody invokes it | No supporting files | It doesn't know your conversation | A bug blocks everybody | Too narrow or too broad |
+
+Sources: [memory](https://code.claude.com/docs/en/memory), [skills](https://code.claude.com/docs/en/skills), [subagents](https://code.claude.com/docs/en/sub-agents), [hooks](https://code.claude.com/docs/en/hooks), [permissions](https://code.claude.com/docs/en/permissions).
+
+## When to pick each
+
+<div className="picks">
+
+### CLAUDE.md
+- "Use `pnpm`", "amounts are in cents", "handlers never open a connection".
+- A random session would do something wrong without it.
+- A convention for one folder goes in a CLAUDE.md in that folder.
+
+### Rule with paths
+- Tests, stories, migrations or Terraform files, spread across the repository.
+- The convention has to apply without anybody asking for it.
+
+### Skill
+- Release steps, an incident report, a migration checklist.
+- It needs templates or scripts in separate files.
+- Add `context: fork` if the output is long and the task is complete in itself.
+
+### Slash command file
+- One saved prompt that already exists in `.claude/commands/`. It keeps working.
+- For new work, a skill does the same and more.
+
+### Subagent
+- Broad search in an unfamiliar codebase: Explore.
+- Independent review without the reasoning of the author.
+- A role with a limited set of tools.
+
+### Hook
+- Format after each edit, tests before the end of a turn, a log of each command.
+- A block that needs logic: "applied migrations can't be edited, new ones can".
+
+### Permission rule
+- "Never read `.env`", "ask before `terraform apply`".
+- The rule can be written as a tool and a pattern, without code.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **An `@` import doesn't save context.** It loads with its file.
+- **A rule without `paths` loads always.** The folder alone doesn't make it conditional.
+- **A command in `~/.claude/` isn't shared.** Team content goes in the repository.
+- **`context: fork` for guidelines returns nothing useful.** Fork tasks.
+- **`allowed-tools` in a skill:** the guide says that it restricts, and the docs say that it pre-approves. Real blocks come from `disallowed-tools` or a deny rule.
+- **Capital letters don't make an instruction mandatory.** Words such as *must* and *every time* in a scenario point to a hook or a permission rule.
+- **A `PostToolUse` hook can't prevent an action.** It runs after it. Use `PreToolUse`.
+
+</div>

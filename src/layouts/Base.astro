@@ -70,7 +70,7 @@ const nav = [
     </main>
     <footer class="foot">
       <div class="foot-in">
-        <p>Built from Microsoft Learn course {cert.course} and the {exam} study guide{cert.asOf && ` (skills measured as of ${longDate(cert.asOf)})`}. Checked against Microsoft docs on {longDate(cert.reviewed)}. Practice questions and flashcards are authored for study and are not official exam questions.</p>
+        <p>{cert.course ? `Built from Microsoft Learn course ${cert.course} and the ${exam} study guide` : `Built from the official ${exam} exam guide and public Claude docs`}{cert.asOf && (cert.course ? ` (skills measured as of ${longDate(cert.asOf)})` : ` (guide effective ${longDate(cert.asOf).replace(/ \d+,/, '')})`)}. Checked against {cert.vendor} docs on {longDate(cert.reviewed)}. Practice questions and flashcards are authored for study and are not official exam questions.</p>
         <p><a href={`${base}progress/`}>Progress data</a></p>
       </div>
     </footer>

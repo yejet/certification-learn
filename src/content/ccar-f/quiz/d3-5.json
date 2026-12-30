@@ -1,0 +1,110 @@
+[
+  {
+    "id": "D3.5.1-q1",
+    "item": "D3.5.1",
+    "kind": "single",
+    "stem": "You ask Claude Code to write a function that converts free-form shipping notes into structured records. You have described the rules twice, each time with more detail. Each version still groups the fields in a different way. What should you do next?",
+    "options": [
+      {"text": "Give two or three real notes, each with its expected record.", "correct": true, "why": "Concrete input and output show the transformation, so there's less to interpret than in another description."},
+      {"text": "Write a third description that defines each field in a complete paragraph.", "correct": false, "why": "Two detailed descriptions were read in different ways. More prose brings more to interpret."},
+      {"text": "Generate five versions of the function, and keep the one that looks closest.", "correct": false, "why": "This selects by luck. Claude still doesn't know what you expect for the next change."},
+      {"text": "Ask Claude to repeat your description in its own words before it writes code.", "correct": false, "why": "A paraphrase can sound right and hide the same ambiguity. It doesn't show the expected record."}
+    ]
+  },
+  {
+    "id": "D3.5.1-q2",
+    "item": "D3.5.1",
+    "kind": "single",
+    "stem": "Claude must write a rate calculator for a billing system. The rules are precise: tiers, rounding, and a limit of 200 ms for 5,000 lines. Earlier code passed review and later failed in edge cases. Which workflow gives Claude the best feedback?",
+    "options": [
+      {"text": "Write tests for tiers, edge cases and the time limit first. Then iterate on failures.", "correct": true, "why": "The tests define correct behavior before the code exists, and each failure shows a precise gap."},
+      {"text": "Have Claude write the code first. Then have it write tests that describe what the code does.", "correct": false, "why": "Tests taken from the code confirm its errors. They don't check the requirements."},
+      {"text": "Have Claude write the code with a request to consider all edge cases and to be very careful.", "correct": false, "why": "This asks for care and doesn't say what correct means. There's nothing to iterate on."},
+      {"text": "Have Claude write the code, and review it line by line. Then describe in chat what seems wrong.", "correct": false, "why": "Human review already missed the edge cases. It's also slower and less exact than a failing test."}
+    ]
+  },
+  {
+    "id": "D3.5.1-q3",
+    "item": "D3.5.1",
+    "kind": "single",
+    "stem": "Your team wants to add caching to a currency service. Nobody on the team has built a distributed cache before. You could ask Claude to implement it now, but you're worried about decisions that you don't know you have to make. What is the best first step?",
+    "options": [
+      {"text": "Ask Claude to implement a standard cache, and add missing requirements after the first incident.", "correct": false, "why": "The defaults would decide staleness and failure behavior silently, and the incident would be the review."},
+      {"text": "Write a test that checks that the second call is faster, and have Claude work until it passes.", "correct": false, "why": "This verifies one effect. The invalidation and failure decisions would still be missing."},
+      {"text": "Ask Claude to interview you about staleness, invalidation and failures before it implements.", "correct": true, "why": "The questions bring up design decisions that you haven't considered, while a change of direction is still cheap."},
+      {"text": "Give Claude three input/output examples of cached values, so that it can infer the design.", "correct": false, "why": "Examples clarify a transformation. They don't show what happens when the cache is stale or down."}
+    ]
+  },
+  {
+    "id": "D3.5.1-q4",
+    "item": "D3.5.1",
+    "kind": "single",
+    "stem": "Claude wrote a data migration that works for almost all rows. For rows where `middle_name` is null, it writes the text \"None\". What is the most effective correction?",
+    "options": [
+      {"text": "Ask Claude to handle nulls correctly in all columns, following the usual practice for migrations.", "correct": false, "why": "\"Correctly\" is undefined: null, empty text or a default? Claude would have to guess again."},
+      {"text": "Tell Claude that the output is wrong for some rows, and have it look for the cause by itself.", "correct": false, "why": "You know the input and the expected result. Withholding them makes the iteration slower and less certain."},
+      {"text": "Ask Claude to rewrite the migration, with a reminder that production data is often incomplete.", "correct": false, "why": "A rewrite puts the working part at risk, and the reminder doesn't say what the output should be."},
+      {"text": "Show one such row, the current output and the expected output, and add the case to the tests.", "correct": true, "why": "The case defines the expected behavior exactly and prevents the error from coming back."}
+    ]
+  },
+  {
+    "id": "D3.5.1-q5",
+    "item": "D3.5.1",
+    "kind": "multi",
+    "stem": "In a test-driven iteration with Claude Code, which two practices make each round useful? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Let Claude adjust an assertion whenever it conflicts with the new code.", "correct": false, "why": "That makes the suite pass without making the behavior right."},
+      {"text": "Review the tests before the implementation, and keep them fixed while Claude iterates.", "correct": true, "why": "The tests are the specification. If they change to match the code, they stop measuring it."},
+      {"text": "Tell Claude how many tests fail, and ask it to improve the overall result.", "correct": false, "why": "A count has no information about the cause."},
+      {"text": "Share the failing test's name, input, expected value and actual value.", "correct": true, "why": "This tells Claude exactly what differs, so the next change can target it."}
+    ]
+  },
+  {
+    "id": "D3.5.2-q1",
+    "item": "D3.5.2",
+    "kind": "single",
+    "stem": "A sync job has three defects: it locks a table too long, it deadlocks with the nightly report, and it skips rows when a lock times out. An engineer reported them one at a time. After each fix, one of the other two returned. What should the engineer do?",
+    "options": [
+      {"text": "Continue one at a time, but start a new session for each defect to keep it focused.", "correct": false, "why": "Each session would know even less about the other constraints, so the cycle would continue."},
+      {"text": "Describe the three defects in one message, and ask for three separate, minimal patches.", "correct": false, "why": "Separate patches ignore the interaction, which is the reason for the repeated regressions."},
+      {"text": "Describe the three defects in one message, explain how they interact, and ask for one design.", "correct": true, "why": "All three depend on the locking strategy. Claude needs the full set of constraints to solve them consistently."},
+      {"text": "Continue one at a time, but begin with the defect that has the greatest business impact.", "correct": false, "why": "The order isn't the problem. Every isolated fix changes the behavior that the others depend on."}
+    ]
+  },
+  {
+    "id": "D3.5.2-q2",
+    "item": "D3.5.2",
+    "kind": "single",
+    "stem": "A code review of a web app lists: a wrong currency symbol on the invoice page, a missing database index for search, and an outdated link in the footer. How should you give these to Claude Code?",
+    "options": [
+      {"text": "One after the other, with a plan for each fix", "correct": false, "why": "These are small, well-defined changes. Plans would add overhead without reducing risk."},
+      {"text": "In one message, with an interview before the work", "correct": false, "why": "The three fixes are clear. There are no hidden decisions that an interview would find."},
+      {"text": "One after the other, with a check after each fix", "correct": true, "why": "They don't affect each other. Small, verified steps keep each change easy to review and to revert."},
+      {"text": "In one message that asks for a common design", "correct": false, "why": "There's no common design for a symbol, an index and a link. The changes would only be mixed."}
+    ]
+  },
+  {
+    "id": "D3.5.2-q3",
+    "item": "D3.5.2",
+    "kind": "single",
+    "stem": "You have four findings in an order service. You need to decide which ones to report together. Which question helps you the most?",
+    "options": [
+      {"text": "Were the findings reported by the same reviewer on the same day?", "correct": false, "why": "The origin of a finding says nothing about whether its fix affects the others."},
+      {"text": "Would the fix for one finding change or undo the fix for another?", "correct": true, "why": "Interaction between the fixes is the criterion. If they affect each other, Claude must see them together."},
+      {"text": "Are the findings in the same source file or in different files?", "correct": false, "why": "Two unrelated defects can share a file, and one design problem can span several files."},
+      {"text": "Do the findings have the same severity in the team's tracker?", "correct": false, "why": "Severity can help to set an order. It doesn't show that two fixes interact."}
+    ]
+  },
+  {
+    "id": "D3.5.2-q4",
+    "item": "D3.5.2",
+    "kind": "single",
+    "stem": "Changing the `Order` type to support partial refunds affects the API response, the validation and the refund calculation. You want one prompt for the change. What should it contain?",
+    "options": [
+      {"text": "The three effects as separate tasks, each with an instruction to ignore the other two", "correct": false, "why": "They depend on the same type. To ignore the relation leads to incompatible changes."},
+      {"text": "A general request to support partial refunds everywhere, without a list of the effects", "correct": false, "why": "Claude could miss one of the effects, and you'd have no stated result to verify."},
+      {"text": "The three effects with their expected results, and how the type change connects them", "correct": true, "why": "Specific targets and the relation between them let Claude find a solution that satisfies all three."},
+      {"text": "The type change alone, so that Claude discovers the three effects through failing builds", "correct": false, "why": "You already know the effects. Hiding them causes the partial fixes that a combined prompt should avoid."}
+    ]
+  }
+]

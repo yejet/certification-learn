@@ -1,0 +1,11 @@
+[
+  {"id": "D4.4.1-c1", "item": "D4.4.1", "front": "Which three parts does a retry with error feedback contain?", "back": "The source document, the rejected output and the exact errors."},
+  {"id": "D4.4.1-c2", "item": "D4.4.1", "front": "When is a retry useless?", "back": "When the information isn't in what you sent: it's absent, or in an external document."},
+  {"id": "D4.4.1-c3", "item": "D4.4.1", "front": "Which errors can a retry usually correct?", "back": "Format mismatches, structural errors, values in the wrong field and a missed line. The answer is in the document."},
+  {"id": "D4.4.1-c4", "item": "D4.4.1", "front": "What question tells you if a retry can succeed?", "back": "Could a careful person find the correct value in the text that Claude received?"},
+  {"id": "D4.4.1-c5", "item": "D4.4.1", "front": "What does a Pydantic `model_validator` add to a strict schema?", "back": "Semantic rules across fields, such as sums or date order. The error text can go to Claude in the retry."},
+  {"id": "D4.4.2-c1", "item": "D4.4.2", "front": "Schema error or semantic error: which one does tool use eliminate?", "back": "The schema error, in strict mode. Values that don't add up or are in the wrong field need their own validation."},
+  {"id": "D4.4.2-c2", "item": "D4.4.2", "front": "Why extract both `stated_total` and `calculated_total`?", "back": "A difference becomes visible. With one field, Claude would choose silently."},
+  {"id": "D4.4.2-c3", "item": "D4.4.2", "front": "What is `conflict_detected` for?", "back": "It marks documents that contradict themselves, so that a person decides. Store both values."},
+  {"id": "D4.4.2-c4", "item": "D4.4.2", "front": "What does a `detected_pattern` field make possible?", "back": "Grouping dismissed findings by the code construct that triggered them, to find and correct the sources of false positives."}
+]

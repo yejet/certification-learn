@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D5.6.1-q1",
+    "item": "D5.6.1",
+    "kind": "single",
+    "stem": "In a research system, the subagents deliver findings with sources. The coordinator turns them into a flowing summary of two pages for the synthesis agent. The final report has good content, but nobody can say which source supports which statement. What is the best fix?",
+    "options": [
+      {"text": "Ask the synthesis agent to add a suitable source to each statement of the report.", "correct": false, "why": "It doesn't have the connection any more. It would choose sources that look right."},
+      {"text": "Add a list of all the sources that were used to the end of the report.", "correct": false, "why": "The reader sees the sources but not which statement each of them supports."},
+      {"text": "Let another agent search the web for a source for each statement of the report.", "correct": false, "why": "It finds sources that agree with the statement, but not the ones that it came from."},
+      {"text": "Pass on records that keep claim and source together until the report is written.", "correct": true, "why": "The connection is lost in the summary. Structured records keep it through each step."}
+    ]
+  },
+  {
+    "id": "D5.6.1-q2",
+    "item": "D5.6.1",
+    "kind": "single",
+    "stem": "Which output of a document analysis subagent is the best basis for a report with reliable citations?",
+    "options": [
+      {"text": "A summary of the document, followed by its title and its address", "correct": false, "why": "Several statements share one source, and the place that supports each of them is missing."},
+      {"text": "A list of claims, each one with document name, address, date and a short excerpt", "correct": true, "why": "Each claim can be checked by itself, and the synthesis can cite it exactly."},
+      {"text": "The full text of the document, so that the next agent can choose the quotes", "correct": false, "why": "It moves the work to the next agent and fills its context."},
+      {"text": "A list of claims, each one with a score for how reliable the subagent thinks it is", "correct": false, "why": "A score doesn't show where the claim comes from, so nobody can check it."}
+    ]
+  },
+  {
+    "id": "D5.6.1-q3",
+    "item": "D5.6.1",
+    "kind": "single",
+    "stem": "Two subagents report the same finding: \"exports rose by 6% in 2025\". One cites a ministry and the other a trade association. The coordinator removes duplicates. What should happen to this finding?",
+    "options": [
+      {"text": "It should become one record that contains both sources.", "correct": true, "why": "The reader sees one statement with two independent sources, which makes it stronger."},
+      {"text": "The record of the ministry should stay, and the other one should be deleted.", "correct": false, "why": "One of the supporting sources would disappear without a reason."},
+      {"text": "Both records should stay, so that the statement appears twice in the report.", "correct": false, "why": "It keeps the sources, but the reader could think that there are two different findings."},
+      {"text": "The two records should be replaced by a new sentence without a source.", "correct": false, "why": "The statement could no longer be checked, although two sources exist."}
+    ]
+  },
+  {
+    "id": "D5.6.1-q4",
+    "item": "D5.6.1",
+    "kind": "single",
+    "stem": "The synthesis agent cites findings with IDs such as `[F-014]`. In a check, 3% of the IDs don't exist in the list of findings. What is the most reliable measure?",
+    "options": [
+      {"text": "Tell the agent in the prompt that it may only use IDs that really exist", "correct": false, "why": "It reduces the rate, but wrong IDs can still appear and stay unnoticed."},
+      {"text": "Let the agent read its report again and confirm that all the IDs are correct", "correct": false, "why": "The same model that invented the ID would check it."},
+      {"text": "Compare the IDs with the list of findings in code, and reject unknown ones", "correct": true, "why": "Code can check whether an ID exists without error, before the report is delivered."},
+      {"text": "Use longer IDs, so that the agent can't create one of them by accident", "correct": false, "why": "The agent can still write an ID that doesn't exist. Nobody would notice without a check."}
+    ]
+  },
+  {
+    "id": "D5.6.1-q5",
+    "item": "D5.6.1",
+    "kind": "multi",
+    "stem": "The findings of the subagents are too long for the context of the synthesis agent. You want to shorten them without losing the citations. Which two measures are right? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Remove the reasoning of the subagents from what they deliver.", "correct": true, "why": "The synthesis needs the results. The path to them takes up most of the space."},
+      {"text": "Remove the publication dates, because the sources already contain them.", "correct": false, "why": "The synthesis agent doesn't see the source. Without a date, it can't put figures in order."},
+      {"text": "Shorten each excerpt to the sentence that supports the claim.", "correct": true, "why": "The evidence stays, and it needs less space."},
+      {"text": "Join the findings of a topic in one paragraph with all the sources at the end.", "correct": false, "why": "It destroys the connection between each claim and its source."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q1",
+    "item": "D5.6.2",
+    "kind": "single",
+    "stem": "A document analysis subagent finds two values for the recycling rate in 2025: 12% in a report of an agency and 19% in a study of an industry group. Both are credible. What should the subagent do?",
+    "options": [
+      {"text": "Deliver 12%, because an agency is more independent than an industry group.", "correct": false, "why": "The choice may be reasonable, but the coordinator wouldn't learn that there is a conflict."},
+      {"text": "Deliver 15.5%, because the average is closest to the truth in case of doubt.", "correct": false, "why": "Nobody measured this value. It has no source."},
+      {"text": "Finish the analysis, deliver both values with their sources, and mark the conflict.", "correct": true, "why": "The coordinator gets the full picture and can decide how to reconcile the values."},
+      {"text": "Stop the analysis, and wait until the coordinator has decided on one value.", "correct": false, "why": "The rest of the document can be analyzed. A marked conflict doesn't need a pause."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q2",
+    "item": "D5.6.2",
+    "kind": "single",
+    "stem": "A report says that two sources contradict each other about the number of electric buses: 4,000 and 11,000. In fact, the first figure is from 2022 and the second from 2026. How can you prevent this kind of error?",
+    "options": [
+      {"text": "The subagents must deliver the publication date and data period of each figure.", "correct": true, "why": "With the dates, the synthesis sees a development and not a contradiction."},
+      {"text": "The synthesis agent must always use the higher figure when two values are different.", "correct": false, "why": "It hides the development, and in other cases the higher figure may be the old one."},
+      {"text": "The subagents must use only sources from the current year for their research.", "correct": false, "why": "It prevents statements about developments and excludes valid sources."},
+      {"text": "The coordinator must remove figures that appear in only one of the sources.", "correct": false, "why": "Both figures are correct. The report would lose information."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q3",
+    "item": "D5.6.2",
+    "kind": "single",
+    "stem": "A synthesis contains findings that several studies confirm, and others on which experts disagree. How should the report present them?",
+    "options": [
+      {"text": "In one list by topic, in which each finding is written in the same neutral tone", "correct": false, "why": "The reader can't see that some of the findings are disputed."},
+      {"text": "Only the confirmed findings, so that the report doesn't contain anything uncertain", "correct": false, "why": "The disagreement is a result, too. The reader should know about it."},
+      {"text": "In one list, with the word \"possibly\" in front of each finding, to be careful", "correct": false, "why": "It weakens the confirmed findings and doesn't show which ones are disputed."},
+      {"text": "In separate sections for established and disputed findings, each with its sources", "correct": true, "why": "The structure shows how certain a statement is, and the reader can judge the different views."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q4",
+    "item": "D5.6.2",
+    "kind": "single",
+    "stem": "A report combines quarterly revenue of five companies, a sequence of news about a merger, and eight technical requirements. The first version uses bullet points for everything and is hard to read. What should you tell the synthesis agent?",
+    "options": [
+      {"text": "To write everything as flowing text, so that the report has a uniform style", "correct": false, "why": "Revenue figures and requirements are hard to compare and check in flowing text."},
+      {"text": "To use a table for the revenue, prose for the news and a list for the requirements", "correct": true, "why": "Each form fits the content: comparison, sequence and separate points."},
+      {"text": "To put everything into one large table with a column for the type of content", "correct": false, "why": "News loses its context in table cells, and the columns don't fit all the content."},
+      {"text": "To keep the bullet points, but to write shorter ones and add more headings", "correct": false, "why": "It's tidier, but figures over several quarters still can't be compared."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q5",
+    "item": "D5.6.2",
+    "kind": "single",
+    "stem": "A study says that a method \"may be associated with lower costs in small teams\". The final report says that the method \"reduces costs\". Which rule for the synthesis agent addresses the problem?",
+    "options": [
+      {"text": "Quote only studies whose results are certain and apply to all teams.", "correct": false, "why": "Few studies would remain, and useful results with limits would be lost."},
+      {"text": "Write statements in the active voice, so that they're easier to understand.", "correct": false, "why": "The style isn't the problem. The report claims more than the source."},
+      {"text": "Keep the certainty and the limits of the source when you describe its result.", "correct": true, "why": "\"May\" and \"in small teams\" are part of the finding. Without them, it's a different statement."},
+      {"text": "Add a sentence to the report that all its results should be read with caution.", "correct": false, "why": "A general warning doesn't correct a specific statement that is wrong."}
+    ]
+  }
+]

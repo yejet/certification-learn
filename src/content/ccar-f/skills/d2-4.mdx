@@ -1,0 +1,190 @@
+---
+id: D2.4
+domain: D2
+title: Integrate MCP servers into Claude Code and agent workflows
+summary: Whether you can put an MCP server in the right scope, share it without sharing its secrets, choose between a tool and a resource, make Claude prefer a capable MCP tool, and avoid building a server that already exists.
+items:
+  - id: D2.4.1
+    title: Choose the server scope and keep secrets out of the repo
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.4.2
+    title: Use resources, descriptions and existing servers well
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.4.1">
+
+<Rules>
+- **The whole team needs it → project scope:** `.mcp.json` in the repository root, committed.
+- **Only you, in every project → user scope:** `~/.claude.json`.
+- **Only you, only this project → local scope:** also `~/.claude.json`, under the project's path. It's the **default** of `claude mcp add`.
+- **Commit the reference, never the value:** `${GITHUB_TOKEN}` in `.mcp.json`, and the token in each developer's environment.
+- **Same name in two scopes → local, then project, then user.** The winning entry is used whole; fields aren't merged.
+- **Project servers ask for approval** in an interactive session. In `claude -p` and Agent SDK sessions they load without asking.
+- **All configured servers are available at the same time.** You don't switch between them.
+</Rules>
+
+### Scopes
+
+| Scope | Command | Stored in | Loads in | Shared |
+|---|---|---|---|---|
+| Local (default) | `claude mcp add ...` | `~/.claude.json`, under the project path | This project | No |
+| Project | `--scope project` | `.mcp.json` at the project root | This project | Yes, through version control |
+| User | `--scope user` | `~/.claude.json` | All your projects | No |
+
+**On the exam:** the guide compares project scope with user scope and doesn't discuss local. "A personal or experimental server" points to `~/.claude.json` in both cases. Local and user differ only in whether the server follows you to other projects.
+
+Two names cause mistakes. MCP servers aren't configured in `.claude/settings.json`, and MCP "local" isn't `.claude/settings.local.json`.
+
+### Share the server, not the secret
+
+```json
+{
+  "mcpServers": {
+    "issues": {
+      "type": "http",
+      "url": "${ISSUES_URL:-https://issues.example.com}/mcp",
+      "headers": { "Authorization": "Bearer ${ISSUES_TOKEN}" }
+    },
+    "warehouse": {
+      "command": "npx",
+      "args": ["-y", "@example/warehouse-mcp"],
+      "env": { "WAREHOUSE_DSN": "${WAREHOUSE_DSN}" }
+    }
+  }
+}
+```
+
+- `${VAR}` is replaced with the variable's value. `${VAR:-default}` uses the default when the variable is **unset**.
+- Expansion works in `command`, `args`, `env`, `url` and `headers`.
+- A missing variable without a default doesn't stop the file from loading. Claude Code warns and passes the literal text `${ISSUES_TOKEN}`, which usually ends in a 401.
+- Document the required variables in the README. The repository then says what's needed without holding any value.
+
+<Trap>
+Putting the token in `.mcp.json` "because the repository is private". It stays in the git history, everyone shares one identity, and rotating it needs a commit. The opposite error is telling each developer to add the server by hand at user scope: no secret leaks, but the configuration drifts and new members miss it.
+</Trap>
+
+### Discovery and context
+
+Claude Code connects to every configured server and discovers its tools with `tools/list`. Tools from all of them can be used together in one session, under names such as `mcp__issues__search`.
+
+<Outside source="https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search">
+
+**Discovered isn't the same as loaded.** The guide says that tools from all configured servers are discovered at connection and available at the same time. That's still true. What changed is the context cost: **tool search is on by default**, so a session starts with only tool names and server instructions, and Claude loads a full definition when it needs one.
+
+| `ENABLE_TOOL_SEARCH` | Effect |
+|---|---|
+| Unset or `true` | MCP tools are deferred |
+| `auto` or `auto:N` | Loaded up front while they're below 10% (or N%) of the context window |
+| `false` | Everything is loaded up front |
+
+Set `"alwaysLoad": true` on a server that's needed on every turn. Some older models and platforms always load everything up front.
+
+</Outside>
+
+<Outside source="https://code.claude.com/docs/en/mcp#mcp-installation-scopes">
+
+**More facts on scopes and approval.**
+
+- Below user scope come plugin servers and then claude.ai connectors (in `claude -p`, Agent SDK and VS Code sessions, connectors rank above plugins).
+- `claude mcp reset-project-choices` clears earlier approvals. A cloned repository can't approve its own servers in a folder you haven't trusted.
+- To keep a project server out of a CI run, list it in `disabledMcpjsonServers`, or start with `--strict-mcp-config` and `--mcp-config`.
+- A variable set to an **empty string** counts as set, so the default isn't used.
+- In the `url` and `headers` of a remote server, some credential variables, such as `ANTHROPIC_API_KEY` and `NPM_TOKEN`, read as empty on purpose. Copy the value to a variable with your own name if the server really needs it.
+
+</Outside>
+
+<Basics title="Check what's connected">
+`claude mcp list` shows each server and its status. `/mcp` shows the same inside a session, with tool counts and sign-in. `claude mcp get <name>` shows the details of one server.
+</Basics>
+
+</Item>
+
+<Item id="D2.4.2">
+
+<Rules>
+- **Tools act; resources inform.** An operation or a parameterized query is a tool. A catalog the agent should know about is a resource.
+- **Several exploratory calls just to learn what exists → expose a catalog as a resource:** issue summaries, a documentation tree, a database schema.
+- **Claude keeps using Grep instead of your MCP tool → improve the MCP description.** Say what it returns that Grep can't.
+- **Standard integration (Jira, GitHub, Slack) → use an existing server.** Build your own only for a workflow specific to your team.
+- **Existing server covers most of it → keep it and add a small custom server** for the missing part, instead of a fork.
+- **Trust is part of the choice.** A server that brings in external content can carry prompt injection.
+</Rules>
+
+### Tool, resource or prompt
+
+The [MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/server) separates them by who is in control:
+
+| Primitive | Controlled by | Use it for | Example |
+|---|---|---|---|
+| **Tool** | The model | Actions and queries with parameters | `create_issue`, `run_query` |
+| **Resource** | The application | Read-only context with a URI | `schema://orders`, `docs://index` |
+| **Prompt** | The user | A reusable template that someone starts | `/mcp__github__pr_review 456` |
+
+### Why a catalog helps
+
+Without a catalog, an agent that needs one table calls `list_databases`, `list_tables`, and `describe_table` six times before it writes a query. Each result stays in the context. With a resource that lists the tables, their purpose and their key columns, it goes straight to the right query.
+
+A useful catalog is **short and descriptive**: names, one line of purpose, identifiers to use in the next call. A resource that dumps 40 MB of rows only moves the problem.
+
+```json
+{
+  "uri": "schema://warehouse/tables",
+  "name": "Warehouse tables",
+  "description": "All tables with purpose, key columns and refresh time. Read it before run_query.",
+  "mimeType": "application/json"
+}
+```
+
+<Outside source="https://modelcontextprotocol.io/specification/2026-07-28/server/resources#resource-templates">
+
+**A resource can take parameters in its URI.** A direct resource has a fixed URI, such as `docs://index`. A **resource template** has a placeholder, such as `docs://pages/{page_id}`, and is listed with `resources/templates/list`. So a parameter alone doesn't make something a tool. Ask whether it reads known content by its address (resource) or searches, computes or changes something (tool).
+
+</Outside>
+
+Don't expose an **action** as a resource. Reading a resource shouldn't change anything.
+
+<Outside source="https://code.claude.com/docs/en/mcp#use-mcp-resources">
+
+**A resource isn't pushed into the context by itself.** In Claude Code, a person attaches one by typing `@server:protocol://path`. Claude also gets `ListMcpResourcesTool` and `ReadMcpResourceTool` when a connected server supports resources, so it can look for a catalog on its own. In `claude -p`, an `@` mention of a resource stays plain text. If the agent must always start from the catalog, say so in the server instructions or in the prompt.
+
+</Outside>
+
+### Make Claude choose your tool
+
+Built-in tools are familiar and general. If your code-search server is described as "Searches code", Claude has no reason to prefer it over `Grep`. Describe the difference:
+
+> Finds every caller of a function across all 40 repositories, including calls through wrappers and dependency injection. Returns repository, file, line and call type. Use it instead of Grep for "who uses this"; Grep sees only text in the current checkout.
+
+If the tool is better at one job, name that job. "Always use this tool for code" would also send simple text searches to it.
+
+<Outside source="https://code.claude.com/docs/en/mcp#tool-search-for-mcp-server-authors">
+
+With tool search on, **server instructions** matter as much as descriptions. They're loaded at the start, and they tell Claude which kind of task your server handles and when to search for its tools. Put the words that a user would type near the start.
+
+</Outside>
+
+### Build or reuse
+
+| Situation | Choice |
+|---|---|
+| Create and search tickets in a common tracker | Existing server |
+| The tracker, plus your own release checklist | Existing server, plus a small custom one for the checklist |
+| An internal system that nobody else has | Custom server |
+| A script that one person runs in one repository | Neither: a Bash command or a skill is enough |
+
+A custom server means that you own its API changes, sign-in, errors and descriptions. That price is worth paying for a workflow that makes your team different, not for an integration that others already maintain.
+
+<Trap>
+Building a custom server for a standard tracker "to control the descriptions". Test the existing server first. You can guide its use from `CLAUDE.md`, a skill or the system prompt, which costs far less than maintaining an integration.
+</Trap>
+
+<Outside source="https://code.claude.com/docs/en/mcp#find-and-build-mcp-servers">
+
+Claude Code's docs point to the **Anthropic Directory** for reviewed connectors, and tell you to verify that you trust a server before you connect it. The guide says "community MCP servers"; the decision is the same.
+
+</Outside>
+
+</Item>

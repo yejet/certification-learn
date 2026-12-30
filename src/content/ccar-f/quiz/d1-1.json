@@ -1,0 +1,182 @@
+[
+  {
+    "id": "D1.1.1-q1",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "Your customer support agent runs on the Messages API with your own loop. In the logs, Claude calls `lookup_order` for the same order four times in a row. Each call succeeds, and your code writes the result to the application log before it sends the next request. What is the most likely cause?",
+    "options": [
+      { "text": "The loop has no iteration cap, so nothing tells Claude that it has already made enough calls.", "correct": false, "why": "A cap would hide the symptom by cutting the run. Claude still wouldn't have the order data." },
+      { "text": "The model is too small to keep track of several steps, so it loses the result between requests.", "correct": false, "why": "Model size doesn't matter here: the result was never sent, so no model could use it." },
+      { "text": "The results aren't added to `messages`, so for Claude the lookup has never returned anything.", "correct": true, "why": "The API keeps no state. Claude can only reason about results that are in the history that you send." },
+      { "text": "The description of `lookup_order` is too short, so Claude doesn't understand what the tool returns.", "correct": false, "why": "A weak description leads to the wrong tool. Here Claude picks the right tool and never sees its result." }
+    ]
+  },
+  {
+    "id": "D1.1.1-q2",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "A developer productivity agent asks for three `Read` calls in one response. Two succeed, and the third fails because the file doesn't exist. You run your own loop on the Messages API. What should the next request contain after Claude's response?",
+    "options": [
+      { "text": "One user message with the two successful results, followed by a text block that explains the missing file.", "correct": false, "why": "Every `tool_use` needs its own `tool_result`. Leaving one out makes the request invalid." },
+      { "text": "Three user messages, one for each result, sent in the same order in which Claude requested the files.", "correct": false, "why": "All the results belong in one user message. Splitting them also discourages parallel calls later." },
+      { "text": "The original request again without the failed file, so that Claude can start the step from the beginning.", "correct": false, "why": "This throws away two good results and hides from Claude the fact that the file is missing." },
+      { "text": "One user message with three `tool_result` blocks, and the failed one marked with `is_error: true`.", "correct": true, "why": "Every call gets a result matched by id, and the error text lets Claude look for another path." }
+    ]
+  },
+  {
+    "id": "D1.1.1-q3",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "Your structured extraction agent reads long contracts and calls `save_record` at the end. The loop runs tools when `stop_reason` is `tool_use` and treats every other value as finished. Some long contracts are marked as finished, but no record is saved, and the last response ends in the middle of a sentence. What should you change?",
+    "options": [
+      { "text": "Treat only `end_turn` as finished, and handle `max_tokens` as a truncated response that must go on.", "correct": true, "why": "The response was cut by the output limit. Only `end_turn` says that Claude finished by itself." },
+      { "text": "Send the last response through a second model that decides whether the contract was fully processed.", "correct": false, "why": "The API already reports what happened in `stop_reason`. A second model adds cost and can be wrong." },
+      { "text": "Ask Claude in the system prompt to always finish with `save_record` before it runs out of space.", "correct": false, "why": "Claude can't avoid a hard output limit because of an instruction. The loop would still read the cut as success." },
+      { "text": "Run the loop a second time for each contract and keep the longer of the two results that you get.", "correct": false, "why": "The second run meets the same limit. Length doesn't tell you whether the output is complete." }
+    ]
+  },
+  {
+    "id": "D1.1.1-q4",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "A teammate writes the loop for a support agent. When `stop_reason` is `tool_use`, the code runs the tool and appends a user message with the `tool_result`, but it doesn't store Claude's own response. What happens on the next request?",
+    "options": [
+      { "text": "Claude continues normally, because the `tool_use_id` in the result is enough to identify the call.", "correct": false, "why": "The id must match a `tool_use` block that's present in the history. Alone, it points to nothing." },
+      { "text": "The API rebuilds the missing message from its own copy of the conversation and then continues.", "correct": false, "why": "The API is stateless. It has no copy of your conversation to rebuild from." },
+      { "text": "The request is rejected, because the result answers a `tool_use` block that isn't in the history.", "correct": true, "why": "Claude's response, with its `tool_use` blocks, has to come directly before the results." },
+      { "text": "Claude answers, but it's less accurate because it no longer sees the reasoning before the call.", "correct": false, "why": "It doesn't get that far. The history isn't valid, so there's no answer to be less accurate." }
+    ]
+  },
+  {
+    "id": "D1.1.1-q5",
+    "item": "D1.1.1",
+    "kind": "multi",
+    "stem": "You review a hand-written agent loop for a support bot. Which two behaviors are correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "When `stop_reason` is `end_turn`, it stops and uses the text of that response as the final answer.", "correct": true, "why": "`end_turn` is the signal that Claude finished its response and isn't waiting for a tool." },
+      { "text": "When `stop_reason` is `tool_use`, it runs every requested tool and sends the results back.", "correct": true, "why": "That's the normal cycle: Claude asks, your code runs, and the results go back for the next decision." },
+      { "text": "When a tool raises an exception, it removes the call from the history so that Claude isn't confused.", "correct": false, "why": "Claude should see the failure as an error result. It can then retry or choose another way." },
+      { "text": "When a response has a text block, it returns that text to the user and closes the conversation.", "correct": false, "why": "Text can come together with a `tool_use` block. The loop would stop in the middle of the work." }
+    ]
+  },
+  {
+    "id": "D1.1.1-q6",
+    "item": "D1.1.1",
+    "kind": "multi",
+    "stem": "You build a support agent directly on the Messages API. The loop has just run a tool. Which two things must the next request include? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "The system prompt, because the instructions from the first request aren't remembered by the API.", "correct": true, "why": "It's a parameter of each request. If you leave it out, that request runs without your instructions." },
+      { "text": "The session id of the conversation, so that Claude can load the previous turns by itself.", "correct": false, "why": "Sessions belong to Claude Code and the Agent SDK. The Messages API gets the full history." },
+      { "text": "The earlier messages of the conversation, together with Claude's last response and the tool result.", "correct": true, "why": "The API keeps no state, so the history that you send is all that Claude knows." },
+      { "text": "Only the new tool result, because the API stores the earlier part of the conversation for you.", "correct": false, "why": "Without the matching `tool_use` block in the history, the request isn't even valid." }
+    ]
+  },
+  {
+    "id": "D1.1.2-q1",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "You are designing a support agent. Requests mix returns, billing questions and account problems, and the next useful lookup usually depends on what the previous one shows. A colleague proposes a flowchart in code with one branch per type of request. What is the best design?",
+    "options": [
+      { "text": "Let Claude choose each lookup from the results so far, with code checks on sensitive actions.", "correct": true, "why": "The path depends on findings, so the model should choose it. Code still controls the risky steps." },
+      { "text": "Force the same four tools in the same order for every request, so that all runs are comparable.", "correct": false, "why": "Most requests don't need all four, and some need a fifth that depends on what was found." },
+      { "text": "Classify each request with keywords, and then run the fixed sequence of tools for that category.", "correct": false, "why": "A mixed request belongs to several categories, and the sequence can't react to what a lookup shows." },
+      { "text": "Build the flowchart, and add a new branch each time that a request arrives that it can't handle.", "correct": false, "why": "Mixed and unforeseen requests are the normal case here, so the tree never stops growing." }
+    ]
+  },
+  {
+    "id": "D1.1.2-q2",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "An extraction pipeline processes 8,000 supplier invoices per night. Every invoice goes through the same steps: extract fields, validate totals, save. An engineer wants to replace the script with an agent that has three tools and decides what to do next. What do you recommend?",
+    "options": [
+      { "text": "Use three agents, one for each step, with a coordinator that decides which one must work next.", "correct": false, "why": "This adds more decisions and more cost to a sequence that has no decisions in it." },
+      { "text": "Use the agent, because a model-driven loop adapts better if the format of the invoices changes.", "correct": false, "why": "Format changes affect the extraction step, which already uses Claude. The order of the steps stays the same." },
+      { "text": "Keep the fixed order in code, with Claude in the extraction step, as no result changes the order.", "correct": true, "why": "The path is known. Code runs it the same way every time and can't skip the validation." },
+      { "text": "Use the agent, but list the three steps in capital letters in the prompt so that it follows the order.", "correct": false, "why": "You'd pay for decisions that nobody needs, and the order would still be only probable." }
+    ]
+  },
+  {
+    "id": "D1.1.2-q3",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "A developer tools agent sometimes reads whole files when a search would be enough. The team wants to add a layer that detects words such as \"find\" or \"where\" in the request and enables only `Grep`. What should you try first?",
+    "options": [
+      { "text": "Give Claude clearer guidance on when to search and when to read, and let it keep all the tools.", "correct": true, "why": "The choice depends on context that Claude has. Better descriptions and guidance fix it at low cost." },
+      { "text": "Add the layer, but train a small classifier for it, because keyword lists are too fragile for this.", "correct": false, "why": "A classifier is a heavier version of the same idea. It still decides before anyone has seen a result." },
+      { "text": "Force `Grep` as the first call in every request, and let Claude choose freely from the second one.", "correct": false, "why": "Requests that name a file don't need a search. A fixed first step adds a useless call to them." },
+      { "text": "Remove `Read` from the agent, so that it must do everything with searches and short excerpts.", "correct": false, "why": "Many tasks need the full file. Removing the tool breaks work that is correct today." }
+    ]
+  },
+  {
+    "id": "D1.1.2-q4",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "Two runs of your support agent on the same complaint take different paths: one checks the shipment first, and the other checks the invoice first. Both reach the same correct resolution. An auditor asks only that refunds are never issued without a policy check. What should you do?",
+    "options": [
+      { "text": "Set the temperature to zero, so that the agent makes the same choices in every run from now on.", "correct": false, "why": "It doesn't guarantee that the policy check happens. It only makes the variation smaller." },
+      { "text": "Keep the free order for lookups, and block the refund tool in code until the policy check has run.", "correct": true, "why": "Different investigation paths are normal. The one required step gets a guarantee." },
+      { "text": "Fix the complete order of all the tools in code, so that both runs always follow the same path.", "correct": false, "why": "The auditor asked for one guarantee. Fixing everything loses the flexibility for no benefit." },
+      { "text": "Ask Claude to explain its path at the end of each case, so that the auditor can review the order.", "correct": false, "why": "An explanation after the refund doesn't prevent a refund without a check." }
+    ]
+  },
+  {
+    "id": "D1.1.3-q1",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "A code generation agent stops when its text contains \"task complete\". In 6% of the runs it stops early, after sentences such as \"the first task is complete, now I'll update the tests\". What is the right fix?",
+    "options": [
+      { "text": "Ask Claude to write a rare token such as `##DONE##` only when it has really finished all the work.", "correct": false, "why": "It's still text matching. Claude can forget the token, or mention it before the end." },
+      { "text": "Send each response to a second model that classifies whether the work is complete or still going on.", "correct": false, "why": "This adds a call and a new source of error to replace a field that's already in the response." },
+      { "text": "Look for the phrase only in the last sentence of the response, where the conclusion normally is.", "correct": false, "why": "The next variation of the wording breaks it again. The text isn't a reliable signal." },
+      { "text": "Ignore the wording, and end the loop only when the `stop_reason` of the response is `end_turn`.", "correct": true, "why": "The API gives a structured signal. It doesn't depend on how Claude writes the sentence." }
+    ]
+  },
+  {
+    "id": "D1.1.3-q2",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "Your support agent uses `for step in range(6)` as its loop and returns the last text that it has. Simple cases work. Cases with several orders end with \"Let me check the last shipment\", which goes to the customer. What should you change?",
+    "options": [
+      { "text": "Raise the number from 6 to 12, which covers the longest case that appears in the logs of this month.", "correct": false, "why": "The next longer case fails in the same way. The number still decides when the work ends." },
+      { "text": "Return a standard apology when the sixth step ends without an answer, and open a ticket for a person.", "correct": false, "why": "It's a better message for the same bug: work that was going well is still cut." },
+      { "text": "Loop until `end_turn`, and keep a much higher limit that reports the run as incomplete if it's reached.", "correct": true, "why": "The end comes from the model's signal. The limit only protects you from a runaway." },
+      { "text": "Tell Claude in the system prompt that it has six steps and that it must always answer before the last.", "correct": false, "why": "Claude would hurry through difficult cases, and the cap would still cut some of them." }
+    ]
+  },
+  {
+    "id": "D1.1.3-q3",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "In a multi-agent research system, the coordinator's loop ends when `response.content[0].type == \"text\"`. Often the coordinator writes \"I'll start with two searches\" and the searches never run. Why?",
+    "options": [
+      { "text": "A response can hold text and tool calls together, and this check treats any initial text as the end.", "correct": true, "why": "Claude often introduces its calls with a sentence. `stop_reason` would be `tool_use` here." },
+      { "text": "The coordinator ends its turn after it presents a plan, because it's waiting for the user to confirm.", "correct": false, "why": "If it had ended its turn, there would be no tool calls in the response. The code drops existing ones." },
+      { "text": "The coordinator lacks permission to run the search tools, so it announces them and then stops.", "correct": false, "why": "A permission problem would give an error result. Here the call is never even read by the code." },
+      { "text": "The coordinator's `max_tokens` is too low, so the response is cut before it reaches the tool calls.", "correct": false, "why": "The described check returns on the first block whatever comes next, also in complete responses." }
+    ]
+  },
+  {
+    "id": "D1.1.3-q4",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "You run an agent with the Claude Agent SDK in a nightly job and set `max_turns=30`. Normal runs take 8 to 14 turns. One run ends with the result subtype `error_max_turns`. How should the job treat it?",
+    "options": [
+      { "text": "As a success if the last assistant message is long enough to look like a final report on the task.", "correct": false, "why": "Length isn't a completion signal. This is the same error as reading the text to detect the end." },
+      { "text": "As a success, because 30 turns is twice the normal length and the work must be finished by then.", "correct": false, "why": "The limit says nothing about completion. The subtype tells you that it stopped before the end." },
+      { "text": "As a sign that the limit is wrong, so remove it and let the agent run until it stops by itself.", "correct": false, "why": "One long run may be a loop. Without a limit, a failure like this could spend without control." },
+      { "text": "As an incomplete run: record it, check why it took so long, and resume it if that makes sense.", "correct": true, "why": "The cap worked as a safety net. The session can be resumed if the work was going well." }
+    ]
+  },
+  {
+    "id": "D1.1.3-q5",
+    "item": "D1.1.3",
+    "kind": "multi",
+    "stem": "Your team is reviewing how an autonomous test-writing agent ends its runs. Which two practices should you keep? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "A limit of five iterations, because the average run takes between four and five of them.", "correct": false, "why": "About half of the runs would be cut. An average isn't a safe upper limit." },
+      { "text": "Continuing while the model requests tools, whatever text comes with those requests.", "correct": true, "why": "The request for tools shows that Claude is still working. The text around it is irrelevant." },
+      { "text": "A spend limit well above normal use, whose activation is reported as an unfinished run.", "correct": true, "why": "It protects against runaways without deciding when healthy work ends." },
+      { "text": "Ending the run as soon as a response doesn't have a question for the user in its text.", "correct": false, "why": "Most intermediate responses have no question. This ends the run after the first step." }
+    ]
+  }
+]

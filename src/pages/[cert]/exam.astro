@@ -6,11 +6,7 @@ import { certPaths, getCert } from '../../lib/certs';
 
 export const getStaticPaths = certPaths;
 const cert = getCert(Astro.params.cert);
-const { base, domains, domainShort, itemHref, items, elsewhere } = cert;
-const forms = [
-  { n: 50, min: 100, label: 'Full' },
-  { n: 25, min: 50, label: 'Half' },
-];
+const { base, domains, domainShort, itemHref, items, elsewhere, forms } = cert;
 const meta = {
   base,
   domains: domains.map((d) => ({ id: d.id, weight: d.weight, name: domainShort[d.id] })),
@@ -21,7 +17,7 @@ const meta = {
   <div class="page exam-page">
     <div data-setup>
       <h1>Exam simulation</h1>
-      <p class="sub">Questions are drawn by domain weight. You get no feedback until you submit, and unanswered questions count as wrong. They are authored for study, not official Microsoft questions.</p>
+      <p class="sub">Questions are drawn by domain weight. You get no feedback until you submit, and unanswered questions count as wrong. They are authored for study, not official {cert.vendor} questions.</p>
 
       <div class="resume" data-resume hidden>
         <p><strong>You have an exam in progress.</strong> <span data-resume-info></span> The clock keeps running while you are away.</p>
@@ -43,7 +39,9 @@ const meta = {
             ))}
           </div>
         </fieldset>
-        <p class="hint">{cert.minutes ? `The real ${cert.exam} gives you ${cert.minutes} minutes.` : `Microsoft doesn't state the time for ${cert.exam}; associate and expert exams give 100 minutes, or 120 with labs.`} Microsoft exams usually have 40 to 60 questions.</p>
+        <p class="hint">{cert.questions
+          ? `The real ${cert.exam} has ${cert.questions} questions in ${cert.minutes} minutes. It groups them under 4 scenarios out of 6; this simulation mixes them.`
+          : `${cert.minutes ? `The real ${cert.exam} gives you ${cert.minutes} minutes.` : `Microsoft doesn't state the time for ${cert.exam}; associate and expert exams give 100 minutes, or 120 with labs.`} Microsoft exams usually have 40 to 60 questions.`}</p>
         <button class="btn btn-primary start" type="submit">Start exam</button>
         <p class="note" data-note role="alert"></p>
       </form>
@@ -55,7 +53,7 @@ const meta = {
 
       <section>
         <h2>Practice elsewhere</h2>
-        <p class="hint">Third-party banks may still teach retired features such as Foundry workflows. Check surprising answers against Microsoft Learn.</p>
+        <p class="hint">{cert.vendor === 'Microsoft' ? 'Third-party banks may still teach retired features such as Foundry workflows. Check surprising answers against Microsoft Learn.' : 'Third-party banks may use old names or features. Check surprising answers against the Claude docs.'}</p>
         <ul class="rows">
           {elsewhere.map((e) => (
             <li><a href={e.href} rel="noopener" target="_blank">{e.name}<Icon name="external" /><span class="visually-hidden"> (opens in a new tab)</span></a><span>{e.note}</span></li>

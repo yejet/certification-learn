@@ -1,0 +1,68 @@
+---
+title: "Decomposition patterns: single agent vs prompt chaining vs dynamic decomposition vs coordinator-subagents"
+items: [D1.1.2, D1.2.1, D1.2.2, D1.3.3, D1.6.1, D1.6.2]
+---
+
+## Verdict
+
+- One context holds the whole task and a few tools solve it → **single agent**
+- You can write the steps before you start → **prompt chaining**
+- Each finding decides the next step → **dynamic decomposition**
+- Large independent parts, or too much raw material for one context → **coordinator with subagents**
+
+| | Single agent | Prompt chaining | Dynamic decomposition | Coordinator-subagents |
+|---|---|---|---|---|
+| Who decides the next step | Claude, from tool results | Your code | Claude, by updating its plan | The coordinator, which delegates |
+| Steps known before the start | Not necessary | **Yes** | **No** | The parts are, or can be mapped first |
+| Context | One, shared by everything | A small one per step | One that grows, plus a plan | One per subagent, isolated |
+| Parallel work | Parallel tool calls | Only in steps without dependencies | Rarely, each step needs the last | **Yes, its main advantage** |
+| Cost | Lowest | Predictable | Variable | Highest: each subagent pays for its own context |
+| Checkpoints | Hooks | **Between all the steps** | Plan reviews | When each report arrives |
+| Typical failure | Attention spreads over too much material | A case that has no step | Wanders without a limit | Bad split, thin briefs |
+| Limit it with | Turn and spend limits | Validation between steps | Goal, budget, evidence for each subtask | Scope borders, depth, concurrency and spend limits |
+
+## Same request, four sizes
+
+| Request | Pattern |
+|---|---|
+| "Why does this function return null?" | Single agent |
+| "Check every pull request for style, security and missing tests" | Chaining: the same passes each time |
+| "Payments fail for some customers since Tuesday" | Dynamic: nobody knows the third step yet |
+| "Compare the data protection rules of six countries, with sources" | Coordinator: six independent searches, one synthesis |
+
+They also nest. A coordinator can send one subagent to investigate dynamically and another to run a fixed chain. In a large code review, the local passes run in parallel and the integration pass comes after them: a chain with a parallel stage.
+
+## When to pick each
+
+<div className="picks">
+
+### Single agent
+- "One file", "a quick fix", "the steps share a lot of context".
+- Start here. Move on only when you can name what fails.
+
+### Prompt chaining
+- "Always the same checks", "validate before the next step", "predictable cost".
+- Put a check in code between the steps, because an early error goes all the way down.
+
+### Dynamic decomposition
+- "Unknown cause", "legacy code", "it depends on what we find".
+- Map, prioritize, act, update the plan. Set a budget and a stopping rule.
+
+### Coordinator-subagents
+- "Independent topics", "different sources", "raw output fills the context".
+- Complete briefs, territories that don't overlap, all traffic through the coordinator, and a coverage check at the end.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- More agents don't mean better answers. If the parts depend on each other, subagents add delay and lose context.
+- Parallel work reduces **time**, not token cost.
+- Uneven depth in a large review is an attention problem. A larger context window doesn't solve it: separate passes do.
+- A fixed order run by a coordinator that always calls everyone is a chain with extra cost.
+- Dynamic decomposition isn't the advanced answer to everything. For audited, repeated work, it's the wrong one.
+- If a topic is missing from the final report and every subagent succeeded, look at the coordinator's **split**.
+
+</div>

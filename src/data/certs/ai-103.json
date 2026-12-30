@@ -1,5 +1,6 @@
 {
   "slug": "ai-103",
+  "vendor": "Microsoft",
   "exam": "AI-103",
   "title": "Developing AI Apps and Agents on Azure",
   "certification": "Microsoft Certified: Azure AI Apps and Agents Developer Associate",
@@ -8,6 +9,7 @@
   "asOf": "2026-04-16",
   "reviewed": "2026-12-30",
   "minutes": 100,
+  "questions": null,
   "source": "https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-103",
   "requires": null,
   "elsewhere": [

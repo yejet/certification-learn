@@ -1,0 +1,241 @@
+---
+id: D5.1
+domain: D5
+title: Manage conversation context to preserve critical information across long interactions
+summary: Whether you can keep exact facts alive when history is summarized, stop tool output from filling the window, and arrange long inputs so that nothing important sits where the model may miss it.
+items:
+  - id: D5.1.1
+    title: Keep exact facts outside the summary
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.1.2
+    title: Trim tool output and order long inputs
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.1.3
+    title: Budget history, sliding windows and tool definitions
+    priority: medium
+    sources: [gaps/D5]
+---
+
+<Item id="D5.1.1">
+
+<Rules>
+- **Summaries keep the story and lose the numbers.** Amounts, dates, percentages, IDs and promises are the first things to blur.
+- **Put exact facts in a separate "case facts" block** that goes into every request and is never summarized.
+- **Your code should fill it from tool results**, not from the model's memory of the conversation.
+- **Record what the customer expects**, in their terms: "wants a refund to the original card before 14 March".
+- **Several issues in one session → one record per issue**, with its own IDs, amounts and status.
+- **A better summary prompt helps, but it doesn't guarantee.** Facts that must survive don't belong in the summary at all.
+</Rules>
+
+### What progressive summarization does
+
+| In the conversation | After one summary | After two |
+|---|---|---|
+| "Charged 249.90 on 3 March, order 77120-B" | "Was overcharged on a March order" | "Has a billing problem" |
+| "Your colleague promised 15% off" | "Expects a discount" | (gone) |
+| "I need it before my trip on the 14th" | "It's urgent" | "Is frustrated" |
+
+Each pass summarizes the previous summary, so the loss adds up. The agent then asks again for the order number, or refunds the wrong amount with full confidence.
+
+### Two layers
+
+```python
+case_facts = {
+    "customer_id": "C-88213",
+    "issues": [
+        {"id": 1, "type": "refund", "order": "77120-B", "amount": "249.90 EUR",
+         "charged_on": "2026-03-03", "status": "return received"},
+        {"id": 2, "type": "address change", "order": "77410-A", "status": "open"},
+    ],
+    "customer_expectations": ["Refund to original card before 2026-03-14"],
+    "commitments_made": ["Email confirmation today"],
+}
+
+
+def build_user_turn(text: str) -> dict:
+    return {
+        "role": "user",
+        "content": f"<case_facts>{json.dumps(case_facts)}</case_facts>\n{text}",
+    }
+```
+
+- **Layer 1, facts:** structured, exact, updated by code after each tool result. It overrides the summary when they disagree.
+- **Layer 2, narrative:** the summary of older turns, which can be imprecise without harm.
+
+Facts have one owner. If the refund status changes from "pending" to "sent", replace the value. Don't append a second one and let the model choose.
+
+### Several issues in one conversation
+
+A customer brings up a refund, an address change and a double charge. In one mixed history, the amount of one issue drifts to another. Separate records let the agent finish issue 1, return to issue 2 with the correct order number, and give a closing summary that covers all three.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions">
+
+**Where to put the block.** On models with preserved thinking, a change to the system prompt, the tools or an earlier message invalidates the thinking blocks that come after it, and the request can fail with a 400 error. Keep the system prompt stable, and send the updated facts in the **newest user message**, as the code above does. Blocks from earlier turns stay in the history as they were sent, so say in the system prompt that the **latest** block is the valid one. The guide asks only that the block be in every prompt and outside the summarized history.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/compaction-threshold">
+
+**The API can write the summary for you.** Server-side compaction (beta) replaces older turns with a `compaction` block once the input reaches a trigger: 150,000 tokens by default, 50,000 at least. Its `instructions` parameter **replaces** the default prompt. Compaction is still a summary, so the facts block remains necessary.
+
+</Outside>
+
+<Trap>
+"Use a model with a larger context window so that you never summarize." It postpones the problem, costs more on each turn, and leaves the key amount buried in the middle of a long history.
+</Trap>
+
+</Item>
+
+<Item id="D5.1.2">
+
+<Rules>
+- **Trim before the result enters the context.** An order lookup with 40 fields should give the agent the five that matter for a return.
+- **Trim in the tool or in a hook**, not with a prompt that asks the model to ignore fields. Ignored tokens are still sent on every turn.
+- **Lost in the middle:** information at the start and end of a long input is used reliably; the middle is where findings get missed.
+- **Lead with the key findings**, then give the details under clear headers.
+- **Ask subagents for structured facts**: value, source, date, relevance. Not their reasoning, and not full pages.
+- **Keep metadata when you trim.** Dates, sources and method are small and can't be recovered later.
+</Rules>
+
+### Trim tool output
+
+Every tool result stays in the history and is sent again on each turn. Ten lookups with 40 fields weigh more than the conversation itself.
+
+```python
+RETURN_FIELDS = ("order_id", "status", "delivered_on", "total", "return_window_ends")
+
+
+def for_returns(order: dict) -> dict:
+    return {k: order[k] for k in RETURN_FIELDS if k in order}
+```
+
+| Where to trim | Pick it when |
+|---|---|
+| Inside your own tool | You own the tool, and most callers need the same fields |
+| A `PostToolUse` hook | The tool belongs to someone else, such as a community MCP server (D1.5) |
+| A second tool, such as `get_order_details` | The other fields are needed now and then |
+| A subagent | The raw material is long and you need only the conclusion |
+
+Don't trim silently. If the agent may need more, say in the tool description which fields are left out and how to get them.
+
+### Order long inputs
+
+When a coordinator passes 12 findings to a synthesizer, position matters:
+
+```text
+## Key findings (read first)
+1. Demand fell 8% in 2025 [S3]
+2. Two sources disagree on the 2026 forecast [S5, S9]
+
+## Details by topic
+### Demand
+...
+### Forecast
+...
+
+## Task
+Write the summary. Cover every key finding.
+```
+
+- The summary at the top protects the important points from the middle position.
+- Headers let the model find a section again.
+- Two passes, or one pass per section, beat a single huge prompt when every section needs the same attention.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting">
+
+**The docs add an order for long prompts** (20,000 tokens or more): put the documents **at the top** and the question and instructions **at the end**. Queries at the end improved quality by up to 30% in tests. Wrap each document in tags with its source, and ask for relevant quotes first. It fits the guide's advice: findings summary, detailed material, then the task.
+
+</Outside>
+
+### Reduce what upstream agents return
+
+If the synthesizer has a limited budget, fix the **producer**. A research subagent that returns 6,000 words of reasoning makes the synthesizer do the extraction again. Ask for records:
+
+```json
+{
+  "claim": "Demand for heat pumps fell 8% in 2025",
+  "source": "https://example.org/report",
+  "published": "2026-02-11",
+  "method": "Survey of 1,200 installers",
+  "relevance": 0.9
+}
+```
+
+<Trap>
+Telling the synthesizer to "pay equal attention to all sections". An instruction doesn't remove a position effect. Change the structure: findings first, headers, or separate passes.
+</Trap>
+
+</Item>
+
+<Item id="D5.1.3">
+
+<Rules>
+- **The Messages API has no memory.** Send the complete relevant history on each request, or the model loses the thread.
+- **Everything shares one window:** system prompt, tool definitions, messages, tool results, and the output.
+- **A sliding window drops the oldest turns.** It's cheap and predictable, and it forgets early commitments. Pair it with a facts block.
+- **Apply the window to retrieved results too.** Old search results are usually the largest and least useful part.
+- **Never separate a tool call from its result** when you cut the history.
+- **Tool definitions are a fixed cost on every request.** Remove unused tools or load them on demand.
+</Rules>
+
+### What fills the window
+
+| Part | Grows with | How to reduce it |
+|---|---|---|
+| System prompt | Your edits | Move rare instructions to skills or tools |
+| Tool definitions | Number of tools | Fewer tools per agent, tool search |
+| History | Turns | Summary or sliding window, plus facts |
+| Tool results | Calls and their size | Trim at the source, clear old results |
+| Output | The request | A clear length and format |
+
+### Pick a history strategy
+
+| Strategy | Keeps | Loses | Use it when |
+|---|---|---|---|
+| Full history | Everything | Budget and focus | Short conversations |
+| Sliding window | Recent turns, word for word | All older turns | Turns are fairly independent |
+| Summary | The gist of the older turns | Exact values | Long, connected conversations |
+| Summary, recent turns and facts | Gist, recent detail, exact values | Older wording | **Support cases, long agent runs** |
+
+"The agent forgot what the customer said two messages ago" isn't a window problem. It usually means that the code sends only the last message. Check that the whole `messages` array is passed, including assistant turns and `tool_result` blocks.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/context-editing">
+
+**Tool result clearing** is a sliding window for tool results that runs on the server. With the beta header `context-management-2025-06-27`:
+
+```python
+context_management={
+    "edits": [
+        {
+            "type": "clear_tool_uses_20250919",
+            "trigger": {"type": "input_tokens", "value": 60000},
+            "keep": {"type": "tool_uses", "value": 5},
+            "exclude_tools": ["get_policy"],
+        }
+    ]
+}
+```
+
+By default it starts at 100,000 input tokens, keeps the last 3 tool uses, and leaves a placeholder where a result was removed. Your application still holds the full history. For most long conversations the docs recommend server-side compaction first, and context editing for finer control.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking">
+
+**Client-side cuts have a side effect.** On models with preserved thinking, deleting or rewriting earlier messages invalidates later thinking blocks and can return a 400 error. The API's own context management never does this, so prefer it on those models. If your own code must cut or summarize, [remove the thinking blocks of the turns that you keep](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions), and cut rarely, in large steps.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context">
+
+**Tool definitions.** The docs give about 55,000 tokens for a typical setup with five MCP servers, and suggest tool search from about 10 tools. Prompt caching makes repeated definitions cheaper. It doesn't free any space in the window. For many calls with large intermediate results, programmatic tool calling lets Claude process them in code, so only the final output enters the context.
+
+</Outside>
+
+<Trap>
+A sliding window of the last 10 messages for a support agent, with no facts block. The order number and the promised date were in message 2, so the agent asks for them again at message 13.
+</Trap>
+
+</Item>

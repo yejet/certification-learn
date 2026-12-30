@@ -1,0 +1,166 @@
+---
+id: D5.6
+domain: D5
+title: Preserve information provenance and handle uncertainty in multi-source synthesis
+summary: Whether every claim in a report can still be traced to its source after several agents have handled it, and whether conflicts, dates and gaps reach the reader instead of being smoothed over.
+items:
+  - id: D5.6.1
+    title: Keep claim-source mappings through every step
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.6.2
+    title: Report conflicts, dates and content types faithfully
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.6.1">
+
+<Rules>
+- **Attribution is lost when findings are summarized into prose.** Once "8% fall" and "source 3" are separated, nobody can join them again with certainty.
+- **Pass records, not paragraphs:** claim, source, excerpt, date.
+- **Every step must keep the mapping.** One agent that rewrites it as text breaks the chain for all that follow.
+- **When two findings merge, merge their sources too.**
+- **Don't rebuild citations at the end.** A model that looks for a source afterwards finds one that looks right.
+- **A claim without a source is marked or removed**, not polished.
+</Rules>
+
+### The record
+
+```json
+{
+  "id": "F-014",
+  "claim": "Heat pump sales fell 8% in 2025",
+  "sources": [
+    {
+      "name": "Installer Survey 2026",
+      "url": "https://example.org/survey-2026",
+      "excerpt": "unit sales declined by 8 percent year on year",
+      "published": "2026-02-11",
+      "data_period": "2025"
+    }
+  ],
+  "method": "Survey of 1,200 installers in 9 countries"
+}
+```
+
+| Field | Protects against |
+|---|---|
+| `id` | Losing the link when the text is rewritten |
+| `excerpt` | A claim that says more than its source |
+| `url`, `name` | Citations that can't be checked |
+| `published`, `data_period` | Reading an old figure as a current one |
+| `method` | Comparing figures that measure different things |
+
+### Follow it through the pipeline
+
+1. **Researcher:** returns records. Its prompt says that prose without records isn't accepted.
+2. **Coordinator:** removes duplicates by claim. The merged record keeps **both** sources.
+3. **Synthesizer:** writes the text and cites IDs: "Sales fell 8% [F-014]".
+4. **Report step:** your code turns each ID into a reference and rejects IDs that don't exist.
+
+The last step is a plain code check, and it finds invented citations:
+
+```python
+import re
+
+
+def unknown_citations(report: str, findings: dict[str, dict]) -> set[str]:
+    cited = set(re.findall(r"\[(F-\d+)\]", report))
+    return cited - findings.keys()
+```
+
+Check the other direction too: key findings that nobody cites were probably lost.
+
+### Context limits and provenance
+
+When the synthesizer has a small budget, cut the **reasoning and long text**, not the sources. Ten records with a one-line excerpt take little room, and they keep everything that a citation needs.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/citations">
+
+**The Messages API has a citations feature.** Set `"citations": {"enabled": true}` on each `document` block, and Claude's answer comes in text blocks with the cited passage and its position. Either all the documents in a request have it or none do. It can't be combined with structured outputs (`output_config.format`): the API returns a 400 error. Its positions refer to the documents of that request, so between agents you still need your own mapping.
+
+</Outside>
+
+<Trap>
+Adding "always cite your sources" to the synthesizer's prompt when the researchers return plain summaries. The sources never reached it, so it will leave them out or invent them. Fix the output of the researchers.
+</Trap>
+
+</Item>
+
+<Item id="D5.6.2">
+
+<Rules>
+- **Two credible sources disagree → report both values, with their sources.** Don't choose one and don't average them.
+- **Check the dates first.** A 2023 figure and a 2026 figure may both be right: that's change, not conflict.
+- **The analyst finishes the job and marks the conflict.** The coordinator decides how to reconcile it before the synthesis.
+- **Separate established findings from contested ones** in the structure of the report.
+- **Keep the source's own caution.** "May reduce" must not become "reduces".
+- **Fit the format to the content:** financial data in tables, news as prose, technical findings as lists.
+</Rules>
+
+### Is it really a conflict?
+
+| Two figures differ because | What it is | What to write |
+|---|---|---|
+| They're from different years | A trend | Both, in order of time |
+| They cover different populations | A difference in scope | Both, with their scope |
+| They use different methods | A difference in method | Both, with the method |
+| Same period, scope and method | **A real conflict** | Both, attributed, marked as contested |
+
+You can answer that only if the **publication date, data period and method** came with the finding. That's why the subagents must return them. If they don't, the synthesizer sees two numbers that seem to contradict each other.
+
+### Who does what
+
+```json
+{
+  "topic": "Battery recycling rate, EU",
+  "status": "conflicting",
+  "values": [
+    { "value": "12%", "source": "Agency report", "published": "2026-03-02", "data_period": "2025", "method": "Plant registry" },
+    { "value": "19%", "source": "Industry group", "published": "2026-04-20", "data_period": "2025", "method": "Member survey" }
+  ],
+  "note": "Same year. The survey covers members only."
+}
+```
+
+- **The document analyst** includes both values and the note. It doesn't stop, and it doesn't pick a winner.
+- **The coordinator** decides: ask for a third source, prefer the registry **and say why**, or keep it as contested.
+- **The synthesizer** receives that decision and writes it down. It doesn't have to settle the conflict on its own.
+
+### Structure of the report
+
+```text
+## Established findings
+Claims with several independent sources.
+
+## Contested or uncertain
+- Recycling rate 2025: 12% (Agency, plant registry) or 19% (Industry group, member survey).
+  The survey covers members only.
+
+## Not covered
+- Recycling capacity after 2030: no source could be read.
+```
+
+A reader who sees "about 15%" can't know that nobody ever measured 15%. An average is a new claim without a source.
+
+### Content types
+
+| Content | Format | What a uniform format loses |
+|---|---|---|
+| Financial or numeric series | Table | Comparison across periods |
+| News and events | Prose, in order of time | Cause and sequence |
+| Technical findings | Structured list | Separate, checkable points |
+| Quotations | Exact words with the source | The speaker's meaning |
+
+Forcing everything into bullet points is easy to build and hard to read. Tell the synthesizer the type of each block, or let the subagent mark it.
+
+<Trap>
+"Prefer the most recent source" as a general rule. A newer publication can use older data, or a weaker method. Recency helps to read a **trend**; it doesn't settle a conflict about the same period.
+</Trap>
+
+<Trap>
+"Prefer the source with the higher authority" inside a subagent, without a note. The choice may be reasonable, but the reader and the coordinator never learn that there was a choice.
+</Trap>
+
+</Item>

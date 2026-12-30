@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D2.1.1-q1",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "Your research system has the tools `search_filings` and `search_news`. Requests such as \"what did the company report as revenue?\" often go to `search_news`. You're rewriting the description of `search_filings`. Which text will improve selection the most?",
+    "options": [
+      {"text": "\"Searches official company filings by company name or ticker. Returns figures with period and page. Use it for reported numbers; for press coverage or reactions, use `search_news`.\"", "correct": true, "why": "It gives the content, the input, the output and the boundary with the sibling tool. Claude can match a request about reported revenue to it."},
+      {"text": "\"Searches filings in an Elasticsearch index that is refreshed every night at 02:00 UTC. Uses BM25 ranking, retries failed queries twice and caches the results for one hour.\"", "correct": false, "why": "All of this is implementation. None of it tells Claude which requests belong here and which belong to `search_news`."},
+      {"text": "\"IMPORTANT: this is the most accurate search tool available. ALWAYS call it first for any question about a company, and only then consider the other search tool.\"", "correct": false, "why": "It pushes every company question here, including the ones that need news. Emphasis replaces the boundary instead of defining it."},
+      {"text": "\"Searches documents about companies. Accepts a text query and an optional result limit, and returns a list of matching documents sorted by their relevance to the query.\"", "correct": false, "why": "This would describe `search_news` equally well. Two tools with interchangeable text give Claude no basis for a choice."}
+    ]
+  },
+  {
+    "id": "D2.1.1-q2",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "A customer support agent picks the right tool in 96% of tests that contain only the tool definitions. In the full agent, the rate is 71%. Many failures are order questions that contain the word \"account\", such as \"which account did you charge for my order?\". The system prompt says: \"When the message mentions an account, call `get_account_status`.\" What should you change?",
+    "options": [
+      {"text": "Extend the description of the order tool with more example questions that contain the word \"account\".", "correct": false, "why": "The descriptions already work in isolation. The rule in the prompt would still compete with them on the same word."},
+      {"text": "Give the agent a larger model, because it has to weigh a long prompt against several tool definitions.", "correct": false, "why": "The model follows the instruction that it was given. A larger one would follow the same faulty rule."},
+      {"text": "Rewrite the prompt rule so that it describes the customer's intent, not a word that the message contains.", "correct": true, "why": "The keyword rule creates an association that overrides good descriptions. A rule about intent removes the conflict."},
+      {"text": "Force `get_account_status` only on the first request, and leave the tool choice open after that.", "correct": false, "why": "It would make the wrong call certain for every order question on the first turn."}
+    ]
+  },
+  {
+    "id": "D2.1.1-q3",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "An agent always chooses `schedule_pickup` at the right moment, but in 30% of the calls it sends `\"tomorrow afternoon\"` in the `window` field. The tool needs an ISO 8601 interval. What is the best fix?",
+    "options": [
+      {"text": "Rename the tool to `schedule_pickup_iso8601` so that the required format is visible in the tool name.", "correct": false, "why": "The name affects selection, and selection already works. It doesn't show what a valid interval looks like."},
+      {"text": "Document the format in the description of the `window` parameter and add a valid example value.", "correct": true, "why": "The fault is in the argument, not in the choice of tool. The parameter text and an example show the expected shape."},
+      {"text": "Set `tool_choice` to force `schedule_pickup`, so that the model concentrates on its input schema.", "correct": false, "why": "Forcing guarantees the call, which already happens. It doesn't make the arguments correct."},
+      {"text": "Split the tool in two, one for morning pickups and one for afternoon pickups, with no `window`.", "correct": false, "why": "It removes precision that the tool needs and adds a selection decision, all to avoid documenting one field."}
+    ]
+  },
+  {
+    "id": "D2.1.1-q4",
+    "item": "D2.1.1",
+    "kind": "multi",
+    "stem": "In a developer productivity agent, `find_owner(service_id)` causes two problems. Claude passes the name of the service instead of its ID, and it reports \"the owner service is down\" when the tool returns an empty list. Which two additions to the description address these problems? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The format of `service_id`, with an example and the tool that returns it", "correct": true, "why": "It tells Claude what a valid ID looks like and how to get one when it has only a name."},
+      {"text": "The meaning of an empty list: the service exists but has no registered owner", "correct": true, "why": "It explains an edge case, so an empty result is no longer read as a failure."},
+      {"text": "The average response time of the tool and the database that it reads", "correct": false, "why": "Neither fact helps Claude to build the argument or to interpret the result."},
+      {"text": "A statement that this tool must be preferred over every other lookup tool", "correct": false, "why": "Selection isn't the problem here, and a blanket preference would create new wrong calls."}
+    ]
+  },
+  {
+    "id": "D2.1.1-q5",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "The description of `apply_credit` says: \"Do not use for amounts above 100 USD.\" Over a month, the support agent respected it in 98% of the cases. Finance now requires that no credit above 100 USD is ever applied without approval. What should you do?",
+    "options": [
+      {"text": "Move the limit to the first sentence of the description and write it in capital letters.", "correct": false, "why": "It may raise the rate, but a description only guides the model. Finance asked for a guarantee."},
+      {"text": "Add four examples to the system prompt in which the agent refuses a credit above the limit.", "correct": false, "why": "Examples improve the behavior but leave it probabilistic, like the description."},
+      {"text": "Ask the agent to confirm in its answer that the amount is within the limit before each call.", "correct": false, "why": "The same model that breaks the rule would be the one that confirms it."},
+      {"text": "Check the amount in code, in the tool or in a hook, and reject a call that is above the limit.", "correct": true, "why": "Code runs on every call, whatever the model decides. The description can stay as guidance."}
+    ]
+  },
+  {
+    "id": "D2.1.2-q1",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "A research system has `process_source` for web pages and `process_file` for uploaded PDFs. Both descriptions say \"Processes content and returns insights\". Web pages are often sent to `process_file`, which can't read them. Your code depends on the different output of each tool. What should you do first?",
+    "options": [
+      {"text": "Merge them into one `process` tool with a free-text instruction that says which kind of content it is.", "correct": false, "why": "The model would still have to state the kind of content, and your code would lose the two known outputs."},
+      {"text": "Catch the failure in `process_file` and send the same input to `process_source` automatically.", "correct": false, "why": "It hides the wrong choice, costs an extra call each time, and leaves the overlap in place."},
+      {"text": "Rename them after their source, such as `extract_web_page`, and give each one a description of its own.", "correct": true, "why": "Names and descriptions that show the source remove the overlap, and both outputs stay as they are."},
+      {"text": "Add six examples of correct choices to the system prompt and keep both of the tools unchanged.", "correct": false, "why": "Two tools with the same text remain ambiguous for every request that the examples don't cover."}
+    ]
+  },
+  {
+    "id": "D2.1.2-q2",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "In a data extraction system, the tool `analyze_contract(document, instruction)` returns a list on some calls, a paragraph on others, and sometimes a judgment about a clause. The step that reads its output fails in 15% of the cases. Which change solves the cause?",
+    "options": [
+      {"text": "Replace it with separate tools for extracting, summarizing and checking, each with its own output.", "correct": true, "why": "One tool is doing three jobs. Separate tools give each job a defined input and output that your code can rely on."},
+      {"text": "Tell the model to end every `instruction` with \"answer in JSON\", and parse the text that comes back.", "correct": false, "why": "The JSON would still have a different shape for each job, because the instruction decides what is returned."},
+      {"text": "Retry the call with the same instruction when the output can't be parsed, up to a limit of three times.", "correct": false, "why": "Nothing changes between the attempts. The contract of the tool is missing, not the luck of one call."},
+      {"text": "Run the tool with a more capable model, so that it returns the same structure for similar instructions.", "correct": false, "why": "A better model still has no definition of the expected structure for each job."}
+    ]
+  },
+  {
+    "id": "D2.1.2-q3",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "A developer productivity agent has `get_branch`, `get_commits` and `get_ci_status`. All are read-only, take the same pull request number, and are called in the same order in 95% of the sessions. You want fewer turns and fewer tool definitions. What should you do?",
+    "options": [
+      {"text": "Keep the three tools and tell the agent in the system prompt to call them always in that order.", "correct": false, "why": "The order is already right. The number of turns and definitions wouldn't change."},
+      {"text": "Replace them with one `get_pull_request_overview` tool that returns the relevant fields.", "correct": true, "why": "They're steps of one operation, with the same input and the same risk, so merging removes calls without hiding a decision."},
+      {"text": "Move the three tools to a subagent that calls them and returns its own summary of the result.", "correct": false, "why": "It adds an agent and its context to do what one function can do."},
+      {"text": "Split each tool by repository, so that every definition is shorter and easier to choose.", "correct": false, "why": "It multiplies the definitions and adds a choice that isn't needed."}
+    ]
+  },
+  {
+    "id": "D2.1.2-q4",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "To reduce the number of tools, a colleague proposes `manage_refund(action)` with the actions `read`, `issue` and `reverse`. In your support agent, approvals are configured by tool name: reading a refund runs freely, and issuing or reversing one needs approval. What do you recommend?",
+    "options": [
+      {"text": "Accept the proposal, and tell the agent to ask for approval when `action` isn't `read`.", "correct": false, "why": "The approval would depend on the model remembering an instruction, instead of on the configuration."},
+      {"text": "Accept the proposal, and require approval for every call to `manage_refund`.", "correct": false, "why": "Each harmless status check would wait for a person. The merge would make the agent slower and not safer."},
+      {"text": "Accept the proposal, and approve every call, because the tool can validate the action.", "correct": false, "why": "Validation checks that the action exists. It doesn't replace the approval that was required."},
+      {"text": "Keep the read operation in a tool of its own, apart from the operations that write.", "correct": true, "why": "A read and a write carry different risk. Separate tools let you allow one and control the other."}
+    ]
+  },
+  {
+    "id": "D2.1.2-q5",
+    "item": "D2.1.2",
+    "kind": "multi",
+    "stem": "You rename the tool `find_docs` to `search_design_docs` and improve its description. In your Agent SDK application, Claude now rarely calls it, and each call asks for approval, which didn't happen before. Which two places should you check? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The model version, because new tool names need a more recent model", "correct": false, "why": "Claude reads names and descriptions on each request. No model has to know a tool name in advance."},
+      {"text": "The output of the tool, because a renamed tool must return a new schema", "correct": false, "why": "The name and the output are independent. A rename doesn't require another schema."},
+      {"text": "The system prompt, for instructions that still name `find_docs`", "correct": true, "why": "An instruction that points to a tool that no longer exists steers Claude away from the new name."},
+      {"text": "The `allowed_tools` option, for an entry with the old tool name", "correct": true, "why": "Pre-approval works by name. The old entry doesn't match the new tool, so each call asks again."}
+    ]
+  }
+]

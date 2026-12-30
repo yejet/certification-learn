@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D4.5.1-q1",
+    "item": "D4.5.1",
+    "kind": "single",
+    "stem": "An insurer wants to extract new fields from 90,000 closed claims. The results are for a report next month. For 200 of these claims, a lawyer needs the data at a hearing this afternoon. How do you process them?",
+    "options": [
+      {"text": "The 200 claims with synchronous calls now, and all the others with the Message Batches API.", "correct": true, "why": "Only the 200 have a deadline that a batch can't guarantee. The rest can wait and costs half."},
+      {"text": "All claims with the Message Batches API, and the 200 at the beginning of the first batch.", "correct": false, "why": "The position in a batch gives no priority, and a batch can take up to 24 hours."},
+      {"text": "The 200 claims in their own small batch, because small batches have a guaranteed time.", "correct": false, "why": "Small batches are often fast, but there's no guarantee for any size."},
+      {"text": "All claims with synchronous calls, so that the 200 and the others have the same quality.", "correct": false, "why": "The API doesn't change the quality of the model. You'd pay twice as much for the archive."}
+    ]
+  },
+  {
+    "id": "D4.5.1-q2",
+    "item": "D4.5.1",
+    "kind": "single",
+    "stem": "An agent for customer cases calls `lookup_order`, reads the result, and then decides whether to call `process_refund`. A developer wants to process 2,000 old cases at night and puts each complete case in one batch request. What is the problem?",
+    "options": [
+      {"text": "One batch can't run at night, because the processing starts only when a client is connected.", "correct": false, "why": "Batches run asynchronously. No open connection is needed."},
+      {"text": "One batch request can't stop to run your tools and continue with their results.", "correct": true, "why": "The agent needs several turns with its own tools. The batch request ends when Claude asks for the first tool."},
+      {"text": "One batch can't contain more than 1,000 requests, so the cases have to be divided.", "correct": false, "why": "2,000 requests are far below the limit of a batch. The number isn't the problem."},
+      {"text": "One batch request can't contain any definitions of tools or a system prompt.", "correct": false, "why": "Both are possible in a batch. The missing part is the execution of your tool during the request."}
+    ]
+  },
+  {
+    "id": "D4.5.1-q3",
+    "item": "D4.5.1",
+    "kind": "single",
+    "stem": "Which of these workflows is the best candidate for the Message Batches API?",
+    "options": [
+      {"text": "Researching with an agent that chooses each call to your own search tool from the last result", "correct": false, "why": "The turns depend on results from your tools, so they don't fit in one batch request."},
+      {"text": "Checking a database migration in the deployment pipeline before it's applied", "correct": false, "why": "The deployment waits for the result. That's a blocking step."},
+      {"text": "Summarizing a support case while the customer waits to be connected to a person", "correct": false, "why": "The summary is needed within seconds. An answer after hours is useless."},
+      {"text": "Generating unit tests each night for the modules that changed, for review the next day", "correct": true, "why": "The work isn't blocking, the volume is predictable, and nobody waits for the answer."}
+    ]
+  },
+  {
+    "id": "D4.5.1-q4",
+    "item": "D4.5.1",
+    "kind": "multi",
+    "stem": "You're explaining the Message Batches API to a team that extracts data from archived documents. Which two statements are correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "It costs half of the standard price, and the processing can take up to 24 hours.", "correct": true, "why": "These are the two sides of the trade: a lower price for an uncertain time."},
+      {"text": "It returns the results in the order of the requests, so no identifier is needed.", "correct": false, "why": "The order isn't guaranteed. The `custom_id` connects a result with its request."},
+      {"text": "It guarantees a result within one hour if the batch has fewer than 1,000 requests.", "correct": false, "why": "There's no guaranteed latency, whatever the size is."},
+      {"text": "An extraction tool with a schema can be used, because you only read its input.", "correct": true, "why": "The pattern needs one model turn and no execution of the tool."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q1",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "Documents arrive throughout the day. Each one must be processed within 32 hours of its arrival. You use the Message Batches API and need 2 hours for your own validation and storage. What is the longest submission interval that keeps the deadline?",
+    "options": [
+      {"text": "8 hours", "correct": false, "why": "8 + 24 + 2 = 34 hours. This ignores the time for your own steps."},
+      {"text": "24 hours", "correct": false, "why": "A document could wait 24 hours for the submission and 24 hours for the batch, which is already 48 hours."},
+      {"text": "6 hours", "correct": true, "why": "In the worst case, a document waits 6 hours, the batch takes 24 hours and your steps take 2 hours: 32 hours in total."},
+      {"text": "12 hours", "correct": false, "why": "12 + 24 + 2 = 38 hours. A document that just missed a submission would be late."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q2",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "A batch with 3,000 contracts has ended. 2,964 requests succeeded, and 36 failed because the documents exceed the context window. What do you do next?",
+    "options": [
+      {"text": "Find the 36 by `custom_id`, and submit them again in a new batch without any changes.", "correct": false, "why": "The documents are still too long, so the same requests would fail again."},
+      {"text": "Split all 3,000 documents into chunks, and submit the whole set again for consistent results.", "correct": false, "why": "You'd pay again for 2,964 results that you have, and splitting can lower the quality of short documents."},
+      {"text": "Find the 36 by `custom_id`, split these documents into chunks, and submit only those.", "correct": true, "why": "This keeps the valid results and removes the cause of the failure before the second attempt."},
+      {"text": "Raise `max_tokens` for the 36 documents, and submit them again in a new batch.", "correct": false, "why": "This parameter limits the output. It doesn't create more space for a long input."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q3",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "You want to process 80,000 inspection reports with a new extraction prompt. The deadline is in five days. How do you begin?",
+    "options": [
+      {"text": "Submit all reports now, and correct the prompt with the failures for the second batch.", "correct": false, "why": "Each error of the prompt is multiplied by 80,000, and you pay for the second run."},
+      {"text": "Test the prompt on a varied sample, correct it, and then submit the reports as batches.", "correct": true, "why": "The sample shows errors of the prompt in minutes. They'd otherwise appear in thousands of reports after hours."},
+      {"text": "Submit all reports now with three versions of the prompt, and keep the best result for each.", "correct": false, "why": "This triples the cost and needs a way to choose the best result. A sample answers the question for less."},
+      {"text": "Test the prompt on the ten shortest reports, and submit all the others if these succeed.", "correct": false, "why": "Short reports don't represent the variety. The long and unusual ones cause most failures."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q4",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "A batch job writes each result to the database row that has the same position as the request. Tests with 5 documents were fine. In production, some contracts have the data of other contracts. How do you correct this?",
+    "options": [
+      {"text": "Build the `custom_id` of each request from the row's key, and use it to find the row for each result.", "correct": true, "why": "Results can arrive in any order. The identifier is the reliable connection between the two."},
+      {"text": "Ask Claude to repeat the title of the contract, and look for the row with that title.", "correct": false, "why": "Titles can be repeated or written in another way. The API has an exact identifier for this."},
+      {"text": "Sort the results by the time at which they were completed, and then assign them by position.", "correct": false, "why": "The time of completion doesn't correspond to the order of the requests."},
+      {"text": "Use batches with at most 5 documents, because the order was right with this number.", "correct": false, "why": "This was luck. The order isn't guaranteed for any size."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q5",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "A legal team needs each contract analyzed at most 20 hours after it arrives. The volume is high, and the budget is limited. Somebody suggests a batch every hour. What do you answer?",
+    "options": [
+      {"text": "An interval of one hour is right, because the worst case is one hour of waiting plus one of processing.", "correct": false, "why": "This calculates with the usual processing time. The limit to plan with is 24 hours."},
+      {"text": "The deadline is shorter than the 24 hours that a batch can take, so batches can't guarantee it.", "correct": true, "why": "Even an immediate submission has a worst case of 24 hours. For a guarantee, you need synchronous calls."},
+      {"text": "The deadline can be met if each batch has the documents of only one client, sorted by date.", "correct": false, "why": "How you group documents doesn't change the maximum processing time."},
+      {"text": "An interval of one hour is too short, because a batch must collect at least 1,000 requests.", "correct": false, "why": "There's no such minimum, and the interval isn't the reason why the deadline is at risk."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q6",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "A nightly job submits 1,200 lab reports to the Message Batches API. It polls until `processing_status` is `ended`, and then it marks all 1,200 reports as extracted. Users find reports without data. What should the job do after the batch has ended?",
+    "options": [
+      {"text": "Wait one more hour before it reads the results, because late requests can still arrive.", "correct": false, "why": "When the status is `ended`, no request is still in progress. More waiting changes no result."},
+      {"text": "Check the result type of each request, and validate those that succeeded.", "correct": true, "why": "`ended` describes the batch. Each request has its own result: `succeeded`, `errored`, `canceled` or `expired`. A success also needs your content checks."},
+      {"text": "Compare the number of submitted requests with the batch size limit, and split the next batch in half.", "correct": false, "why": "1,200 requests are far below the limit of 100,000. The size doesn't explain individual failures."},
+      {"text": "Submit the complete batch a second time, and keep the results of the run that has fewer empty reports.", "correct": false, "why": "You'd pay again for the reports that succeeded, and a request that failed because of its content would fail again."}
+    ]
+  }
+]

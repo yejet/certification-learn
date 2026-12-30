@@ -1,0 +1,16 @@
+[
+  {"id": "D3.2.1-c1", "item": "D3.2.1", "front": "Where do you put a slash command that the whole team gets by cloning?", "back": "In the repository: `.claude/commands/<name>.md` or `.claude/skills/<name>/SKILL.md`, committed."},
+  {"id": "D3.2.1-c2", "item": "D3.2.1", "front": "What does `~/.claude/commands/` or `~/.claude/skills/` mean for scope?", "back": "Personal: available to you in every project, and invisible to teammates."},
+  {"id": "D3.2.1-c3", "item": "D3.2.1", "front": "You want a personal variant of a team skill. What name do you give it?", "back": "A different one, in `~/.claude/skills/`. The team isn't affected, and you keep access to both versions."},
+  {"id": "D3.2.1-c4", "item": "D3.2.1", "front": "How do custom commands relate to skills in current docs?", "back": "They're merged: both create a `/name`. Command files still work, and skills are preferred for new work because they can hold supporting files."},
+  {"id": "D3.2.1-c5", "item": "D3.2.1", "front": "A personal skill and a project skill have the same name. Which one runs for you?", "back": "The personal one (enterprise > personal > project). It hides the team version for you only."},
+  {"id": "D3.2.2-c1", "item": "D3.2.2", "front": "What does `context: fork` do in a skill?", "back": "It runs the skill in an isolated subagent. Verbose output stays there, and only the result returns to the main conversation."},
+  {"id": "D3.2.2-c2", "item": "D3.2.2", "front": "Name two kinds of skills that benefit from `context: fork`.", "back": "Verbose analysis of a codebase, and exploration such as brainstorming, where discarded ideas would pollute the session."},
+  {"id": "D3.2.2-c3", "item": "D3.2.2", "front": "What does a forked skill know about your conversation?", "back": "Nothing. It needs a complete task in its text, or inputs through arguments."},
+  {"id": "D3.2.2-c4", "item": "D3.2.2", "front": "`allowed-tools`: what does the guide say, and what do the docs say?", "back": "Guide: it restricts a skill's tools. Docs: it pre-approves the listed tools, and others stay subject to permissions. To block, use `disallowed-tools` or a deny rule."},
+  {"id": "D3.2.2-c5", "item": "D3.2.2", "front": "What does `argument-hint` do, and what doesn't it do?", "back": "It shows the expected parameters when someone types the command. It doesn't validate them or stop the skill when they're missing."},
+  {"id": "D3.2.3-c1", "item": "D3.2.3", "front": "Skill or CLAUDE.md: what is the test?", "back": "Needed in every session → CLAUDE.md. Needed for one task that somebody starts → a skill."},
+  {"id": "D3.2.3-c2", "item": "D3.2.3", "front": "What part of a skill is in context before it's used?", "back": "Its name and description. The body loads when the skill is invoked."},
+  {"id": "D3.2.3-c3", "item": "D3.2.3", "front": "What goes wrong if universal standards live only in a skill?", "back": "Sessions that never invoke it don't have the standards, so adherence is inconsistent."},
+  {"id": "D3.2.3-c4", "item": "D3.2.3", "front": "An obligation applies always, but its procedure is long. How do you split it?", "back": "One line in CLAUDE.md states the obligation and names the skill. The skill holds the procedure."}
+]

@@ -1,0 +1,167 @@
+---
+id: D4.1
+domain: D4
+title: Design prompts with explicit criteria to improve precision and reduce false positives
+summary: Whether you can turn "be careful" into rules that decide each case, define severity so that two runs agree, and recover the trust of developers after a noisy start.
+items:
+  - id: D4.1.1
+    title: Replace vague caution with explicit criteria
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.1.2
+    title: Define severity levels and manage noisy categories
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.1.1">
+
+<Rules>
+- **Too many false positives → define what counts as a finding.** State the condition, not the attitude.
+- **"Be conservative" and "only if you're sure" aren't criteria.** They don't say which findings are wrong.
+- **Write both lists: what to report and what to skip.** The skip list usually removes more noise.
+- **Use categories, not confidence, as the first filter.** "Report security bugs, skip naming" gives the same decision each time.
+- **A good criterion can be checked in the code.** "The comment says X and the code does Y" can be checked. "The comment is inaccurate" is an opinion.
+</Rules>
+
+### From attitude to condition
+
+| Vague | Explicit |
+|---|---|
+| Check that the documentation is good | Report a docstring only when it names a parameter, return value or exception that the code contradicts |
+| Look for error-handling problems | Report a caught exception only when the code neither logs it, rethrows it nor returns an error |
+| Be conservative with security issues | Report input that reaches a SQL query, a shell command or a file path without validation. Skip test code |
+| Don't be too picky about style | Skip naming, formatting, import order and patterns that the file already uses |
+| Flag slow code | Report a query inside a loop over a collection that has no fixed limit |
+
+Each explicit version answers "is this a finding?" for a case that nobody anticipated. To test a criterion, give it to two people with the same code. If they disagree, Claude will vary too.
+
+### Why confidence filters disappoint
+
+A prompt says "report only findings with high confidence". Three things happen:
+
+1. **The model doesn't know your standard.** A local convention looks like an error, and Claude can be very sure about it.
+2. **The category isn't affected.** If "inconsistent naming" isn't useful for you, a correct and confident naming comment is still noise.
+3. **The real bug may disappear.** Race conditions are difficult to prove, so their confidence is lower.
+
+Confidence answers "is this true?". Your problem is often "do we care?".
+
+**On the exam:** the guide's position is that general instructions such as "be conservative" don't improve precision, and that specific categories do. Choose the option with explicit criteria.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-4-8">
+
+The docs add a nuance for recent models. They follow "be conservative" more literally, so precision typically rises, but recall can fall: Claude finds the bug and doesn't report it. The recommendation is to ask for **coverage** in the search step, with a confidence and a severity for each finding, and to filter in a **separate step**. If one prompt must do both, define the limit concretely, for example "bugs that cause wrong behavior, a failing test or a misleading result".
+
+Both sources agree on the practical point: a vague word is a bad filter.
+
+</Outside>
+
+### A review prompt with criteria
+
+```text
+Review the diff for a payments service.
+
+<report>
+- Logic errors: a condition, loop or calculation gives a wrong result for valid input.
+- Security: untrusted input reaches a query, a command or a path without validation.
+- Data loss: a write can be lost or duplicated after an error.
+- Comments: a comment describes behavior that the code contradicts.
+</report>
+
+<skip>
+- Naming, formatting and import order.
+- Patterns that the surrounding file already uses.
+- Missing tests and missing comments.
+- Suggestions without a failing case.
+</skip>
+
+For each finding, state the input or state that triggers it and the wrong result.
+If you can't name one, don't report the finding.
+```
+
+The last two lines are a strong filter, because they ask for evidence. This replaces "are you sure?" with something that can be verified.
+
+The same principle applies outside code review. For a support agent, "escalate complex cases" is vague. "Escalate if the customer asks for a person, if the policy doesn't cover the case, or if the refund is above 200 dollars" can be applied.
+
+<Trap>
+"Add: *only report issues with at least 90% confidence*." The number looks precise, but the model estimates it, and it doesn't define what an issue is. When an option lists concrete categories to report and skip, it's the better answer.
+</Trap>
+
+</Item>
+
+<Item id="D4.1.2">
+
+<Rules>
+- **One noisy category damages all the others.** Developers don't grade comments by type. They stop reading.
+- **A category with many false positives → turn it off for now, fix its prompt, test it, and turn it on again.**
+- **Define severity by consequence, with a code example for each level.** Adjectives alone give different levels in each run.
+- **Measure by category, not in total.** An average of 80% can hide one category with 30%.
+- **Don't turn off the complete tool because of one category**, and don't leave the category on while you look for a fix.
+</Rules>
+
+### The trust problem
+
+A reviewer comments in four categories:
+
+| Category | Comments | Accepted | Precision |
+|---|---|---|---|
+| Security | 20 | 18 | 90% |
+| Logic errors | 40 | 34 | 85% |
+| Documentation | 90 | 18 | 20% |
+| Performance | 30 | 21 | 70% |
+
+In total, 91 of 180 comments are useful, about half. But a developer sees mostly the wrong ones, because documentation produces half of the volume. The security comments are good, and nobody reads them anymore.
+
+If you turn off the documentation category today, 73 of 90 comments are useful, about 81%. No prompt became better, and the tool is credible again.
+
+Then improve the category offline:
+
+1. Collect dismissed comments, and look for the pattern in them.
+2. Write a criterion that excludes the pattern: "only if the docstring contradicts the code".
+3. Test it on past pull requests, where you know which comments were accepted.
+4. Turn it on again when its precision is similar to that of the others.
+
+"Temporarily" is part of the solution. If nobody works on the prompt, you've only lost a category.
+
+<Outside source="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">
+
+Step 3 is a small **evaluation**. Keep a fixed set of cases with known answers, including difficult ones. Run the old and the new prompt on the same set, and compare the scores by category. Change one thing at a time, or you won't know what helped. Let code grade what has an exact answer, and use a model or a person for the rest.
+
+</Outside>
+
+### Severity that is consistent
+
+"Critical: serious problems. Minor: small problems." In two runs, the same bug can get two levels. Describe the consequence and show code:
+
+```text
+CRITICAL: data loss, a security hole, or wrong money for normal use.
+Example:
+    db.execute(f"SELECT * FROM users WHERE email = '{email}'")
+Why: any caller can read other users' rows.
+
+MAJOR: wrong behavior in a realistic case, without lasting damage.
+Example:
+    def page(items, n): return items[n * 20 : n * 20 + 19]
+Why: each page drops one item, and the user can reload.
+
+MINOR: correct behavior, with a cost for the next maintainer.
+Example:
+    if status == 3:  # shipped
+Why: the number has no name. Nothing fails today.
+```
+
+Three rules make this work:
+
+- **Consequence first.** The level depends on what happens, not on how ugly the code is.
+- **One example at the limit is better than one obvious example.** The page function shows why a real bug can be major and not critical.
+- **Say what each level does.** If critical blocks the merge and minor goes into a summary, an error of level has a visible price.
+
+### Severity isn't confidence
+
+A finding can be critical and uncertain. Keep two fields. Severity says what happens if the finding is true. Confidence says how likely it is to be true. A critical finding with low confidence needs a person or a verification step, not silence (D4.6).
+
+<Trap>
+"Tell developers that the security comments are reliable and to ignore the others." This leaves the noise and asks people to filter it. The tool must stop producing the noisy category until it's good enough.
+</Trap>
+
+</Item>

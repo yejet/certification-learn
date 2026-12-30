@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D4.4.1-q1",
+    "item": "D4.4.1",
+    "kind": "single",
+    "stem": "An invoice extraction fails validation because the lines add up to 1,290 and the extracted total is 1,340. The code sends the same request again, up to three times, and usually gets the same result. What should the second request contain?",
+    "options": [
+      {"text": "The document, the failed extraction and the exact error with both of the numbers", "correct": true, "why": "Claude can compare the error with the source and correct the specific place, instead of repeating the same reading."},
+      {"text": "The document and a note that the previous result was invalid and must be corrected", "correct": false, "why": "Claude doesn't learn what failed. This is almost the same request."},
+      {"text": "The document and a higher `max_tokens` value, so that Claude can work more carefully", "correct": false, "why": "The output wasn't cut. A higher limit doesn't tell Claude about the difference."},
+      {"text": "The failed extraction and the exact error, without the document to save tokens", "correct": false, "why": "Without the source, Claude can only change the numbers until they agree. It can't read the missing line."}
+    ]
+  },
+  {
+    "id": "D4.4.1-q2",
+    "item": "D4.4.1",
+    "kind": "single",
+    "stem": "A pipeline validates purchase contracts. Which failed validation is a good candidate for an automatic retry with error feedback?",
+    "options": [
+      {"text": "The delivery date was returned as \"mid-May, see clause 4\", and clause 4 states the exact day.", "correct": true, "why": "The value is in the document, and the error is one of format and location. Claude can correct it."},
+      {"text": "The signature date is missing. The contract is a draft that nobody has signed until now.", "correct": false, "why": "The date doesn't exist yet. The right result is null."},
+      {"text": "The supplier's tax number is missing. This type of contract doesn't contain it on any page.", "correct": false, "why": "The value isn't there. A retry can only end with null or an invented number."},
+      {"text": "The unit prices are missing. The contract refers to a price list that the supplier sends separately.", "correct": false, "why": "The information is in another document. No number of attempts can extract it from this one."}
+    ]
+  },
+  {
+    "id": "D4.4.1-q3",
+    "item": "D4.4.1",
+    "kind": "single",
+    "stem": "An extraction requires a `warranty_months` field. 12% of the product sheets don't mention a warranty. The system tries up to five times and then stores the last value. A sample shows invented values such as 12 and 24. What is the right correction?",
+    "options": [
+      {"text": "Send the error \"warranty_months is missing\", and ask Claude to look more carefully.", "correct": false, "why": "Specific feedback helps only if the answer is in the document. Here it increases the pressure to invent."},
+      {"text": "Accept `null` as \"not stated\", and don't start a retry when the document lacks the value.", "correct": true, "why": "The information is absent, so a retry can't find it. The valid null removes the pressure to invent."},
+      {"text": "Raise the limit to ten attempts, and store the value that appears most often in them.", "correct": false, "why": "Repeated guesses don't become evidence. 12 would win because it's common, not because it's true."},
+      {"text": "Use the average warranty of similar products as a default value if the field is empty.", "correct": false, "why": "The database would contain values that no document supports, and nobody could recognize them."}
+    ]
+  },
+  {
+    "id": "D4.4.1-q4",
+    "item": "D4.4.1",
+    "kind": "single",
+    "stem": "You analyze a month of extractions. 35% of the documents need a second attempt, almost always because of the same error: the date is in day/month order. The second attempt nearly always succeeds. What do you do?",
+    "options": [
+      {"text": "Remove the date check, because the format is only a detail and the values are almost right.", "correct": false, "why": "04/03 and 03/04 are different days. Without the check, wrong dates enter the system."},
+      {"text": "Add a date format rule to the first prompt, and keep the retry for other errors.", "correct": true, "why": "A frequent error with one cause should be prevented. This saves a third of the requests."},
+      {"text": "Leave the process as it is, because the second attempt corrects nearly all of the documents.", "correct": false, "why": "The result is correct, but you pay for a second request in a third of the cases without need."},
+      {"text": "Raise the limit of attempts, so that the few documents that still fail are corrected too.", "correct": false, "why": "This doesn't address the frequent cause, and the remaining failures may have another one."}
+    ]
+  },
+  {
+    "id": "D4.4.1-q5",
+    "item": "D4.4.1",
+    "kind": "multi",
+    "stem": "You use Pydantic to validate Claude's extractions, and the tool schema is strict. Which two checks still have to be in your validation code? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The object contains the `invoice_number` field that is required.", "correct": false, "why": "The presence of required fields is enforced by the strict schema."},
+      {"text": "The end date of the contract is later than its start date.", "correct": true, "why": "This is a relation between two values. A JSON schema can't express it."},
+      {"text": "The line items add up to the total within a tolerance of one cent.", "correct": true, "why": "This is a semantic rule. The strict schema accepts any two numbers."},
+      {"text": "The `total` field contains a number and not a text with a currency.", "correct": false, "why": "The type is enforced by the strict schema."}
+    ]
+  },
+  {
+    "id": "D4.4.2-q1",
+    "item": "D4.4.2",
+    "kind": "single",
+    "stem": "Some supplier invoices have a printed total that doesn't equal the sum of their lines. Your extraction has one field, `total`. Sometimes it holds the printed number, and sometimes the sum. The accountants need to see these cases. How do you change the output?",
+    "options": [
+      {"text": "Extract the printed and the calculated total in two fields, and flag a difference.", "correct": true, "why": "Both numbers are kept, so the discrepancy is visible and can be sent to an accountant."},
+      {"text": "Tell Claude to return always the sum of the lines, because calculated numbers are reliable.", "correct": false, "why": "This hides the error of the supplier and stores a number that isn't on the invoice."},
+      {"text": "Retry the extraction until the printed total and the sum of all of the lines are the same.", "correct": false, "why": "The document contains the contradiction. To make the numbers agree, Claude would have to change one."},
+      {"text": "Tell Claude to return always the printed total, because this is the legally relevant number.", "correct": false, "why": "The field becomes consistent, but the discrepancy remains invisible to the accountants."}
+    ]
+  },
+  {
+    "id": "D4.4.2-q2",
+    "item": "D4.4.2",
+    "kind": "single",
+    "stem": "A code reviewer runs in 60 repositories. Developers dismiss about 40% of its findings. The team knows the category of each finding and wants to learn which code constructs cause the false positives. What should it add to the output?",
+    "options": [
+      {"text": "A `detected_pattern` field with the construct that triggered the finding, from a fixed list", "correct": true, "why": "The team can group the dismissals by trigger and correct the few patterns that cause most of them."},
+      {"text": "A `confidence` field with the probability that a developer accepts the finding, from 0 to 100", "correct": false, "why": "This shows how certain the model was. It doesn't identify the construct that misled it."},
+      {"text": "An `explanation` field with a detailed reason for the finding, in the model's own words", "correct": false, "why": "Free text helps a reader, but you can't count thousands of different explanations by cause."},
+      {"text": "A `reviewer_version` field with the version of the prompt that was used for the finding", "correct": false, "why": "This compares prompt versions. It doesn't show which constructs cause wrong findings."}
+    ]
+  },
+  {
+    "id": "D4.4.2-q3",
+    "item": "D4.4.2",
+    "kind": "single",
+    "stem": "A contract states a notice period of 30 days in clause 3 and of 60 days in an appendix. The extraction returns 30. A lawyer discovers the second value months later. Which design would have prevented this?",
+    "options": [
+      {"text": "A stricter schema that accepts only an integer between 1 and 365 for the notice period", "correct": false, "why": "30 and 60 are both valid. The schema can't know that a second value exists."},
+      {"text": "A `conflict_detected` flag with both values and their locations, which sends the contract to a person", "correct": true, "why": "The contradiction is in the source, so the system should show it and not resolve it silently."},
+      {"text": "A rule that the first value in the document always has priority over any that come later", "correct": false, "why": "This makes the silent choice systematic. An appendix often changes the clause."},
+      {"text": "A retry with error feedback for each contract in which the notice period is below 60 days", "correct": false, "why": "There's no validation error to report, and 30 days is a common, legitimate value."}
+    ]
+  },
+  {
+    "id": "D4.4.2-q4",
+    "item": "D4.4.2",
+    "kind": "single",
+    "stem": "In the performance category of a reviewer, developers dismiss 60% of the findings. By `detected_pattern`, string concatenation in loops is dismissed in 92% of the cases, and the other three patterns in fewer than 15%. What do you do?",
+    "options": [
+      {"text": "Lower the severity of the whole category, so that developers feel less disturbed by it.", "correct": false, "why": "The wrong findings would continue, and the good ones would seem less important."},
+      {"text": "Disable the performance category, because more than half of its findings are dismissed.", "correct": false, "why": "The other three patterns are reliable. You'd lose them because of one."},
+      {"text": "Restrict or exclude the concatenation pattern in the prompt, and keep the other three.", "correct": true, "why": "The data shows one cause. A specific correction removes the noise and keeps the useful findings."},
+      {"text": "Ask the developers to dismiss only those findings that are clearly and provably wrong.", "correct": false, "why": "This changes the measurement, not the quality of the findings."}
+    ]
+  },
+  {
+    "id": "D4.4.2-q5",
+    "item": "D4.4.2",
+    "kind": "multi",
+    "stem": "An extraction from bank statements uses a strict schema. You want to detect results that are valid but wrong, without a manual check of each one. Which two measures help? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Make all of the fields required, so that a result with missing movements is rejected by the API.", "correct": false, "why": "The API can't know how many movements the document has. A shorter list is still valid."},
+      {"text": "Extract the opening balance, the movements and the closing balance, and compare the sum in code.", "correct": true, "why": "The three values must agree. A difference shows a missed movement or an error in the document."},
+      {"text": "Add a flag for contradictions in the document, and send the flagged statements to a person.", "correct": true, "why": "Contradictions in the source need a decision, and the flag makes them visible."},
+      {"text": "Send each statement twice with the same request, and store the result that arrives first.", "correct": false, "why": "The second result isn't compared with anything, so it detects no error."}
+    ]
+  }
+]

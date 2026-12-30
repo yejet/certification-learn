@@ -1,0 +1,11 @@
+[
+  {"id": "D3.3.1-c1", "item": "D3.3.1", "front": "What makes a file in `.claude/rules/` conditional?", "back": "The `paths` field in its YAML frontmatter, with one or more glob patterns. Without it, the rule loads in every session."},
+  {"id": "D3.3.1-c2", "item": "D3.3.1", "front": "Write the frontmatter value for all Terraform files under `terraform/`.", "back": "`paths: [\"terraform/**/*\"]`. The `**` covers nested folders."},
+  {"id": "D3.3.1-c3", "item": "D3.3.1", "front": "`src/ui/*.tsx` or `src/ui/**/*.tsx`: what's the difference?", "back": "The first matches files directly in `src/ui/`. The second matches files at any depth."},
+  {"id": "D3.3.1-c4", "item": "D3.3.1", "front": "When does a path-scoped rule load?", "back": "Guide: when Claude edits a matching file. Docs: when Claude reads, writes or edits one. Never in a session that touches none."},
+  {"id": "D3.3.1-c5", "item": "D3.3.1", "front": "What do path-scoped rules save?", "back": "Tokens and attention: conventions that don't concern the current files stay out of context."},
+  {"id": "D3.3.2-c1", "item": "D3.3.2", "front": "Why does a glob rule beat directory CLAUDE.md files for test conventions?", "back": "Tests are spread across the codebase. One pattern such as `**/*.test.tsx` covers all of them, with no copies."},
+  {"id": "D3.3.2-c2", "item": "D3.3.2", "front": "When is a subdirectory CLAUDE.md the better choice?", "back": "When one directory contains all the affected files, for example a package with its own owners."},
+  {"id": "D3.3.2-c3", "item": "D3.3.2", "front": "A file matches a path rule and is under a directory with its own CLAUDE.md. What loads?", "back": "Both. Instruction sources add up."},
+  {"id": "D3.3.2-c4", "item": "D3.3.2", "front": "Why isn't a skill the answer for conventions that must apply automatically by file type?", "back": "A skill loads when it's invoked or when Claude picks it. A path rule loads because the file matches."}
+]

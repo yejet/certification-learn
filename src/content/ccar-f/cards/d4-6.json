@@ -1,0 +1,12 @@
+[
+  {"id": "D4.6.1-c1", "item": "D4.6.1", "front": "Why is self-review in the same session limited?", "back": "The model still has the reasoning from the generation, so it tends to accept its own assumptions."},
+  {"id": "D4.6.1-c2", "item": "D4.6.1", "front": "What works better than self-review instructions or extended thinking, according to the guide?", "back": "An independent instance without the generator's context."},
+  {"id": "D4.6.1-c3", "item": "D4.6.1", "front": "What does an independent reviewer need, and what should it not get?", "back": "It needs the code, the requirements and the criteria. It shouldn't get the generator's conversation or justifications."},
+  {"id": "D4.6.1-c4", "item": "D4.6.1", "front": "Does a fork of the session give you an independent reviewer?", "back": "No. It copies the history. Use a new session, a subagent or a new API conversation."},
+  {"id": "D4.6.2-c1", "item": "D4.6.2", "front": "What do per-file passes find, and what does the integration pass find?", "back": "Per file: local errors. Integration: broken contracts and data flow between files."},
+  {"id": "D4.6.2-c2", "item": "D4.6.2", "front": "What are the symptoms of attention dilution in a large review?", "back": "Uneven depth, obvious errors missed, and the same pattern judged in two different ways."},
+  {"id": "D4.6.2-c3", "item": "D4.6.2", "front": "Why isn't a larger context window the solution for a 20-file review?", "back": "It adds capacity. It doesn't give each file the same attention."},
+  {"id": "D4.6.2-c4", "item": "D4.6.2", "front": "What is a verification pass?", "back": "A separate pass that checks each finding against the code and reports evidence and a confidence for the routing."},
+  {"id": "D4.6.2-c5", "item": "D4.6.2", "front": "What do you do before you use a self-reported confidence as a limit?", "back": "Calibrate it: compare the values with findings whose result is known."},
+  {"id": "D4.6.2-c6", "item": "D4.6.2", "front": "What is prompt chaining, and why does a multi-pass review use it?", "back": "A fixed sequence of focused steps, where each step gets the result of the previous one. It fits when the steps are known: per file, integration, verification."}
+]

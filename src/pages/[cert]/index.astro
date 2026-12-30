@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import { certPaths, getCert, mid, slugOf } from '../../lib/certs';
+import { certPaths, getCert, mid, slugOf, weightText } from '../../lib/certs';
 import { priorities } from '../../lib/cram';
 
 export const getStaticPaths = certPaths;
@@ -79,7 +79,7 @@ const count = (d: (typeof domains)[number]) => d.groups.reduce((n, g) => n + g.i
         <section class="domain" aria-labelledby={`dom-${d.id}`}>
           <header class="dom-head">
             <h2 id={`dom-${d.id}`}><span class="mono">{d.id}</span> {domainShort[d.id]}</h2>
-            <p class="dom-w"><span class="mono dom-pct">{d.weight[0]}–{d.weight[1]}%</span> <span class="dom-each">≈<span class="mono">{(mid(d.weight) / count(d)).toFixed(1)}%</span> each</span></p>
+            <p class="dom-w"><span class="mono dom-pct">{weightText(d.weight)}</span> <span class="dom-each">≈<span class="mono">{(mid(d.weight) / count(d)).toFixed(1)}%</span> each</span></p>
             <div class="dom-bar" style={`--len:${(mid(d.weight) / maxMid) * 100}%`} aria-hidden="true"><span data-band-fill={d.id}></span></div>
             <p class="dom-stats" data-band-stats={d.id}></p>
           </header>

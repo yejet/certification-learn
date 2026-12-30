@@ -1,0 +1,10 @@
+[
+  {"id": "D5.5.1-c1", "item": "D5.5.1", "front": "97% accuracy overall. Why isn't this enough to automate?", "back": "The average can hide a document type or a field with many errors. Measure each segment."},
+  {"id": "D5.5.1-c2", "item": "D5.5.1", "front": "What is stratified random sampling?", "back": "A random sample within each group, such as the document type, so that rare groups are measured, too."},
+  {"id": "D5.5.1-c3", "item": "D5.5.1", "front": "Why do you check extractions with high confidence?", "back": "Nobody else looks at them. A regular sample measures their real error rate and shows new error patterns."},
+  {"id": "D5.5.1-c4", "item": "D5.5.1", "front": "One type fails in the regular sample. What do you do?", "back": "Return this type to human review and look for the cause. The other types can stay automated."},
+  {"id": "D5.5.2-c1", "item": "D5.5.2", "front": "What does it mean to calibrate a confidence score?", "back": "To compare it with labeled data, so that you know how often a value with this score is correct."},
+  {"id": "D5.5.2-c2", "item": "D5.5.2", "front": "Why confidence per field and not per document?", "back": "The reviewers check only the unclear fields, and one doubt doesn't send the whole document to review."},
+  {"id": "D5.5.2-c3", "item": "D5.5.2", "front": "The source contradicts itself, but the confidence is high. What do you do?", "back": "Send the field to a person with both values and their locations."},
+  {"id": "D5.5.2-c4", "item": "D5.5.2", "front": "There are more doubtful fields than the reviewers can check. What comes first?", "back": "The ones with the highest probability of an error and the greatest damage if it stays."}
+]

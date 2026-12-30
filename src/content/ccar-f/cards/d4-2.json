@@ -1,0 +1,11 @@
+[
+  {"id": "D4.2.1-c1", "item": "D4.2.1", "front": "Detailed instructions still give inconsistent output. What's the next step?", "back": "Few-shot examples: a few targeted ones that show the desired result."},
+  {"id": "D4.2.1-c2", "item": "D4.2.1", "front": "Which cases deserve an example?", "back": "The ambiguous ones, where several actions are plausible. Easy cases are already right."},
+  {"id": "D4.2.1-c3", "item": "D4.2.1", "front": "What makes an example generalize to new cases?", "back": "The reason why this action was chosen over the alternatives, and diversity among the examples."},
+  {"id": "D4.2.1-c4", "item": "D4.2.1", "front": "How many examples do the guide and the docs recommend?", "back": "Guide: 2–4 targeted examples. Docs: 3–5, relevant and diverse, in `<example>` tags."},
+  {"id": "D4.2.1-c5", "item": "D4.2.1", "front": "How do examples reduce false positives in code review?", "back": "Use contrasting pairs: an acceptable pattern and a similar real problem, each with its reason."},
+  {"id": "D4.2.2-c1", "item": "D4.2.2", "front": "What does a format example for a review finding show?", "back": "Location, issue, severity and suggested fix, in the exact order and with the desired depth."},
+  {"id": "D4.2.2-c2", "item": "D4.2.2", "front": "A required field is empty, but the document has the value. What do you add?", "back": "Examples with the layouts where extraction fails, such as captions, running text or a bibliography."},
+  {"id": "D4.2.2-c3", "item": "D4.2.2", "front": "How do you prevent invented numbers for informal measurements?", "back": "An example that returns `null` for the amount and keeps the original words."},
+  {"id": "D4.2.2-c4", "item": "D4.2.2", "front": "Why should one extraction example contain a `null`?", "back": "Otherwise the examples teach that every field always has a value, which encourages invention."}
+]

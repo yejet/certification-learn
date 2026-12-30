@@ -1,0 +1,12 @@
+[
+  {"id": "D2.1.1-c1", "item": "D2.1.1", "front": "What does Claude mainly use to choose between tools?", "back": "The tool descriptions, together with the names. Thin descriptions make the choice between similar tools unreliable."},
+  {"id": "D2.1.1-c2", "item": "D2.1.1", "front": "Five things that a good tool description contains", "back": "Purpose, input formats with an example, what it returns, edge cases, and when to use another tool instead."},
+  {"id": "D2.1.1-c3", "item": "D2.1.1", "front": "The choice of tool is right in isolated tests but wrong in the full agent. Where do you look?", "back": "In the system prompt. An instruction tied to a keyword can override good descriptions."},
+  {"id": "D2.1.1-c4", "item": "D2.1.1", "front": "Right tool, wrong argument format. What do you fix?", "back": "The description of the parameter: name the format and show a valid value."},
+  {"id": "D2.1.1-c5", "item": "D2.1.1", "front": "What can a tool description not do?", "back": "Guarantee anything. A hard limit belongs in code: in the tool itself or in a hook."},
+  {"id": "D2.1.2-c1", "item": "D2.1.2", "front": "Two tools with almost the same description. First fix?", "back": "Rename them after their purpose or source, and rewrite the descriptions so that they don't overlap."},
+  {"id": "D2.1.2-c2", "item": "D2.1.2", "front": "When do you split a tool?", "back": "When it does different jobs with different outputs, or when it mixes reading with changing data."},
+  {"id": "D2.1.2-c3", "item": "D2.1.2", "front": "When do you merge tools?", "back": "When they're steps of one operation, with the same input and the same risk, and are always called together."},
+  {"id": "D2.1.2-c4", "item": "D2.1.2", "front": "What do you check after renaming a tool?", "back": "Everything that uses the old name: system prompt, allow and deny lists, hooks, and the `tools` lists of subagents."},
+  {"id": "D2.1.2-c5", "item": "D2.1.2", "front": "Why shouldn't a read and a write share one tool?", "back": "Approval rules work by tool name. If they share it, you can't allow one freely and control the other."}
+]

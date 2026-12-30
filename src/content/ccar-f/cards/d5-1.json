@@ -1,0 +1,17 @@
+[
+  {"id": "D5.1.1-c1", "item": "D5.1.1", "front": "What does progressive summarization lose first?", "back": "Exact values: amounts, percentages, dates, and what the customer was promised or expects."},
+  {"id": "D5.1.1-c2", "item": "D5.1.1", "front": "What is a case facts block?", "back": "A structured list of exact facts that is part of each prompt and is never summarized."},
+  {"id": "D5.1.1-c3", "item": "D5.1.1", "front": "What goes into the case facts block?", "back": "Amounts, dates, order numbers, statuses, and expectations of the customer with a date."},
+  {"id": "D5.1.1-c4", "item": "D5.1.1", "front": "Several issues in one conversation: how do you keep them apart?", "back": "One structured record per issue, with its order, amount and status, outside the dialogue."},
+  {"id": "D5.1.1-c5", "item": "D5.1.1", "front": "Who updates the case facts when a status changes?", "back": "Your code, from the tool result. It replaces the old value, so that each fact has only one."},
+  {"id": "D5.1.2-c1", "item": "D5.1.2", "front": "\"Lost in the middle\"", "back": "Models use the beginning and the end of a long input more reliably than the middle."},
+  {"id": "D5.1.2-c2", "item": "D5.1.2", "front": "How do you reduce position effects in a long input?", "back": "Put a summary of the key findings first, and organize the details under clear headers."},
+  {"id": "D5.1.2-c3", "item": "D5.1.2", "front": "A tool returns 40 fields and you need five. What do you do?", "back": "Trim the result before it enters the context: in the tool, or in a hook if the tool isn't yours."},
+  {"id": "D5.1.2-c4", "item": "D5.1.2", "front": "Which metadata should subagents deliver with a finding?", "back": "The date, the location in the source, and the method or context of the figure."},
+  {"id": "D5.1.2-c5", "item": "D5.1.2", "front": "The next agent has a small context budget. What do you change?", "back": "The output of the agents before it: structured facts, citations and relevance scores instead of long text and reasoning."},
+  {"id": "D5.1.3-c1", "item": "D5.1.3", "front": "Does the Messages API remember earlier turns?", "back": "No. Each request must contain the conversation that the model needs."},
+  {"id": "D5.1.3-c2", "item": "D5.1.3", "front": "Sliding window: benefit and risk", "back": "It limits the size of the context, but old facts disappear without a warning. Keep key facts outside the window."},
+  {"id": "D5.1.3-c3", "item": "D5.1.3", "front": "What must a sliding window never separate?", "back": "A tool call and its result."},
+  {"id": "D5.1.3-c4", "item": "D5.1.3", "front": "Which part of the context is used before the first message?", "back": "The system prompt and the tool definitions. Many MCP servers can take up a large share."},
+  {"id": "D5.1.3-c5", "item": "D5.1.3", "front": "How do you reduce the size of tool definitions?", "back": "Remove tools that aren't needed, and load the others on demand with tool search."}
+]

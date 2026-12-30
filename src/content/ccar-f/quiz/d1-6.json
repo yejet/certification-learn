@@ -1,0 +1,146 @@
+[
+  {
+    "id": "D1.6.1-q1",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "Every pull request in your company must be checked for style, security problems and missing documentation, always in that way. The results feed a dashboard that compares repositories. Which decomposition fits?",
+    "options": [
+      { "text": "One prompt with all the checks, repeated until two runs in a row return the same list of findings.", "correct": false, "why": "Agreement isn't quality, and the number of runs makes the cost unpredictable." },
+      { "text": "Dynamic decomposition, so that Claude decides on the checks after it has seen each pull request.", "correct": false, "why": "The dashboard needs the same checks everywhere. An adaptive plan can skip one of them." },
+      { "text": "Prompt chaining, with one focused step for each check and a final step that joins the results.", "correct": true, "why": "The aspects are known and always the same, so a fixed sequence is predictable and comparable." },
+      { "text": "A coordinator that chooses among 10 specialized subagents, according to what the code looks like.", "correct": false, "why": "It adds selection and cost to a task in which nothing has to be selected." }
+    ]
+  },
+  {
+    "id": "D1.6.1-q2",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "Since the last release, some users see an old price in the shopping cart. Nobody knows why. You want Claude Code to find the cause. Which approach is best?",
+    "options": [
+      { "text": "One subagent per service, all launched at once, each with the order to review its complete code.", "correct": false, "why": "It spends a lot on services that may have nothing to do with it, and nobody follows the clue across them." },
+      { "text": "A fixed chain: check the database, then the cache, then the frontend, and then write a report.", "correct": false, "why": "If the cause is somewhere else, the chain ends without finding it. If it's in step one, the rest is wasted." },
+      { "text": "An adaptive investigation, in which each finding decides which part of the system to look at next.", "correct": true, "why": "The cause is unknown, so the steps can't be listed in advance. Evidence should lead the search." },
+      { "text": "One prompt with the code of all the services, which asks for the most probable cause of the error.", "correct": false, "why": "Too much material without direction gives a plausible guess, not a cause with evidence." }
+    ]
+  },
+  {
+    "id": "D1.6.1-q3",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "A chain extracts data from medical reports, classifies the diagnosis and writes a summary. Some summaries are wrong because the first step missed a page, and the next steps accepted the result. What is the best improvement?",
+    "options": [
+      { "text": "Join the three steps into one prompt, so that no information gets lost between the calls.", "correct": false, "why": "You lose the possibility of seeing which step failed, and a missed page would still be missed." },
+      { "text": "Repeat the last step with a better model, which can notice that the summary isn't correct.", "correct": false, "why": "The last step doesn't have the missing page. It can only write a better text on bad data." },
+      { "text": "Change to an agent that decides the order of the steps according to each of the reports.", "correct": false, "why": "The order was right. What's missing is a check of the output of the first step." },
+      { "text": "Add a check in code after the first step, and repeat it if the extraction is incomplete.", "correct": true, "why": "Checkpoints between steps are a main advantage of a chain. They stop an error before it spreads." }
+    ]
+  },
+  {
+    "id": "D1.6.1-q4",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "While it investigates a memory leak, an agent with an adaptive plan has gone through 60 subtasks. Many have no relation to the evidence. What should you change in the design?",
+    "options": [
+      { "text": "Replace the adaptive plan with a fixed list of 10 checks, so that the cost is always known.", "correct": false, "why": "It controls the cost, but it loses the capacity to follow a clue to an unknown cause." },
+      { "text": "Increase the context window, so that the agent can remember all the subtasks and their results.", "correct": false, "why": "More memory doesn't make the subtasks relevant or tell the agent when to stop." },
+      { "text": "Require evidence for each new subtask, and set a budget for the whole investigation.", "correct": true, "why": "The plan stays adaptive, but each step needs a reason and the search has an end." },
+      { "text": "Launch the 60 subtasks at the same time, so that the investigation takes much less time.", "correct": false, "why": "It's faster, with the same waste. The irrelevant subtasks are still executed." }
+    ]
+  },
+  {
+    "id": "D1.6.1-q5",
+    "item": "D1.6.1",
+    "kind": "single",
+    "stem": "A script sends each incoming invoice to Claude in one call that returns five fields. Accuracy is 99% and the cost is low. A consultant suggests splitting it into a chain of five calls, one for each field. What do you do?",
+    "options": [
+      { "text": "Replace it with a dynamic decomposition, which decides for each invoice how many calls it needs.", "correct": false, "why": "The task is small and always the same. There's nothing to discover or to decide." },
+      { "text": "Accept, because focused steps are always more accurate than one call that has several goals.", "correct": false, "why": "Focus helps when one call has too much to do. Here it already works at 99%." },
+      { "text": "Leave it as it is, because one call does the job and the chain only adds cost and complexity.", "correct": true, "why": "Decomposition solves a problem: too much work in one step. There's no such problem here." },
+      { "text": "Accept, but only if the five calls run in parallel, so that the total time doesn't increase.", "correct": false, "why": "The time would be fine, but you'd send the same invoice five times without a reason." }
+    ]
+  },
+  {
+    "id": "D1.6.1-q6",
+    "item": "D1.6.1",
+    "kind": "multi",
+    "stem": "You decide which tasks should run as a fixed prompt chain. Which two are good candidates? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "Finding out why a nightly import fails about once a week, with no visible pattern.", "correct": false, "why": "The cause is unknown, so each finding has to decide the next step." },
+      { "text": "Checking each new contract for the same four clauses and then writing a risk score.", "correct": true, "why": "The steps are known and equal for each contract, so the results can be compared." },
+      { "text": "Exploring an inherited codebase to propose which parts should be rewritten first.", "correct": false, "why": "What you find changes what's worth looking at. The plan must adapt." },
+      { "text": "Turning a list of merged changes into release notes, then checking the terminology.", "correct": true, "why": "Each step uses the output of the one before it, and the order never changes." }
+    ]
+  },
+  {
+    "id": "D1.6.2-q1",
+    "item": "D1.6.2",
+    "kind": "single",
+    "stem": "Your CI reviewer runs one pass for each changed file and then an integration pass. To save requests, a colleague wants to send the whole pull request in one prompt, since it fits in the context window. What do you answer?",
+    "options": [
+      { "text": "Accept, if the prompt asks for the same depth and the same criteria in every one of the files.", "correct": false, "why": "The request doesn't change how much material competes for attention in a single pass." },
+      { "text": "Keep the separate passes, because one request can't contain more than one file of the project.", "correct": false, "why": "One request can contain many files. The reason is quality, not a technical limit." },
+      { "text": "Accept, because the quality of a review depends only on whether all the code fits in the context.", "correct": false, "why": "Fitting is necessary, but it isn't enough. With many files, the depth of the review becomes uneven." },
+      { "text": "Keep the separate passes, because code that fits in the window still competes for attention.", "correct": true, "why": "A focused pass gives each file the same depth, and the integration pass covers the relations." }
+    ]
+  },
+  {
+    "id": "D1.6.2-q2",
+    "item": "D1.6.2",
+    "kind": "single",
+    "stem": "After you split the review into one pass per file, comments are consistent. But a serious bug reached production: one file changed a function to return seconds, and another file still treats the value as milliseconds. What is missing?",
+    "options": [
+      { "text": "A rule that authors write a comment each time that they change what a function returns.", "correct": false, "why": "It depends on people remembering it, and the review still doesn't compare both sides." },
+      { "text": "A second pass on each file with a stricter prompt, so that fewer bugs are overlooked.", "correct": false, "why": "A stricter look at one file still doesn't show what the other file expects." },
+      { "text": "A return to the single pass with all the files, which would have seen both files together.", "correct": false, "why": "It saw both, but with uneven attention. You'd get the first problem back." },
+      { "text": "A cross-file pass that compares the changed interfaces with all the code that uses them.", "correct": true, "why": "Each file is correct by itself. Only a pass that looks at both sides finds the mismatch." }
+    ]
+  },
+  {
+    "id": "D1.6.2-q3",
+    "item": "D1.6.2",
+    "kind": "single",
+    "stem": "You ask an agent to add tests to a large legacy application without documentation. It starts with the first folder in alphabetical order and writes 140 tests for text formatting functions. What should you have asked for first?",
+    "options": [
+      { "text": "A subagent for each folder, so that all of the folders get their tests at the same time.", "correct": false, "why": "It makes a lot of low-value tests faster. No one has decided what's important." },
+      { "text": "A target of 80% coverage for each folder, so that the agent distributes the work better.", "correct": false, "why": "It would still start with easy code, and the percentage says nothing about risk." },
+      { "text": "A detailed list of the test files to create, written by you before the agent starts to work.", "correct": false, "why": "You don't know the code well enough yet, and finding that out is part of the task." },
+      { "text": "A map of the code and its riskiest areas, and then a prioritized plan before the first test.", "correct": true, "why": "With an open goal, first find out what exists and what matters. Then the effort goes there." }
+    ]
+  },
+  {
+    "id": "D1.6.2-q4",
+    "item": "D1.6.2",
+    "kind": "single",
+    "stem": "An agent follows a prioritized plan to test a billing service. While it works on the second item, it finds that all the payment modules read the system clock directly, which makes their tests unreliable. What should it do with the plan?",
+    "options": [
+      { "text": "Skip all of the payment modules, since they can't be tested in the way that was planned.", "correct": false, "why": "These are the areas with the most risk, which is why they were at the top." },
+      { "text": "Discard the plan, and start a new analysis of the complete codebase from the beginning.", "correct": false, "why": "One finding doesn't invalidate the map. Only the order and one new task change." },
+      { "text": "Finish the plan in its original order, and note the clock problem for a later phase of the project.", "correct": false, "why": "The next tests would be unreliable, and you'd have to write them again later." },
+      { "text": "Add a task to make the clock replaceable, move it before the payment tests, and continue.", "correct": true, "why": "A plan for open work should adapt when a dependency appears, without losing what's still valid." }
+    ]
+  },
+  {
+    "id": "D1.6.2-q5",
+    "item": "D1.6.2",
+    "kind": "multi",
+    "stem": "You design the review of large pull requests in CI. A local pass runs on each file, followed by an integration pass. Which two decisions are correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "Run the local passes in parallel, because they don't need each other's results.", "correct": true, "why": "They're independent, so the review takes less time without a loss of quality." },
+      { "text": "Give the integration pass the full text of all the files again, so that nothing can be missed.", "correct": false, "why": "It brings back the overload that you wanted to avoid. It needs what crosses between files." },
+      { "text": "Use a different prompt for each file, written according to the preferences of its main author.", "correct": false, "why": "Different criteria produce contradictory verdicts on the same pattern." },
+      { "text": "Give the integration pass the changed interfaces, the data flow and the local findings.", "correct": true, "why": "This is the material in which problems between files are visible." }
+    ]
+  },
+  {
+    "id": "D1.6.2-q6",
+    "item": "D1.6.2",
+    "kind": "multi",
+    "stem": "An agent adds tests to a legacy system according to a plan of 40 tasks. The process has crashed twice, and each time the agent had to work out again what was done. Which two changes solve this? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "Ask the agent to repeat the complete plan in its answer after each of the tasks.", "correct": false, "why": "The text stays in the conversation that the crash interrupts." },
+      { "text": "Keep the plan in a file, with the state of each task, and update it when a task ends.", "correct": true, "why": "The state is outside the conversation, so that a crash can't delete it." },
+      { "text": "Make each new run read the plan first and continue with the first pending task.", "correct": true, "why": "The saved state is only useful if the next run starts from it." },
+      { "text": "Give the agent a model with a larger context window, so that all 40 tasks fit in it.", "correct": false, "why": "The size of the context doesn't matter if the process that uses it ends." }
+    ]
+  }
+]

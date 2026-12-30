@@ -1,0 +1,203 @@
+---
+id: D2.1
+domain: D2
+title: Design effective tool interfaces with clear descriptions and boundaries
+summary: Whether you can trace a wrong tool call back to its description, name or system prompt, fix it at the cheapest level that solves the cause, and decide when tools should be renamed, split or merged.
+items:
+  - id: D2.1.1
+    title: Write tool descriptions that drive correct selection
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.1.2
+    title: Rename, split or merge tools that overlap
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.1.1">
+
+<Rules>
+- **Wrong tool picked → read the descriptions first.** The description is what Claude selects on. It's cheap to change and often the root cause, so rule it out before you change the architecture.
+- **Say when, not only what.** Two tools that both "get data" differ by the request that should trigger each one. Name the sibling tool and the boundary: "for refunds already issued, use `get_refund_status`".
+- **A good description covers six things:** purpose, input format, example requests, what comes back, edge cases, and when not to use it.
+- **Descriptions look fine but selection is still wrong → read the system prompt.** A keyword rule there ("for anything about accounts, use X") can override a well-written description.
+- **Wrong arguments are a different fault from the wrong tool.** Fix them with parameter descriptions, an `enum`, `input_examples` or `strict: true`.
+- **A description guides; it doesn't enforce.** If a call must never happen, use a permission, a hook or a check in the tool.
+</Rules>
+
+### What Claude sees
+
+Claude never sees your implementation. It chooses from the `name`, the `description` and the input schema of each tool, plus the system prompt and the conversation. If two tools look the same in that text, the choice is close to a guess.
+
+```python
+# Too thin: nothing separates it from search_policies
+{"name": "search_articles", "description": "Searches help content."}
+```
+
+```python
+{
+    "name": "search_articles",
+    "description": (
+        "Searches published help-center articles that explain how a product works. "
+        "Input: a short phrase in the customer's words, e.g. 'pair headset with TV'. "
+        "Returns up to 5 articles with id, title, excerpt and last_updated, best match first. "
+        "Returns an empty list when nothing matches; that is a valid answer, not an error. "
+        "Use it for how-to and troubleshooting questions. "
+        "Do not use it for refund, warranty or price rules: use search_policies, "
+        "because articles can be out of date on those topics."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": "3-10 words, no order numbers"}
+        },
+        "required": ["query"],
+    },
+}
+```
+
+| Part of the description | Question it answers | Failure when it's missing |
+|---|---|---|
+| Purpose | What does it do? | Similar tools become interchangeable |
+| Input format | What does a valid value look like? | Names passed where IDs are needed |
+| Example requests | Which user phrases lead here? | Odd phrasing goes to the wrong tool |
+| Output | What comes back, and what doesn't? | Extra calls to find a field that isn't there |
+| Edge cases | What do empty, partial or many results mean? | An empty list is read as a failure |
+| Boundary | When should another tool be used? | Two tools compete for the same request |
+
+The platform docs call detailed descriptions the most important factor in tool performance and suggest [at least 3–4 sentences per tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools), more for a complex one.
+
+### Diagnose before you fix
+
+| Symptom | Likely cause | First fix |
+|---|---|---|
+| Calls A when you wanted B | Descriptions overlap | Sharpen both and state the boundary on each side |
+| Right tool, malformed arguments | Vague schema | Describe the format, use an `enum`, add examples or strict mode |
+| Never calls the tool | Generic description, or a duplicate name | Say what triggers it; look for name collisions |
+| Calls it on requests that need no tool | A strong instruction such as "always search first" | Soften the prompt and add a "don't use when" line |
+| Correct in isolation, wrong inside the agent | The system prompt | Look for keyword rules that point elsewhere |
+
+### The system prompt can undo a good description
+
+Suppose the prompt says "When the user mentions a document, use `analyze_file`." A user writes "document this function", and the word *document* triggers a file analysis. The tool text is correct; the prompt created an association between a word and a tool.
+
+- Write rules about **intent**, not words: "to answer a question about the content of an uploaded file, use `analyze_file`".
+- When you rename a tool, search the system prompt, skills and examples for the old name.
+- Keep selection logic in one place. If the prompt and the description disagree, the result is hard to predict.
+- Test with **ambiguous** requests. Clear requests pass with almost any description.
+
+<Trap>
+A longer description isn't automatically a better one. Index type, cache time and retry policy add text but don't tell Claude which requests belong to the tool. Every sentence should help to choose the tool, fill in its arguments or read its result.
+</Trap>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">
+
+**Two optional fields help with arguments, not with selection boundaries.**
+
+- `input_examples`: an array of valid example inputs, useful for nested objects and format-sensitive fields. Each one adds roughly 100–200 input tokens.
+- `strict: true`: makes the inputs follow your JSON Schema. It guarantees types and required fields when the stop reason is `tool_use`. On models later than Claude 5.5, a call that can't match the schema can be missing from the response, or in rare cases the response stops with `schema_enforcement_failed`: [discard it](https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use) and don't run its calls. It never guarantees that the value is the right one.
+
+Custom tool names must match `^[a-zA-Z0-9_-]{1,128}$`.
+
+</Outside>
+
+<Outside source="https://code.claude.com/docs/en/mcp">
+
+**Length limits in Claude Code.** For MCP servers, Claude Code cuts server instructions and the description of a tool that loads up front at 4,096 characters by default, and the description of a tool found through tool search at 16,384. Search reads only the first 4,096. Put the purpose, the trigger words and the boundary **first**.
+
+</Outside>
+
+<Basics title="Where the description goes">
+In the Messages API each entry in `tools` has `name`, `description` and `input_schema`. An MCP tool uses `name`, `description` and `inputSchema`. In the Python Agent SDK, `@tool(name, description, input_schema)` takes them as its first three arguments.
+</Basics>
+
+</Item>
+
+<Item id="D2.1.2">
+
+<Rules>
+- **Same job, two names → merge or remove one.** Two descriptions can't be told apart if there's no real difference to describe.
+- **Different jobs, similar names → rename and rewrite the descriptions.** The name should carry the source or the result: `extract_web_results`, not `analyze_content`.
+- **One tool, several jobs → split** when the jobs need different inputs, return different shapes or carry different risk.
+- **Many tiny steps on one object → merge** when they share inputs and permissions and the model must always chain them.
+- **Never merge a read with a destructive write.** You lose the ability to allow one and gate the other.
+- **Start with the cheapest change:** description, then name, then split or merge, then a separate agent.
+</Rules>
+
+### Pick the operation
+
+| What you observe | Operation | Example |
+|---|---|---|
+| Two tools with near-identical text, different sources | **Rename and describe** | `analyze_content` becomes `extract_web_results`; the other keeps a documents-only description |
+| One tool with a free-text `instruction` and unpredictable output | **Split by purpose** | A generic document tool becomes `extract_data_points`, `summarize_content` and `verify_claim_against_source` |
+| Three tools always called in the same order with the same ID | **Merge** | `get_order`, `get_shipment` and `get_carrier` become `get_order_status(order_id)` |
+| Two teams both ship a tool called `search` | **Prefix** | `tickets_search`, `wiki_search` |
+| A tool nobody calls, or that duplicates another | **Remove** | Fewer options, less ambiguity |
+
+### Why splitting works
+
+A generic tool hides the decision inside a string. The model has to invent the instruction, and your code can't validate the answer because its shape changes on every call. Purpose-specific tools give each job a **contract**: known inputs, a known output and its own error cases.
+
+```python
+tools = [
+    {
+        "name": "extract_data_points",
+        "description": "Pulls named numeric facts from ONE document. Returns a list of "
+                       "field, value, unit and page. Use it when you need figures. "
+                       "It does not judge whether they are correct.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "document_id": {"type": "string"},
+                "fields": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["document_id", "fields"],
+        },
+    },
+    {
+        "name": "verify_claim_against_source",
+        "description": "Checks ONE claim against ONE document. Returns supported, contradicted "
+                       "or not_found, with the quoted passage. Use it after extraction, "
+                       "never to discover new facts.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "document_id": {"type": "string"},
+                "claim": {"type": "string"},
+            },
+            "required": ["document_id", "claim"],
+        },
+    },
+]
+```
+
+### Splitting has a cost
+
+Every tool adds a definition to the context and one more option to weigh. If you turn one vague tool into nine narrow ones, you replace a contract problem with a selection problem. Ask two questions:
+
+1. Would a person describe the two calls with **different verbs or different results**? If not, keep one tool.
+2. Do they need **different permissions, retries or error handling**? If so, keep them apart.
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">
+
+**The docs lean toward consolidation.** They advise grouping related operations into one tool with an `action` parameter (for example, create, review and merge a pull request) because fewer, more capable tools reduce ambiguity. The guide stresses splitting generic tools. The two agree once you look at the fault:
+
+- Operations on one resource, with one clear family of inputs: consolidate.
+- One tool whose purpose changes with a free-text instruction: split.
+
+The same page advises a **service prefix** when tools span several services (`github_list_prs`, `slack_send_message`), and returning only high-signal fields with stable identifiers.
+
+</Outside>
+
+MCP tools already get a prefix in Claude Code and the Agent SDK: `mcp__<server>__<tool>`. It avoids collisions between servers, but it doesn't explain anything. Two tools named `mcp__crm__search` and `mcp__billing__search` still need descriptions that separate them.
+
+### After the change
+
+- Update every reference to the old name: system prompt, skills, `allowed_tools`, hook matchers and permission rules. A stale `allowed_tools` entry means the new tool isn't pre-approved.
+- Run the same ambiguous requests before and after. Selection accuracy is the measure, not how good the text looks.
+
+<Trap>
+Renaming a tool and keeping its old description. The name now says "web pages" while the text still says "processes content". Claude reads both, so the overlap remains. Change the name, the description and every reference to it in the same step.
+</Trap>
+
+</Item>

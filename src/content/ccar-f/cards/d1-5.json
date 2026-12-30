@@ -1,0 +1,19 @@
+[
+  {"id": "D1.5.1-c1", "item": "D1.5.1", "front": "Which hook stops a tool call before it runs?", "back": "`PreToolUse`, with `permissionDecision: \"deny\"` and a reason."},
+  {"id": "D1.5.1-c2", "item": "D1.5.1", "front": "How do you turn a block into a redirect?", "back": "Put the alternative in `permissionDecisionReason`, for example \"use `escalate_to_human`\". Claude reads it."},
+  {"id": "D1.5.1-c3", "item": "D1.5.1", "front": "Several hooks answer for the same call. Which decision wins?", "back": "The strictest: deny, then defer, then ask, then allow."},
+  {"id": "D1.5.1-c4", "item": "D1.5.1", "front": "Command hook: which exit code blocks the call?", "back": "Exit code 2. With exit code 1, the call goes ahead, unless the hook sets `onFailure` to `block`."},
+  {"id": "D1.5.1-c5", "item": "D1.5.1", "front": "What does `updatedInput` do?", "back": "It replaces the whole input of the call. Copy the fields that you don't change."},
+  {"id": "D1.5.1-c6", "item": "D1.5.1", "front": "Which matcher covers all the tools of the MCP server `support`?", "back": "`mcp__support__.*`. `mcp__support` alone matches nothing."},
+  {"id": "D1.5.2-c1", "item": "D1.5.2", "front": "What is `PostToolUse` good for?", "back": "Changing a result before Claude reads it: one date format, readable status codes, fewer fields."},
+  {"id": "D1.5.2-c2", "item": "D1.5.2", "front": "Which field replaces the tool result that Claude sees?", "back": "`updatedToolOutput`. `additionalContext` only adds text next to the original."},
+  {"id": "D1.5.2-c3", "item": "D1.5.2", "front": "Can `PostToolUse` prevent an action?", "back": "No, the tool has already run. Use `PreToolUse` to prevent it."},
+  {"id": "D1.5.2-c4", "item": "D1.5.2", "front": "Why normalize dates in a hook and not in the prompt?", "back": "Code converts them the same way every time, also for MCP servers that you can't change."},
+  {"id": "D1.5.2-c5", "item": "D1.5.2", "front": "A normalization hook finds an unknown code. What does it return?", "back": "The original value, marked as unknown. Never guess a status."},
+  {"id": "D1.5.2-c6", "item": "D1.5.2", "front": "An MCP tool returns `isError: true`. Which hook event fires?", "back": "`PostToolUseFailure`. It can add context to the error, but it has no field to replace it."},
+  {"id": "D1.5.3-c1", "item": "D1.5.3", "front": "Hook or prompt: which question decides?", "back": "Is one violation acceptable? If not, and code can check the condition, use a hook."},
+  {"id": "D1.5.3-c2", "item": "D1.5.3", "front": "What is a prompt better at than a hook?", "back": "Judgment: tone, preferences, when to explain more, which option suits the customer."},
+  {"id": "D1.5.3-c3", "item": "D1.5.3", "front": "Deterministic or probabilistic: hook and prompt?", "back": "A hook in code gives the same result every time. A prompt makes a behavior likely."},
+  {"id": "D1.5.3-c4", "item": "D1.5.3", "front": "You have a hook for a limit. Should the prompt still mention it?", "back": "Yes. The prompt avoids failed calls and wrong promises. The hook gives the guarantee."},
+  {"id": "D1.5.3-c5", "item": "D1.5.3", "front": "Is a hook that asks a model for a verdict deterministic?", "back": "No. It runs every time, but the verdict can change. Check exact rules in code."}
+]

@@ -1,0 +1,142 @@
+---
+id: D5.2
+domain: D5
+title: Design effective escalation and ambiguity resolution patterns
+summary: Whether you can tell which cases must go to a person, when to go at once and when to offer a solution first, and why mood, model confidence and best guesses are poor decision rules.
+items:
+  - id: D5.2.1
+    title: Escalate on the right triggers
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.2.2
+    title: Resolve ambiguous matches and unreliable signals
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.2.1">
+
+<Rules>
+- **Three valid triggers:** the customer asks for a person, policy doesn't cover the case or needs an exception, or the agent can't make progress.
+- **Explicit demand for a person → hand off now.** No investigation first, no "let me try one more thing".
+- **Frustrated, but the fix is easy and nobody asked for a person → acknowledge it and offer the fix.** Escalate if they then say that they want a person.
+- **Policy silent or ambiguous → escalate.** Don't stretch a nearby rule to fit.
+- **Complex isn't a trigger.** A long case that policy covers stays with the agent.
+- **Write the criteria in the system prompt with a few examples** on both sides of the line.
+</Rules>
+
+### Decide
+
+| Situation | Action | Why |
+|---|---|---|
+| "I want to talk to a person." | Escalate at once | An explicit choice; more questions look like obstruction |
+| "This is ridiculous, my parcel is late again!" Reshipping is in policy | Acknowledge and offer to reship | The agent can solve it, and nobody asked for a person |
+| The same customer: "No, get me someone." | Escalate at once | The preference is now explicit |
+| Asks to match another shop's price; policy covers only your own site's price changes | Escalate | The policy says nothing about it: a gap, not a "no" |
+| Wants a refund on day 45; policy says 30 days, no exceptions | Explain and decline | Policy is clear |
+| Same request; policy says "a supervisor decides exceptions" | Escalate | The agent doesn't have that authority |
+| Three attempts, and the carrier system still gives contradictory data | Escalate, with a summary | No meaningful progress |
+| Four items, two orders, one partial return, all within policy | Resolve | Laborious, not ambiguous |
+
+The difference between rows 1 and 2 is what the customer **said**, not how upset they are.
+
+### Put the criteria in the prompt
+
+```text
+Escalate with escalate_to_human when ANY of these is true:
+1. The customer explicitly asks for a person. Do it immediately. Don't look anything up first.
+2. The policy doesn't address the request, two rules conflict, or an exception is needed.
+3. You tried the available steps and the case isn't closer to a solution.
+
+Don't escalate only because the customer is upset or the case has several parts.
+
+<example>
+Customer: "Your competitor sells it for 20 less. Match it."
+Policy: price adjustments apply to our own site only.
+Action: escalate. The policy doesn't say what to do with other sellers.
+</example>
+
+<example>
+Customer: "I'm furious, the lamp arrived broken!"
+Action: apologize briefly and offer the replacement that the policy allows.
+If they then ask for a person, escalate.
+</example>
+```
+
+Examples work best near the boundary. Two examples of obvious cases teach nothing. Include at least one case that looks like an escalation and isn't.
+
+### Criteria, hook or handoff
+
+- **Judgment** ("is this covered by policy?") belongs in the prompt, with examples.
+- **A hard limit** ("no refund above 500 without approval") belongs in code: a hook or a check in the tool (D1.5).
+- **The handoff** carries the customer ID, the cause, what was tried and a recommended action (D1.4.2). For an immediate request, send what you already have. Don't delay it to collect more.
+
+<Trap>
+"Let me check your account first; maybe I can solve it." It sounds helpful. After an explicit request for a person, it's the wrong answer: honor the request without an investigation.
+</Trap>
+
+A target such as 80% first-contact resolution doesn't change the rules. It's met by solving the cases inside policy, not by keeping people away from a person they asked for.
+
+</Item>
+
+<Item id="D5.2.2">
+
+<Rules>
+- **Several customers match → ask for another identifier.** Email, postal code, order number.
+- **Don't select by heuristic:** not the most recent, the most active, or the first in the list.
+- **Sentiment measures mood, not difficulty.** Angry people have simple problems, and polite people need policy exceptions.
+- **A model's self-reported confidence isn't a reliable trigger.** It can be sure and wrong, above all on hard cases.
+- **Ambiguity in the policy → escalate. Ambiguity in the identity or the request → ask.**
+- **Ask one precise question** and say why, instead of listing everything you could need.
+</Rules>
+
+### Several matches
+
+`find_customer(name="Ana Ruiz")` returns three records. A wrong guess exposes one person's data to another, or refunds the wrong account. A question costs one turn.
+
+Help the agent from the tool side:
+
+```json
+{
+  "status": "multiple_matches",
+  "count": 3,
+  "distinguishing_fields": ["email", "postal_code"],
+  "nextStep": "Ask the customer for one of the distinguishing fields. Do not choose a record."
+}
+```
+
+- Return which **fields** tell the records apart, not all the private values. The agent shouldn't read three addresses to a stranger.
+- State the rule in the prompt as well: "If more than one record matches, ask for another identifier."
+- If the customer can't give one, escalate for a manual identity check.
+
+| Ambiguity | Do this | Not this |
+|---|---|---|
+| Three customers with the same name | Ask for the email or postal code | Choose the one with a recent order |
+| "Cancel my order", with two open orders | Ask which one, and name both | Cancel the newest |
+| "The blue one", with one blue item in the order | Continue and confirm the item | Ask a question that you can already answer |
+| Policy has two readings | Escalate | Choose the reading that favors the customer |
+
+### Why the tempting signals fail
+
+| Signal | Why it looks good | Why it fails |
+|---|---|---|
+| Negative sentiment | Easy to measure | Mood doesn't follow difficulty; calm customers who need an exception get through |
+| Self-rated confidence from 1 to 10 | One number, one threshold | Not calibrated; high values on wrong answers |
+| Number of turns | Simple | Long cases can go well, and short ones can already be out of policy |
+| Order value | Relevant to risk | It's a good **limit** in a hook, not a sign of ambiguity |
+
+Sentiment still has a use: it sets the **tone** of the reply. It just doesn't decide who handles the case.
+
+Don't confuse this with D5.5. There, confidence is measured **per field** and its threshold is **calibrated against labeled data**. An uncalibrated number that the model gives about itself has neither property.
+
+<Outside source="https://platform.claude.com/docs/en/about-claude/use-case-guides/customer-support-chat">
+
+**Measure it.** The customer support guide suggests tracking escalation accuracy: conversations that were escalated correctly against those that should have been and weren't. It suggests a target of 95% or more. Count unnecessary escalations too, because a system that escalates everything never misses a case and is useless.
+
+</Outside>
+
+<Trap>
+"Pick the customer whose last order is the most recent, then confirm the address." The confirmation comes after the agent has opened a stranger's record, and reading out the address leaks it. Ask first.
+</Trap>
+
+</Item>

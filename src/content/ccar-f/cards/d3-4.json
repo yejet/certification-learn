@@ -1,0 +1,12 @@
+[
+  {"id": "D3.4.1-c1", "item": "D3.4.1", "front": "Which signals in a task point to plan mode?", "back": "Large-scale change, several valid approaches, an architecture decision, or edits across many files."},
+  {"id": "D3.4.1-c2", "item": "D3.4.1", "front": "Which signals point to direct execution?", "back": "Clear and small scope: a known file or function, a stack trace that names the cause, one condition to add."},
+  {"id": "D3.4.1-c3", "item": "D3.4.1", "front": "What does plan mode save you from?", "back": "Rework. Claude explores and designs before it edits, so a misunderstanding is corrected in the plan and not in the code."},
+  {"id": "D3.4.1-c4", "item": "D3.4.1", "front": "A header must be added to 80 files, and a session store must be replaced in 4. Which one needs plan mode?", "back": "The session store. It has several valid approaches with different infrastructure. The header is mechanical, whatever the number of files."},
+  {"id": "D3.4.1-c5", "item": "D3.4.1", "front": "How do you combine both modes in a library migration?", "back": "Plan mode to inventory uses and choose the pattern. After approval, direct execution of the plan, with tests per group."},
+  {"id": "D3.4.2-c1", "item": "D3.4.2", "front": "What does the Explore subagent do for your context?", "back": "It reads and searches in its own context window and returns a summary, so verbose discovery doesn't fill the main conversation."},
+  {"id": "D3.4.2-c2", "item": "D3.4.2", "front": "What must a delegation to Explore contain?", "back": "The question, the scope and the form of the answer. It doesn't see your conversation."},
+  {"id": "D3.4.2-c3", "item": "D3.4.2", "front": "Explore or plan mode: which problem does each solve?", "back": "Explore isolates verbose output. Plan mode delays edits until you approve."},
+  {"id": "D3.4.2-c4", "item": "D3.4.2", "front": "When is an Explore subagent the wrong choice?", "back": "For a quick lookup in a known file, or for work that needs edits."},
+  {"id": "D3.4.2-c5", "item": "D3.4.2", "front": "Explore subagent or `/compact` to protect the context?", "back": "Explore prevents: the noise never enters. `/compact` summarizes a context that is already full and can lose decisions."}
+]

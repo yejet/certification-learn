@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import { questionsOf } from '../lib/bank';
-import { certs, mid, root } from '../lib/certs';
+import { certs, mid, root, weightText } from '../lib/certs';
 
 const rows = certs.map((c) => ({ c, questions: questionsOf(c.slug).length, req: certs.find((x) => x.slug === c.requires) }));
 const data = certs.map((c) => ({ slug: c.slug, base: c.base, weights: Object.fromEntries(c.items.map((i) => [i.id, i.weight / c.totalWeight])) }));
@@ -12,7 +12,7 @@ const data = certs.map((c) => ({ slug: c.slug, base: c.base, weights: Object.fro
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Study console for Microsoft certification exams, organized by exam domain and weight." />
+    <meta name="description" content="Study console for Microsoft and Anthropic certification exams, organized by exam domain and weight." />
     <meta name="theme-color" content="#e6e9ec" />
     <link rel="icon" type="image/svg+xml" href={`${root}favicon.svg`} />
     <title>Certification study console</title>
@@ -33,7 +33,7 @@ const data = certs.map((c) => ({ slug: c.slug, base: c.base, weights: Object.fro
                 {c.domains.map((d) => <span style={`flex-grow:${mid(d.weight)}`}><i data-fill={d.id}></i></span>)}
               </div>
               <ul class="bands-key" aria-label="Domains">
-                {c.domains.map((d) => <li><span class="mono">{d.id}</span> {d.short} <span class="mono">{d.weight[0]}–{d.weight[1]}%</span></li>)}
+                {c.domains.map((d) => <li><span class="mono">{d.id}</span> {d.short} <span class="mono">{weightText(d.weight)}</span></li>)}
               </ul>
               <p class="facts"><strong class="mono" data-known>0%</strong> known <span aria-hidden="true">·</span> <span class="mono">{c.items.length}</span> items <span aria-hidden="true">·</span> <span class="mono">{questions}</span> questions<span data-days></span></p>
               <a class="btn btn-primary" href={c.base}><span data-go>Start</span><span class="visually-hidden"> {c.exam}</span><Icon name="arrow" /></a>
@@ -42,7 +42,7 @@ const data = certs.map((c) => ({ slug: c.slug, base: c.base, weights: Object.fro
         ))}
       </ul>
     </main>
-    <footer class="foot"><p>Independent study notes built from Microsoft Learn courses and study guides. Practice questions are authored for study and are not official exam questions.</p></footer>
+    <footer class="foot"><p>Independent study notes built from official courses, exam guides and public documentation. Not affiliated with Microsoft or Anthropic. Practice questions are authored for study and are not official exam questions.</p></footer>
     <script is:inline define:vars={{ data }}>window.__CERTS = data;</script>
     <script>
       import { daysTo, load } from '../lib/store';

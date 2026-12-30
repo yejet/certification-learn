@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D3.4.1-q1",
+    "item": "D3.4.1",
+    "kind": "single",
+    "stem": "Your team must replace its HTTP client library. The old client is used in 70 files, with four different styles of error handling. The new client reports errors in another way. How should you start with Claude Code?",
+    "options": [
+      {"text": "In direct execution: give Claude one prompt with the library's changelog and the full list of 70 files.", "correct": false, "why": "The changelog doesn't decide how your four styles map to the new client. That decision needs review before the edits."},
+      {"text": "In plan mode: inventory the usage styles, agree on a target pattern, and then implement the approved plan.", "correct": true, "why": "The change is broad and needs a decision about error handling. A wrong pattern caught in the plan isn't repeated in 70 files."},
+      {"text": "In direct execution: convert the files in alphabetical order, and adjust the pattern when a test fails.", "correct": false, "why": "The first files would set a pattern that nobody chose. When it changes, you redo the converted files."},
+      {"text": "In plan mode for all of the work: request a new plan for each file, and approve the 70 plans in turn.", "correct": false, "why": "One plan covers the decision. After approval, direct execution is the efficient way to apply it."}
+    ]
+  },
+  {
+    "id": "D3.4.1-q2",
+    "item": "D3.4.1",
+    "kind": "single",
+    "stem": "A stack trace shows that `parseInvoiceDate` in `dates.py` fails when the input is an empty string. The expected behavior is to return `None`, and a test for the function exists. What is the best way to work?",
+    "options": [
+      {"text": "Plan mode: have Claude analyze all date handling, and propose a design before it changes the function.", "correct": false, "why": "This turns a one-line fix into a design project. Nothing in the report points to a wider problem."},
+      {"text": "Plan mode: have Claude compare several ways to fix the function, because parsing code is error-prone.", "correct": false, "why": "The expected result is specified. A comparison of approaches adds cost and no information."},
+      {"text": "An Explore subagent: have it map the callers of the function, and return a summary before the fix.", "correct": false, "why": "The task is small, and the location is known. A separate discovery phase isn't needed."},
+      {"text": "Direct execution: describe the error and the expected result, and have Claude fix it and run the test.", "correct": true, "why": "The cause, the place and the expected behavior are known. There's nothing to decide in a plan."}
+    ]
+  },
+  {
+    "id": "D3.4.1-q3",
+    "item": "D3.4.1",
+    "kind": "single",
+    "stem": "Order updates must reach the warehouse system. You could publish to a message broker, call its API directly, or write to a shared table. Each option needs different infrastructure. An engineer suggests that Claude implements the API call now, and that you reconsider if problems appear. What do you recommend?",
+    "options": [
+      {"text": "Use direct execution with a long prompt that asks Claude to select the best option as it works.", "correct": false, "why": "The decision would be made in the middle of the edits, and nobody would review it first."},
+      {"text": "Have Claude implement the three options in parallel, and keep the one with the least code.", "correct": false, "why": "This pays for three implementations and chooses by a criterion that ignores operations and reliability."},
+      {"text": "Accept the suggestion, because only real code shows which of the options is appropriate.", "correct": false, "why": "The options differ in infrastructure and failure behavior. You can examine that before you write code."},
+      {"text": "Use plan mode to explore the code and compare the three options before any implementation.", "correct": true, "why": "The request already contains an architecture decision. To discover its constraints after coding means costly rework."}
+    ]
+  },
+  {
+    "id": "D3.4.1-q4",
+    "item": "D3.4.1",
+    "kind": "single",
+    "stem": "Claude has presented a plan to move the scheduling code to its own module. You corrected two points and approved it. The plan has five steps with clear file lists. How should the work continue?",
+    "options": [
+      {"text": "Execute the approved steps directly, and run the tests after each one.", "correct": true, "why": "The decisions are made. Direct execution applies them, and the tests show deviations early."},
+      {"text": "Ask for a second plan with another structure, and compare it with the first.", "correct": false, "why": "You reviewed and approved the first plan. An extra alternative at this point has no purpose."},
+      {"text": "Start a new session without the plan, so that the code isn't biased by it.", "correct": false, "why": "The plan is the result you want to apply. Without it, the decisions would be made again."},
+      {"text": "Stay in plan mode, so that every edit is described before it's made.", "correct": false, "why": "The plan already describes the edits. More planning delays the work and reduces no risk."}
+    ]
+  },
+  {
+    "id": "D3.4.1-q5",
+    "item": "D3.4.1",
+    "kind": "multi",
+    "stem": "You sort the backlog of a developer productivity team before you hand it to Claude Code. Which two tasks should start in plan mode? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Replace the session store, where each candidate needs a different deployment.", "correct": true, "why": "There are several valid approaches with different infrastructure. That's an architecture decision."},
+      {"text": "Reject negative quantities in the function that validates an order line.", "correct": false, "why": "It's one condition in one known function. Direct execution fits."},
+      {"text": "Move the reporting code into its own service, with its own database.", "correct": true, "why": "It needs decisions about boundaries, data ownership and dependencies before any edit."},
+      {"text": "Add the standard license header to the 90 source files that lack it.", "correct": false, "why": "Many files, but the change is mechanical and there's nothing to decide. A script-like direct run is enough."}
+    ]
+  },
+  {
+    "id": "D3.4.2-q1",
+    "item": "D3.4.2",
+    "kind": "single",
+    "stem": "A task has three phases: understand an unfamiliar event system, design a replay feature, and implement it. In the first attempt, the context was almost full after the first phase, because Claude opened dozens of files. How do you prevent this in the second attempt?",
+    "options": [
+      {"text": "Do the first phase in the main conversation again, but run `/compact` when a warning appears.", "correct": false, "why": "This reacts after the context is full, and the summary can lose details. The aim is to keep the noise out."},
+      {"text": "Do the three phases in plan mode, because file contents don't count while Claude is planning.", "correct": false, "why": "Plan mode controls edits. What Claude reads in the main conversation still fills its context."},
+      {"text": "Give the first phase to an Explore subagent that returns a short summary.", "correct": true, "why": "The opened files stay in the subagent's context. The main conversation keeps space for the design and the code."},
+      {"text": "Ask Claude to read only the first 50 lines of each file, so that more files fit in the context.", "correct": false, "why": "Truncated files hide the logic you need. More files at lower quality isn't an understanding of the flow."}
+    ]
+  },
+  {
+    "id": "D3.4.2-q2",
+    "item": "D3.4.2",
+    "kind": "single",
+    "stem": "You want an Explore subagent to find all places that check user permissions. The first delegation said \"look into permissions\" and returned three general paragraphs. Which delegation gives you something to build on?",
+    "options": [
+      {"text": "\"Find every permission check in `src/`, and return the full content of each file that contains one.\"", "correct": false, "why": "This moves the volume to the main conversation. The reason to delegate was to avoid that."},
+      {"text": "\"Find every permission check in `src/`. Return file, line and the role checked, and list what you couldn't resolve.\"", "correct": true, "why": "It names the question, the scope and the form of the result, so the summary has the facts that the next phase needs."},
+      {"text": "\"Look into permissions again, and be much more careful and complete than you were the last time.\"", "correct": false, "why": "The subagent doesn't know the previous attempt, and the request still doesn't say what to return."},
+      {"text": "\"Continue with the permissions topic that we discussed, and apply the criteria we agreed on before.\"", "correct": false, "why": "Explore doesn't see your conversation, so it has neither the topic's details nor the criteria."}
+    ]
+  },
+  {
+    "id": "D3.4.2-q3",
+    "item": "D3.4.2",
+    "kind": "single",
+    "stem": "You're in the middle of a focused change in `cart.ts`. You need to know the default value of one option in `config/pricing.json`, a file with 40 lines. How should Claude get it?",
+    "options": [
+      {"text": "Start a new session and copy the value back", "correct": false, "why": "You'd lose the working context to save about 40 lines."},
+      {"text": "Delegate the lookup to an Explore subagent", "correct": false, "why": "Explore is for broad searches with much output. Here the location is known and the file is small."},
+      {"text": "Read the file in the main conversation", "correct": true, "why": "One small, known file adds little context. A subagent would cost more than it saves."},
+      {"text": "Switch to plan mode before opening the file", "correct": false, "why": "Plan mode is for design before edits. A read of a config value needs no plan."}
+    ]
+  },
+  {
+    "id": "D3.4.2-q4",
+    "item": "D3.4.2",
+    "kind": "single",
+    "stem": "A colleague says that plan mode makes the Explore subagent unnecessary, because both are used before coding. How do you explain the difference?",
+    "options": [
+      {"text": "Plan mode is for new code. Explore is the equivalent for code that already exists.", "correct": false, "why": "Both are useful with existing code. The age of the code doesn't separate them."},
+      {"text": "Plan mode holds back edits until you approve. Explore keeps the reading out of the main context.", "correct": true, "why": "They solve different problems: premature changes, and context exhaustion. Large tasks often use both."},
+      {"text": "Plan mode works on one file at a time. Explore is the equivalent for changes in many files.", "correct": false, "why": "Plan mode is meant for changes across many files, and Explore doesn't make changes."},
+      {"text": "Plan mode keeps the reading out of the main context. Explore holds back edits until you approve.", "correct": false, "why": "This is reversed. Explore returns a summary, and plan mode asks for approval."}
+    ]
+  },
+  {
+    "id": "D3.4.2-q5",
+    "item": "D3.4.2",
+    "kind": "multi",
+    "stem": "You must modernize an unfamiliar module: understand it, choose between two designs, and implement one. Which two choices fit the first two phases? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Plan mode for the comparison of the designs, with your approval before the edits", "correct": true, "why": "There are two valid approaches, so the decision should come before the implementation."},
+      {"text": "Direct execution of the first design, and a comparison with the second one afterwards", "correct": false, "why": "The comparison would come after the cost. A change of direction would then mean rework."},
+      {"text": "Discovery in the main conversation, with the full content of each file of the module", "correct": false, "why": "This fills the context before the design begins."},
+      {"text": "Explore subagents for the discovery, each with a clear question and a short report", "correct": true, "why": "The verbose search stays out of the main context, which you need for the later phases."}
+    ]
+  }
+]

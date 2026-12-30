@@ -1,0 +1,59 @@
+---
+title: "Tool errors: transient, validation, business, permission and valid empty results"
+items: [D2.2.1, D2.2.2, D5.3.1, D5.3.2]
+---
+
+## Verdict
+
+- It may work later → **transient**: retry with a limit, close to the failure
+- The input is wrong → **validation**: correct it, then call again
+- A rule forbids it → **business**: explain it, offer the allowed path, or ask a person for an exception
+- Access is missing → **permission**: don't retry; use another source or escalate
+- The query worked and found nothing → **empty result**: it's an answer, not an error
+
+| | Transient | Validation | Business | Permission | Empty result |
+|---|---|---|---|---|---|
+| Example | Timeout, service unavailable | Order number with 6 digits | Refund above the limit | No access to payroll | No orders in 30 days |
+| `isError` | `true` | `true` | `true` | `true` | **`false` or absent** |
+| `isRetryable` (our field) | `true` for safe calls | `false` as sent | `false` | `false` | Doesn't apply |
+| Same call again | Yes, 2–3 times | No | No | No | No reason to |
+| Who acts first | Tool or subagent | The model, or the user | The agent explains | Subagent: other sources in its task, and a report | The agent answers |
+| Who gets it next | Coordinator: another source | The user, if the value is unknown | A person, for an exception | Administrator or coordinator | Coordinator: a finding with its scope |
+| Say to the customer | "I couldn't check right now" | "Could you confirm the number?" | "The limit is 500; a specialist can review it" | "A colleague has to look at this" | "There are no orders in that period" |
+
+`errorCategory` and `isRetryable` are a convention that you design. The MCP specification defines `isError` and the content, not these fields.
+
+## When to pick each reaction
+
+<div className="picks">
+
+### Retry
+- The fault is temporary **and** the call is safe to repeat. After a timeout on a write, check the state first.
+
+### Correct and call again
+- The message says what's wrong and the model can fix it. If only the user knows the value, ask.
+
+### Explain
+- Policy is clear. Return a customer-friendly sentence with the error.
+
+### Escalate to a person
+- Policy is silent, an exception is requested, access is missing, or there's no progress.
+
+### Continue with a gap
+- One branch of a multi-agent run failed and the rest is useful. Mark the gap in the report.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **Empty list for a failed call:** the agent says "you have no orders" while the database is down.
+- **Error flag for no matches:** the agent retries a query that worked.
+- **"Operation failed" for everything:** all categories get the same, wrong reaction.
+- **Protocol error for a business rule:** the model may never see it. Use a result with `isError: true`.
+- **Retry with backoff for every error:** wasted on business and permission failures.
+- **Stopping the whole run** for one failed subagent, or **hiding** the failure: both are anti-patterns.
+- **Validation is "not retryable" as sent.** A corrected call is welcome.
+
+</div>

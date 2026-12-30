@@ -1,0 +1,11 @@
+[
+  {"id": "D5.6.1-c1", "item": "D5.6.1", "front": "Where do citations usually get lost?", "back": "In summaries between agents, when claims are condensed without their sources."},
+  {"id": "D5.6.1-c2", "item": "D5.6.1", "front": "What belongs in a claim-source record?", "back": "The claim, the name and address of the source, a relevant excerpt, and the date."},
+  {"id": "D5.6.1-c3", "item": "D5.6.1", "front": "Two subagents report the same claim. How do you merge them?", "back": "Into one record that keeps both sources."},
+  {"id": "D5.6.1-c4", "item": "D5.6.1", "front": "How do you find invented citation IDs?", "back": "Compare the IDs in the report with the list of findings in code."},
+  {"id": "D5.6.2-c1", "item": "D5.6.2", "front": "Two credible sources give different figures. What do you do?", "back": "Keep both with their sources, and mark the conflict. Don't choose one or calculate an average."},
+  {"id": "D5.6.2-c2", "item": "D5.6.2", "front": "Who decides how a conflict is handled?", "back": "The coordinator. The subagent finishes its analysis and delivers both values with a mark."},
+  {"id": "D5.6.2-c3", "item": "D5.6.2", "front": "Why does each figure need a date?", "back": "Without it, a change over time looks like a contradiction."},
+  {"id": "D5.6.2-c4", "item": "D5.6.2", "front": "How do you separate certain from disputed findings in a report?", "back": "In sections of their own, with the wording, the method and the limits of the original source."},
+  {"id": "D5.6.2-c5", "item": "D5.6.2", "front": "Table, prose or list?", "back": "Tables for financial data, prose for news, and structured lists for technical findings."}
+]

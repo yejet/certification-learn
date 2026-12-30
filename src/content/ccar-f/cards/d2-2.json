@@ -1,0 +1,13 @@
+[
+  {"id": "D2.2.1-c1", "item": "D2.2.1", "front": "How does an MCP tool report that its operation failed?", "back": "It returns a normal tool result with `isError: true` and content that explains the failure."},
+  {"id": "D2.2.1-c2", "item": "D2.2.1", "front": "Protocol error or tool execution error?", "back": "Protocol error: the request itself is broken, such as an unknown tool. Execution error: the tool ran and failed, and the model should see it."},
+  {"id": "D2.2.1-c3", "item": "D2.2.1", "front": "Are `errorCategory` and `isRetryable` part of the MCP specification?", "back": "No. They're a design convention that you put into the content of the result."},
+  {"id": "D2.2.1-c4", "item": "D2.2.1", "front": "What should the error for a broken business rule contain?", "back": "The category, `isRetryable: false`, and an explanation that the agent can give to the customer."},
+  {"id": "D2.2.1-c5", "item": "D2.2.1", "front": "Why is \"Operation failed\" a bad error message?", "back": "The agent can't tell an outage from a policy, so it repeats what can't work and gives up on what could."},
+  {"id": "D2.2.2-c1", "item": "D2.2.2", "front": "Transient error: example and reaction", "back": "A timeout or an unavailable service. Retry a few times with a delay, if repeating the call is safe."},
+  {"id": "D2.2.2-c2", "item": "D2.2.2", "front": "Validation error: example and reaction", "back": "A value in the wrong format. Correct the input or ask the user, and then call again."},
+  {"id": "D2.2.2-c3", "item": "D2.2.2", "front": "Business error: example and reaction", "back": "An amount above the policy limit. Don't retry; explain, offer an alternative or escalate."},
+  {"id": "D2.2.2-c4", "item": "D2.2.2", "front": "Permission error: example and reaction", "back": "Missing access rights. Don't retry; report it or escalate, because waiting doesn't grant access."},
+  {"id": "D2.2.2-c5", "item": "D2.2.2", "front": "Access failure or empty result?", "back": "Access failure: the search didn't happen, so decide about a retry. Empty result: the search worked and found nothing, which is an answer."},
+  {"id": "D2.2.2-c6", "item": "D2.2.2", "front": "A write call timed out. What comes before a retry?", "back": "A status check. The first call may have worked, and a blind retry could repeat the effect."}
+]

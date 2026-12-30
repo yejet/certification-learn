@@ -1,0 +1,13 @@
+[
+  {"id": "D1.7.1-c1", "item": "D1.7.1", "front": "How do you return to a named session?", "back": "`claude --resume <name>`. Name it with `claude -n <name>` or `/rename`."},
+  {"id": "D1.7.1-c2", "item": "D1.7.1", "front": "`--continue` or `--resume`?", "back": "`--continue` opens the most recent session in the folder. `--resume` opens the one that you choose."},
+  {"id": "D1.7.1-c3", "item": "D1.7.1", "front": "Two files changed since the session. What do you do?", "back": "Resume, name the changed files, and ask Claude to read them again. The rest is still valid."},
+  {"id": "D1.7.1-c4", "item": "D1.7.1", "front": "When is a new session with a summary better than resuming?", "back": "When most of the old tool results are out of date. They would mislead Claude."},
+  {"id": "D1.7.1-c5", "item": "D1.7.1", "front": "What goes into the summary for a new session?", "back": "Goal, confirmed facts with their date or commit, decisions, rejected hypotheses, open questions and next step."},
+  {"id": "D1.7.1-c6", "item": "D1.7.1", "front": "Does resuming a session restore your files?", "back": "No. It restores the conversation. The files are as they are on disk now."},
+  {"id": "D1.7.2-c1", "item": "D1.7.2", "front": "What does forking a session do?", "back": "It copies the history into a new session with its own id. The original doesn't change."},
+  {"id": "D1.7.2-c2", "item": "D1.7.2", "front": "Agent SDK: how do you fork?", "back": "`resume=<session id>` together with `fork_session=True`."},
+  {"id": "D1.7.2-c3", "item": "D1.7.2", "front": "Claude Code: how do you fork?", "back": "`claude --resume <name> --fork-session`, or `/branch` inside the session."},
+  {"id": "D1.7.2-c4", "item": "D1.7.2", "front": "Does a fork separate the files too?", "back": "No, only the conversation. Use a git worktree for each branch if both edit files."},
+  {"id": "D1.7.2-c5", "item": "D1.7.2", "front": "From which point do you fork to compare two approaches?", "back": "After the shared analysis and before the discussion of either approach."}
+]

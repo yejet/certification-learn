@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D2.3.1-q1",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "A support agent has 22 tools, including tools for marketing campaigns and employee vacations. It often picks a wrong one. The descriptions were reviewed last week and are clear and distinct. The agent needs five of the tools for its cases. What should you do?",
+    "options": [
+      {"text": "Double the length of each description, so that the 22 tools are easier to tell apart.", "correct": false, "why": "They're already distinct. Longer text adds more to read and leaves 22 options to weigh."},
+      {"text": "Set `tool_choice` to `any`, so that the agent always makes a decision among its tools.", "correct": false, "why": "It forces a call, even for a greeting. The number of candidates stays the same."},
+      {"text": "Give the agent only the five tools, and leave the others to more suitable agents.", "correct": true, "why": "The problem is the number of irrelevant options. A small set that fits the role makes each decision simpler."},
+      {"text": "Sort the tool list so that the five most important tools come before the other 17.", "correct": false, "why": "All 22 are still offered on every decision. Order doesn't remove any option."}
+    ]
+  },
+  {
+    "id": "D2.3.1-q2",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "In a multi-agent research system, the report writer should only format findings. Its reports contain facts that no researcher delivered, and its logs show web searches. Its `AgentDefinition` has a description and a prompt, but no `tools` field. What is the best fix?",
+    "options": [
+      {"text": "Set `tools` to the few that the writer needs, without any search tool.", "correct": true, "why": "Without `tools`, a subagent inherits the available tools. If search isn't in the list, the writer can't start researching."},
+      {"text": "Add \"never search the web\" to its prompt and lower its `maxTurns` value.", "correct": false, "why": "The tool stays available, so the rule depends on the model following it in every run."},
+      {"text": "Ask the coordinator to delete facts that don't appear in the findings.", "correct": false, "why": "It treats the symptom after the work is done, and it costs the coordinator extra context."},
+      {"text": "Change its description to say that the agent only writes the final report.", "correct": false, "why": "The description helps the coordinator to decide when to use the agent. It doesn't limit the agent's tools."}
+    ]
+  },
+  {
+    "id": "D2.3.1-q3",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "The document analyst in your research system uses `fetch_url`. It should read only files from the company's contract portal, but it sometimes follows links in those files to forums and shops. What is the most reliable change?",
+    "options": [
+      {"text": "List the forbidden websites in the prompt of the analyst, and update the list every month.", "correct": false, "why": "The list will never be complete, and the model can still call the tool with any address."},
+      {"text": "Let the coordinator check the visited addresses when the analyst has finished its work.", "correct": false, "why": "The outside content has already influenced the analysis by then."},
+      {"text": "Keep `fetch_url`, and add a second tool for the portal with a more attractive description.", "correct": false, "why": "The general tool is still there, so nothing prevents its use."},
+      {"text": "Replace it with a `load_document` tool that accepts only addresses of the contract portal.", "correct": true, "why": "The limit is part of the tool. Any other address is rejected, whatever the model tries."}
+    ]
+  },
+  {
+    "id": "D2.3.1-q4",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "In a research system, the report writer often needs the official spelling of an organization's name. You decide to give it direct access, and to leave open research questions with the coordinator. Which tool should you add?",
+    "options": [
+      {"text": "`query_registry(sql)`, which can read any table of the organization registry", "correct": false, "why": "It opens the whole registry. The writer could begin its own research, which is the coordinator's decision."},
+      {"text": "`get_official_name(organization)`, which returns the registered name or \"not found\"", "correct": true, "why": "It answers exactly the frequent question. Anything broader still has to go through the coordinator."},
+      {"text": "`web_search(query)`, with a note that it's only for the names of organizations", "correct": false, "why": "The note doesn't limit the tool. It can answer any question, so the role isn't protected."},
+      {"text": "`ask_researcher(question)`, which starts a research agent from inside the writer", "correct": false, "why": "It bypasses the coordinator and starts an agent for a simple lookup."}
+    ]
+  },
+  {
+    "id": "D2.3.1-q5",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "You build a review agent with the Agent SDK. You set `allowed_tools=[\"Read\", \"Grep\"]` and `permission_mode=\"bypassPermissions\"`. In the logs, you see that the agent also ran `Bash` commands. What explains it, and what should you do?",
+    "options": [
+      {"text": "The names in the list are case-sensitive; write them in lowercase.", "correct": false, "why": "The names are written correctly. The list isn't meant to hide other tools."},
+      {"text": "The agent ignored its prompt; repeat there that `Bash` is forbidden.", "correct": false, "why": "A prompt can't guarantee it. The configuration has to remove the tool."},
+      {"text": "The list only pre-approves calls; block `Bash` with `disallowed_tools`.", "correct": true, "why": "Tools that aren't in `allowed_tools` still exist, and this mode approves them. A deny rule removes `Bash`."},
+      {"text": "`Grep` needs `Bash` to work; accept it as part of the search tool.", "correct": false, "why": "They're separate tools. A `Bash` entry in the log is a call that Claude made."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q1",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "An extraction service receives invoices, contracts and receipts without knowing the type in advance. It has one extraction tool per type. Sometimes Claude describes the document in text instead of calling a tool, and your parser fails. Your model supports all the `tool_choice` options. Which setting should you use?",
+    "options": [
+      {"text": "`{\"type\": \"auto\"}`, with an instruction to call one of the tools", "correct": false, "why": "Claude can still answer in text. This is the setting that causes the failure."},
+      {"text": "`{\"type\": \"tool\", \"name\": \"extract_invoice\"}`, with a retry for other types", "correct": false, "why": "It would send contracts and receipts through the invoice schema."},
+      {"text": "`{\"type\": \"none\"}`, with a request for JSON in the prompt", "correct": false, "why": "It prevents every tool call, so the schemas of the tools aren't used at all."},
+      {"text": "`{\"type\": \"any\"}`, with the three tools in the request", "correct": true, "why": "A tool call is guaranteed, and Claude chooses the tool that fits the document."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q2",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "A pipeline must call `detect_language` before Claude can choose among `translate`, `extract_entities` and other enrichment tools. The number of enrichment steps varies per document. Your model supports forced tool use. How should you set `tool_choice`?",
+    "options": [
+      {"text": "Force `detect_language` on the first request, and use `auto` on the later ones.", "correct": true, "why": "The first step is guaranteed. After that, Claude can choose tools as needed and finish."},
+      {"text": "Force `detect_language` on every request, so that the language is always up to date.", "correct": false, "why": "Claude would have to call the same tool each time and could never do the enrichment."},
+      {"text": "Use `any` on every request, and put `detect_language` first in the list of tools.", "correct": false, "why": "`any` lets Claude start with another tool. The position in the list isn't a guarantee."},
+      {"text": "Use `auto` on every request, and describe the order of the steps in the system prompt.", "correct": false, "why": "The order would usually be right, but the stem asks for a first step that must happen."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q3",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "To make a support agent \"more reliable\", a developer sets `tool_choice` to `any` on every request of the loop. Now the agent looks up the same order again and again and never sends an answer to the customer. What is the cause?",
+    "options": [
+      {"text": "The tools return too much data, so the agent forgets that it has already looked up the order.", "correct": false, "why": "Large results can cause other problems. Here, a final text answer isn't possible at all."},
+      {"text": "Every response must contain a tool call, so the agent can't finish with a text answer.", "correct": true, "why": "The loop ends when Claude answers without a call. `any` forbids that, so it should be used only on specific requests."},
+      {"text": "The setting turns off parallel calls, so the agent needs many more turns for the same work.", "correct": false, "why": "Parallel calls are controlled by another option. More turns wouldn't prevent an answer."},
+      {"text": "The agent has no turn limit, which is required when `tool_choice` isn't set to `auto`.", "correct": false, "why": "A limit would stop the loop, but the customer would still get no answer."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q4",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "An extraction service uses `tool_choice: {\"type\": \"any\"}`. It runs on Claude Opus 4.6. After the team turns on manual extended thinking (`thinking.type: \"enabled\"`), each request fails with a 400 error. This thinking setting has to stay. What should you do?",
+    "options": [
+      {"text": "Replace `any` with a forced call to a specific tool, which needs less reasoning.", "correct": false, "why": "Manual extended thinking rejects both ways of forcing a call, so the error would remain."},
+      {"text": "Raise `max_tokens`, so that the thinking and the tool call fit into the response.", "correct": false, "why": "The request is rejected because of the combination of settings, not for a lack of space."},
+      {"text": "Use `auto`, ask for the tool in the prompt, and check for a tool call.", "correct": true, "why": "With manual extended thinking, only `auto` and `none` are accepted. The check covers the cases in which Claude answers in text."},
+      {"text": "Remove the tools with optional parameters, which can't be combined with thinking.", "correct": false, "why": "Optional parameters have no such limit. The conflict is with the forced call."}
+    ]
+  },
+  {
+    "id": "D2.3.2-q5",
+    "item": "D2.3.2",
+    "kind": "multi",
+    "stem": "On the first request of each conversation, your agent forces `verify_identity`. After that it uses `auto`. The model supports forced tool use. Which two things are still NOT guaranteed? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "That the arguments of the `verify_identity` call are correct", "correct": true, "why": "Forcing decides which tool is called. It doesn't check the values."},
+      {"text": "That the first response contains a call to `verify_identity`", "correct": false, "why": "This is exactly what the forced choice guarantees."},
+      {"text": "That `process_refund` is never called after a failed verification", "correct": true, "why": "Later requests use `auto`. Blocking the refund needs a prerequisite in code or a hook."},
+      {"text": "That the first response isn't just a text answer", "correct": false, "why": "With a forced tool, Claude can't answer the first request with text alone."}
+    ]
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {"id": "D2.4.1-c1", "item": "D2.4.1", "front": "Where do MCP servers for the whole team go?", "back": "In `.mcp.json` in the project, which is committed to git (project scope)."},
+  {"id": "D2.4.1-c2", "item": "D2.4.1", "front": "Where do personal servers for all your projects go?", "back": "In `~/.claude.json`, with `claude mcp add --scope user`."},
+  {"id": "D2.4.1-c3", "item": "D2.4.1", "front": "Default scope of `claude mcp add`", "back": "Local: only you, only in this project. It's stored in `~/.claude.json` under the path of the project."},
+  {"id": "D2.4.1-c4", "item": "D2.4.1", "front": "How do you keep tokens out of `.mcp.json`?", "back": "With variables such as `${TRACKER_TOKEN}`. `${VAR:-default}` adds a default value."},
+  {"id": "D2.4.1-c5", "item": "D2.4.1", "front": "The same server name exists in two scopes. What happens?", "back": "Local wins over project, and project over user. The winning entry is used complete; fields aren't merged."},
+  {"id": "D2.4.1-c6", "item": "D2.4.1", "front": "Can Claude use tools from several MCP servers at once?", "back": "Yes. The tools of all connected servers are available together in one session."},
+  {"id": "D2.4.2-c1", "item": "D2.4.2", "front": "MCP tool, resource or prompt: who controls it?", "back": "The model controls tools, the application controls resources, and the user controls prompts."},
+  {"id": "D2.4.2-c2", "item": "D2.4.2", "front": "Typical use of an MCP resource", "back": "A catalog of what exists, such as tables, documents or issues. It saves exploratory tool calls."},
+  {"id": "D2.4.2-c3", "item": "D2.4.2", "front": "Claude uses Grep instead of your better MCP tool. First fix?", "back": "Improve the description: what the tool does, what it returns, and when it's better than a text search."},
+  {"id": "D2.4.2-c4", "item": "D2.4.2", "front": "Existing MCP server or your own?", "back": "An existing one for standard integrations such as Jira. Your own for workflows that are specific to your team."},
+  {"id": "D2.4.2-c5", "item": "D2.4.2", "front": "May reading a resource have a side effect?", "back": "It shouldn't. Actions belong in tools, where a call can be approved or blocked."}
+]

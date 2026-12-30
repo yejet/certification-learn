@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D5.5.1-q1",
+    "item": "D5.5.1",
+    "kind": "single",
+    "stem": "An extraction system reaches 97.4% accuracy on 5,000 checked documents of six types. Management wants to stop the human review of items with high confidence. What should you do first?",
+    "options": [
+      {"text": "Agree, because the measured accuracy is based on a large number of documents.", "correct": false, "why": "A large sample makes the average precise. It doesn't show where the errors are."},
+      {"text": "Raise the accuracy to 99% with a better prompt, and then stop the review.", "correct": false, "why": "A higher average can still hide one type or field that often fails."},
+      {"text": "Check another 5,000 documents, to confirm that the average doesn't change.", "correct": false, "why": "It confirms the same figure and leaves the same question open."},
+      {"text": "Calculate the accuracy for each document type and field, not only in total.", "correct": true, "why": "The average can hide a weak segment. Only the ones that pass should be automated."}
+    ]
+  },
+  {
+    "id": "D5.5.1-q2",
+    "item": "D5.5.1",
+    "kind": "single",
+    "stem": "A company automates all extractions with a confidence above the calibrated threshold. The others go to reviewers. How can it find out whether errors appear in the automated part later?",
+    "options": [
+      {"text": "Measure how often the reviewers correct the items with low confidence.", "correct": false, "why": "It says nothing about the items that nobody looks at."},
+      {"text": "Check a random sample of the automated items of each type regularly.", "correct": true, "why": "It measures the real error rate where no other control exists, and it can show new patterns."},
+      {"text": "Wait for complaints from the departments that use the extracted data.", "correct": false, "why": "Many errors aren't noticed, or only when the damage is done."},
+      {"text": "Watch the average confidence of the automated items for a decrease.", "correct": false, "why": "The model can be confident and wrong. The score doesn't replace a check of the result."}
+    ]
+  },
+  {
+    "id": "D5.5.1-q3",
+    "item": "D5.5.1",
+    "kind": "single",
+    "stem": "You draw a plain random sample of 200 documents to measure the quality of an extraction system. Only three of them are handwritten receipts, a rare type with a high financial risk. What should you change?",
+    "options": [
+      {"text": "Sample at random within each document type, with a minimum number for the rare ones.", "correct": true, "why": "Each type gets enough examples for a statement of its own."},
+      {"text": "Leave the handwritten receipts out, because three examples don't allow a conclusion.", "correct": false, "why": "The type with the highest risk would remain unmeasured."},
+      {"text": "Take the first 200 documents of the month, so that the sample is easier to repeat.", "correct": false, "why": "It isn't random any more, and the rare type would still be missing."},
+      {"text": "Use the three receipts, and multiply their result by the share of the type.", "correct": false, "why": "Three examples are too few. Weighting doesn't make them more reliable."}
+    ]
+  },
+  {
+    "id": "D5.5.1-q4",
+    "item": "D5.5.1",
+    "kind": "single",
+    "stem": "In the weekly samples of an automated extraction system, the error rate for delivery notes rises from 1% to 9%. All the other types stay at 1%. The confidence of the model hasn't changed. What is the best reaction?",
+    "options": [
+      {"text": "Return all the document types to human review until the cause is known.", "correct": false, "why": "The other types are fine. It would use the reviewers where they aren't needed."},
+      {"text": "Do nothing, because the total error rate is still below the target.", "correct": false, "why": "It's the error of looking only at the average. One type has become unreliable."},
+      {"text": "Return the delivery notes to human review, and look for a new pattern.", "correct": true, "why": "The problem is limited to one segment, so the measure is too. The others stay automated."},
+      {"text": "Raise the confidence threshold for all the types until the errors disappear.", "correct": false, "why": "The confidence didn't react to the errors, so a higher threshold isn't a reliable filter."}
+    ]
+  },
+  {
+    "id": "D5.5.1-q5",
+    "item": "D5.5.1",
+    "kind": "multi",
+    "stem": "Before you automate the extraction for one document type, which two conditions should be met? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The model reports a high average confidence for the type.", "correct": false, "why": "The confidence is a claim of the model. It has to be compared with checked results."},
+      {"text": "Each relevant field of the type reaches its target on labeled documents.", "correct": true, "why": "It proves the quality in this segment, not only on average."},
+      {"text": "A regular check of random automated items is planned.", "correct": true, "why": "Documents change. Without the check, later errors stay invisible."},
+      {"text": "The type is the one with the most documents in the archive.", "correct": false, "why": "The volume shows the benefit of automation. It doesn't show that the results are right."}
+    ]
+  },
+  {
+    "id": "D5.5.2-q1",
+    "item": "D5.5.2",
+    "kind": "single",
+    "stem": "An extraction system returns a confidence for each field. The team decides that all values above 0.9 are accepted without review. Nobody can say how often a value with 0.9 is correct. What should the team do?",
+    "options": [
+      {"text": "Raise the limit to 0.95, to be on the safe side until there are complaints.", "correct": false, "why": "It's another number without evidence. Nobody knows what 0.95 means either."},
+      {"text": "Ask the model in the prompt to give 0.9 only when it's really certain.", "correct": false, "why": "It changes the scores, but there's still no proof of how they relate to correct results."},
+      {"text": "Set the limit after comparing the scores with labeled documents.", "correct": true, "why": "Calibration connects the score to a measured accuracy. It can differ by field."},
+      {"text": "Let a second model check the scores, and accept values on which both agree.", "correct": false, "why": "Two models can make the same mistake. The scores are still not compared with the truth."}
+    ]
+  },
+  {
+    "id": "D5.5.2-q2",
+    "item": "D5.5.2",
+    "kind": "single",
+    "stem": "A contract states a penalty of 5% on page 2 and of 8% on page 11. The model extracts 5% with a confidence of 0.96. Values above 0.9 are normally accepted. What should happen?",
+    "options": [
+      {"text": "Accept 5%, because the score is above the calibrated threshold.", "correct": false, "why": "The score rates the reading of a value. It doesn't resolve a contradiction in the document."},
+      {"text": "Send the field to a person, with both values and their pages.", "correct": true, "why": "The source contradicts itself. A person has to decide which clause applies."},
+      {"text": "Accept 8%, because later pages of a contract replace the earlier ones.", "correct": false, "why": "There's no such general rule. It would be a guess about a legal question."},
+      {"text": "Run the extraction again until one of the two values appears twice.", "correct": false, "why": "Both values are in the document. Repetition doesn't show which one is valid."}
+    ]
+  },
+  {
+    "id": "D5.5.2-q3",
+    "item": "D5.5.2",
+    "kind": "single",
+    "stem": "A system gives one confidence value per document. Documents with 25 fields go to full review because of a single unclear date, and the reviewers can't keep up. What is the best improvement?",
+    "options": [
+      {"text": "Lower the limit for documents, so that fewer of them are sent to review.", "correct": false, "why": "Documents with serious errors would also pass without a check."},
+      {"text": "Remove the date field from the schema, because it causes most of the reviews.", "correct": false, "why": "The information is lost, and the next unclear field would cause the same problem."},
+      {"text": "Let the reviewers check only the first ten fields of each document.", "correct": false, "why": "The unclear field may be among the others."},
+      {"text": "Request a confidence value per field, and send only the unclear fields to review.", "correct": true, "why": "The reviewers see what needs attention, and the 24 clear fields can pass."}
+    ]
+  },
+  {
+    "id": "D5.5.2-q4",
+    "item": "D5.5.2",
+    "kind": "single",
+    "stem": "Every day, 900 fields are marked for review, but the team can check only 300. They include bank details, amounts, comments and internal notes. How should the queue be ordered?",
+    "options": [
+      {"text": "By the probability of an error and the damage that it would cause", "correct": true, "why": "The limited time goes where a check prevents the most harm, such as doubtful bank details."},
+      {"text": "By the time of arrival, so that no document waits longer than another", "correct": false, "why": "It's fair to documents, but critical fields could remain unchecked."},
+      {"text": "By the length of the document, so that more documents are finished per day", "correct": false, "why": "It optimizes the number of documents and not the errors that are avoided."},
+      {"text": "By confidence alone, with the lowest value first, whatever the field", "correct": false, "why": "A doubtful comment would come before a bank account with a slightly higher value."}
+    ]
+  },
+  {
+    "id": "D5.5.2-q5",
+    "item": "D5.5.2",
+    "kind": "single",
+    "stem": "You calibrate the confidence of the field `payment_terms`. Values with a score around 0.7 are correct in 91% of the cases, and values around 0.95 in 92%. What do you conclude for this field?",
+    "options": [
+      {"text": "A threshold of 0.7 is enough, because the accuracy is already above 90% there.", "correct": false, "why": "It works only if 91% is acceptable. Then the score isn't needed as a filter at all."},
+      {"text": "A threshold of 0.99 is needed, because the accuracy rises with the score.", "correct": false, "why": "It rises by one point over the whole range. Nothing suggests a jump at the end."},
+      {"text": "The score barely separates right from wrong values, so don't route by it.", "correct": true, "why": "A useful score shows clear differences between the bands. Another criterion is needed here."},
+      {"text": "The labeled documents are wrong, because a higher score must mean fewer errors.", "correct": false, "why": "It's what one hopes for, but not a given. That's why calibration is needed."}
+    ]
+  }
+]

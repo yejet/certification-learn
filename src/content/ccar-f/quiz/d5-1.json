@@ -1,0 +1,170 @@
+[
+  {
+    "id": "D5.1.1-q1",
+    "item": "D5.1.1",
+    "kind": "single",
+    "stem": "A support agent summarizes older messages every 15 turns. In a long billing dispute, it offers a refund of \"about 45\" instead of 47.35 and no longer knows that a colleague promised an answer by Friday. What is the best solution?",
+    "options": [
+      {"text": "Summarize every 30 turns, so that each fact goes through fewer summaries.", "correct": false, "why": "The loss starts later, but the exact values still depend on a summary."},
+      {"text": "Keep amounts, dates and promises in a structured block outside the summary.", "correct": true, "why": "Exact facts leave the lossy path. The summary can stay imprecise without harm."},
+      {"text": "Ask the summarizer to be more careful with numbers and to write longer summaries.", "correct": false, "why": "It improves the odds. Each new summary can still blur or drop a value."},
+      {"text": "Let the agent call `lookup_order` again before each answer to refresh the data.", "correct": false, "why": "It returns order data, but not what a colleague promised, and it adds a call to each turn."}
+    ]
+  },
+  {
+    "id": "D5.1.1-q2",
+    "item": "D5.1.1",
+    "kind": "single",
+    "stem": "In one conversation, a customer reports a double charge, a missing parcel and a wrong address. After 25 turns, the agent uses the amount of the double charge for the compensation of the parcel. How should you change the design?",
+    "options": [
+      {"text": "Tell the customer to open one conversation per issue, so that the data can't be mixed.", "correct": false, "why": "It moves the work to the customer and gives up a case that the agent should handle."},
+      {"text": "Summarize the conversation after each issue, and continue with only the last summary.", "correct": false, "why": "The details of earlier issues get lost, and they may be needed again."},
+      {"text": "Repeat the amounts of all the issues in each answer, so that they stay recent.", "correct": false, "why": "The customer gets a confusing text, and nothing connects an amount to its issue."},
+      {"text": "Keep one structured record per issue, with its order, amount and status.", "correct": true, "why": "Each value belongs to an issue. The agent can return to any of them without mixing data."}
+    ]
+  },
+  {
+    "id": "D5.1.1-q3",
+    "item": "D5.1.1",
+    "kind": "single",
+    "stem": "Your agent has a case facts block. After a refund is completed, the block contains both \"refund: pending\" and \"refund: sent\", and the agent sometimes gives the old status. What should you change?",
+    "options": [
+      {"text": "Your code should replace the value when a tool result shows a new status.", "correct": true, "why": "Each fact has one current value. The model shouldn't have to choose between two versions."},
+      {"text": "The agent should decide in each turn which of the two entries is more plausible.", "correct": false, "why": "The code already knows the answer. A guess by the model is what causes the error."},
+      {"text": "The block should be summarized as well, so that old entries disappear with time.", "correct": false, "why": "It brings back the loss of exact values that the block is there to prevent."},
+      {"text": "The block should be placed at the end of the prompt, where the model reads better.", "correct": false, "why": "Position doesn't solve a contradiction. Both values would still be there."}
+    ]
+  },
+  {
+    "id": "D5.1.1-q4",
+    "item": "D5.1.1",
+    "kind": "multi",
+    "stem": "You're deciding which content of a support conversation goes into the case facts block and which can be summarized. Which two statements belong in the block? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "A refund of 118.20 EUR was approved on 4 May.", "correct": true, "why": "An amount and a date have to survive exactly."},
+      {"text": "The customer explained at length how the parcel was packed.", "correct": false, "why": "It's narrative. A short summary is enough unless a detail becomes relevant."},
+      {"text": "The agent explained twice where the returns page is.", "correct": false, "why": "It gives context for the tone, but it has no value that must be exact."},
+      {"text": "The customer expects the replacement before 12 June.", "correct": true, "why": "It's an expectation with a date. If it's reduced to \"it's urgent\", the agent can't keep it."}
+    ]
+  },
+  {
+    "id": "D5.1.2-q1",
+    "item": "D5.1.2",
+    "kind": "single",
+    "stem": "In a returns agent, each call to `lookup_order` returns 46 fields, and five of them matter for a return. After several lookups, the results take up most of the context. You own the tool. What should you do?",
+    "options": [
+      {"text": "Tell the agent in the system prompt to ignore the fields that aren't relevant for returns.", "correct": false, "why": "All the fields are still sent and paid for in every later request."},
+      {"text": "Move the agent to a model with a larger context window, so that all the lookups fit.", "correct": false, "why": "The noise stays, and the relevant fields become harder to find."},
+      {"text": "Return only the five fields, and offer the full record through a separate details tool.", "correct": true, "why": "The rest never enters the context, and it's still available for the rare case."},
+      {"text": "Limit the agent to three lookups per conversation, and then start a new session.", "correct": false, "why": "Customers with several orders wouldn't get help, and the known facts would be lost."}
+    ]
+  },
+  {
+    "id": "D5.1.2-q2",
+    "item": "D5.1.2",
+    "kind": "single",
+    "stem": "A synthesis agent receives 18 findings in one long text. Its reports use the first and last findings well, but they often leave out some from the middle. Which change addresses the cause?",
+    "options": [
+      {"text": "Begin the input with a list of the key findings, and put the details below under clear headers.", "correct": true, "why": "Important points move out of the weak position, and headers help the model to find the details."},
+      {"text": "Add the instruction \"give the same attention to all the findings\" at the start of the prompt.", "correct": false, "why": "The position effect isn't a lack of instructions. The structure remains the same."},
+      {"text": "Change the order of the findings at random on each run, so that none is always in the middle.", "correct": false, "why": "Different findings would be lost each time. The report becomes less predictable and not more complete."},
+      {"text": "Raise the output limit, so that the agent has enough space to write about each finding.", "correct": false, "why": "The findings are missed while reading the input. More output space doesn't bring them back."}
+    ]
+  },
+  {
+    "id": "D5.1.2-q3",
+    "item": "D5.1.2",
+    "kind": "single",
+    "stem": "A synthesis agent compares two growth rates, 4% and 9%, and can't explain why they differ. One comes from a survey of large companies and the other from tax data for all companies. The subagents delivered only the numbers and the names of the sources. What should you change?",
+    "options": [
+      {"text": "The synthesis agent should search the web for the explanation of any difference.", "correct": false, "why": "It repeats the work of the researchers and leaves its role."},
+      {"text": "The subagents should deliver the date, location and method with each number.", "correct": true, "why": "The information was known when the source was read. Only the subagent can pass it on reliably."},
+      {"text": "The coordinator should remove numbers that differ by more than three points.", "correct": false, "why": "It deletes correct data because it looks different."},
+      {"text": "The subagents should deliver only numbers that come from official statistics.", "correct": false, "why": "It limits the research, and the method would still be unknown."}
+    ]
+  },
+  {
+    "id": "D5.1.2-q4",
+    "item": "D5.1.2",
+    "kind": "single",
+    "stem": "Four analysis subagents each return about 5,000 words with quotes, comments and their complete reasoning. The synthesis agent has a small context budget and loses information. What is the best change?",
+    "options": [
+      {"text": "Insert another agent that summarizes the four texts before the synthesis.", "correct": false, "why": "It adds a lossy step, and sources can disappear in the summary."},
+      {"text": "Give the synthesis agent only the first 1,000 words of each text.", "correct": false, "why": "It cuts by position and not by importance, so relevant findings get lost."},
+      {"text": "Process the four texts in four syntheses and join the results at the end.", "correct": false, "why": "Nobody sees all the findings together, which is the purpose of a synthesis."},
+      {"text": "Let the subagents return structured facts, citations and relevance.", "correct": true, "why": "The problem is solved at the source: less text, and everything that the synthesis needs."}
+    ]
+  },
+  {
+    "id": "D5.1.2-q5",
+    "item": "D5.1.2",
+    "kind": "single",
+    "stem": "Your support agent uses a community MCP server for the shipping company. Its tracking tool returns 60 fields per parcel, and you can't change the server. You need four of the fields. Where should you trim the result?",
+    "options": [
+      {"text": "In the system prompt, with a list of the four fields that the agent should read", "correct": false, "why": "The other fields still enter the context and stay there."},
+      {"text": "In a `PostToolUse` hook that keeps only the four fields of the result", "correct": true, "why": "The hook works on the result of a tool that isn't yours, before it adds to the context."},
+      {"text": "In the final answer, by checking that only the four fields are mentioned", "correct": false, "why": "It controls the text for the customer. The context is already full by then."},
+      {"text": "In a `PreToolUse` hook that removes the fields from the arguments of the call", "correct": false, "why": "The arguments go to the tool. The 60 fields are in the result."}
+    ]
+  },
+  {
+    "id": "D5.1.3-q1",
+    "item": "D5.1.3",
+    "kind": "single",
+    "stem": "A support chat uses the Messages API. In the third message, the customer writes \"and what about the second one?\", and Claude answers that it doesn't know what this refers to. The code sends the system prompt and the newest message of the customer. What is missing?",
+    "options": [
+      {"text": "A session ID, so that the API can load the earlier messages from its memory", "correct": false, "why": "The Messages API doesn't store the conversation. The request has to contain it."},
+      {"text": "A higher `max_tokens` value, so that Claude can repeat the context in its answers", "correct": false, "why": "This value limits the output. It doesn't add earlier messages to the input."},
+      {"text": "The earlier messages of the customer and of Claude, in each new request", "correct": true, "why": "The model only knows what the request contains. The full history keeps the conversation coherent."},
+      {"text": "An instruction in the system prompt to remember the topics of the conversation", "correct": false, "why": "There's nothing to remember if the earlier messages aren't sent."}
+    ]
+  },
+  {
+    "id": "D5.1.3-q2",
+    "item": "D5.1.3",
+    "kind": "single",
+    "stem": "To limit cost, a support agent keeps only the last 12 messages. The customers give their order number at the beginning, and the agent asks for it again later. You want to keep the window. What should you add?",
+    "options": [
+      {"text": "A small block of case facts that is sent with every request, outside the window", "correct": true, "why": "The window limits the dialogue, and the facts that must survive don't depend on it."},
+      {"text": "A rule that the customer should repeat the order number every ten messages", "correct": false, "why": "It turns a design problem into work for the customer."},
+      {"text": "A second window with the 12 messages before, which is sent every other turn", "correct": false, "why": "The number still disappears later, and the behavior would change from turn to turn."},
+      {"text": "A higher priority for messages that contain numbers in the system prompt", "correct": false, "why": "The model can't give priority to messages that are no longer in the request."}
+    ]
+  },
+  {
+    "id": "D5.1.3-q3",
+    "item": "D5.1.3",
+    "kind": "single",
+    "stem": "An agent is connected to six MCP servers with 70 tools. Before the first message, their definitions take up almost a third of the context window. A typical task uses fewer than five tools. Which change frees the most space?",
+    "options": [
+      {"text": "Cache the tool definitions, so that they're processed only once per hour", "correct": false, "why": "Caching lowers the price of repeated content. It still occupies the window."},
+      {"text": "Summarize the conversation earlier, so that there's more room for the tools", "correct": false, "why": "It shortens the history. The definitions are there before the conversation starts."},
+      {"text": "Shorten the system prompt, which is sent together with the tool definitions", "correct": false, "why": "It saves a little, but a third of the window is used by the definitions."},
+      {"text": "Load the definitions on demand, and remove the servers that the task doesn't need", "correct": true, "why": "The definitions are a fixed cost of each request. Only the ones that are used should be in it."}
+    ]
+  },
+  {
+    "id": "D5.1.3-q4",
+    "item": "D5.1.3",
+    "kind": "single",
+    "stem": "A research agent has made 40 searches. The full pages of all of them are still in its context, although the relevant facts were written down as findings with their sources. The quality of its queries is getting worse. What should you do?",
+    "options": [
+      {"text": "Delete the findings as well, and start the research again with better queries.", "correct": false, "why": "It throws away the valuable part and repeats all the work."},
+      {"text": "Keep the findings and the latest search results, and drop the older pages.", "correct": true, "why": "It's a sliding window for retrieved content. What was useful is already in the findings."},
+      {"text": "Keep all the pages, and ask the agent to concentrate on the most recent ones.", "correct": false, "why": "The old pages would still compete for attention and cost tokens on every request."},
+      {"text": "Drop the latest pages, because the agent has just read them, and keep the oldest.", "correct": false, "why": "The agent is still working with the latest results. The oldest ones are the least useful."}
+    ]
+  },
+  {
+    "id": "D5.1.3-q5",
+    "item": "D5.1.3",
+    "kind": "multi",
+    "stem": "Your team writes its own sliding window for an agent that uses tools. Which two rules should it follow? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Remove the system prompt first, because it's the oldest content.", "correct": false, "why": "The system prompt defines the behavior of the agent. It isn't part of the dialogue that slides out."},
+      {"text": "Remove a tool call and its result together, or keep them both.", "correct": true, "why": "A result without its call, or the reverse, makes the history invalid or confusing."},
+      {"text": "Store exact facts elsewhere before the message with them is removed.", "correct": true, "why": "The window drops content without judging it. Facts that matter need another place."},
+      {"text": "Remove the messages of the assistant and keep the ones of the user.", "correct": false, "why": "Half of the dialogue would be missing, and the model wouldn't know what it had said or done."}
+    ]
+  }
+]

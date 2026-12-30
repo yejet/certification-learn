@@ -1,0 +1,170 @@
+[
+  {
+    "id": "D1.2.1-q1",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "Your research system has four subagents: web search, document analysis, synthesis and report. The coordinator always calls all four. A question such as \"When was this standard published?\" takes 90 seconds and returns a two-page report. What should you change?",
+    "options": [
+      { "text": "Have the coordinator assess each question first, and call only the subagents that it needs.", "correct": true, "why": "Choosing subagents by complexity is the coordinator's job. This question needs one search." },
+      { "text": "Put a length limit on the report agent, so that simple questions produce a shorter document.", "correct": false, "why": "The answer gets shorter, but the same four steps still run and the wait hardly changes." },
+      { "text": "Replace the four subagents with a single agent that has all of their tools and instructions.", "correct": false, "why": "Broad questions still benefit from specialists. The problem is calling all of them every time." },
+      { "text": "Run the four subagents in parallel, so that short questions finish sooner than they do now.", "correct": false, "why": "Synthesis needs the research first, and a simple question still uses three agents too many." }
+    ]
+  },
+  {
+    "id": "D1.2.1-q2",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "In a research system, an engineer proposes that the web search subagent send its findings directly to the synthesis subagent, \"to save one hop\". Your team has trouble finding out where wrong claims come from. What is the best answer?",
+    "options": [
+      { "text": "Keep the coordinator, but have it pass on the messages without reading them, to reduce the delay.", "correct": false, "why": "A hub that doesn't look at the content can't filter, detect failures or notice gaps." },
+      { "text": "Accept the direct link, and ask both subagents to write detailed logs of what they send and receive.", "correct": false, "why": "You'd have to join several logs, and nobody with a full view would react if a search fails." },
+      { "text": "Keep all the traffic through the coordinator, as the single place to log, filter and handle failures.", "correct": true, "why": "The hop is the price of knowing what each agent received. It's what makes wrong claims traceable." },
+      { "text": "Accept the direct link, but let the synthesis agent run its own searches when something looks wrong.", "correct": false, "why": "This mixes roles and adds another path for claims, so they're even harder to trace." }
+    ]
+  },
+  {
+    "id": "D1.2.1-q3",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "A coordinator receives this from its document analysis subagent: \"Analysis complete. No relevant findings.\" In fact, two of the five PDF files couldn't be opened. The final report says that the documents contain no evidence. What should you fix first?",
+    "options": [
+      { "text": "Give the coordinator the `Read` tool, so that it can open all the documents and check them itself.", "correct": false, "why": "It repeats the subagent's work and fills the coordinator's context. The report format is still wrong." },
+      { "text": "Tell the synthesis agent to write \"no evidence found\" more cautiously when it has few sources.", "correct": false, "why": "The wording gets softer, but nobody knows that two files were never read." },
+      { "text": "Have the coordinator run the document analysis twice and compare both answers before it continues.", "correct": false, "why": "Both runs would fail on the same files and return the same misleading sentence." },
+      { "text": "Make subagents report what they couldn't process and why, so that the coordinator can act.", "correct": true, "why": "A failure isn't the same as an empty result. The coordinator can only handle errors that it sees." }
+    ]
+  },
+  {
+    "id": "D1.2.1-q4",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "You add a specialist in patents to a research system. It gets good results when you call it by hand, but the coordinator hardly ever uses it, even for questions about patents. Its `description` is \"Research helper\". What should you change?",
+    "options": [
+      { "text": "Call the specialist on every question, and let the synthesis agent discard what isn't relevant.", "correct": false, "why": "This goes back to a fixed pipeline and pays for patent research on every question." },
+      { "text": "Move its instructions to the coordinator's system prompt, so that the coordinator can do the work.", "correct": false, "why": "The coordinator would lose its focus, and the specialist would still not be used." },
+      { "text": "Give the specialist a stronger model, so that the coordinator trusts its answers more than before.", "correct": false, "why": "The coordinator doesn't choose by model quality. It never learns when to use this agent." },
+      { "text": "Rewrite the `description` so that it says what it does and which questions should be sent to it.", "correct": true, "why": "The coordinator reads the description to decide when to delegate. \"Research helper\" says nothing." }
+    ]
+  },
+  {
+    "id": "D1.2.1-q5",
+    "item": "D1.2.1",
+    "kind": "multi",
+    "stem": "You are defining the responsibilities of the coordinator in a hub-and-spoke research system. Which two belong to it? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "Reading all the source documents in full before it passes them on to the analysis subagent.", "correct": false, "why": "This fills its context with raw material, which is what the subagents are there to avoid." },
+      { "text": "Deciding whether to continue with partial results when a source stays unavailable.", "correct": true, "why": "The decision needs a view of the whole task, and only the coordinator has it." },
+      { "text": "Merging the findings of the subagents and checking that they answer the original question.", "correct": true, "why": "Aggregation is a core job of the hub, which is the one that holds the original request." },
+      { "text": "Retrying each failed network request of the search subagent until one of them succeeds.", "correct": false, "why": "Short, temporary failures are best solved where they happen. The coordinator gets the ones that remain." }
+    ]
+  },
+  {
+    "id": "D1.2.2-q1",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "A coordinator must research the question \"Should our city build a tram line?\". Before any subagent starts, it proposes three subtasks: cost of the tracks, cost of the trains and cost of the stations. What should you add to its prompt?",
+    "options": [
+      { "text": "Let the synthesis subagent decide at the end which dimensions are missing from the report.", "correct": false, "why": "It's late, after all the research, and that agent only sees the findings that it receives." },
+      { "text": "Create at least eight subtasks for each question, so that no important topic can be left out.", "correct": false, "why": "Eight subtasks about cost would still say nothing about demand, noise or alternatives." },
+      { "text": "List the dimensions of the question first, and check that the subtasks cover each one.", "correct": true, "why": "All three subtasks are about cost. A check at this moment finds the gap before any research is paid for." },
+      { "text": "Let each subagent go beyond its subtask when it notices that an important topic is missing.", "correct": false, "why": "Subagents don't see the other assignments, so they'd guess and probably overlap." }
+    ]
+  },
+  {
+    "id": "D1.2.2-q2",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "Three web research subagents receive \"electric buses\", \"battery buses\" and \"zero-emission buses\". Their results share most of the articles, and the report presents a finding as \"confirmed by three sources\" that comes from a single article. What is the best correction?",
+    "options": [
+      { "text": "Tell each one to skip articles that the others have probably found, so that the results are different.", "correct": false, "why": "They can't see each other's work, so they'd have to guess what to skip." },
+      { "text": "Give each one its own area, such as cost, charging and maintenance, and state what it must leave out.", "correct": true, "why": "Territories that don't overlap remove the repeated work and the false confirmation at the origin." },
+      { "text": "Reduce the system to one research subagent, because the three of them always find the same articles.", "correct": false, "why": "They find the same because they were asked the same. With a good split, three cover more ground." },
+      { "text": "Add a step that removes repeated URLs before the synthesis, and keep the three assignments as they are.", "correct": false, "why": "It cleans the output, but you still pay three times for the same search and leave areas uncovered." }
+    ]
+  },
+  {
+    "id": "D1.2.2-q3",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "Your developer productivity agent must document a monorepo with four services that share one library. You plan one subagent per service. What should you add to avoid duplicated and contradictory descriptions of the shared library?",
+    "options": [
+      { "text": "Let all four subagents describe the library, and have the coordinator choose the longest version.", "correct": false, "why": "You pay for it four times, and length doesn't tell you which description is right." },
+      { "text": "Leave the library out of the documentation, because the source code of the four services shows its use.", "correct": false, "why": "This creates a gap on purpose, in the part that affects all the services." },
+      { "text": "Let the four subagents send messages to each other, so that they agree on one common description.", "correct": false, "why": "Direct messages between subagents add coordination that a clear assignment makes unnecessary." },
+      { "text": "Assign the library to one subagent, and tell the other four that the library is out of their scope.", "correct": true, "why": "Each part has exactly one owner, and the briefs state the border because the agents can't see it." }
+    ]
+  },
+  {
+    "id": "D1.2.2-q4",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "A coordinator splits \"competitive analysis of electric scooters\" into eight subagents. Three of them wait for the price list that another one is building, and each report repeats the same market introduction. What is the best change?",
+    "options": [
+      { "text": "Give the three waiting subagents an estimated price list, so that they don't lose any time.", "correct": false, "why": "They'd build conclusions on invented data, which then have to be corrected." },
+      { "text": "Raise the limit of concurrent subagents, so that all eight can work from the first moment.", "correct": false, "why": "The three would still wait for the price list. The limit isn't what stops them." },
+      { "text": "Build the price list first, and then split the remaining work into fewer, independent parts.", "correct": true, "why": "Dependent work goes in sequence. Only independent parts gain from separate subagents." },
+      { "text": "Tell all eight subagents to keep their reports short and to leave out the market introduction.", "correct": false, "why": "It reduces the repetition, but the dependency and the excessive split are still there." }
+    ]
+  },
+  {
+    "id": "D1.2.2-q5",
+    "item": "D1.2.2",
+    "kind": "multi",
+    "stem": "Two research subagents must work on \"the price of insulin\" at the same time, without repeating each other's work. Which two ways to split the task are suitable? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      { "text": "One gets the question as the user wrote it, and the other gets the same question in other words.", "correct": false, "why": "Different words for the same question lead to the same sources." },
+      { "text": "One studies how prices are regulated, and the other studies how the drug is produced and distributed.", "correct": true, "why": "These are distinct subtopics with a clear border between them." },
+      { "text": "One searches news and public websites, and the other analyzes the internal reports that you supply.", "correct": true, "why": "Different types of source don't overlap, and each agent needs only its own tools." },
+      { "text": "Both get the full question, and the synthesis agent keeps the better of the two sets of results.", "correct": false, "why": "The work is done twice by design, and half of it is thrown away." }
+    ]
+  },
+  {
+    "id": "D1.2.3-q1",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "The coordinator evaluates a draft report on water policy. Five of six required regions are well covered, and there's nothing about South America. What should it do?",
+    "options": [
+      { "text": "Deliver the draft as it is, because five of six regions is above 80% of the required coverage.", "correct": false, "why": "One more search can fix it. The user asked for six regions and wouldn't know that one is missing." },
+      { "text": "Search only for South America, and then synthesize again with both the old and the new findings.", "correct": true, "why": "Only the gap is researched, and the new draft is built from the complete set of findings." },
+      { "text": "Ask the synthesis subagent to add a section on South America, based on its general knowledge.", "correct": false, "why": "The section would have no sources in a system whose value is cited research." },
+      { "text": "Run the complete pipeline again with a prompt that insists on covering all of the six regions.", "correct": false, "why": "You pay again for five regions that were fine, and their content can change." }
+    ]
+  },
+  {
+    "id": "D1.2.3-q2",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "After a second round of research, the coordinator calls the synthesis subagent with the new findings only. The new report covers the gap well, but it has lost most of the content of the first version. Why?",
+    "options": [
+      { "text": "Each invocation starts without memory, so it only knew the findings that were in the second prompt.", "correct": true, "why": "A subagent doesn't remember its earlier run. Pass all the findings again, old and new." },
+      { "text": "The context window was full, so the oldest findings were removed before it wrote the report.", "correct": false, "why": "The second prompt was smaller than a complete one. There was nothing to remove." },
+      { "text": "The new findings were longer than the old ones, so the subagent considered them more important.", "correct": false, "why": "Nothing indicates a choice between both. The old findings weren't in the prompt." },
+      { "text": "The coordinator's evaluation criteria favored recent sources over the ones found in the first round.", "correct": false, "why": "The criteria decide on gaps. The lost content was never sent to the synthesis step." }
+    ]
+  },
+  {
+    "id": "D1.2.3-q3",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "Your research coordinator repeats \"find gaps, search, synthesize\" until it considers the report perfect. Some runs go on for 14 rounds, and the last 10 add nothing. Which stopping rule is best?",
+    "options": [
+      { "text": "Stop when the required points are covered or a round adds nothing, and list the open gaps.", "correct": true, "why": "Coverage decides, lack of progress ends hopeless searches, and the reader learns what's missing." },
+      { "text": "Stop when the synthesis subagent says that it's satisfied with the quality of its own report.", "correct": false, "why": "It only sees the findings it received, so it can't judge what nobody looked for." },
+      { "text": "Always run exactly three rounds, so that the cost and the duration are the same for each topic.", "correct": false, "why": "Easy topics waste rounds, and difficult ones stop with gaps that nobody mentions." },
+      { "text": "Stop when the report reaches the length that the user expects for a topic of this kind.", "correct": false, "why": "Length doesn't show coverage. A long report can still omit a required point." }
+    ]
+  },
+  {
+    "id": "D1.2.3-q4",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "You design the step in which the coordinator reviews the synthesis. Which instruction gives the most useful result for the next round?",
+    "options": [
+      { "text": "\"Compare the report with the required topics. For each gap, write one precise query.\"", "correct": true, "why": "It produces specific work for the right subagent, and an empty list means that you can stop." },
+      { "text": "\"Ask all the subagents if they have more information, and add everything that they send you back.\"", "correct": false, "why": "New invocations don't remember earlier work, and more material isn't the same as filling a gap." },
+      { "text": "\"Check that the report is complete and research the topic in more depth if you think it's needed.\"", "correct": false, "why": "\"More depth\" sends the subagents back to the same sources with the same queries." },
+      { "text": "\"Rate the report from 1 to 10 and repeat the research if the score is lower than 8.\"", "correct": false, "why": "A score doesn't say what's missing, so the next round has no direction." }
+    ]
+  }
+]

@@ -1,0 +1,139 @@
+---
+id: D3.3
+domain: D3
+title: Apply path-specific rules for conditional convention loading
+summary: Whether you can write a rules file that loads only with the files it describes, choose correct glob patterns, and recognize when a directory-level CLAUDE.md is the simpler answer.
+items:
+  - id: D3.3.1
+    title: Scope rules files with path globs
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.3.2
+    title: Choose path rules or a subdirectory CLAUDE.md
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.3.1">
+
+<Rules>
+- **Convention for one kind of file → a file in `.claude/rules/` with `paths` in its frontmatter.** It loads when Claude works with a matching file, and not before.
+- **No `paths` → the rule loads in every session.** The field is what makes it conditional.
+- **By file type anywhere: `**/*.test.tsx`. By area: `terraform/**/*`.** Choose the pattern from where the files are.
+- **In a pattern with a path, `*` stays in one directory level and `**` crosses levels.** Most rules that "don't load" have this error.
+- **The benefit is less irrelevant context**: fewer tokens, and fewer rules that compete for attention.
+- **A path rule is still an instruction.** It decides when text loads, not whether Claude must obey.
+</Rules>
+
+### Anatomy
+
+`.claude/rules/terraform.md`:
+
+```markdown
+---
+paths:
+  - "terraform/**/*"
+---
+# Terraform conventions
+- Every resource has the tags `owner` and `cost-center`.
+- Use the modules in `terraform/modules/` before you create a resource directly.
+- Never write a literal account ID. Read it from `var.account_id`.
+```
+
+A session that fixes a React component never sees this text. When Claude opens `terraform/network/main.tf`, Claude Code adds the rule to the context.
+
+### Write the pattern
+
+| Pattern | Matches | Doesn't match |
+|---|---|---|
+| `**/*.test.tsx` | Any file with that ending, at any depth | `Button.tsx` |
+| `src/api/**/*` | Everything under `src/api/`, at any depth | `src/web/api.ts` |
+| `src/components/*.tsx` | Files directly in `components/` | `src/components/form/Input.tsx` |
+| `**/*.{ts,tsx}` | Both extensions, anywhere | `.js` files |
+
+One rule can have several patterns. A rule for database work might list `migrations/**/*.sql` and `src/db/**/*.ts`.
+
+**Quote patterns that start with `*`.** In YAML, an unquoted leading `*` has another meaning, and the frontmatter fails to parse.
+
+### When it loads
+
+**On the exam:** the guide says that path-scoped rules load only when Claude edits matching files. Current docs are broader: the rule loads when Claude **reads, writes or edits** a matching file. In both versions, a session that never touches those files doesn't load the rule.
+
+This has a practical effect. If you ask for a new test without any matching file being opened, the rule arrives when Claude first works with one. That's normally early enough, because Claude reads neighboring files first.
+
+<Outside source="https://code.claude.com/docs/en/memory">
+
+- Patterns are relative to the directory that contains `.claude/`.
+- A pattern without a slash matches at any depth: `*.md` covers all Markdown files, and `/*.md` only those in the base directory. The one-level limit of `*` applies to patterns with a path, such as `src/components/*.tsx`.
+- The rule loads with the Read, Write and Edit tools, and with simple shell reads such as `cat`. A change with `sed -i` doesn't load it.
+- If the YAML is invalid, the rule loads as if it had no `paths`, so it's in every session. An always-loaded rule can be a sign of a syntax error.
+- After compaction, a path rule may be gone until Claude touches a matching file again.
+- The `InstructionsLoaded` hook records which instruction files load, and why. Use it to debug a pattern.
+
+</Outside>
+
+### Debug a rule that doesn't apply
+
+1. Does the pattern match the real path? Check `*` against `**`.
+2. Has Claude opened a matching file in this session?
+3. Is the file under `.claude/rules/`, and does it end in `.md`?
+4. Is the key `paths`? It's the field that rules use.
+5. If the rule loaded and Claude ignored it, the problem is the wording, or it needs enforcement (D3.1.3).
+
+<Trap>
+"Add a line at the top of the rule: *apply this only to Terraform files*." The text would still load in every session, and you'd pay for it. The condition belongs in the frontmatter, where Claude Code evaluates it.
+</Trap>
+
+</Item>
+
+<Item id="D3.3.2">
+
+<Rules>
+- **Files spread across many directories → a path rule.** One file with one glob covers them all.
+- **Files together in one directory → a subdirectory CLAUDE.md is simpler.** It sits next to the code it describes.
+- **Test files beside their source are the classic case for a glob.** No single directory contains them.
+- **Don't copy the same CLAUDE.md into many directories.** The copies diverge, and new directories start without one.
+- **Applies to all files → neither.** Put it in the project CLAUDE.md.
+</Rules>
+
+### Compare the options
+
+| | Path rule | Subdirectory CLAUDE.md |
+|---|---|---|
+| Scope defined by | A glob on the path or the ending | The position of the file in the tree |
+| Loads | When Claude works with a matching file | When Claude works in that directory |
+| Conventions by file type | One file | One copy per directory |
+| Conventions of one package | Works, with a path pattern | Natural: it moves with the package |
+| New directory added later | Covered if it matches | Needs its own file |
+| Who maintains it | Often a central team | The owners of that directory |
+
+### Decide
+
+1. **Can you name one directory that contains all the files, and only them?** Yes → a subdirectory CLAUDE.md. A path rule is also valid, if the team keeps all its rules together.
+2. **Do you describe the files by ending or by role**, such as tests, stories or migrations? → a path rule.
+3. **Do two conventions meet in one file?** Use both. A test in `services/billing/` can load the billing CLAUDE.md and the test rule, because the texts add up.
+
+### Worked example
+
+A repository has this layout:
+
+```text
+src/
+  checkout/  Cart.tsx  Cart.test.tsx  CLAUDE.md
+  search/    Filters.tsx  Filters.test.tsx
+  account/   Profile.tsx  Profile.test.tsx
+.claude/rules/
+  component-tests.md     paths: ["**/*.test.tsx"]
+```
+
+- *"Component tests use the `renderWithProviders` helper"* applies to all three test files. It goes in the rule.
+- *"Checkout amounts come from the pricing service and are never calculated in the client"* applies to one folder. It goes in `src/checkout/CLAUDE.md`.
+- When Claude edits `Cart.test.tsx`, both load. When it edits `Profile.tsx`, neither does.
+
+If you used only directory files, the test convention would need a copy in every folder of `src/`. If you used the root CLAUDE.md, every session would carry it, including those that only change documentation.
+
+<Trap>
+"A skill with the test conventions, so they load only when needed." A skill loads when someone invokes it or when Claude matches its description. The question asks for conventions that apply **automatically** by file, and a glob does that without depending on a decision by the model.
+</Trap>
+
+</Item>

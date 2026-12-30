@@ -1,0 +1,247 @@
+---
+id: D3.1
+domain: D3
+title: Configure CLAUDE.md files with appropriate hierarchy, scoping, and modular organization
+summary: Whether you can put each instruction where the right people and the right files load it, split a large CLAUDE.md without wasting context, and move hard requirements from prose into permission rules or hooks.
+items:
+  - id: D3.1.1
+    title: Place instructions at the right level of the hierarchy
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.1.2
+    title: Split instructions with imports and rules files
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.1.3
+    title: Choose CLAUDE.md, permission rules or hooks
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.1.1">
+
+<Rules>
+- **Team rule → a committed project file** (`./CLAUDE.md` or `./.claude/CLAUDE.md`). **Personal habit for every repo → `~/.claude/CLAUDE.md`.** Version control never carries the user file.
+- **"It works for me but not for the new hire" → the instruction is in someone's user-level file.** Move it to the project file and commit it.
+- **Personal notes for one project → `CLAUDE.local.md`**, listed in `.gitignore`.
+- **Levels add up; they don't override.** All loaded files are concatenated. If two of them conflict, Claude may follow either one.
+- **Files in your directory and above load at launch. Files in subdirectories load on demand**, when Claude reads, writes or edits something there.
+- **First diagnostic step: check what loaded**, before you rewrite the wording. A file that isn't in context can't be followed.
+</Rules>
+
+### Where each file lives
+
+| Level | Location | Who gets it | Put here |
+|---|---|---|---|
+| User | `~/.claude/CLAUDE.md` | Only you, in all your projects | Your own style and shortcuts |
+| Project | `./CLAUDE.md` or `./.claude/CLAUDE.md` | Everyone who clones the repo | Build and test commands, conventions, architecture decisions |
+| Directory | `<subdir>/CLAUDE.md` | Everyone, only when Claude works there | Conventions of one package or service |
+
+<Outside source="https://code.claude.com/docs/en/memory">
+
+Two more levels exist in the docs:
+
+- **Managed policy:** a file that IT deploys on each machine, for example `/etc/claude-code/CLAUDE.md` on Linux. It loads first, and users can't exclude it with `claudeMdExcludes`.
+- **Local:** `./CLAUDE.local.md`, your private notes for one project. Within a directory it's appended after `CLAUDE.md`. It exists only in the worktree where you created it, so for several worktrees import a file from your home directory instead.
+
+</Outside>
+
+### Load order
+
+Claude Code reads from broad to specific: managed, user, then project files from the highest directory down to the one you started in. Later text is read last, but that isn't a precedence rule.
+
+Suppose the repository is `shop/` and you start in `shop/api/`:
+
+| File | When it loads |
+|---|---|
+| `~/.claude/CLAUDE.md` | Launch |
+| `shop/CLAUDE.md` | Launch (parent directory) |
+| `shop/api/CLAUDE.md`, then `shop/api/CLAUDE.local.md` | Launch |
+| `shop/api/tests/CLAUDE.md` | When Claude first works with another file in `tests/` |
+| `shop/web/CLAUDE.md` | Not at launch: it's a sibling, neither above nor below the start directory |
+
+Settings files are different: they **do** have precedence (managed, command line, local, project, user). Don't carry that model over to CLAUDE.md.
+
+### Diagnose "Claude ignores our rule"
+
+1. **Is the file loaded?** Run `/context all` and read the **Memory files** list. Use `/memory` to see the file locations and open one.
+2. **Is it at the right level?** A rule in one developer's home directory explains why only that developer sees it.
+3. **Is it a subdirectory file?** Then it isn't in the launch list. It loads after Claude touches that directory.
+4. **Do two files disagree?** Remove one of the rules. Emphasis doesn't settle a conflict.
+5. **Is it specific enough to check?** "Run `npm test` before committing" works better than "test your changes". If a rule forbids something, name the alternative: "use `date-fns`, not `moment`".
+6. **Must it hold every time?** Then it doesn't belong in prose (D3.1.3).
+
+**On the exam:** the guide names `/memory` as the way to verify which memory files are loaded. Current docs give that job to `/context all`, because `/memory` also lists locations whose file doesn't exist yet. If only `/memory` appears among the options, it's the diagnostic answer.
+
+<Trap>
+"Add the rule again in capital letters." Repeating or shouting can't help when the file never loaded for that person. When one teammate lacks an instruction that others get, look for it in somebody's user-level file and move it. Don't reword it.
+</Trap>
+
+<Outside source="https://code.claude.com/docs/en/memory">
+
+**After `/compact`:** Claude Code reads the project-root CLAUDE.md from disk again. Subdirectory files and path-scoped rules come back only when Claude works there again. An instruction given only in chat can be lost, so write it to a file.
+
+**How it's delivered:** CLAUDE.md arrives as a user message after the system prompt. It's context, not enforced configuration.
+
+**AGENTS.md:** from v2.1.277, Claude Code reads `AGENTS.md` by default when there's no `CLAUDE.md` or `CLAUDE.local.md` in the working directory or above it. If both exist, it reads CLAUDE.md only, unless that file imports `@AGENTS.md`.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.1.2">
+
+<Rules>
+- **`@path` imports organize; they don't save context.** The imported file loads together with the CLAUDE.md that imports it.
+- **To load less, use a rule with `paths`, a subdirectory CLAUDE.md or a skill.** Moving text into an import changes nothing in the token count.
+- **`.claude/rules/*.md` without `paths` loads at launch**, like the project CLAUDE.md. It gives you one topic per file, not less context.
+- **Import when packages need different subsets of shared standards.** Each package's CLAUDE.md lists only the files its maintainers need.
+- **Relative import paths resolve from the file that contains the import**, not from the working directory.
+- **Aim for under 200 lines per CLAUDE.md.** Long files cost context and lower adherence.
+</Rules>
+
+### Pick the mechanism
+
+| Problem | Use | Effect on context |
+|---|---|---|
+| One 600-line file with testing, API and deployment sections | Topic files in `.claude/rules/`, one per section | None until you add `paths` |
+| Each package follows a different mix of company standards | `@` imports in each package's CLAUDE.md | Loads with that package's file |
+| A README or `package.json` already says it | `@README.md` in CLAUDE.md | Loads the whole file at launch |
+| Rule that matters only for `*.sql` files | `.claude/rules/` file with `paths` (D3.3) | Loads only with matching files |
+| A 12-step release procedure | A skill (D3.2) | Only name and description until it's used |
+
+### Imports
+
+```markdown
+# packages/billing/CLAUDE.md
+Billing service. Amounts are integers in cents.
+
+@../../standards/api-errors.md
+@../../standards/money.md
+```
+
+```markdown
+# packages/web/CLAUDE.md
+Customer web app.
+
+@../../standards/accessibility.md
+@../../standards/react.md
+```
+
+The billing maintainers don't pay for React rules, and the shared text has one source. Copying the standards into each file would let the copies drift. Importing all of them from the root would load all of them in every session.
+
+<Outside source="https://code.claude.com/docs/en/memory">
+
+Details that decide edge cases:
+
+- Imports can be nested, to a maximum depth of **four hops**.
+- An `@path` inside backticks or a code block is **not** imported. Use that to mention a path.
+- An import from a project file that resolves outside the working directory needs a one-time approval in an interactive session. If you decline, it stays disabled. User-level files don't ask.
+- HTML block comments in CLAUDE.md are removed before the text reaches Claude, so maintainers can leave notes at no token cost.
+- In a monorepo, `claudeMdExcludes` skips other teams' files.
+
+</Outside>
+
+### Rules files
+
+`.claude/rules/` is searched recursively, so `rules/backend/errors.md` works. Give each file one topic and a descriptive name. The gain is ownership and review: the security team edits `security.md` without touching a shared file.
+
+<Outside source="https://code.claude.com/docs/en/memory">
+
+- `~/.claude/rules/` holds personal rules for all your projects. They load before project rules, and neither set overrides the other.
+- `paths` is the only frontmatter field that a rule reads. If the YAML doesn't parse, the rule loads as if it had no `paths`.
+
+</Outside>
+
+<Trap>
+"Our CLAUDE.md is too long and wastes context, so split it into six imported files." The session loads the same tokens. The right answer adds conditional loading: `paths` for file-type conventions, skills for procedures.
+</Trap>
+
+</Item>
+
+<Item id="D3.1.3">
+
+<Rules>
+- **Preference or convention → CLAUDE.md.** Claude weighs it and can judge exceptions.
+- **Prohibition → a `deny` permission rule**, or a `PreToolUse` hook when the decision needs logic.
+- **Action that must run every time → a hook**, for example `PostToolUse` for a formatter.
+- **Instructions are probabilistic; settings and hooks are applied by Claude Code**, whatever the model decides.
+- **Rules are evaluated deny → ask → allow.** A narrow allow can't open an exception in a broad deny.
+- **Commit team enforcement in `.claude/settings.json`.** Your own rules go in `.claude/settings.local.json` or `~/.claude/settings.json`.
+- **Don't turn every preference into a hook.** A rule with sensible exceptions belongs in prose.
+</Rules>
+
+### Read the requirement, not the topic
+
+| Requirement as written | Type | Mechanism |
+|---|---|---|
+| "Prefer named exports" | Preference | CLAUDE.md |
+| "Never read `.env` or `secrets/`" | Prohibition on a tool and a path | `permissions.deny` |
+| "Ask before any `npm publish`" | Approval | `permissions.ask` |
+| "Never edit an applied migration, but new ones are fine" | Prohibition with logic | `PreToolUse` hook |
+| "Format every file after an edit" | Action every time | `PostToolUse` hook |
+| "Don't finish while type checks fail" | Gate at the end of a turn | `Stop` hook |
+
+Words such as *must*, *never*, *every time* and *audit* point to enforcement. *Prefer*, *usually* and *consistent with* point to CLAUDE.md.
+
+### Configuration
+
+```json
+{
+  "permissions": {
+    "allow": ["Bash(npm run test *)"],
+    "ask": ["Bash(npm publish *)"],
+    "deny": ["Read(./.env)", "Read(./secrets/**)"]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path') && case \"$f\" in *.py) ruff format \"$f\";; esac"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**Hook contract:** the script receives JSON on stdin (`tool_name`, `tool_input` and more).
+
+- In `PreToolUse`, **exit 2** blocks the call and stderr goes to Claude as the reason.
+- **Exit 0** means no objection. It doesn't approve the call: the normal permission flow continues.
+- Any other exit code normally lets the action proceed, so a crashed script isn't a block.
+- `PostToolUse` runs after the tool, so it can't prevent anything.
+- The matcher `Edit|Write` sees only those two tools. A file that a shell command creates or changes doesn't trigger it. If no miss is acceptable, repeat the check in CI.
+
+### Why CLAUDE.md isn't a control
+
+Claude follows a clear line almost always. For a formatting preference that's enough. For a payment credential it isn't, and no wording takes the failure rate to zero. A stronger model or more emphasis changes the rate, not the type of guarantee.
+
+The reverse error costs too: a hook that rejects every default export also blocks the config file that needs one, and someone must maintain it.
+
+<Outside source="https://code.claude.com/docs/en/permissions">
+
+**Limits of a deny rule**
+
+- It matches the tool call as written. `Bash(curl *)` doesn't match `/usr/bin/curl` or `sh -c 'curl …'`. For real isolation of shell commands, use the sandbox.
+- `Read(./.env)` also covers recognized shell reads such as `cat .env`, but not a script that opens the file.
+- Deny rules hold in every permission mode, including `bypassPermissions`. A `PreToolUse` hook that returns `"allow"` can't override a deny or ask rule.
+- A bare name such as `"Bash"` in `deny` removes the tool from Claude's context. A scoped rule leaves the tool visible and blocks matching calls.
+
+</Outside>
+
+<Outside source="https://code.claude.com/docs/en/best-practices">
+
+`command`, `http` and `mcp_tool` hooks are deterministic. `prompt` and `agent` hooks ask another model, so don't use them for a guarantee. In events such as `PreToolUse`, `onFailure: "block"` makes a crash or timeout stop the action too.
+
+</Outside>
+
+<Trap>
+"The rule is critical, so put it at the top of CLAUDE.md, mark it IMPORTANT and add it to the system prompt." Three copies of an instruction are still an instruction. When the scenario needs a guarantee, choose the option that Claude Code runs without asking the model.
+</Trap>
+
+</Item>

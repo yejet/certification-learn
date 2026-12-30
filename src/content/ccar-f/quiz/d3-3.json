@@ -1,0 +1,110 @@
+[
+  {
+    "id": "D3.3.1-q1",
+    "item": "D3.3.1",
+    "kind": "single",
+    "stem": "Your repository has application code, and Terraform files under `terraform/` with several nested folders. The Terraform conventions take 60 lines. Most sessions never touch infrastructure. You want the conventions to load only when Claude works on Terraform files. What do you create?",
+    "options": [
+      {"text": "`.claude/rules/terraform.md`, with `paths: [\"terraform/**/*\"]` in the frontmatter", "correct": true, "why": "Claude Code evaluates the glob and loads the rule only when a file under that folder is involved, at any depth."},
+      {"text": "`terraform.md` at the root, imported with `@terraform.md` from the project CLAUDE.md", "correct": false, "why": "An import loads together with CLAUDE.md, so all sessions would carry the 60 lines."},
+      {"text": "`.claude/rules/terraform.md`, with a first line that says it applies to Terraform only", "correct": false, "why": "Without `paths` the file loads in all sessions. The sentence doesn't prevent that."},
+      {"text": "`.claude/commands/terraform.md`, with the conventions as the body of the command", "correct": false, "why": "A command needs somebody to invoke it. The conventions wouldn't load by themselves."}
+    ]
+  },
+  {
+    "id": "D3.3.1-q2",
+    "item": "D3.3.1",
+    "kind": "single",
+    "stem": "A rule has `paths: [\"src/components/*.tsx\"]`. Claude follows it for `src/components/Button.tsx` but not for `src/components/forms/DatePicker.tsx`. What is wrong?",
+    "options": [
+      {"text": "The rule needs a second copy in `src/components/forms/`, next to that component.", "correct": false, "why": "Rules live under `.claude/rules/`, and one correct pattern covers both paths."},
+      {"text": "The rule is too long to load for nested files. It should be split by component.", "correct": false, "why": "Loading depends on the pattern. Nothing in the example suggests a size problem."},
+      {"text": "The rule loads once per session. A new session is needed for each component.", "correct": false, "why": "A rule can load whenever a matching file is used. This path never matches."},
+      {"text": "The pattern covers one directory level. It should be `src/components/**/*.tsx`.", "correct": true, "why": "A single `*` doesn't cross directory separators, and `**` matches any depth."}
+    ]
+  },
+  {
+    "id": "D3.3.1-q3",
+    "item": "D3.3.1",
+    "kind": "single",
+    "stem": "A team moved its GraphQL, email-template and database conventions from the root CLAUDE.md to three rules files with `paths`. What benefit should it expect in a session that changes only one email template?",
+    "options": [
+      {"text": "The three files load at launch in a compressed form, so the session starts faster than it did before.", "correct": false, "why": "Scoped rules don't load at launch, and there's no compressed form."},
+      {"text": "The session loads the email conventions without the other two, so less irrelevant text competes for attention.", "correct": true, "why": "Conditional loading saves tokens and keeps the context relevant to the files at hand."},
+      {"text": "Claude Code rejects edits to the template that break the email conventions, so reviews need less time.", "correct": false, "why": "Rules are instructions. They don't validate or block an edit. A hook or a CI check does that."},
+      {"text": "The email conventions override the root CLAUDE.md, so conflicts between them are resolved automatically.", "correct": false, "why": "Instruction files add up. A path rule has no precedence that settles a contradiction."}
+    ]
+  },
+  {
+    "id": "D3.3.1-q4",
+    "item": "D3.3.1",
+    "kind": "multi",
+    "stem": "A colleague wrote a rule for test files, but the context listing shows it in every session, also in those that only edit documentation. Which two causes are plausible? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The pattern matches test files in more than one directory of the repository.", "correct": false, "why": "Matching many directories is normal. The rule would still wait for a test file."},
+      {"text": "The rule is in version control, so every clone loads it when a session starts.", "correct": false, "why": "Version control distributes the file. It has no effect on when the rule loads."},
+      {"text": "The frontmatter has no `paths` field, so the rule isn't conditional.", "correct": true, "why": "A rule without `paths` loads at launch."},
+      {"text": "The frontmatter isn't valid YAML, for example because of an unquoted `**/*.test.ts`.", "correct": true, "why": "When the YAML can't be parsed, the rule loads as if it had no `paths`."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q1",
+    "item": "D3.3.2",
+    "kind": "single",
+    "stem": "A project has event handlers named `*.handler.ts` in 18 folders. Each folder has a CLAUDE.md with the handler conventions. A new folder was created last week without one, and in two others the text is out of date. How do you remove the cause of these differences?",
+    "options": [
+      {"text": "Replace the copies with one file in `.claude/rules/` whose glob matches the handler files.", "correct": true, "why": "The convention belongs to a type of file. One pattern covers the current folders and the future ones."},
+      {"text": "Move the text to a skill, and remind the engineers to invoke it before they edit a handler.", "correct": false, "why": "The convention would depend on a manual step. At present it applies without one."},
+      {"text": "Keep the copies, and add a CI check that compares the 18 files and reports any difference.", "correct": false, "why": "This detects the drift and keeps the duplication that causes it. A new folder still needs a copy."},
+      {"text": "Move the text to the root CLAUDE.md, so that it's present in each session of the project.", "correct": false, "why": "There would be one copy, but sessions that never touch a handler would load it too."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q2",
+    "item": "D3.3.2",
+    "kind": "single",
+    "stem": "The `ml-pipeline/` package has its own data-versioning conventions, and its three maintainers want to own that text next to their code. All the affected files are in that folder. What is the simplest fit?",
+    "options": [
+      {"text": "A section in the root `CLAUDE.md` for the three maintainers", "correct": false, "why": "The text would load in sessions for other packages, and it's away from the code that it describes."},
+      {"text": "A copy of the text in each subfolder of `ml-pipeline/`", "correct": false, "why": "One file at the top of the package already covers it. Copies only add maintenance."},
+      {"text": "A `CLAUDE.md` file inside `ml-pipeline/`", "correct": true, "why": "One directory contains all the files, so the position defines the scope, and the text moves with the package."},
+      {"text": "A rule in `.claude/rules/` with the pattern `**/*.py`", "correct": false, "why": "This pattern also matches Python files of other packages, where the conventions don't apply."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q3",
+    "item": "D3.3.2",
+    "kind": "single",
+    "stem": "Claude edits `services/billing/invoice.test.ts`. The repository has `services/billing/CLAUDE.md` with money-handling rules, and a rules file with the glob `**/*.test.ts` that contains test conventions. What does Claude have in context for this edit?",
+    "options": [
+      {"text": "Both texts, because the directory file and the path rule each match this file", "correct": true, "why": "Instruction sources add up. This combination is a normal way to express two independent scopes."},
+      {"text": "Neither text, because two sources for one file cancel each other out", "correct": false, "why": "Overlapping scopes aren't an error. Each source loads on its own condition."},
+      {"text": "Only the directory file, because it's closer to the code than the central rule", "correct": false, "why": "Closeness doesn't suppress a rule. Both conditions are met."},
+      {"text": "Only the path rule, because a glob is more specific than a directory", "correct": false, "why": "There's no ranking by specificity between these two sources."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q4",
+    "item": "D3.3.2",
+    "kind": "single",
+    "stem": "You review four proposals for conditional conventions. Which one is a mismatch between the convention and the mechanism?",
+    "options": [
+      {"text": "Storybook files, spread over 25 folders, described in 25 identical CLAUDE.md files", "correct": true, "why": "The files are defined by their ending, so a single path rule should replace the 25 copies."},
+      {"text": "SQL migrations, all in `db/migrations/`, described in a CLAUDE.md in that folder", "correct": false, "why": "One directory contains all the files, so a directory file fits well."},
+      {"text": "Commit message format, used in all work, described in the project's root CLAUDE.md", "correct": false, "why": "It applies to every session and to no particular file, so it should always be loaded."},
+      {"text": "Localization files, found in every package, described in a rule for `**/locales/*.json`", "correct": false, "why": "The files are spread across packages and share a path pattern, which suits a rule."}
+    ]
+  },
+  {
+    "id": "D3.3.2-q5",
+    "item": "D3.3.2",
+    "kind": "multi",
+    "stem": "You're reorganizing the conventions of a monorepo with 12 services. Which two placements fit? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Conventions for OpenAPI files, in one CLAUDE.md for each of the 12 service folders", "correct": false, "why": "This creates 12 copies that can diverge. The files can be described by one pattern."},
+      {"text": "Conventions for OpenAPI files, which exist in all services, in a rule for `**/openapi.yaml`", "correct": true, "why": "The files share a name and are spread over all services, so one pattern covers them."},
+      {"text": "Conventions for the legacy billing service, in the root CLAUDE.md under its own heading", "correct": false, "why": "The text would load in the sessions for the other 11 services."},
+      {"text": "Conventions for the legacy billing service, in a CLAUDE.md inside the folder of that service", "correct": true, "why": "One folder contains all the files, and the text stays with its owners."}
+    ]
+  }
+]

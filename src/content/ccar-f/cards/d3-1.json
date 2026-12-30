@@ -1,0 +1,18 @@
+[
+  {"id": "D3.1.1-c1", "item": "D3.1.1", "front": "Which CLAUDE.md levels does the exam guide name, and which are shared through git?", "back": "User (`~/.claude/CLAUDE.md`, not shared), project (`./CLAUDE.md` or `./.claude/CLAUDE.md`, shared), directory (subdirectory CLAUDE.md, shared)."},
+  {"id": "D3.1.1-c2", "item": "D3.1.1", "front": "One teammate doesn't get a rule that everyone else gets. First suspect?", "back": "The rule is in the others' user-level file. Move it to the project CLAUDE.md and commit it."},
+  {"id": "D3.1.1-c3", "item": "D3.1.1", "front": "Two loaded CLAUDE.md files conflict. Which one wins?", "back": "Neither by rule. The files are concatenated and Claude may follow either. Remove the conflict."},
+  {"id": "D3.1.1-c4", "item": "D3.1.1", "front": "When does a subdirectory CLAUDE.md load?", "back": "When Claude reads, writes or edits another file in that subdirectory. Files in the start directory and above load at launch."},
+  {"id": "D3.1.1-c5", "item": "D3.1.1", "front": "How do you check which memory files loaded?", "back": "Guide: `/memory`. Current docs: `/context all`, under Memory files; `/memory` lists locations and opens them."},
+  {"id": "D3.1.1-c6", "item": "D3.1.1", "front": "What happens to the root CLAUDE.md after `/compact`?", "back": "It's read again from disk. Subdirectory files and path-scoped rules return on demand. Chat-only instructions can be lost."},
+  {"id": "D3.1.2-c1", "item": "D3.1.2", "front": "Does an `@import` in CLAUDE.md reduce context?", "back": "No. The imported file loads together with the file that imports it. It helps organization and reuse."},
+  {"id": "D3.1.2-c2", "item": "D3.1.2", "front": "From where does a relative `@path` resolve?", "back": "From the file that contains the import, not from the working directory."},
+  {"id": "D3.1.2-c3", "item": "D3.1.2", "front": "When does a `.claude/rules/*.md` file without `paths` load?", "back": "At launch, like the project CLAUDE.md."},
+  {"id": "D3.1.2-c4", "item": "D3.1.2", "front": "Maximum depth of nested CLAUDE.md imports?", "back": "Four hops."},
+  {"id": "D3.1.2-c5", "item": "D3.1.2", "front": "Recommended size for one CLAUDE.md file?", "back": "Under 200 lines. Longer files cost context and lower adherence."},
+  {"id": "D3.1.3-c1", "item": "D3.1.3", "front": "Preference, prohibition, action every time: which mechanism for each?", "back": "CLAUDE.md, `deny` permission rule (or `PreToolUse` hook when it needs logic), hook such as `PostToolUse`."},
+  {"id": "D3.1.3-c2", "item": "D3.1.3", "front": "In what order are permission rules evaluated?", "back": "Deny, then ask, then allow. The first match decides. A specific allow can't open a broad deny."},
+  {"id": "D3.1.3-c3", "item": "D3.1.3", "front": "What do exit codes 0 and 2 mean in a `PreToolUse` hook?", "back": "2 blocks the call and sends stderr to Claude. 0 means no objection; the normal permission flow continues."},
+  {"id": "D3.1.3-c4", "item": "D3.1.3", "front": "Why can't a `PostToolUse` hook enforce a prohibition?", "back": "It runs after the tool has executed. Use it to format, log or normalize. Block in `PreToolUse`."},
+  {"id": "D3.1.3-c5", "item": "D3.1.3", "front": "Where do team-wide permission rules and hooks go?", "back": "`.claude/settings.json`, committed. Personal ones: `.claude/settings.local.json` or `~/.claude/settings.json`."}
+]

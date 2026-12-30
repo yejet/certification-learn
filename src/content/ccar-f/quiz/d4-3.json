@@ -1,0 +1,158 @@
+[
+  {
+    "id": "D4.3.1-q1",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "A pipeline asks Claude to \"return only JSON\" for each supplier invoice. About 3% of the answers have text before the JSON or a missing bracket, and the parser fails. You want to eliminate this type of error. What do you implement?",
+    "options": [
+      {"text": "A prompt with stronger wording and three examples of invoices with correctly formatted JSON answers", "correct": false, "why": "Examples lower the error rate. They don't give a guarantee about the structure."},
+      {"text": "A second request that asks Claude to correct the JSON whenever the parser reports that it has failed", "correct": false, "why": "This adds cost and delay for an error that schema enforcement prevents, and the correction can fail too."},
+      {"text": "A tool whose strict input schema defines the invoice fields, and read the data from the `tool_use` block", "correct": true, "why": "The API enforces the structure of the tool input, so your code receives an object and doesn't parse free text."},
+      {"text": "A regular expression that removes the text before the first bracket and adds any brackets that are missing", "correct": false, "why": "This repairs some known cases. A repaired answer can still lack fields or contain wrong types."}
+    ]
+  },
+  {
+    "id": "D4.3.1-q2",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "An extraction uses a strict tool schema. All results are valid, but in some invoices the line items don't add up to the total, and in others the due date is in the issue date field. What do you conclude?",
+    "options": [
+      {"text": "The schema guarantees the structure only. You need validation of the meaning after the extraction.", "correct": true, "why": "A sum or a date in the wrong field is a semantic error. A value can have the right type and be wrong."},
+      {"text": "The schema isn't strict enough. You need to add a type and a description to each of its fields.", "correct": false, "why": "Descriptions can help Claude, but no schema type can compare a sum or recognize a swapped date."},
+      {"text": "The model ignored strict mode. You need to retry each request until the values are consistent.", "correct": false, "why": "Strict mode worked, because the structure is valid. Blind retries don't tell Claude what is wrong."},
+      {"text": "The tool input was changed after the call. You need to read the data from the text block instead.", "correct": false, "why": "The tool input is what Claude produced. A text block wouldn't be more correct."}
+    ]
+  },
+  {
+    "id": "D4.3.1-q3",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "Your code reads the extracted fields from the first `tool_use` block. For very long contracts, some results lack fields or contain a cut value. The other contracts are correct. What should you check first?",
+    "options": [
+      {"text": "Whether `stop_reason` is `max_tokens`, which means that the output was cut before it was complete", "correct": true, "why": "Truncated output isn't a complete result. Raise the limit or split the document, and don't use the partial data."},
+      {"text": "Whether the schema has nullable fields, which means that Claude can leave out the values it dislikes", "correct": false, "why": "A null is a complete value. It doesn't produce text that ends in the middle."},
+      {"text": "Whether `stop_reason` is `tool_use`, which means that the tool still has to be executed by your code", "correct": false, "why": "This is the normal case for an extraction. It doesn't explain cut values in long documents."},
+      {"text": "Whether the tool description is too short, which means that Claude doesn't know all of the fields", "correct": false, "why": "The same description works for the other contracts. The length of the document is the difference."}
+    ]
+  },
+  {
+    "id": "D4.3.1-q4",
+    "item": "D4.3.1",
+    "kind": "multi",
+    "stem": "You define a tool `record_shipment` only to get structured data from delivery notes. Which two statements about this pattern are correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The schema guarantees that each value is in the delivery note.", "correct": false, "why": "The schema controls structure and types. A value can be valid and invented."},
+      {"text": "Claude runs the tool and returns the data in a `tool_result` block.", "correct": false, "why": "Your application creates `tool_result` blocks. Claude only requests the call."},
+      {"text": "The extracted data is in the `input` of the `tool_use` block.", "correct": true, "why": "The input follows the tool's schema, and your code can use it as an object."},
+      {"text": "Your code doesn't have to implement a function for the tool.", "correct": true, "why": "The tool serves as an output format. The process can end when you have the input."}
+    ]
+  },
+  {
+    "id": "D4.3.2-q1",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A service receives invoices, contracts and receipts without knowing the type. Each type has its own extraction tool. With the default setting, Claude sometimes answers with a question and doesn't extract anything. The model accepts forced tool use. Which setting do you choose?",
+    "options": [
+      {"text": "`tool_choice: {\"type\": \"auto\"}`", "correct": false, "why": "This is the default. It allows a text answer, which is the current problem."},
+      {"text": "`tool_choice: {\"type\": \"tool\", \"name\": \"extract_invoice\"}`", "correct": false, "why": "This would force the invoice schema on contracts and receipts."},
+      {"text": "`tool_choice: {\"type\": \"any\"}`", "correct": true, "why": "Claude must call a tool and can choose the one that fits the document."},
+      {"text": "`tool_choice: {\"type\": \"none\"}`", "correct": false, "why": "This prevents tool calls, so there would be no structured extraction."}
+    ]
+  },
+  {
+    "id": "D4.3.2-q2",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "For each research article, `extract_metadata` must run before the enrichment tools, because they need the DOI. The prompt says so, but in 4% of the runs Claude starts with an enrichment tool. The model accepts forced tool use. How do you guarantee the order and keep the rest flexible?",
+    "options": [
+      {"text": "Force `extract_metadata` in the first request, and use `auto` in the requests after it.", "correct": true, "why": "The forced call guarantees the first step. Then Claude can choose the enrichment that it needs, or finish."},
+      {"text": "Force `extract_metadata` in each request, so that the metadata is always up to date.", "correct": false, "why": "Claude would call the same tool every time and never get to the enrichment or to an answer."},
+      {"text": "Keep `auto`, and put `extract_metadata` at the top of the list of tools.", "correct": false, "why": "The order of the list isn't an execution order. Claude can still start with another tool."},
+      {"text": "Set `any` in the first request, and use `auto` in the requests after it.", "correct": false, "why": "`any` guarantees a call, but Claude could still choose an enrichment tool first."}
+    ]
+  },
+  {
+    "id": "D4.3.2-q3",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A chat assistant for a store has three tools. After a developer changed `tool_choice` to `any`, it looks up an order even when a customer only says \"thank you\". Why?",
+    "options": [
+      {"text": "With `any`, Claude ignores the tool descriptions. They have to be more detailed.", "correct": false, "why": "Claude still uses the descriptions to choose. It just isn't allowed to choose no tool."},
+      {"text": "With `any`, all three tools run at once. A conversation needs one forced tool.", "correct": false, "why": "`any` requires at least one call that Claude chooses. A forced tool would make the problem worse."},
+      {"text": "With `any`, each answer must contain a tool call. A conversation needs `auto`.", "correct": true, "why": "`auto` lets Claude answer with text when no tool is necessary."},
+      {"text": "With `any`, the first tool in the list is called. The order has to be changed.", "correct": false, "why": "The position in the list doesn't decide. The obligation to call a tool causes the lookup."}
+    ]
+  },
+  {
+    "id": "D4.3.2-q4",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "You configure an extraction with several tools, and the model accepts forced tool use. The next step fails if there's no tool call, and also if a field has the wrong type. Which combination covers both?",
+    "options": [
+      {"text": "`tool_choice` set to `any`, and an example of valid input in the prompt", "correct": false, "why": "A call is guaranteed. The example improves the types but doesn't guarantee them."},
+      {"text": "`tool_choice` set to `auto`, and `strict: true` in each tool definition", "correct": false, "why": "The input would be valid when there is a call, but Claude could answer with text."},
+      {"text": "`tool_choice` set to `any`, and `strict: true` in each tool definition", "correct": true, "why": "The first guarantees that a tool is called. The second guarantees that its input matches the schema."},
+      {"text": "`tool_choice` set to `auto`, and a prompt that requires the tool and the types", "correct": false, "why": "Both parts depend on the model following an instruction, so neither is guaranteed."}
+    ]
+  },
+  {
+    "id": "D4.3.3-q1",
+    "item": "D4.3.3",
+    "kind": "single",
+    "stem": "A schema for lease contracts requires `end_date` as a string. For contracts without an end date, the system stores plausible dates that aren't in the text. What do you change?",
+    "options": [
+      {"text": "Remove the field, because a value that some contracts don't have can't be extracted reliably.", "correct": false, "why": "You'd lose the date in all the contracts that state it."},
+      {"text": "Keep the field as it is, and set `strict: true`, so that invalid dates are no longer possible.", "correct": false, "why": "Strict mode enforces the required string, and an invented date has a valid form."},
+      {"text": "Allow `null` for `end_date`, and explain in the description that it means \"not stated\".", "correct": true, "why": "Claude then has a valid way to express that the value is missing, so there's no pressure to invent one."},
+      {"text": "Keep the field as it is, and tell Claude in the prompt to extract only dates that are correct.", "correct": false, "why": "The schema still requires a string. Claude has no permitted way to say that there's no date."}
+    ]
+  },
+  {
+    "id": "D4.3.3-q2",
+    "item": "D4.3.3",
+    "kind": "single",
+    "stem": "An expense classifier has an enum with eight categories. Employees submit new types of expenses, and the system puts them in the nearest category, often the wrong one. You want to discover new categories over time. How do you change the schema?",
+    "options": [
+      {"text": "Add the value `other` and a text field that describes the expense in that case.", "correct": true, "why": "Unknown types no longer have to fit a wrong category, and the text shows which categories are missing."},
+      {"text": "Add the value `other` without another field, so that the schema remains simple.", "correct": false, "why": "The wrong assignments stop, but you don't learn what the expenses were."},
+      {"text": "Make the field nullable, so that Claude returns null for all unknown expenses.", "correct": false, "why": "Null means that the information is missing. Here the expense is known, and only the category is new."},
+      {"text": "Replace the enum with a free text field, so that Claude can name any category.", "correct": false, "why": "The same category would get many spellings. You'd lose the consistency of the eight known values."}
+    ]
+  },
+  {
+    "id": "D4.3.3-q3",
+    "item": "D4.3.3",
+    "kind": "single",
+    "stem": "Suppliers write dates as \"3 Apr 2025\", \"04/03/25\" and \"2025.04.03\", and amounts as \"1.250,00\" and \"1,250.00\". The schema is strict, and all results are valid, but equal values are stored in different forms. What is missing?",
+    "options": [
+      {"text": "Normalization rules in the prompt that define the target format and how to read ambiguous notations", "correct": true, "why": "The schema enforces types. The rules tell Claude how to convert each notation to the same form."},
+      {"text": "A second strict schema that receives the first result, so that the values are validated twice", "correct": false, "why": "Both schemas would accept a string in any notation. Nothing converts it."},
+      {"text": "Separate fields in the schema for each notation, so that every supplier's format has its own place", "correct": false, "why": "This stores the inconsistency in the structure and moves the work to every consumer."},
+      {"text": "The type `string` for all fields, so that dates and amounts are stored exactly as they're written", "correct": false, "why": "This guarantees different forms for equal values, which is the problem."}
+    ]
+  },
+  {
+    "id": "D4.3.3-q4",
+    "item": "D4.3.3",
+    "kind": "single",
+    "stem": "In an insurance claim form, the cause of damage has an enum. Some reports say \"water damage, perhaps from the storm or from a pipe\". Claude chooses one of the two, and the adjusters aren't told about the doubt. Which change shows the doubt in the data?",
+    "options": [
+      {"text": "Remove the two causes from the enum, because reports often confuse one with the other.", "correct": false, "why": "Clear reports of a storm or a pipe could no longer be classified."},
+      {"text": "Tell Claude to choose the cause that's more probable, given the location and the season.", "correct": false, "why": "This makes the guess more elaborate. The adjusters still don't see the doubt."},
+      {"text": "Add the enum value `other`, and use it for each claim that Claude can't assign.", "correct": false, "why": "`other` means a cause outside the list. Here both possible causes are in the list."},
+      {"text": "Add the enum value `unclear`, and a field for the wording that causes the doubt.", "correct": true, "why": "Ambiguous evidence gets its own value, so an adjuster can find and check these claims."}
+    ]
+  },
+  {
+    "id": "D4.3.3-q5",
+    "item": "D4.3.3",
+    "kind": "multi",
+    "stem": "You design a schema for job advertisements. All have a title. About half state a salary. Some contract types aren't in your list. Which two design decisions fit? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "`salary` is a required number, with an estimate if none is stated.", "correct": false, "why": "An estimate looks like extracted data, and users can't distinguish the two."},
+      {"text": "`contract_type` has an enum with `other`, plus a field for the details.", "correct": true, "why": "Known types stay consistent, and new ones keep their information."},
+      {"text": "`salary` accepts a number or `null`, with `null` for \"not stated\".", "correct": true, "why": "Half of the documents don't have the value, so there must be a valid way to say it."},
+      {"text": "`title` accepts `null`, so that all fields follow the same pattern.", "correct": false, "why": "Each document has a title. A null would only hide a failed extraction."}
+    ]
+  }
+]

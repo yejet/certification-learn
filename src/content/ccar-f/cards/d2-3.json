@@ -1,0 +1,13 @@
+[
+  {"id": "D2.3.1-c1", "item": "D2.3.1", "front": "How many tools does the guide suggest per agent?", "back": "About 4 or 5 that fit the role. It names 18 as an example of too many."},
+  {"id": "D2.3.1-c2", "item": "D2.3.1", "front": "What happens if an agent has tools outside its role?", "back": "It tends to use them. A writer with a search tool begins to do its own research."},
+  {"id": "D2.3.1-c3", "item": "D2.3.1", "front": "Alternative to a generic tool such as `fetch_url`", "back": "A constrained tool, such as `load_document`, that validates its input and rejects everything else."},
+  {"id": "D2.3.1-c4", "item": "D2.3.1", "front": "When does an agent get a tool from another role?", "back": "When it has a frequent, simple need. Keep the tool narrow, and send complex cases through the coordinator."},
+  {"id": "D2.3.1-c5", "item": "D2.3.1", "front": "What does a subagent get in the Agent SDK if `tools` is missing in its definition?", "back": "It inherits all the available tools. List the tools to restrict it."},
+  {"id": "D2.3.1-c6", "item": "D2.3.1", "front": "Does `allowed_tools` remove the other tools?", "back": "No. It only approves the listed ones in advance. Use `disallowed_tools` or `tools` to limit what is available."},
+  {"id": "D2.3.2-c1", "item": "D2.3.2", "front": "`tool_choice: auto`", "back": "Claude decides whether it calls a tool or answers in text. It's the default when tools are present."},
+  {"id": "D2.3.2-c2", "item": "D2.3.2", "front": "`tool_choice: any`", "back": "Claude must call a tool, but it chooses which one. It's useful with several extraction schemas and an unknown document type."},
+  {"id": "D2.3.2-c3", "item": "D2.3.2", "front": "How do you force one specific tool?", "back": "`{\"type\": \"tool\", \"name\": \"...\"}`. Use it for a required first step, and go back to `auto` afterward."},
+  {"id": "D2.3.2-c4", "item": "D2.3.2", "front": "What does forced tool use not guarantee?", "back": "Correct arguments, or the order of later calls. It only guarantees that the call is made."},
+  {"id": "D2.3.2-c5", "item": "D2.3.2", "front": "Limits of `any` and forced tools in the current docs", "back": "Most of the newest models and manual extended thinking reject them with a 400 error. Use `auto` with a clear instruction, and check for the call."}
+]

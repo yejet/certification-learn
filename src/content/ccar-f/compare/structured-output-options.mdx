@@ -1,0 +1,77 @@
+---
+title: "Structured output: prompt only vs tool use vs strict tools vs native structured outputs"
+items: [D4.3.1, D4.3.2, D4.3.3, D4.4.2, D3.6.1]
+---
+
+## Verdict
+
+- A person reads the output → **prompt with examples**
+- A program reads it, and the options are prompt, parsing or tool use → **tool use with a JSON schema**
+- The tool input must always match the schema → add **`strict: true`**
+- You only need one JSON answer, without tools → **native structured outputs**
+- Claude Code in a pipeline → **`--output-format json` with `--json-schema`**
+- The values are valid but wrong → **none of these**. Add semantic validation
+
+| | Prompt only | Tool use with a schema | Strict tool use | Native structured outputs |
+|---|---|---|---|---|
+| How | "Return JSON with…" | `tools` with `input_schema` | The same, plus `"strict": true` | `output_config.format`, or `messages.parse()` with a Pydantic model |
+| Where the data is | Text that you parse | `input` of the `tool_use` block | `input` of the `tool_use` block | Text block with JSON, or `parsed_output` |
+| JSON syntax errors | Possible | Practically none | None | None |
+| Wrong types, missing fields | Possible | Possible | **Prevented** | **Prevented** |
+| Wrong content | Possible | Possible | Possible | Possible |
+| Several schemas, Claude chooses | By instruction | One tool for each schema | One tool for each schema | One schema with variants |
+| Claude can answer with text | Yes | Yes with `auto` | Yes with `auto` | No |
+| Named in the guide | As the weak option | **Yes, as the most reliable** | As strict mode | No |
+
+`tool_choice` decides **if** a tool is called. `strict` decides **how** its input looks.
+
+| `tool_choice` | Claude must call a tool | Who chooses the tool | Use |
+|---|---|---|---|
+| `auto` (default) | No | Claude | Conversations, agents |
+| `any` | **Yes** | Claude | Unknown document type, one tool per type |
+| `{"type": "tool", "name": "…"}` | **Yes** | You | A step that must run first, or only one schema |
+
+Current docs: `any` and a forced tool return a 400 error on Claude Opus 5.6 and 5.5, Sonnet 5.6 and 5.5, Fable 5.2 and 5.1, and Mythos 5.2 and 5.1. Claude Opus 5 and Claude Haiku 5.5 accept them.
+
+Sources: [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), [strict tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use), [define tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools), [headless mode](https://code.claude.com/docs/en/headless).
+
+## When to pick each
+
+<div className="picks">
+
+### Prompt only
+- A comment, a summary or a report that people read.
+- Examples fix the layout and the level of detail.
+- Not for a parser: an unexpected sentence breaks it.
+
+### Tool use with a schema
+- The standard answer in the exam for extraction.
+- The tool doesn't need an implementation. You read its input.
+- An agent that already works with tools.
+
+### Strict tool use
+- The next step fails with a wrong type or a missing field.
+- With `any`, on a model that accepts it, you guarantee both the call and the form.
+- Each object needs `additionalProperties: false`.
+
+### Native structured outputs
+- One request, one JSON answer and no other tools.
+- Models that reject forced tool use.
+- Python code that already has Pydantic models.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **A valid schema isn't valid data.** Wrong sums and swapped fields need your own checks.
+- **`auto` doesn't guarantee a call**, even with a strict tool.
+- **`any` isn't "all tools".** It means at least one, chosen by Claude.
+- **A forced tool on an unknown document type** presses each document into one schema.
+- **A required field without `null` produces invented values** if the document doesn't have the data.
+- **`other` without a detail field loses information.** `unclear` and `null` have other meanings.
+- **`--output-format json` alone** doesn't structure the findings. It structures the envelope.
+- **`stop_reason: "max_tokens"`** means incomplete output, also with a strict schema.
+
+</div>

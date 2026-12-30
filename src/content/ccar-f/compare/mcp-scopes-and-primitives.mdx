@@ -1,0 +1,74 @@
+---
+title: "MCP in Claude Code: local, project and user scope; tools, resources and prompts"
+items: [D2.4.1, D2.4.2, D2.1.1]
+---
+
+## Verdict
+
+- The team needs the server → **project scope** (`.mcp.json`, committed, with `${VAR}` for secrets)
+- Only you, in all your projects → **user scope**
+- Only you, in this project → **local scope** (the default)
+- The model must act or query with parameters → **tool**
+- The agent should know what exists before it acts → **resource**
+- A person starts a prepared request → **prompt**
+
+## Scope
+
+| | Local | Project | User |
+|---|---|---|---|
+| Stored in | `~/.claude.json`, under the project path | `.mcp.json` in the project root | `~/.claude.json` |
+| Loads in | This project | This project | All your projects |
+| Reaches the team | No | **Yes, through git** | No |
+| Added with | No flag, or `--scope local` | `--scope project` | `--scope user` |
+| Asks for approval | No | **Yes**, in interactive sessions | No |
+| Precedence for the same name | 1 | 2 | 3 |
+| Typical content | An experiment, a personal credential | The team's tracker, database or docs server | A personal utility |
+
+## Primitive
+
+| | Tool | Resource | Prompt |
+|---|---|---|---|
+| Controlled by | The model | The application | The user |
+| Has effects | It can | No, read-only context | No; it inserts a message |
+| Found with | `tools/list` | `resources/list` | `prompts/list` |
+| In Claude Code | `mcp__server__tool` | `@server:protocol://path`, or the list and read tools | `/mcp__server__prompt` |
+| Good example | `create_ticket` | Database schema, issue summaries, docs index | "Review this pull request" |
+| Bad example | `list_everything`, called before each task | An action such as "send email" | A rule that must always apply |
+
+## When to pick each
+
+<div className="picks">
+
+### Project scope
+- New team members should get the server when they clone. Commit the file and list the required variables in the README.
+
+### User scope
+- You want the same helper everywhere, and it isn't the team's business.
+
+### Local scope
+- You're testing a server, or a different version of a shared one. Local wins over project for the same name.
+
+### Tool
+- There are parameters, a side effect or fresh data for each call.
+
+### Resource
+- Agents spend several calls on finding out which tables, issues or documents exist.
+
+### Prompt
+- People repeat the same request with different arguments.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **A token in `.mcp.json`** stays in the git history, even in a private repository.
+- **Entries aren't merged across scopes.** A local entry with only a new URL also replaces the headers.
+- **"Discovered" isn't "loaded".** All servers are available at once, but tool search defers the full definitions by default.
+- **`claude -p` doesn't ask for approval** of project servers.
+- **`${VAR}` without a value** is passed as literal text, with a warning.
+- **Servers don't go in `.claude/settings.json`.** MCP "local" is not `settings.local.json`.
+- **A resource doesn't enter the context on its own.** Someone mentions it, or Claude reads it.
+
+</div>

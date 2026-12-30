@@ -1,0 +1,575 @@
+{
+  "slug": "ccar-f",
+  "vendor": "Anthropic",
+  "exam": "CCAR-F",
+  "title": "Claude Certified Architect – Foundations",
+  "certification": "Anthropic certification for people at Claude Partner Network organizations",
+  "level": "Foundations",
+  "course": null,
+  "asOf": "2026-12-01",
+  "reviewed": "2026-12-30",
+  "minutes": 120,
+  "questions": 60,
+  "source": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1798161298/Claude_Certified_Architect_-_Foundations_Exam_Guide_v1.2.pdf",
+  "requires": null,
+  "elsewhere": [
+    {
+      "href": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1798161298/Claude_Certified_Architect_-_Foundations_Exam_Guide_v1.2.pdf",
+      "name": "Official exam guide",
+      "note": "Objectives, the six scenarios and sample questions with explanations (PDF)."
+    },
+    {
+      "href": "https://anthropic-partners.skilljar.com/page/claude-certified-architect-foundations-prep-courses",
+      "name": "Anthropic prep courses",
+      "note": "Free courses from Anthropic for this exam."
+    },
+    {
+      "href": "https://www.measureup.com/claude-certified-architect-foundations-practice-test.html",
+      "name": "MeasureUp practice test",
+      "note": "Paid third-party practice test."
+    }
+  ],
+  "domains": [
+    {
+      "id": "D1",
+      "title": "Agentic Architecture & Orchestration",
+      "short": "Agents",
+      "weight": [
+        27,
+        27
+      ],
+      "groups": [
+        {
+          "id": "D1.1",
+          "slug": "d1-1",
+          "title": "Design and implement agentic loops for autonomous task execution",
+          "items": [
+            {
+              "id": "D1.1.1",
+              "title": "Drive the loop with stop_reason and tool results"
+            },
+            {
+              "id": "D1.1.2",
+              "title": "Tell model-driven decisions from fixed tool sequences"
+            },
+            {
+              "id": "D1.1.3",
+              "title": "Avoid the wrong ways to end a loop"
+            }
+          ]
+        },
+        {
+          "id": "D1.2",
+          "slug": "d1-2",
+          "title": "Orchestrate multi-agent systems with coordinator-subagent patterns",
+          "items": [
+            {
+              "id": "D1.2.1",
+              "title": "Give the coordinator routing, aggregation and error handling"
+            },
+            {
+              "id": "D1.2.2",
+              "title": "Partition the scope without gaps or duplication"
+            },
+            {
+              "id": "D1.2.3",
+              "title": "Refine the synthesis until coverage is enough"
+            }
+          ]
+        },
+        {
+          "id": "D1.3",
+          "slug": "d1-3",
+          "title": "Configure subagent invocation, context passing, and spawning",
+          "items": [
+            {
+              "id": "D1.3.1",
+              "title": "Define subagents and allow the tool that spawns them"
+            },
+            {
+              "id": "D1.3.2",
+              "title": "Pass context and attribution explicitly"
+            },
+            {
+              "id": "D1.3.3",
+              "title": "Spawn in parallel and prompt with goals, not steps"
+            }
+          ]
+        },
+        {
+          "id": "D1.4",
+          "slug": "d1-4",
+          "title": "Implement multi-step workflows with enforcement and handoff patterns",
+          "items": [
+            {
+              "id": "D1.4.1",
+              "title": "Enforce prerequisites in code when compliance must be guaranteed"
+            },
+            {
+              "id": "D1.4.2",
+              "title": "Split requests with several concerns, and hand off to a person with a full summary"
+            }
+          ]
+        },
+        {
+          "id": "D1.5",
+          "slug": "d1-5",
+          "title": "Apply Agent SDK hooks for tool call interception and data normalization",
+          "items": [
+            {
+              "id": "D1.5.1",
+              "title": "Block or redirect tool calls before they run"
+            },
+            {
+              "id": "D1.5.2",
+              "title": "Normalize tool results before the model reads them"
+            },
+            {
+              "id": "D1.5.3",
+              "title": "Choose between a hook and a prompt instruction"
+            }
+          ]
+        },
+        {
+          "id": "D1.6",
+          "slug": "d1-6",
+          "title": "Design task decomposition strategies for complex workflows",
+          "items": [
+            {
+              "id": "D1.6.1",
+              "title": "Choose prompt chaining or dynamic decomposition"
+            },
+            {
+              "id": "D1.6.2",
+              "title": "Split large reviews and open-ended work into passes"
+            }
+          ]
+        },
+        {
+          "id": "D1.7",
+          "slug": "d1-7",
+          "title": "Manage session state, resumption, and forking",
+          "items": [
+            {
+              "id": "D1.7.1",
+              "title": "Resume a session or start fresh with a summary"
+            },
+            {
+              "id": "D1.7.2",
+              "title": "Fork a session to compare approaches"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "Tool Design & MCP Integration",
+      "short": "Tools and MCP",
+      "weight": [
+        18,
+        18
+      ],
+      "groups": [
+        {
+          "id": "D2.1",
+          "slug": "d2-1",
+          "title": "Design effective tool interfaces with clear descriptions and boundaries",
+          "items": [
+            {
+              "id": "D2.1.1",
+              "title": "Write tool descriptions that drive correct selection"
+            },
+            {
+              "id": "D2.1.2",
+              "title": "Rename, split or merge tools that overlap"
+            }
+          ]
+        },
+        {
+          "id": "D2.2",
+          "slug": "d2-2",
+          "title": "Implement structured error responses for MCP tools",
+          "items": [
+            {
+              "id": "D2.2.1",
+              "title": "Report failures with isError and structured metadata"
+            },
+            {
+              "id": "D2.2.2",
+              "title": "Separate error categories, retries and valid empty results"
+            }
+          ]
+        },
+        {
+          "id": "D2.3",
+          "slug": "d2-3",
+          "title": "Distribute tools appropriately across agents and configure tool choice",
+          "items": [
+            {
+              "id": "D2.3.1",
+              "title": "Scope each agent's tools to its role"
+            },
+            {
+              "id": "D2.3.2",
+              "title": "Pick auto, any or a forced tool with tool_choice"
+            }
+          ]
+        },
+        {
+          "id": "D2.4",
+          "slug": "d2-4",
+          "title": "Integrate MCP servers into Claude Code and agent workflows",
+          "items": [
+            {
+              "id": "D2.4.1",
+              "title": "Choose the server scope and keep secrets out of the repo"
+            },
+            {
+              "id": "D2.4.2",
+              "title": "Use resources, descriptions and existing servers well"
+            }
+          ]
+        },
+        {
+          "id": "D2.5",
+          "slug": "d2-5",
+          "title": "Select and apply built-in tools (Read, Write, Edit, Bash, Grep, Glob) effectively",
+          "items": [
+            {
+              "id": "D2.5.1",
+              "title": "Match each task to the right built-in tool"
+            },
+            {
+              "id": "D2.5.2",
+              "title": "Explore a codebase step by step, and recover when Edit fails"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D3",
+      "title": "Claude Code Configuration & Workflows",
+      "short": "Claude Code",
+      "weight": [
+        20,
+        20
+      ],
+      "groups": [
+        {
+          "id": "D3.1",
+          "slug": "d3-1",
+          "title": "Configure CLAUDE.md files with appropriate hierarchy, scoping, and modular organization",
+          "items": [
+            {
+              "id": "D3.1.1",
+              "title": "Place instructions at the right level of the hierarchy"
+            },
+            {
+              "id": "D3.1.2",
+              "title": "Split instructions with imports and rules files"
+            },
+            {
+              "id": "D3.1.3",
+              "title": "Choose CLAUDE.md, permission rules or hooks"
+            }
+          ]
+        },
+        {
+          "id": "D3.2",
+          "slug": "d3-2",
+          "title": "Create and configure custom slash commands and skills",
+          "items": [
+            {
+              "id": "D3.2.1",
+              "title": "Scope commands and skills to a project or a person"
+            },
+            {
+              "id": "D3.2.2",
+              "title": "Configure skill frontmatter: context, allowed-tools, argument-hint"
+            },
+            {
+              "id": "D3.2.3",
+              "title": "Choose a skill or CLAUDE.md"
+            }
+          ]
+        },
+        {
+          "id": "D3.3",
+          "slug": "d3-3",
+          "title": "Apply path-specific rules for conditional convention loading",
+          "items": [
+            {
+              "id": "D3.3.1",
+              "title": "Scope rules files with path globs"
+            },
+            {
+              "id": "D3.3.2",
+              "title": "Choose path rules or a subdirectory CLAUDE.md"
+            }
+          ]
+        },
+        {
+          "id": "D3.4",
+          "slug": "d3-4",
+          "title": "Determine when to use plan mode vs direct execution",
+          "items": [
+            {
+              "id": "D3.4.1",
+              "title": "Recognize work that needs plan mode"
+            },
+            {
+              "id": "D3.4.2",
+              "title": "Keep discovery out of the main context with Explore"
+            }
+          ]
+        },
+        {
+          "id": "D3.5",
+          "slug": "d3-5",
+          "title": "Apply iterative refinement techniques for progressive improvement",
+          "items": [
+            {
+              "id": "D3.5.1",
+              "title": "Clarify with examples, tests and interviews"
+            },
+            {
+              "id": "D3.5.2",
+              "title": "Batch related fixes and sequence independent ones"
+            }
+          ]
+        },
+        {
+          "id": "D3.6",
+          "slug": "d3-6",
+          "title": "Integrate Claude Code into CI/CD pipelines",
+          "items": [
+            {
+              "id": "D3.6.1",
+              "title": "Run non-interactively with structured output"
+            },
+            {
+              "id": "D3.6.2",
+              "title": "Cap turns and spend, and set the system prompt"
+            },
+            {
+              "id": "D3.6.3",
+              "title": "Design automated reviews that developers trust"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D4",
+      "title": "Prompt Engineering & Structured Output",
+      "short": "Prompts",
+      "weight": [
+        20,
+        20
+      ],
+      "groups": [
+        {
+          "id": "D4.1",
+          "slug": "d4-1",
+          "title": "Design prompts with explicit criteria to improve precision and reduce false positives",
+          "items": [
+            {
+              "id": "D4.1.1",
+              "title": "Replace vague caution with explicit criteria"
+            },
+            {
+              "id": "D4.1.2",
+              "title": "Define severity levels and manage noisy categories"
+            }
+          ]
+        },
+        {
+          "id": "D4.2",
+          "slug": "d4-2",
+          "title": "Apply few-shot prompting to improve output consistency and quality",
+          "items": [
+            {
+              "id": "D4.2.1",
+              "title": "Choose examples that teach judgment on ambiguous cases"
+            },
+            {
+              "id": "D4.2.2",
+              "title": "Use examples to fix format and extraction errors"
+            }
+          ]
+        },
+        {
+          "id": "D4.3",
+          "slug": "d4-3",
+          "title": "Enforce structured output using tool use and JSON schemas",
+          "items": [
+            {
+              "id": "D4.3.1",
+              "title": "Guarantee schema-valid output"
+            },
+            {
+              "id": "D4.3.2",
+              "title": "Choose tool_choice for extraction"
+            },
+            {
+              "id": "D4.3.3",
+              "title": "Design schemas that don't force made-up values"
+            }
+          ]
+        },
+        {
+          "id": "D4.4",
+          "slug": "d4-4",
+          "title": "Implement validation, retry, and feedback loops for extraction quality",
+          "items": [
+            {
+              "id": "D4.4.1",
+              "title": "Retry with specific errors, and know when a retry can't help"
+            },
+            {
+              "id": "D4.4.2",
+              "title": "Catch semantic errors and learn from dismissed findings"
+            }
+          ]
+        },
+        {
+          "id": "D4.5",
+          "slug": "d4-5",
+          "title": "Design efficient batch processing strategies",
+          "items": [
+            {
+              "id": "D4.5.1",
+              "title": "Decide between the Message Batches API and synchronous calls"
+            },
+            {
+              "id": "D4.5.2",
+              "title": "Plan submission windows and handle failed requests"
+            }
+          ]
+        },
+        {
+          "id": "D4.6",
+          "slug": "d4-6",
+          "title": "Design multi-instance and multi-pass review architectures",
+          "items": [
+            {
+              "id": "D4.6.1",
+              "title": "Review with an independent instance"
+            },
+            {
+              "id": "D4.6.2",
+              "title": "Combine per-file, cross-file and verification passes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D5",
+      "title": "Context Management & Reliability",
+      "short": "Context",
+      "weight": [
+        15,
+        15
+      ],
+      "groups": [
+        {
+          "id": "D5.1",
+          "slug": "d5-1",
+          "title": "Manage conversation context to preserve critical information across long interactions",
+          "items": [
+            {
+              "id": "D5.1.1",
+              "title": "Keep exact facts outside the summary"
+            },
+            {
+              "id": "D5.1.2",
+              "title": "Trim tool output and order long inputs"
+            },
+            {
+              "id": "D5.1.3",
+              "title": "Budget history, sliding windows and tool definitions"
+            }
+          ]
+        },
+        {
+          "id": "D5.2",
+          "slug": "d5-2",
+          "title": "Design effective escalation and ambiguity resolution patterns",
+          "items": [
+            {
+              "id": "D5.2.1",
+              "title": "Escalate on the right triggers"
+            },
+            {
+              "id": "D5.2.2",
+              "title": "Resolve ambiguous matches and unreliable signals"
+            }
+          ]
+        },
+        {
+          "id": "D5.3",
+          "slug": "d5-3",
+          "title": "Implement error propagation strategies across multi-agent systems",
+          "items": [
+            {
+              "id": "D5.3.1",
+              "title": "Return error context the coordinator can act on"
+            },
+            {
+              "id": "D5.3.2",
+              "title": "Recover locally and report coverage gaps"
+            }
+          ]
+        },
+        {
+          "id": "D5.4",
+          "slug": "d5-4",
+          "title": "Manage context effectively in large codebase exploration",
+          "items": [
+            {
+              "id": "D5.4.1",
+              "title": "Counter context degradation with scratchpads, subagents and /compact"
+            },
+            {
+              "id": "D5.4.2",
+              "title": "Persist state so work survives a crash"
+            }
+          ]
+        },
+        {
+          "id": "D5.5",
+          "slug": "d5-5",
+          "title": "Design human review workflows and confidence calibration",
+          "items": [
+            {
+              "id": "D5.5.1",
+              "title": "Measure accuracy by segment with stratified samples"
+            },
+            {
+              "id": "D5.5.2",
+              "title": "Calibrate confidence and route items to reviewers"
+            }
+          ]
+        },
+        {
+          "id": "D5.6",
+          "slug": "d5-6",
+          "title": "Preserve information provenance and handle uncertainty in multi-source synthesis",
+          "items": [
+            {
+              "id": "D5.6.1",
+              "title": "Keep claim-source mappings through every step"
+            },
+            {
+              "id": "D5.6.2",
+              "title": "Report conflicts, dates and content types faithfully"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

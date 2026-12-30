@@ -1,0 +1,146 @@
+[
+  {
+    "id": "D3.2.1-q1",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "An engineer adds `/rotate-fixtures` as a file in the project's `.claude/commands/` and commits it to a feature branch. It works for that engineer. Two colleagues who work on `main` don't have the command. What explains this?",
+    "options": [
+      {"text": "The command belongs to its author until each colleague copies the file to `~/.claude/commands/`.", "correct": false, "why": "The project folder is the shared location. A personal copy isn't needed and would become outdated."},
+      {"text": "The command is a file on the feature branch, so `main` doesn't have it yet.", "correct": true, "why": "Project commands are distributed by version control, like source code. The others get this one after the merge, when they update."},
+      {"text": "The command stays inactive for others until someone describes it in the project's CLAUDE.md file.", "correct": false, "why": "Commands are discovered from their files. CLAUDE.md neither defines nor activates them."},
+      {"text": "The command is stored in the session of its author, so the others have to resume that session.", "correct": false, "why": "It's a file on disk, not a part of a session. Resuming a session doesn't distribute it."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q2",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "The repository has a shared `/summarize-pr` skill that produces a long narrative. You prefer a five-bullet version for your own work, but you still use the team's version for release notes. What is the best way to get both?",
+    "options": [
+      {"text": "Create a personal skill in `~/.claude/skills/` under another name, such as `summarize-pr-brief`.", "correct": true, "why": "A different name keeps both skills available to you and changes nothing for the team."},
+      {"text": "Edit the shared skill so that it prints five bullets, and ask teammates to request the long version.", "correct": false, "why": "That imposes your preference on everybody and changes a workflow that others use."},
+      {"text": "Create a personal skill in `~/.claude/skills/` with the same name, so that yours is used in place of the shared one.", "correct": false, "why": "The same name makes one version hide the other, and you need both."},
+      {"text": "Add your format preference to the project CLAUDE.md, with your name next to the instruction.", "correct": false, "why": "The project file loads for the whole team in every session. A personal preference doesn't belong there."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q3",
+    "item": "D3.2.1",
+    "kind": "single",
+    "stem": "A tech lead demonstrates a useful `/trace-request` skill in a meeting. The next day three engineers pull the latest code and report that the command doesn't exist. The lead uses it every day in all repositories. What happened?",
+    "options": [
+      {"text": "The skill needs a longer description, because short descriptions hide it from other people.", "correct": false, "why": "The description affects when Claude picks a skill. It doesn't decide who has the file."},
+      {"text": "The skill is in the repository, but each engineer must first list it in their own user settings.", "correct": false, "why": "Project skills are discovered from their folder. No registration in user settings is needed."},
+      {"text": "The skill is in the lead's home directory. It must be added to the repository's `.claude/skills/`.", "correct": true, "why": "A skill that works for one person in every repository is a personal skill. Pulling code can't deliver it."},
+      {"text": "The skill was created during a session, so it lasts only until that session is closed.", "correct": false, "why": "The lead uses it every day, so it's a file on disk. Skills aren't session state."}
+    ]
+  },
+  {
+    "id": "D3.2.1-q4",
+    "item": "D3.2.1",
+    "kind": "multi",
+    "stem": "You review how a team stores its Claude Code workflows. Which two findings should you correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "One engineer changed the shared `/standup` skill to match their own preferred tone.", "correct": true, "why": "The change reaches the whole team. A personal variant with a different name solves it."},
+      {"text": "An engineer keeps a `/journal` skill for private notes in `~/.claude/skills/`.", "correct": false, "why": "This is what the personal location is for. Nobody else needs it."},
+      {"text": "The repository still has a working `/lint-docs` file in `.claude/commands/`.", "correct": false, "why": "Files in the commands folder keep working. Moving them to skills is optional."},
+      {"text": "The team's release workflow exists only in `~/.claude/skills/` on the release manager's laptop.", "correct": true, "why": "A team workflow in a personal folder can't be used, reviewed or improved by others. It belongs in the repository."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q1",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "A `/audit-deps` skill reads hundreds of files and prints long listings. After it runs, Claude loses track of the refactoring that you were doing in the same session. You need only the final risk list. Which change addresses this?",
+    "options": [
+      {"text": "Add `context: fork`, so that the skill runs in a subagent and returns its result.", "correct": true, "why": "The reading and the listings stay in the subagent's context. The main conversation receives only the outcome."},
+      {"text": "Shorten the skill's instructions, so that they take up less space when it's invoked.", "correct": false, "why": "The instructions are small. The files and listings that the skill produces fill the context."},
+      {"text": "Move the skill to `~/.claude/skills/`, so that it runs outside of the project session.", "correct": false, "why": "The location decides who has the skill. It would still run in your current context."},
+      {"text": "Add `argument-hint`, so that developers pass a smaller part of the code to audit.", "correct": false, "why": "A hint shows expected input. It doesn't move the output out of the conversation."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q2",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "Developers often type `/scaffold-endpoint` with nothing after it, although the skill needs a resource name and an HTTP method. You want them to see what's expected while they type the command. Which frontmatter field serves this purpose?",
+    "options": [
+      {"text": "`description: \"[resource] [method]\"`", "correct": false, "why": "The description says what the skill does and when to use it. Two placeholders would make Claude's selection worse."},
+      {"text": "`context: \"[resource] [method]\"`", "correct": false, "why": "This field accepts `fork`, to run the skill in a subagent. It isn't a place for parameters."},
+      {"text": "`allowed-tools: \"[resource] [method]\"`", "correct": false, "why": "This field lists tools, such as Read or Write. It says nothing about arguments."},
+      {"text": "`argument-hint: \"[resource] [method]\"`", "correct": true, "why": "The hint appears next to the command and shows which values to provide."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q3",
+    "item": "D3.2.2",
+    "kind": "single",
+    "stem": "You turn your team's `api-style` skill into a forked skill. It has 40 lines of naming and error-format guidelines. Since then, Claude writes endpoints that ignore the guidelines, and the skill returns an empty summary. What is the cause?",
+    "options": [
+      {"text": "The guidelines exceed the size that a subagent accepts, so they're cut before it can read them.", "correct": false, "why": "Forty lines is a small skill. Size doesn't explain the empty result."},
+      {"text": "The fork inherits the full conversation, so the guidelines compete with too much other text.", "correct": false, "why": "A forked skill doesn't receive the conversation history. Its context is nearly empty."},
+      {"text": "The skill has no `argument-hint`, so the subagent can't tell which endpoint it should check.", "correct": false, "why": "A hint is only shown to the person who types the command. It wouldn't give the subagent a task or move the rules back."},
+      {"text": "The skill contains guidelines but no task, and the fork keeps them out of the main conversation.", "correct": true, "why": "A subagent with only reference text has nothing to do. The conversation that writes the endpoints no longer receives the rules."}
+    ]
+  },
+  {
+    "id": "D3.2.2-q4",
+    "item": "D3.2.2",
+    "kind": "multi",
+    "stem": "You're writing a `/draft-changelog` skill. It reads commits and updates one Markdown file. The security team wants the skill to declare only the tools that its job needs, and a guarantee that it can't run arbitrary shell commands. Which two steps fit? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Block shell access that the job doesn't need with `disallowed-tools` or a deny rule.", "correct": true, "why": "An explicit block is enforced by Claude Code, which is what the security team asks for."},
+      {"text": "Write in the skill body that Claude must never use a shell command by itself.", "correct": false, "why": "That's an instruction, and the model could still make the call. The team wants certainty."},
+      {"text": "List in `allowed-tools` only the few tools that the changelog job needs.", "correct": true, "why": "A minimal list documents the intended scope and avoids broad pre-approval."},
+      {"text": "Add `context: fork`, because a subagent has no access to the shell or the network.", "correct": false, "why": "A fork isolates context, not permissions. Whether it has a shell depends on the tools it's given."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q1",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "A CLAUDE.md contains a 130-line procedure for publishing an SDK. The team does this about once a month. Engineers say that Claude follows the general coding rules less consistently since the procedure was added. What should you do with it?",
+    "options": [
+      {"text": "Move it to a separate Markdown file, and import that file from CLAUDE.md with `@`.", "correct": false, "why": "The import loads at launch together with CLAUDE.md, so every session still has the text."},
+      {"text": "Move it to a project skill that the person who publishes invokes when needed.", "correct": true, "why": "The body loads only on use, so other sessions get a shorter CLAUDE.md, and the procedure stays shared."},
+      {"text": "Move it to the publisher's user-level CLAUDE.md, because only one person publishes at a time.", "correct": false, "why": "It would load in all of that person's sessions, and the team would lose the shared copy."},
+      {"text": "Keep it in CLAUDE.md, but move it to the end of the file so that the rules come first.", "correct": false, "why": "The order doesn't change the size. All sessions would still load 130 lines for a monthly task."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q2",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "The team put its core conventions in a skill named `team-standards`: money as integers, no direct database access from handlers, and UTC for all timestamps. Claude sometimes follows them and sometimes doesn't. What is the best correction?",
+    "options": [
+      {"text": "Move the conventions to the project CLAUDE.md, because all coding work depends on them.", "correct": true, "why": "Universal standards must always be in context. A skill's body is present only after someone or something invokes it."},
+      {"text": "Rename the skill with a clearer verb, so that engineers remember to invoke it in each session.", "correct": false, "why": "This still depends on a manual step in every session. Always-relevant facts shouldn't need a trigger."},
+      {"text": "Split the skill into three smaller ones, so that Claude can match each convention more precisely.", "correct": false, "why": "Three triggers can fail instead of one. The problem is on-demand loading of universal rules."},
+      {"text": "Set `context: fork` on the skill, so that the conventions get their own space and more attention.", "correct": false, "why": "The subagent would have the conventions, and the conversation that writes the code wouldn't."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q3",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "You're sorting content for a developer productivity setup. Which piece belongs in a skill rather than in CLAUDE.md?",
+    "options": [
+      {"text": "The fact that `core/` can't import anything from `plugins/`", "correct": false, "why": "This architecture rule applies to any change. Without it, a random session could break it."},
+      {"text": "The nine steps and the report template for a quarterly dependency audit", "correct": true, "why": "It's a procedure that someone starts on purpose, and other sessions don't need it."},
+      {"text": "The rule that all user-visible text comes from the translation files", "correct": false, "why": "It applies to any session that touches the interface, so it should be there without a trigger."},
+      {"text": "The command that runs a single test file in this repository", "correct": false, "why": "Almost every coding session needs it, and it's one line. It belongs in CLAUDE.md."}
+    ]
+  },
+  {
+    "id": "D3.2.3-q4",
+    "item": "D3.2.3",
+    "kind": "single",
+    "stem": "Every public API change needs a changelog entry, and the entry has a detailed format with examples, 70 lines in total. Engineers forget the entry, and Claude doesn't mention it. You want Claude to know the obligation in all sessions without loading the format each time. How do you organize this?",
+    "options": [
+      {"text": "The obligation and the format in one skill, with a description that mentions public API changes", "correct": false, "why": "Claude would learn about the obligation only if it picked the skill, and forgetting is the current problem."},
+      {"text": "The obligation and the format in CLAUDE.md, with a heading that marks the section as mandatory", "correct": false, "why": "All sessions would load 70 lines that most of them don't use, and you asked to avoid that."},
+      {"text": "One line about the obligation in CLAUDE.md, and the format in a skill that the line names", "correct": true, "why": "The fact is always in context and points to the procedure, which loads only when there's an entry to write."},
+      {"text": "The format in CLAUDE.md, and the obligation in the skill that is invoked before each release", "correct": false, "why": "This is backwards. The long text would always load, and the short reminder would arrive too late."}
+    ]
+  }
+]

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D2.2.1-q1",
+    "item": "D2.2.1",
+    "kind": "single",
+    "stem": "In your support agent, the MCP tool `process_refund` receives a valid request for 640 USD, but the limit for the agent is 500 USD. How should the server answer so that the agent can explain the situation?",
+    "options": [
+      {"text": "With a JSON-RPC protocol error, because the server refuses to process the request that it received", "correct": false, "why": "Protocol errors are for broken requests, such as an unknown tool. The client may not pass them to the model."},
+      {"text": "With a normal result without an error flag that contains the text \"status: not processed\"", "correct": false, "why": "Without the flag, the refusal can be read as a completed call with odd data."},
+      {"text": "With a tool result that has `isError: true` and content that states the limit and the next step", "correct": true, "why": "The tool ran and the business rule failed. The flag marks the failure, and the content lets the model react."},
+      {"text": "With no response, so that the call times out and the agent treats the refund as not available", "correct": false, "why": "A timeout looks like a temporary fault and invites a retry of something that can't succeed."}
+    ]
+  },
+  {
+    "id": "D2.2.1-q2",
+    "item": "D2.2.1",
+    "kind": "single",
+    "stem": "All the tools of a support agent answer \"Operation failed\" when something goes wrong. Logs show that the agent repeats refunds whose return window has closed up to five times, and gives up after a one-second outage of the order service. What should you change?",
+    "options": [
+      {"text": "Tell the agent in the system prompt to try every failed operation exactly three times before it gives up.", "correct": false, "why": "It treats both cases in the same way. The closed return window would still be tried three times for nothing."},
+      {"text": "Return the category of the error, whether a retry can help, and a short explanation in each tool result.", "correct": true, "why": "The agent can't separate a rule from an outage if both look alike. The metadata gives it the basis for the decision."},
+      {"text": "Write the details of each failure to the server log and keep the message for the agent short and uniform.", "correct": false, "why": "The log helps your team later. The agent has to decide now and still sees the same text."},
+      {"text": "Add exponential backoff to all of the tools, so that short outages are over when the agent sees an error.", "correct": false, "why": "It helps with outages but delays the answer on policy errors, and the agent still can't tell them apart."}
+    ]
+  },
+  {
+    "id": "D2.2.1-q3",
+    "item": "D2.2.1",
+    "kind": "single",
+    "stem": "A customer asks for a refund 12 days after the return window closed. Which error content helps the agent most to answer well?",
+    "options": [
+      {"text": "`{\"errorCategory\": \"business\", \"isRetryable\": true, \"message\": \"Return window closed\"}`", "correct": false, "why": "The category is right, but the flag invites the agent to repeat a call that policy will always refuse."},
+      {"text": "`{\"errorCode\": \"RF-4417\", \"trace\": \"RefundPolicy.check line 88\", \"severity\": \"high\"}`", "correct": false, "why": "The agent can't interpret an internal code or a trace, and it could show them to the customer."},
+      {"text": "`{\"errorCategory\": \"transient\", \"isRetryable\": false, \"message\": \"Refund not available now\"}`", "correct": false, "why": "\"Transient\" and \"now\" suggest that it will work later, which is false. The real reason is missing."},
+      {"text": "`{\"errorCategory\": \"business\", \"isRetryable\": false, \"message\": \"The return period has ended\"}`", "correct": true, "why": "It stops retries and gives the agent a sentence that it can use with the customer."}
+    ]
+  },
+  {
+    "id": "D2.2.1-q4",
+    "item": "D2.2.1",
+    "kind": "multi",
+    "stem": "Your team adds `errorCategory` and `isRetryable` to the errors of its MCP tools. Which two statements are correct? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "They're a convention of your team, and they travel inside the content of the result.", "correct": true, "why": "The specification defines the error flag and the content. The shape of this metadata is your design."},
+      {"text": "MCP clients read `isRetryable` and repeat the call without involving the model.", "correct": false, "why": "The protocol doesn't know this field. It has an effect only if the agent or your code reads it."},
+      {"text": "They replace `isError`, because the category already shows that the call failed.", "correct": false, "why": "The flag is what marks the result as a failure. The metadata explains it."},
+      {"text": "The names and values should be the same in all the tools that the agent uses.", "correct": true, "why": "The agent learns one pattern and can apply it to every failure."}
+    ]
+  },
+  {
+    "id": "D2.2.1-q5",
+    "item": "D2.2.1",
+    "kind": "single",
+    "stem": "`issue_payout` calls a bank API. Sometimes the connection times out after the request was sent, so the payout may or may not have been made. Repeating the call would create a second payout. What should the tool return in that case?",
+    "options": [
+      {"text": "A transient error marked as retryable, because timeouts are normally solved by a second attempt", "correct": false, "why": "The first call may have worked. A blind retry could pay the customer twice."},
+      {"text": "An error that says that the outcome is unknown and that the payout status must be checked", "correct": true, "why": "It's honest about the state and gives a safe next step before any new attempt."},
+      {"text": "A success with a note that the bank will confirm later, so that the conversation can continue", "correct": false, "why": "The agent would promise a payment that perhaps never happened."},
+      {"text": "A validation error, so that the agent corrects the arguments and sends the payout again", "correct": false, "why": "Nothing is wrong with the arguments, and sending it again is the risk that you want to avoid."}
+    ]
+  },
+  {
+    "id": "D2.2.2-q1",
+    "item": "D2.2.2",
+    "kind": "single",
+    "stem": "During an outage of the order database, a support agent told 40 customers that they had no orders. The tool `lookup_order` returned `[]` both when the database failed and when a customer had no orders. How should you change it?",
+    "options": [
+      {"text": "Return a failed result when the database can't be read, and a successful empty result when nothing matches.", "correct": true, "why": "The two situations need different answers. One is \"I couldn't check\", and the other is \"there are none in this period\"."},
+      {"text": "Return a failed result in both cases, so that the agent always tries again before it says that there are no orders.", "correct": false, "why": "A customer without orders would trigger useless retries, and the agent would report a fault that doesn't exist."},
+      {"text": "Keep the empty list, and tell the agent to say \"I might be wrong\" whenever a search returns no orders.", "correct": false, "why": "The agent still can't tell the cases apart. It would doubt correct answers as much as wrong ones."},
+      {"text": "Keep the empty list, and call the tool twice whenever the first answer contains no orders at all.", "correct": false, "why": "During an outage, both calls return the same empty list, and the error stays invisible."}
+    ]
+  },
+  {
+    "id": "D2.2.2-q2",
+    "item": "D2.2.2",
+    "kind": "single",
+    "stem": "An agent receives four different tool errors. For which one is it right to send the same call again after a short wait?",
+    "options": [
+      {"text": "The discount of 40% is above the maximum of 25% that the policy allows.", "correct": false, "why": "This is a business error. The same request will be refused for as long as the policy stands."},
+      {"text": "The product code `AB12` isn't valid, because a code has eight characters.", "correct": false, "why": "This is a validation error. The value has to be corrected before another call makes sense."},
+      {"text": "The inventory service is unavailable and didn't process the request.", "correct": true, "why": "This is a transient fault. The arguments are right, nothing was processed, and the service can recover."},
+      {"text": "The agent's credentials don't include access to the supplier contracts.", "correct": false, "why": "This is a permission error. Waiting doesn't grant access; someone has to change it."}
+    ]
+  },
+  {
+    "id": "D2.2.2-q3",
+    "item": "D2.2.2",
+    "kind": "single",
+    "stem": "In a research system, the document store has short timeouts several times per run. Each one is reported to the coordinator, which tells the subagent to try again. The coordinator's context fills with these messages. What should you change?",
+    "options": [
+      {"text": "The subagent ignores the timeouts, and the coordinator learns about missing documents from the final report.", "correct": false, "why": "Suppressing the failures leaves gaps that nobody can see or repair in time."},
+      {"text": "The coordinator reads the document store itself, so that it can handle its timeouts without messages.", "correct": false, "why": "It would bring all the document content into the coordinator's context, which is worse than the messages."},
+      {"text": "The coordinator raises its own retry limit and answers the timeout messages in groups of five.", "correct": false, "why": "The round trips continue. The decision to retry a short timeout doesn't need the coordinator."},
+      {"text": "The subagent retries a few times itself, and reports only what it can't solve, with its partial results.", "correct": true, "why": "Transient faults are solved where they happen. The coordinator gets involved when there's a real decision to make."}
+    ]
+  },
+  {
+    "id": "D2.2.2-q4",
+    "item": "D2.2.2",
+    "kind": "single",
+    "stem": "A customer writes \"my order is 5512-B, I think\". Order numbers have eight digits. The agent calls `lookup_order` with `5512-B`. What should the tool return?",
+    "options": [
+      {"text": "The order with the most similar number, marked with a note that the match is approximate", "correct": false, "why": "It could open the order of another customer. The tool shouldn't guess an identity."},
+      {"text": "An error that names the expected format, so that the agent can ask for the full number", "correct": true, "why": "This is a validation error with a way out. The agent can't correct a value that only the customer knows."},
+      {"text": "An empty result, because there's no order in the database with the number that was sent", "correct": false, "why": "The agent would say that the order doesn't exist, although the number was never valid."},
+      {"text": "A transient error with a wait time, so that the agent repeats the lookup a few seconds later", "correct": false, "why": "The same invalid value will fail again, however long the agent waits."}
+    ]
+  },
+  {
+    "id": "D2.2.2-q5",
+    "item": "D2.2.2",
+    "kind": "multi",
+    "stem": "A team wraps every tool of its support agent with the same rule: on any error, retry three times with exponential backoff. The tools include `issue_refund`, which changes data. Which two problems does this rule cause? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Short outages can no longer be solved, because backoff makes each attempt fail.", "correct": false, "why": "Limited retries with a delay are a good answer to short outages. That part of the rule works."},
+      {"text": "Errors caused by policy or missing permissions are repeated, although they can't succeed.", "correct": true, "why": "The result of these calls doesn't depend on time. The customer only waits longer."},
+      {"text": "A refund that was made before the connection timed out can be made again.", "correct": true, "why": "A timeout doesn't prove that nothing happened. A write needs a status check or an idempotent design."},
+      {"text": "The agent can't call other tools again after a tool has used its three attempts.", "correct": false, "why": "Retries of one call don't limit later calls to other tools."}
+    ]
+  }
+]

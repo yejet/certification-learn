@@ -1,0 +1,188 @@
+---
+id: D4.5
+domain: D4
+title: Design efficient batch processing strategies
+summary: Whether you can tell which work can wait for the cheaper batch API, calculate a submission schedule that keeps a deadline, and recover from partial failures without paying twice.
+items:
+  - id: D4.5.1
+    title: Decide between the Message Batches API and synchronous calls
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.5.2
+    title: Plan submission windows and handle failed requests
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.5.1">
+
+<Rules>
+- **Somebody or something waits for the answer → synchronous.** Pre-merge checks, chat, any blocking step.
+- **The result can arrive tomorrow → batch.** Overnight reports, weekly audits, nightly test generation.
+- **Batch costs 50% less and can take up to 24 hours.** There's no guaranteed latency.
+- **"Usually less than an hour" isn't a guarantee.** Don't build a blocking step on it.
+- **One batch request is one model turn for your own tools.** Your code can't run a tool in the middle of it.
+- **Decide for each workflow, not for the company.** Most systems use both.
+</Rules>
+
+### The facts
+
+| | Synchronous Messages API | Message Batches API |
+|---|---|---|
+| Answer | In the same connection | Later. You ask for the status and download the results |
+| Price | Standard | 50% less, for input and output |
+| Latency | Seconds to minutes | Up to 24 hours, without an SLA |
+| Several turns with your own tools | Yes, you send each result | Not in one request |
+| Identify results | By the call | By `custom_id` |
+
+### Decide
+
+Two questions are enough in most scenarios:
+
+1. **Is a person or a process blocked until the answer arrives?** Yes → synchronous, whatever the price.
+2. **Does Claude need a result from your own tool to continue?** Yes → synchronous, or a new design that collects the data first.
+
+If both answers are no, the batch saves half of the cost.
+
+| Workflow | API | Reason |
+|---|---|---|
+| Security review that blocks the merge | Synchronous | Developers wait |
+| Weekly report on dependency licenses | Batch | Nobody waits |
+| Tests generated at night for the changed modules | Batch | Ready in the morning, with enough margin |
+| Classification of a customer's message in a chat | Synchronous | The customer waits |
+| New extraction of 60,000 archived contracts | Batch | High volume, no urgency |
+| Agent that searches, reads and decides with your tools | Synchronous | Several turns that depend on each other |
+
+The two APIs can share one workload. Process an archive in batches, and use synchronous calls for the few documents that somebody needs today. The prompt and the schema are the same.
+
+### Tools in a batch
+
+**On the exam:** the guide says that the batch API doesn't support multi-turn tool calling within one request. The reason is that nobody is there to run the tool and send back the result.
+
+This doesn't exclude tools as an output format. An extraction tool (D4.3) works well in a batch, because you only read the `tool_use` input.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/batch-processing">
+
+- A batch request can include tool definitions. If Claude calls one of your tools, the result of the request is a `tool_use` block. You can send the `tool_result` in a **new** request, in another batch or synchronously.
+- Server tools, such as web search, are different. Anthropic runs them, so they can complete several steps inside the batch request.
+- Structured outputs, system prompts and thinking also work in batches.
+- One batch can hold up to 100,000 requests or 256 MB.
+- Most batches finish in less than one hour.
+
+</Outside>
+
+<Trap>
+"In our tests, each batch was ready in 20 minutes, so we can use it for this step." A measurement on a quiet day isn't a guarantee. If someone is blocked while the batch runs, the only number that counts is the maximum of 24 hours.
+</Trap>
+
+</Item>
+
+<Item id="D4.5.2">
+
+<Rules>
+- **Worst case = submission interval + 24 hours + your own processing time.** This sum must be below the deadline.
+- **Give each request a unique `custom_id`** that leads back to your document. The results have no fixed order.
+- **Resubmit only the failed requests**, not the complete batch.
+- **Change what caused the failure before you resubmit.** A document that was too long fails again if you don't split it.
+- **Test the prompt on a sample first.** An error in the prompt costs one batch and one day.
+- **"The batch ended" doesn't mean that all requests succeeded.** Check each result.
+</Rules>
+
+### Calculate the submission window
+
+A document that arrives just after a submission waits for the complete interval. Then the batch can take 24 hours. So:
+
+```text
+maximum interval = deadline - 24 h - time for your own steps
+```
+
+| Deadline after arrival | Own steps | Maximum interval | Choose |
+|---|---|---|---|
+| 36 h | 2 h | 10 h | Every 8 h |
+| 30 h | 1 h | 5 h | Every 4 h: 4 + 24 + 1 = 29 h |
+| 26 h | 1 h | 1 h | Every hour, with almost no margin |
+| 20 h | – | Negative | Batch can't guarantee it. Use synchronous calls |
+
+Two typical errors:
+
+- **Calculating with one hour** because most batches finish that fast. Only the 24 hours are a limit that you can plan with.
+- **Submitting once a day.** Then a document can wait 24 hours for the submission, plus 24 hours for processing: 48 hours.
+
+A request can also expire after 24 hours without a result. If the deadline is strict, plan what happens then, for example a synchronous call for the few that are missing. That call also needs time within the deadline.
+
+### Submit, wait, read
+
+```python
+import time
+import anthropic
+from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
+from anthropic.types.messages.batch_create_params import Request
+
+client = anthropic.Anthropic()
+
+batch = client.messages.batches.create(requests=[
+    Request(
+        custom_id=f"contract-{doc.id}",
+        params=MessageCreateParamsNonStreaming(
+            model="claude-opus-5-6",
+            max_tokens=2048,
+            messages=[{"role": "user", "content": build_prompt(doc)}],
+        ),
+    )
+    for doc in documents
+])
+
+while client.messages.batches.retrieve(batch.id).processing_status != "ended":
+    time.sleep(60)
+
+to_fix, to_resend = [], []
+for r in client.messages.batches.results(batch.id):
+    if r.result.type == "succeeded":
+        save(r.custom_id, r.result.message)
+    elif r.result.type == "errored" and r.result.error.error.type == "invalid_request_error":
+        to_fix.append(r.custom_id)       # the request itself is wrong
+    else:
+        to_resend.append(r.custom_id)    # server error, expired or canceled
+```
+
+`succeeded` means that Claude answered. It doesn't mean that the extraction is correct or complete. Check `stop_reason` and run your validation (D4.4) on these results too.
+
+### Handle failures
+
+Suppose that 40 of 5,000 requests fail:
+
+| Cause | Before you resubmit |
+|---|---|
+| Document longer than the context window | Split it into chunks, with an id for each chunk (`contract-812-part-2`), and combine the results |
+| Invalid parameter | Correct the request |
+| Output cut (`max_tokens`) | Raise the limit or split the task |
+| Expired, or a server error | Send it again without changes |
+
+The second batch has only these 40 documents. If you repeat all 5,000, you pay for 4,960 results that you already have, and they can differ from the first ones.
+
+Without `custom_id`, you'd have to assign results by position. The order isn't guaranteed, so contract 17 could get the data of contract 230, and nobody would see an error.
+
+### Test on a sample first
+
+1. Choose 30–50 documents that represent the variety: long, short, old, and those with an unusual layout.
+2. Run them synchronously. You get the results in minutes, not tomorrow.
+3. Correct the prompt until the success rate is good enough.
+4. Submit the batch.
+
+If 15% of 50,000 documents fail because of a missing rule in the prompt, you pay for 7,500 of them again and lose a day. A sample would have shown the error.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/batch-processing">
+
+- The parameters of each request are validated during the processing, not when you submit. Test one request with the Messages API first.
+- A `custom_id` has 1 to 64 characters: letters, numbers, hyphens and underscores.
+- You aren't charged for requests that are `errored`, `canceled` or `expired`.
+- You can't change a batch after the submission. Cancel it and create another one.
+- The results are available for 29 days after the creation of the batch.
+
+</Outside>
+
+<Trap>
+"12 of 800 requests failed, so run the batch again to have a consistent set." This costs 67 times more than needed, and the 12 fail again if their cause is the length. Find them by `custom_id`, split them and submit only those.
+</Trap>
+
+</Item>
