@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D7.1.1-q1",
+  "item": "D7.1.1",
+  "kind": "single",
+  "stem": "A claims team has built a Claude Code workflow over six months: two skills, a subagent that reads logs, a hook that removes personal data, and a connection to the ticket system. Three other teams have copied the `.claude/` folder. Last week the hook got a security fix, and two of the copies still run the old version. What should the architect do?",
+  "options": [
+   {
+    "text": "Move the content of the four parts into a `CLAUDE.md` file that all of the teams include in their repository.",
+    "correct": false,
+    "why": "Text can describe a hook but can't run it. The personal data would depend on the model's attention."
+   },
+   {
+    "text": "Name one person in each team who watches the claims team's repository and applies its changes.",
+    "correct": false,
+    "why": "It keeps four copies and adds manual work. The old version is running because this kind of work gets forgotten."
+   },
+   {
+    "text": "Package the four parts as one versioned plugin in an internal marketplace and turn it on centrally.",
+    "correct": true,
+    "why": "One source with a version replaces the copies. A fix is made once and reaches every team."
+   },
+   {
+    "text": "Write a script that copies the `.claude/` folder from the claims team to the other teams every night.",
+    "correct": false,
+    "why": "It overwrites local changes, includes what is specific to the claims team, and has no versions or releases."
+   }
+  ]
+ },
+ {
+  "id": "D7.1.1-q2",
+  "item": "D7.1.1",
+  "kind": "single",
+  "stem": "A platform team fixes an error in the plugin `release-notes` and merges the fix into its repository. The plugin's `plugin.json` still says `\"version\": \"2.3.0\"`. Automatic updates are on for the marketplace. A week later, all users still have the error. What's the cause?",
+  "options": [
+   {
+    "text": "The marketplace didn't change, so it needs a new entry with another name for each fix.",
+    "correct": false,
+    "why": "The entry can stay the same. The version of the plugin decides whether users get a new copy."
+   },
+   {
+    "text": "The users didn't restart their computers, so the old plugin is still in the memory.",
+    "correct": false,
+    "why": "Many sessions start during a week. A new session would load an updated copy if there were one."
+   },
+   {
+    "text": "The fix didn't pass a review by Anthropic, which internal plugins need before an update.",
+    "correct": false,
+    "why": "An internal marketplace is run by its owner. No such step exists for it."
+   },
+   {
+    "text": "The version didn't change, so Claude Code keeps the copy that each user has already installed.",
+    "correct": true,
+    "why": "Updates are found by comparing versions. With the same value there's nothing new to fetch."
+   }
+  ]
+ },
+ {
+  "id": "D7.1.1-q3",
+  "item": "D7.1.1",
+  "kind": "single",
+  "stem": "An energy company tests a plugin in one team and now wants it active for 900 developers from Monday, without an action by each person. The marketplace is a private repository that all of them can read. A draft puts `extraKnownMarketplaces` and `enabledPlugins` into the `.claude/settings.json` of the main repository. Why does the draft miss the goal, and what does reach it?",
+  "options": [
+   {
+    "text": "Repository settings can't contain these two keys; a message with the installation command reaches everyone.",
+    "correct": false,
+    "why": "The keys are accepted there. And a message needs an action by each of 900 people."
+   },
+   {
+    "text": "Repository settings are read after the plugins; a plugin directory given at each start loads it in time.",
+    "correct": false,
+    "why": "The order isn't the problem, and a flag at every start is an action by each person."
+   },
+   {
+    "text": "Repository settings leave trust and installation to each person; the same keys in managed settings install it.",
+    "correct": true,
+    "why": "In a repository, the marketplace waits for the trust in the folder and the plugin isn't installed. Managed settings do both on each machine."
+   },
+   {
+    "text": "Repository settings apply only to CI; the user settings of each developer are the place for both keys.",
+    "correct": false,
+    "why": "They apply to people who work in the repository. Editing 900 user files is what the company wants to avoid."
+   }
+  ]
+ },
+ {
+  "id": "D7.1.1-q4",
+  "item": "D7.1.1",
+  "kind": "multi",
+  "stem": "Before a plugin goes from one team to the whole company, you review its content: `.mcp.json` has the pilot team's token for the ticket system; a hook calls `/home/ana/tools/scan.sh`; an agent file sets `permissionMode: dontAsk` to make the agent safe; and the skill has a good description. Which two changes are needed before the rollout? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Remove the token and let each user or runner sign in to the ticket system with its own credentials.",
+    "correct": true,
+    "why": "A shared token gives everyone the pilot team's rights and can't be traced to a person."
+   },
+   {
+    "text": "Turn the description of the skill into a general text, so that it fits the work of every team.",
+    "correct": false,
+    "why": "A general description makes the skill load at the wrong time or not at all."
+   },
+   {
+    "text": "Put the scan script into the plugin and refer to it with the plugin's root variable.",
+    "correct": true,
+    "why": "The path exists on one machine only. On all the others, the hook would fail."
+   },
+   {
+    "text": "Set the agent's mode to `plan` instead, because this mode is stricter than the one in the file.",
+    "correct": false,
+    "why": "The mode in a plugin's agent file is ignored, whatever its value. The agent has to be limited in another way, such as its tools."
+   }
+  ]
+ },
+ {
+  "id": "D7.1.2-q1",
+  "item": "D7.1.2",
+  "kind": "single",
+  "stem": "A bank deploys managed settings with `permissions.allow` for five approved commands. The security team wants **only** these five to run without a question. An audit finds developers whose own settings add `Bash(curl *)` to the allowed commands, and it works. What's missing?",
+  "options": [
+   {
+    "text": "A higher position for managed settings, so that their list replaces the lists of other levels.",
+    "correct": false,
+    "why": "They're already at the top. The position decides about single values, and lists are merged."
+   },
+   {
+    "text": "A copy of the five rules in each repository, so that they come before the user's settings.",
+    "correct": false,
+    "why": "Lists from the repository are added to the others as well. The user's rule stays."
+   },
+   {
+    "text": "The managed key that makes Claude Code use only the permission rules from managed settings.",
+    "correct": true,
+    "why": "Lists from different levels are combined. `allowManagedPermissionRulesOnly` closes the list."
+   },
+   {
+    "text": "A stricter wording of the five rules, so that they no longer match the command in question.",
+    "correct": false,
+    "why": "The five rules don't match `curl`. The developers' own rule allows it."
+   }
+  ]
+ },
+ {
+  "id": "D7.1.2-q2",
+  "item": "D7.1.2",
+  "kind": "single",
+  "stem": "A pharmaceutical group is about to turn on `allowManagedPermissionRulesOnly`. The laboratory team has a deny rule in its repository that blocks access to patient files, and the managed settings don't contain this rule. What do you recommend before the key is activated?",
+  "options": [
+   {
+    "text": "Copy the deny rule into each researcher's own settings, because user rules aren't affected by the key.",
+    "correct": false,
+    "why": "User rules are dropped in the same way as project rules."
+   },
+   {
+    "text": "Move the deny rule into the managed settings first, because the key also drops the rules of projects.",
+    "correct": true,
+    "why": "The key discards ask and deny rules from other levels, too. Without the move, the group would lose a protection."
+   },
+   {
+    "text": "Activate the key now, because deny rules from any level continue to apply under every configuration.",
+    "correct": false,
+    "why": "That's normally so, but this key changes it. The laboratory's rule would no longer apply."
+   },
+   {
+    "text": "Replace the deny rule with an instruction in `CLAUDE.md`, because that file isn't affected by the key.",
+    "correct": false,
+    "why": "The file is still read, but an instruction doesn't block access to patient files."
+   }
+  ]
+ },
+ {
+  "id": "D7.1.2-q3",
+  "item": "D7.1.2",
+  "kind": "single",
+  "stem": "A media group with 40 teams divides its Claude Code controls. Which division is the most sensible?",
+  "options": [
+   {
+    "text": "Center: all the settings, including test commands. Teams: a form with which they request a change.",
+    "correct": false,
+    "why": "It's safe on paper, but 40 teams wait for one group, and they'll look for ways around it."
+   },
+   {
+    "text": "Center: skills, test commands, prompts, conventions. Teams: secrets, bypass mode, plugin sources.",
+    "correct": false,
+    "why": "It's the wrong way round. One careless team could expose the whole group."
+   },
+   {
+    "text": "Center: a guideline with recommended settings. Teams: all the settings, reviewed once in a quarter.",
+    "correct": false,
+    "why": "Nothing is enforced. For three months, nobody would notice a team that turned off a protection."
+   },
+   {
+    "text": "Center: secrets, bypass mode, plugin sources, audit hook. Teams: skills, test commands, stricter rules.",
+    "correct": true,
+    "why": "What harms the whole group is enforced. What depends on the work stays with those who know it."
+   }
+  ]
+ },
+ {
+  "id": "D7.1.2-q4",
+  "item": "D7.1.2",
+  "kind": "multi",
+  "stem": "In a pilot, a workflow that cleans up old cloud resources ran with a person who confirmed each deletion. It's a success, and now it will run each night in 12 teams without anyone present. `CLAUDE.md` says: \"Never delete resources with the tag `keep`.\" Which two measures replace the person's protection? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "A stronger sentence in `CLAUDE.md` with the reason for the rule and two examples of its use.",
+    "correct": false,
+    "why": "It improves the guidance. It still depends on the model, with nobody there to stop an error."
+   },
+   {
+    "text": "A hook that reads the tags before each deletion, blocks on `keep`, and blocks if the check itself fails.",
+    "correct": true,
+    "why": "The rule is checked in code, on every call, and an error of the check doesn't open the way."
+   },
+   {
+    "text": "A nightly message to the teams with the list of the deleted resources and a link to the log.",
+    "correct": false,
+    "why": "It's useful for the follow-up, but it arrives after the resources are gone."
+   },
+   {
+    "text": "A cloud identity for the job that may delete only resources with the tag `temporary`.",
+    "correct": true,
+    "why": "The limit holds outside Claude Code, even if the hook or the prompt fails."
+   }
+  ]
+ }
+]

@@ -1,0 +1,64 @@
+---
+title: "LLM judge problems: position, verbosity, self-preference and drift"
+items: [D4.3.1, D4.3.2, D4.7.2]
+---
+
+## Verdict
+
+- The winner changes when the order changes → **position bias**: judge both orders
+- The longer answer wins in either order → **verbosity bias**: grade content against named criteria
+- The preference depends on who judges → **self-preference**: use a judge from another family, or a panel
+- The same frozen answers get other scores than before → **judge drift**: pin the judge and recalibrate
+
+| | Position bias | Verbosity bias | Self-preference | Judge drift |
+|---|---|---|---|---|
+| Symptom | One slot wins far more than half of the pairs | Score rises with length; experts don't agree | One model family wins by more than experts give it | Agreement with experts falls over time |
+| Where it appears | Pairwise and list comparisons | Pairwise and single scores | Judge related to a candidate, or grading its own output | Any judge used over months |
+| Test that confirms it | Swap the two answers and judge again | Pad an answer without new content; compare pairs of similar length | Repeat with a judge from another family, and compare both with blind experts | Grade a frozen, human-labeled set again with today's judge |
+| Result that confirms it | The verdict follows the slot | The padded version wins | The advantage disappears with the other judge | Scores moved, although answers and labels didn't |
+| Correction | Both orders; different winners count as a tie | Rubric with named elements; no credit for repetition; report length beside the score | Unrelated judge or a mixed panel, checked against human labels | Fixed model ID, versioned rubric, periodic recalibration |
+| Cost of the correction | Twice the judge calls | Work on the rubric | A second provider or model to maintain | Expert time at intervals |
+| Doesn't help | More repetitions in the same order | Swapping the order | Hiding the model's name | A new rubric without a new calibration |
+
+## Tell them apart from look-alikes
+
+| Look-alike | Difference |
+|---|---|
+| Random noise | Repeated runs scatter without a direction. A bias keeps its direction, however often you repeat |
+| Ambiguous rubric | Two **experts** also disagree. Fix the criterion before the judge |
+| A better model | Blind experts prefer it too |
+| Product regression | Scores on new answers fall, but the frozen set stays stable |
+| Length as a confounder | One model writes longer answers. Compare at similar length before you call it self-preference |
+
+## When to pick each correction
+
+<div className="picks">
+
+### Swap the order
+- The judge compares answers, and wins gather in one slot. It's the cheapest test, so run it first.
+
+### Rewrite the rubric
+- Experts call short answers complete, and the judge calls them thin. Name what must be present.
+
+### Change the judge
+- The judge and a candidate share a family, and experts see no difference between the candidates.
+
+### Freeze and recalibrate
+- Somebody changed the judge's model or its rubric, or the traffic has a new language. Compare on the frozen set.
+
+### Go back to people
+- The disagreement stays in one slice after these corrections. Keep expert review for that slice.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **"Use a stronger judge"** as the answer to every pattern. It isn't aimed at any of them, and only the test shows whether it helped.
+- **"Average five runs"** against a bias. The average of five biased verdicts is biased.
+- **Overall agreement of 91%** as proof. With 90% good answers, a judge that approves everything reaches 90%.
+- **Comparing old and new scores from different judges.** Grade both versions with the same judge.
+- **A single-answer rubric to escape position bias** solves the order, but not verbosity or self-preference.
+
+</div>

@@ -1,0 +1,12 @@
+[
+  {"id": "D1.5.1-c1", "item": "D1.5.1", "front": "How do you choose between options with a cost ceiling and an SLA?", "back": "Remove each option that breaks a limit. Then take the largest business outcome among the rest, not the lowest cost."},
+  {"id": "D1.5.1-c2", "item": "D1.5.1", "front": "What belongs in the cost per successful outcome?", "back": "All attempts, retries, human review and corrections, divided by the cases that were really solved."},
+  {"id": "D1.5.1-c3", "item": "D1.5.1", "front": "Model A: 0.04 USD, 18% errors. Model B: 0.15 USD, 5% errors. A correction costs 3 USD. Which is cheaper?", "back": "B: 0.15 + 0.15 = 0.30 USD. A: 0.04 + 0.54 = 0.58 USD."},
+  {"id": "D1.5.1-c4", "item": "D1.5.1", "front": "Three independent services in series have 99.5% availability each. What is the total?", "back": "About 98.5% (0.995³). Availability multiplies along a chain."},
+  {"id": "D1.5.1-c5", "item": "D1.5.1", "front": "The latency SLA is broken. What do you do before changing the model?", "back": "Split the p95 into its parts and work on the largest one. Independent lookups in sequence are a common cause."},
+  {"id": "D1.5.2-c1", "item": "D1.5.2", "front": "Which five value pillars does the guide name?", "back": "Efficiency, productivity, transformation, solution cost and performance SLAs."},
+  {"id": "D1.5.2-c2", "item": "D1.5.2", "front": "Efficiency or productivity: what is the difference?", "back": "Efficiency: the same work takes less effort. Productivity: each person delivers more. Saved minutes become productivity only when the output grows. (Working definitions; the guide gives none.)"},
+  {"id": "D1.5.2-c3", "item": "D1.5.2", "front": "How do you rank features against a named goal?", "back": "Remove what breaks a limit. Then rank by effect on that goal's metric × confidence in the estimate."},
+  {"id": "D1.5.2-c4", "item": "D1.5.2", "front": "A new function would break an SLA. How can both survive?", "back": "Put it on a separate path with its own expectation, outside of the path that the SLA covers."},
+  {"id": "D1.5.2-c5", "item": "D1.5.2", "front": "Two sponsors want different pillars. Who decides?", "back": "The business. The architect brings comparable numbers and a recommendation, and doesn't hide the choice in the weights of a table."}
+]

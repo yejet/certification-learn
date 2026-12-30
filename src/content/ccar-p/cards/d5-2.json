@@ -1,0 +1,14 @@
+[
+  {"id": "D5.2.1-c1", "item": "D5.2.1", "front": "Direct or indirect injection: who is the attacker?", "back": "Direct: the user. Indirect: the author of content that an honest user's agent reads."},
+  {"id": "D5.2.1-c2", "item": "D5.2.1", "front": "Which four sources do you check for untrusted content every time?", "back": "Retrieved documents, tool results, MCP server responses and third-party Skills."},
+  {"id": "D5.2.1-c3", "item": "D5.2.1", "front": "A connector is authenticated and uses TLS. Is its content trusted?", "back": "Not for that reason. Trust depends on who can write the content."},
+  {"id": "D5.2.1-c4", "item": "D5.2.1", "front": "In which two ways does an MCP server bring text into the context?", "back": "Through its results and through its tool definitions. Both can change after your review."},
+  {"id": "D5.2.1-c5", "item": "D5.2.1", "front": "Why is a third-party Skill riskier than a document?", "back": "Claude loads it as instructions, and it can contain scripts. Review it, then pin the version."},
+  {"id": "D5.2.1-c6", "item": "D5.2.1", "front": "Which three abilities together make data theft through injection possible?", "back": "Access to private data, contact with untrusted content, and a way to send data out."},
+  {"id": "D5.2.2-c1", "item": "D5.2.2", "front": "Where in a request does untrusted content belong?", "back": "In `tool_result` blocks, labeled with its source and encoded as JSON. Not in the system prompt."},
+  {"id": "D5.2.2-c2", "item": "D5.2.2", "front": "Which controls still hold when Claude follows an injected instruction?", "back": "Split of reader and actor, tool permissions, approval, credentials outside the agent, egress limits and isolation."},
+  {"id": "D5.2.2-c3", "item": "D5.2.2", "front": "What makes the split between reader and actor work?", "back": "Only fixed, validated fields cross over. A free text field opens the channel again."},
+  {"id": "D5.2.2-c4", "item": "D5.2.2", "front": "An egress allowlist contains a public code host. What's the problem?", "back": "Data can be sent to any allowed host, and anyone can own a repository there."},
+  {"id": "D5.2.2-c5", "item": "D5.2.2", "front": "How do you keep an API key out of reach of injected code?", "back": "A proxy outside the agent's boundary adds it to outgoing requests. The key itself still needs narrow rights."},
+  {"id": "D5.2.2-c6", "item": "D5.2.2", "front": "How do you test the damage of a successful injection?", "back": "Force the malicious tool call with a stub, and check that the limits stop it."}
+]

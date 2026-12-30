@@ -1,0 +1,366 @@
+[
+ {
+  "id": "D3.8.1-q1",
+  "item": "D3.8.1",
+  "kind": "single",
+  "stem": "Log of a news aggregator that summarizes articles with Claude. Its traffic is the same as every day: `08:55 rpm=410 itpm_uncached=310k cache_read=5.9M 429=0` `09:05 rpm=405 itpm_uncached=5.9M cache_read=0.2M 429=33%`. The input limit is 4M tokens per minute for this model. A release with a new system prompt went live at 09:00; it now begins with the current time. Which pattern do you see?",
+  "options": [
+   {
+    "text": "The provider is overloaded since 09:00, so requests are rejected although the traffic is the same as before.",
+    "correct": false,
+    "why": "Overload appears as 529. A 429 concerns your own limit, and the log shows it exceeded."
+   },
+   {
+    "text": "The users returned at 09:00 with longer articles, so the input is larger and it exceeds the limit per minute.",
+    "correct": false,
+    "why": "The total input is about the same as before. What changed is the part that's read from the cache."
+   },
+   {
+    "text": "The release broke the prompt cache, so tokens that didn't count toward the input limit now count in full.",
+    "correct": true,
+    "why": "The requests are equal, but the cache reads collapsed. A prefix that begins with a changing time never matches."
+   },
+   {
+    "text": "The clients repeat their failed requests, so a small number of 429s grew into a storm within a few minutes.",
+    "correct": false,
+    "why": "In a storm the requests per minute rise. They went from 410 to 405."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.1-q2",
+  "item": "D3.8.1",
+  "kind": "single",
+  "stem": "An airline's rebooking service calls Claude through its own wrapper. During a disturbance of ten minutes, the provider returned 529 for a part of the requests. Your dashboard shows: user requests 1,000 per minute, constant; calls to the API 1,000 → 26,000 per minute; the service took 50 minutes more to recover. In the code you find the SDK's default retries, a wrapper with 4 attempts, and a queue with 3 deliveries. What do you correct first?",
+  "options": [
+   {
+    "text": "Ask for a higher rate limit, so that the calls during a disturbance don't use up the capacity of the service.",
+    "correct": false,
+    "why": "The errors were 529, not 429. A higher limit would allow an even larger storm."
+   },
+   {
+    "text": "Let one layer retry, with few attempts, backoff and jitter, and stop the calls for a time after repeated failures.",
+    "correct": true,
+    "why": "The layers multiply: 3 × 4 × 3 = 36 calls per request at worst. Their own load prolonged the disturbance."
+   },
+   {
+    "text": "Lengthen the timeout of each layer, so that a slow answer has more time to arrive before the next attempt starts.",
+    "correct": false,
+    "why": "The requests were rejected, not slow. The number of attempts stays the same."
+   },
+   {
+    "text": "Add more workers to the queue, so that the backlog of 50 minutes is processed faster after the next disturbance.",
+    "correct": false,
+    "why": "More workers send even more simultaneous attempts to an overloaded service."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.1-q3",
+  "item": "D3.8.1",
+  "kind": "single",
+  "stem": "A ministry's document service shows this over a month: 97% of the calls succeed. The failures are `429 rate_limit_error retry-after: 4`, all of them between second 0 and second 20 of a full hour. The average use of each limit is 14%. In those seconds, 600 scheduled jobs from 40 departments start. The team requests twice the limit. How do you assess the request?",
+  "options": [
+   {
+    "text": "The request is right. The service has outgrown its limit, as the errors in every one of the hours clearly show.",
+    "correct": false,
+    "why": "Growth would raise the average. Outside the first 20 seconds there are no errors."
+   },
+   {
+    "text": "The request is right, but it needs the output limit, since documents generate more text than they contain.",
+    "correct": false,
+    "why": "Nothing in the log points to output. The errors follow the moment of the start."
+   },
+   {
+    "text": "The cause is the provider's load at full hours. Send the jobs to a second model during the first 20 seconds.",
+    "correct": false,
+    "why": "A 429 concerns the organization's own limit. And the second model would receive the same burst."
+   },
+   {
+    "text": "The cause is a burst, not the capacity. Spread the starts and limit the concurrency before asking for more.",
+    "correct": true,
+    "why": "At 14% average use there's plenty of room. The bucket refills continuously, so an even flow would fit."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.1-q4",
+  "item": "D3.8.1",
+  "kind": "single",
+  "stem": "A chemistry supplier's agent sends requests that end in three ways. Group 1: `400 invalid_request_error: prompt is too long`. Group 2: `529 overloaded_error`. Group 3: `200 stop_reason=refusal` for some safety data sheets. A single rule in the client says: \"On any failure, wait and repeat up to five times.\" For which group is this rule reasonable?",
+  "options": [
+   {
+    "text": "For groups 1 and 2. Both of them are errors of the API, while group 3 is a success and must not be repeated.",
+    "correct": false,
+    "why": "The same prompt is too long in all five attempts. The status 400 announces a permanent problem."
+   },
+   {
+    "text": "Only for group 2. The overload can pass, while a prompt that's too long and a refused request give the same result.",
+    "correct": true,
+    "why": "Group 1 needs a shorter prompt, and group 3 needs a look at the content or another route."
+   },
+   {
+    "text": "For groups 2 and 3. Both of them depend on the moment, while group 1 always needs a change of the request.",
+    "correct": false,
+    "why": "A refusal reacts to the content. It isn't a sign of load, and waiting doesn't change what was asked."
+   },
+   {
+    "text": "For all of the groups. Five attempts cost little, and each of the three can disappear in one of the repetitions.",
+    "correct": false,
+    "why": "Two of the groups can't improve by waiting. The attempts only delay the real reaction."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.2-q1",
+  "item": "D3.8.2",
+  "kind": "single",
+  "stem": "A job portal has a design for its matching service: \"On a 429 from the primary model, route the request at once to the fallback model.\" The rate-limit page of the console shows both models, two versions of the same family, in one row with a shared limit. In a test with peak traffic, the rate of 429s didn't fall. What do you change in the design?",
+  "options": [
+   {
+    "text": "Wait as `retry-after` says, smooth the peaks, and choose a fallback that has a limit of its own for longer peaks.",
+    "correct": true,
+    "why": "Both versions use the same bucket, so the switch gains nothing. A short wait solves most peaks."
+   },
+   {
+    "text": "Route to the fallback after three failed attempts, so that the primary has more opportunities to accept the request.",
+    "correct": false,
+    "why": "It delays the switch to a model that shares the exhausted limit. The result stays the same."
+   },
+   {
+    "text": "Send each request to both of the models at the same time, and use the first answer that arrives without an error.",
+    "correct": false,
+    "why": "It doubles the load on one shared limit and makes the 429s worse."
+   },
+   {
+    "text": "Raise the priority of the fallback, so that the primary is used only if the other version rejects the request.",
+    "correct": false,
+    "why": "The order doesn't matter when both draw from the same bucket."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.2-q2",
+  "item": "D3.8.2",
+  "kind": "single",
+  "stem": "A flight-search assistant has a deadline of 6 s per user request. Its client uses exponential backoff without jitter: 1, 2, 4, 8, 16 s, and up to six attempts. After a short overload, the graphs show peaks of calls at 1, 3, 7 and 15 s after the start, each with new 529s. Many answers arrive after the user has left. Which change repairs both effects?",
+  "options": [
+   {
+    "text": "Double the first wait to 2 s, and keep six attempts, so that the overloaded service has more time to recover.",
+    "correct": false,
+    "why": "The clients would still return together, only later, and even more answers would miss the deadline."
+   },
+   {
+    "text": "Use a constant wait of 1 s, and lower the attempts to five, so that most answers arrive before the user leaves.",
+    "correct": false,
+    "why": "All clients would then repeat each second at the same time. The peaks become more frequent."
+   },
+   {
+    "text": "Add random jitter to the waits, and stop repeating when the next attempt would end after the deadline of 6 s.",
+    "correct": true,
+    "why": "Jitter breaks up the synchronized peaks. The deadline avoids work for users who are no longer there."
+   },
+   {
+    "text": "Remove the backoff, and send up to three attempts in parallel, so that one of them succeeds within the deadline.",
+    "correct": false,
+    "why": "It triples the load during an overload."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.2-q3",
+  "item": "D3.8.2",
+  "kind": "multi",
+  "stem": "An ADR for a health insurer: \"If the primary model is overloaded, all traffic goes to the fallback model until an engineer switches back.\" Facts: the fallback has its own limit, enough for 30% of the peak traffic; the traffic is 25% member questions, 35% coverage decisions and 40% an internal classification job that can wait for hours; the fallback passes the eval for member questions and fails it for coverage decisions. Which two changes do you require? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Send only the member questions to the fallback, and queue or hand to a person the coverage decisions in that time.",
+    "correct": true,
+    "why": "The fallback doesn't reach the quality floor for coverage decisions, and a late decision is better than one below the floor. The member questions, 25% of the traffic, fit in its 30%."
+   },
+   {
+    "text": "Send all requests to both models in normal times too, so that the fallback's cache is warm when the event starts.",
+    "correct": false,
+    "why": "It doubles the cost and uses the fallback's limit permanently, to help with only one of the problems."
+   },
+   {
+    "text": "Raise the number of attempts at the primary to ten, so that the fallback is needed in fewer of the overload events.",
+    "correct": false,
+    "why": "It adds load to an overloaded service and delays each answer before the switch."
+   },
+   {
+    "text": "Pause the classification during the event, and return automatically after test requests to the primary succeed.",
+    "correct": true,
+    "why": "Member questions and classification together would need 65% where the fallback has 30%, and this job can wait. The return doesn't depend on somebody remembering it."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.2-q4",
+  "item": "D3.8.2",
+  "kind": "single",
+  "stem": "A market-research company has one limit for two workloads: a chat for clients (needs an answer in seconds) and the classification (\"coding\") of 400,000 survey answers per week (results are due on Friday). Since the coding runs on weekday mornings, the chat gets 429s. The chat's prompt is already cached. The budget doesn't allow more. Which change fits best?",
+  "options": [
+   {
+    "text": "Give the chat more retries with a longer backoff, so that its requests find a free moment between the others.",
+    "correct": false,
+    "why": "The clients would wait for capacity that the coding uses all morning. The conflict stays."
+   },
+   {
+    "text": "Route the chat to a smaller model in the mornings, so that it doesn't compete with the coding for the limit.",
+    "correct": false,
+    "why": "It gives the lower quality to the clients, while the work without urgency keeps the better path."
+   },
+   {
+    "text": "Run the coding with a higher concurrency in the first hour, so that it's finished before most clients log in.",
+    "correct": false,
+    "why": "A faster run needs more tokens per minute and would exceed the shared limit even more."
+   },
+   {
+    "text": "Move the coding of the surveys to Message Batches, which has limits of its own and suits work that can wait.",
+    "correct": true,
+    "why": "It separates the workloads, frees the interactive limit and costs less. Friday leaves enough time."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.3-q1",
+  "item": "D3.8.3",
+  "kind": "single",
+  "stem": "An agent for a veterinary chain orders blood tests at one of two external laboratories. Its tool never repeats a call by itself. In the trace: `t=0s create_order(lab=A, sample=S-88)` `t=30s tool_result: \"ERROR: order failed (client timeout)\"` `t=34s create_order(lab=B, sample=S-88)` `t=35s 201 order=B-207`. Laboratory A had also created an order at t=2s. Both laboratories show an order by sample number within a second, and laboratory B exists for the times when A is down. Which change removes the cause and keeps B useful?",
+  "options": [
+   {
+    "text": "Report the timeout as an unknown result, and look up the sample at A before any order goes to B.",
+    "correct": true,
+    "why": "The tool called an unknown result a failure, and the model acted on it. The lookup shows if A has the order. If it doesn't, B is used as intended."
+   },
+   {
+    "text": "Send an idempotency key made from laboratory and sample, so that a repeated order is recognized.",
+    "correct": false,
+    "why": "No call was repeated at the same laboratory. The two orders have different keys in two systems that don't know each other."
+   },
+   {
+    "text": "Raise the timeout of the tool to 90 seconds, so that slow confirmations from A have time to arrive.",
+    "correct": false,
+    "why": "A had created the order after two seconds, and the confirmation was lost. With a longer wait the same error text arrives later."
+   },
+   {
+    "text": "Tell the agent in its prompt to stay with A, and to use B only if A has been down for a whole hour.",
+    "correct": false,
+    "why": "It weakens the reason for having B, and the agent still can't tell an outage from a lost confirmation."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.3-q2",
+  "item": "D3.8.3",
+  "kind": "single",
+  "stem": "A code review of a tool that sends contract offers to customers shows: `key = uuid4()` inside the function `send_offer(args)`, then `mailer.send(args, idempotency_key=key)`. The mail service discards a repeated key. The function runs again whenever the job queue delivers a message twice. Customers received some offers two times. Where is the fault?",
+  "options": [
+   {
+    "text": "The mail service ignores the key. Replace it with a service that compares the text of each of the messages.",
+    "correct": false,
+    "why": "It discards repeated keys, as the stem says. It never received the same one twice."
+   },
+   {
+    "text": "The queue delivers twice. Replace it with one that guarantees that every message is delivered one single time.",
+    "correct": false,
+    "why": "A worker can still fail after sending and before confirming. The effect must be safe under repetition."
+   },
+   {
+    "text": "The key is created inside the attempt. Create it when the offer is approved, store it, and use it in each delivery.",
+    "correct": true,
+    "why": "Each run of the function gets a new key, so the mail service sees different operations. The key must belong to the offer."
+   },
+   {
+    "text": "The key is too random. Use the customer's address as the key, so that nobody can receive an offer two times.",
+    "correct": false,
+    "why": "It would also block a second, legitimate offer to the same customer."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.3-q3",
+  "item": "D3.8.3",
+  "kind": "single",
+  "stem": "A port operator's agent plans the berth for a ship in seven steps, and steps 3 and 5 make bookings with crane companies. If the process fails, the orchestrator starts the run again from step 1. After a failure in step 6, the second run chose another crane company, and now two companies are booked. Each booking tool uses an idempotency key made from the ship and the company. What's missing?",
+  "options": [
+   {
+    "text": "A key made from the ship alone, so that the second booking is recognized as a repetition of the first one.",
+    "correct": false,
+    "why": "A ship can need two crane bookings, in steps 3 and 5. This key would block the legitimate one."
+   },
+   {
+    "text": "A temperature of zero for the model, so that the second run takes the same decisions as the first one did.",
+    "correct": false,
+    "why": "Equal output isn't guaranteed, and the availability of cranes may have changed between the runs."
+   },
+   {
+    "text": "A final step that looks for ships with two bookings, and cancels the one that was made later than the other.",
+    "correct": false,
+    "why": "It repairs the damage afterwards, possibly with fees. The run would continue to create it."
+   },
+   {
+    "text": "Saved results for each step, so that a new run continues at step 6 and doesn't let the model decide again.",
+    "correct": true,
+    "why": "The second run took another decision, so its key was different. Only the saved decision keeps the plan the same."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.3-q4",
+  "item": "D3.8.3",
+  "kind": "single",
+  "stem": "An architect reviews four tools of a facility-management agent to decide where the generic wrapper may repeat a call automatically after a lost connection: `get_meter(id)`; `set_thermostat(room, target=21)`; `append_note(ticket, text)`; `dispatch_technician(ticket)`. The two last ones have no key and no lookup. Which rule should the wrapper have for the present state of the tools?",
+  "options": [
+   {
+    "text": "Repeat the first one only. Every tool that changes something needs a key, and the thermostat changes a value.",
+    "correct": false,
+    "why": "Setting an absolute target is idempotent by nature. A key would add nothing."
+   },
+   {
+    "text": "Repeat the first two. For the note and the technician, add a key or a lookup before any automatic repetition.",
+    "correct": true,
+    "why": "A read changes nothing, and setting a fixed value twice gives the same state. The other two add an effect each time."
+   },
+   {
+    "text": "Repeat the first three. A note is only text, so a repeated one does no harm, unlike the visit of a technician.",
+    "correct": false,
+    "why": "A double note is a duplicate effect in the ticket. It may be mild, but the wrapper can't claim that it's safe."
+   },
+   {
+    "text": "Repeat all four, but wait for 30 s before the last two, so that a call that's still running has time to finish.",
+    "correct": false,
+    "why": "Waiting doesn't tell whether the first call worked. The technician could be sent twice."
+   }
+  ]
+ },
+ {
+  "id": "D3.8.3-q5",
+  "item": "D3.8.3",
+  "kind": "multi",
+  "stem": "A team adds a fallback model to an event agency's booking agent. In a test, the first model calls `reserve_hall` and gets the confirmation. Its next request fails with 529. The router starts the task again on the second model with the original user message, and a second hall is reserved. The reservation API accepts an idempotency key. Which two measures belong in the design? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Tell the second model in its system prompt that it's a fallback, and that it should avoid duplicate reservations.",
+    "correct": false,
+    "why": "It doesn't know what was reserved. An instruction without the state leaves it guessing."
+   },
+   {
+    "text": "Pass the conversation with the completed tool results to the second model, so that it continues from that point.",
+    "correct": true,
+    "why": "The second model then sees that the hall is reserved. A fallback must take over the state and not only the task."
+   },
+   {
+    "text": "Have the orchestrator set a key per event and hall request, and send it with each reservation, whichever model asks.",
+    "correct": true,
+    "why": "Even if a model repeats the call, the API recognizes the operation. The protection doesn't depend on the model."
+   },
+   {
+    "text": "Let the second model only read, so that during a fallback no reservation can be made or repeated by any request.",
+    "correct": false,
+    "why": "It prevents the duplicate by stopping the service that the fallback should keep running."
+   }
+  ]
+ }
+]

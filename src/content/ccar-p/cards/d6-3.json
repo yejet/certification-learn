@@ -1,0 +1,13 @@
+[
+  {"id": "D6.3.1-c1", "item": "D6.3.1", "front": "What's the test for a complete handoff package?", "back": "Can the team handle a normal day, a bad day and a planned change without calling the authors?"},
+  {"id": "D6.3.1-c2", "item": "D6.3.1", "front": "Which three kinds of gap do you look for in a handoff package?", "back": "Unwritten assumptions, unlisted dependencies and missing runbook steps."},
+  {"id": "D6.3.1-c3", "item": "D6.3.1", "front": "Which dependencies of a Claude system do classic checklists miss?", "back": "Model retirement date, prompts, eval set, limits, Skills, MCP servers and approval queues."},
+  {"id": "D6.3.1-c4", "item": "D6.3.1", "front": "Which failures of a Claude system return status 200?", "back": "Refusals, answers cut off at `max_tokens`, silent tool failures and lower quality."},
+  {"id": "D6.3.1-c5", "item": "D6.3.1", "front": "What does a team need besides the prompt before it can change it?", "back": "The eval dataset, the thresholds and a way to roll back."},
+  {"id": "D6.3.2-c1", "item": "D6.3.2", "front": "Which six parts does a runbook entry have?", "back": "Signal, meaning, check, action, verification and escalation."},
+  {"id": "D6.3.2-c2", "item": "D6.3.2", "front": "What makes a signal in a runbook usable?", "back": "A threshold, with the normal value next to it."},
+  {"id": "D6.3.2-c3", "item": "D6.3.2", "front": "Which document closes the gap of an unwritten precondition?", "back": "An assumption register: assumption, source, check, and what breaks if it's false."},
+  {"id": "D6.3.2-c4", "item": "D6.3.2", "front": "How do you prove that a handoff package is complete?", "back": "With a rehearsal: the receiving team acts, and the authors only watch."},
+  {"id": "D6.3.2-c5", "item": "D6.3.2", "front": "What does a stop procedure describe?", "back": "How to stop new work, what happens to running work, what to revoke, and what users see."},
+  {"id": "D6.3.2-c6", "item": "D6.3.2", "front": "Managed Agents: does archiving an agent stop its sessions?", "back": "No. Sessions, deployments and agents have to be stopped separately."}
+]

@@ -1,0 +1,193 @@
+---
+id: D2.5
+domain: D2
+title: Cache Breakpoints and Reusable Packaging
+summary: How to order a repeated request so that stable content comes first, where each cache breakpoint goes, and when repeated instructions belong in a module or a Skill.
+items:
+  - id: D2.5.1
+    title: Order content and place cache breakpoints
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.5.2
+    title: Package repeated instructions as modules or Skills
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.5.1">
+
+<Rules>
+- **The cache matches a prefix.** The order is fixed: tools, then system, then messages. A change at one point invalidates everything after it.
+- **Sort by how often content changes:** never, per release, per customer, per session, per call. Stable first.
+- **Put the breakpoint at the end of the last block that stays the same.** A breakpoint after a value that changes writes each time and never reads.
+- **Use several breakpoints when parts change at different rates.** You have up to four.
+- **Choose the lifetime by the gap between calls.** Five minutes by default, renewed on each use; one hour costs more to write.
+- **Check the usage fields.** A cache that doesn't work gives no error.
+</Rules>
+
+### Find the unstable token
+
+A legal research tool sends this on every call:
+
+```python
+system = [
+    {"type": "text", "text": f"Today is {now:%Y-%m-%d %H:%M}. User: {user.name}."},
+    {"type": "text", "text": RESEARCH_RULES},          # 7,000 tokens, changes per release
+    {"type": "text", "text": JURISDICTION_GUIDE,       # 20,000 tokens, changes per month
+     "cache_control": {"type": "ephemeral"}},
+]
+```
+
+The minute and the user name sit at the start. Each call has another prefix, so it writes 27,000 tokens to the cache at a higher price and reads none. The breakpoint is in a sensible place; the **order** is wrong.
+
+```python
+system = [
+    {"type": "text", "text": RESEARCH_RULES},
+    {"type": "text", "text": JURISDICTION_GUIDE,
+     "cache_control": {"type": "ephemeral"}},
+]
+messages = history + [{"role": "user", "content": [
+    {"type": "text", "text": f"<context>Date: {now:%Y-%m-%d}. User: {user.name}.</context>"},
+    {"type": "text", "text": question},
+]}]
+```
+
+### Several rates of change
+
+| Block | Changes | Breakpoint |
+|---|---|---|
+| Tools and rules | Per release | 1, after the rules |
+| Contract with this customer | Per customer | 2, after the contract |
+| Conversation so far | Per turn | 3, on the last message, moving forward |
+| New question | Per call | None |
+
+With breakpoint 1, a second customer still reads the shared part. With only breakpoint 2, the system looks for a stored entry at that point. Another customer has another contract, there was no write at the end of the rules, and so there's nothing to read. **A write happens only at a breakpoint.**
+
+### What breaks each level
+
+| Change between two calls | Tools | System | Messages |
+|---|---|---|---|
+| Edit, add or reorder a tool definition | Lost | Lost | Lost |
+| Edit the system prompt | Kept | Lost | Lost |
+| Change `tool_choice` | Kept | Kept | Lost |
+| Change the thinking configuration | Depends on the model | Depends on the model | Lost |
+| Add a new message at the end | Kept | Kept | Kept up to the last breakpoint |
+
+A change of the top-level `effort` can also invalidate the cache. Keep model, tools, effort and format constant inside a session. JSON whose keys change order between calls counts as an edit too.
+
+### The numbers, on 30 December 2026
+
+From [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching). Learn the mechanism; take the values from the page when you calculate.
+
+| Fact | Value |
+|---|---|
+| Write | 1.25 times the input price (5 minutes), 2 times (1 hour) |
+| Read | 0.1 times by default; 0.05 on Opus 5.5/5.6 and Sonnet 5.5/5.6; 0.025 on Fable 5.1/5.2 |
+| Pays off | After one read (5 minutes), after two reads (1 hour) |
+| Minimum length | 512 tokens on the current models; from 1,024 to 4,096 on older ones |
+| Search back from a breakpoint | 20 blocks |
+| Order of lifetimes | The longer one must come before the shorter one |
+
+**Automatic caching** is a single `cache_control` at the top level of the request. The API puts the breakpoint on the last block that can be cached and moves it as the conversation grows. It suits a simple chat. Use explicit breakpoints when parts change at different rates, or when the last block changes on every call.
+
+### Match the call pattern
+
+- **Steady traffic, gaps under five minutes:** the default lifetime. Each read renews it.
+- **Gaps of 5 to 60 minutes**, such as a person who reviews between steps: one hour, if the reads pay the higher write.
+- **A burst of parallel calls:** an entry is available only after the first response starts. Send one call first, then the rest.
+- **One call a day:** a cache doesn't help. Look at batch or at a shorter prompt.
+
+Caching changes price and latency. It never changes the answer, and it doesn't free space in the window.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages">
+
+When an instruction must change in the middle of a conversation, some models accept a message with `role: "system"` inside `messages`. The prefix stays the same, so the cache survives. An edit of the main system prompt would lose it. A tool can be added in the same way, in beta.
+
+On Fable 5.2, Opus 5.6 and Sonnet 5.6, editing the tools, the system prompt or an earlier message costs more than a cache miss: if the request sends thinking blocks back, the API can answer with a [400 error](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks).
+
+</Outside>
+
+<Trap>
+"The cache is on, so it works." Look at `cache_read_input_tokens`. If it stays at zero and writes repeat, you pay **more** than without a cache.
+</Trap>
+
+</Item>
+
+<Item id="D2.5.2">
+
+<Rules>
+- **Used in every call → system prompt**, in the stable prefix.
+- **Used in some calls, always by the same workflow → a module** that your code adds for that workflow.
+- **Used in some calls, and Claude should recognize when → a Skill.** Only its name and description are always in context.
+- **The description decides whether a Skill is used.** Say what it does and when to use it.
+- **Deterministic steps go into a script** in the Skill. The code runs and only its output uses tokens.
+- **One owner, one version.** Copies in twelve prompts become twelve versions.
+</Rules>
+
+### The problem that packaging solves
+
+Six agents of a retail group carry the same 3,000 tokens of rules on returns, product safety and brand voice. Three things go wrong: each call pays for rules that it doesn't use, a change needs six edits, and the copies are no longer equal.
+
+| Option | In context | Who decides to load it | Fits |
+|---|---|---|---|
+| One long system prompt | All of it, on every call | Nobody | Short rules that always apply |
+| Prompt modules | The modules that your code selects | Your code, by route or customer type | You know before the call what's needed |
+| Skill | Name and description always, the body when it's relevant, files when they're read | Claude, from the description | Many procedures, and the request decides |
+| Tool or MCP server | The definition | Claude | An action or live data, not an instruction |
+
+### Three levels of a Skill
+
+The docs call it [progressive disclosure](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview):
+
+1. **Metadata**, always loaded: `name` and `description`, about 100 tokens for each Skill.
+2. **The body of `SKILL.md`**, loaded when the Skill is used. The recommendation is to stay under 5,000 tokens.
+3. **Other files**, read only when the body points to them. Scripts run without entering the context; their output does.
+
+```text
+returns-assessment/
+├── SKILL.md            # when to use it, the steps, links to the files
+├── reference/
+│   ├── electronics.md  # read only for electronics
+│   └── cosmetics.md
+└── scripts/
+    └── refund_window.py
+```
+
+```yaml
+---
+name: returns-assessment
+description: Decides whether a retail return is accepted and calculates the refund window. Use when a customer asks to send back, exchange or get money back for a purchased product.
+---
+```
+
+A description such as "Helps with returns" fails quietly: Claude doesn't load the Skill, and the answer looks reasonable without the rules.
+
+### Modules and the cache
+
+Modules save tokens, but every combination is another prefix. Order them so that they share as much as possible:
+
+- Common part first, with its own breakpoint. The module of the route goes after it.
+- Always add modules in the same order. "Returns + safety" and "safety + returns" are two prefixes.
+- With 40 rare combinations, a slightly longer common prefix can be cheaper than 40 cold ones.
+
+A Skill keeps the prefix stable: the metadata doesn't change, and the body arrives later in the conversation.
+
+### Distribute and version
+
+- **In the API**, a request names the Skills in `container.skills` and needs the code execution tool. Pin a custom Skill to a version in production, because `latest` changes under a running system.
+- **In Claude Code**, Skills live in the project, in the user folder or in a plugin. D7.1 covers the distribution to a whole organization.
+- Test two things at each release: does it load when it should, and does it stay out when it shouldn't?
+
+Treat a Skill from outside like software that you install: read its files and scripts first.
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">
+
+Skills don't move between surfaces by themselves. One uploaded to the API isn't available in claude.ai or Claude Code, and the other way round. In the API container there's no network access and no installation of packages at run time. Check the availability on your cloud platform: the overview doesn't list Amazon Bedrock.
+
+</Outside>
+
+<Trap>
+A rule that must hold in **every** answer, such as a legal notice, doesn't belong in a Skill. If the Skill isn't loaded, the rule isn't there. Put it in the system prompt, or add the notice in code.
+</Trap>
+
+</Item>

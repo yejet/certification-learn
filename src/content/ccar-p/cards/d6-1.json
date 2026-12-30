@@ -1,0 +1,13 @@
+[
+  {"id": "D6.1.1-c1", "item": "D6.1.1", "front": "Which words signal a commitment that can't be kept?", "back": "Always, never, 100%, identical, guaranteed, real time, no data."},
+  {"id": "D6.1.1-c2", "item": "D6.1.1", "front": "Can Claude promise the same answer for the same input?", "back": "No. Outputs can vary, and temperature 0 never made them fully deterministic."},
+  {"id": "D6.1.1-c3", "item": "D6.1.1", "front": "Three services in a chain: how do you calculate the availability?", "back": "Multiply the values. The result is lower than the weakest one."},
+  {"id": "D6.1.1-c4", "item": "D6.1.1", "front": "No errors in 50 test cases: how high can the error rate still be?", "back": "About 6% at 95% confidence. Rule of three: 3 divided by the number of cases."},
+  {"id": "D6.1.1-c5", "item": "D6.1.1", "front": "Is a rate limit a guaranteed capacity?", "back": "No. It's a maximum, not a reserved minimum."},
+  {"id": "D6.1.1-c6", "item": "D6.1.1", "front": "Does Anthropic publish an uptime SLA for the Claude API?", "back": "We found none in the public docs. The figure has to come from your signed contract."},
+  {"id": "D6.1.2-c1", "item": "D6.1.2", "front": "What are the two ways to resolve a promise that can't be kept?", "back": "Clarify what's really needed, or change the design so that the promise holds."},
+  {"id": "D6.1.2-c2", "item": "D6.1.2", "front": "What does a commitment need to be measurable?", "back": "Metric, population, threshold, period, method and consequence."},
+  {"id": "D6.1.2-c3", "item": "D6.1.2", "front": "A result has to be the same every time. Where do you calculate it?", "back": "In deterministic code. Claude explains the result."},
+  {"id": "D6.1.2-c4", "item": "D6.1.2", "front": "An auditor wants to reproduce old decisions. What do you offer?", "back": "The stored record: input, sources, versions, output and approval. Not a new run."},
+  {"id": "D6.1.2-c5", "item": "D6.1.2", "front": "Core function needs more availability than the model service. What helps?", "back": "A tested path without the model, such as a form or a queue, and a separate target for the assistant."}
+]

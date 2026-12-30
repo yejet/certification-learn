@@ -1,0 +1,162 @@
+---
+id: D2.3
+domain: D2
+title: Prompting Technique Selection
+summary: Which technique repairs the failure that you actually see, from a plain instruction to examples, reasoning or a schema, at the lowest token cost that works.
+items:
+  - id: D2.3.1
+    title: Match the technique to the failure pattern
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.3.2
+    title: Choose between prompted reasoning, native thinking and structured output
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.3.1">
+
+<Rules>
+- **Start with zero-shot:** a clear instruction with no examples. Add a technique only when a measured failure asks for it.
+- **The model doesn't know what you want → instruction or examples.** Examples show a style or a boundary that's hard to describe.
+- **The model knows but slips on multi-step work → reasoning.** Raise effort or let it think.
+- **The content is right and the shape isn't → structured output.**
+- **The fact isn't in the context → none of these.** Supply the data.
+- **Every technique has a price on every call.** Examples add input tokens, reasoning adds output tokens and time.
+</Rules>
+
+### From pattern to technique
+
+| Failure pattern | Technique | Why the others don't fit |
+|---|---|---|
+| Correct content, a different layout each time, a person reads it | A format instruction, then one or two examples | Reasoning doesn't choose a layout |
+| Labels wrong at the boundary between two classes | Few-shot with boundary cases and the reason for each label | A schema accepts the wrong label as valid |
+| House style that nobody can put into words | Few-shot | More adjectives stay ambiguous |
+| Totals, dates or rules combined wrongly over several steps | Thinking, or higher effort | Examples show results, not the calculation for this case |
+| The JSON doesn't parse, or a field is missing | Structured output | Examples lower the rate and don't guarantee it |
+| Invented contract number | The document, and an instruction for missing values | The other techniques produce a tidier invention |
+| Good on short inputs, weak on a 60-page file | Document first and question last, quotes first, or a split | More examples make the input longer |
+
+### Few-shot that works
+
+The docs recommend three to five examples that are **relevant**, **diverse** and **structured**, inside tags such as `<example>` ([best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)). For a professional design, two more rules help. They're engineering judgment:
+
+- **Choose them from the errors.** Ten examples of the easy case teach nothing. Three from the confused boundary do.
+- **Keep them out of the test set.** Otherwise you measure memory.
+
+```text
+<example>
+<ticket>The seal is broken but the count is complete.</ticket>
+<label>inspection</label>
+<reason>Nothing is missing yet, so it isn't a loss claim. A broken seal needs a check.</reason>
+</example>
+```
+
+The reason carries the boundary to cases that look different. Without it, the model may learn that "seal" means "inspection".
+
+### Count the cost
+
+A classifier runs 500,000 times a day. Two proposals reach the same accuracy:
+
+| Proposal | Extra tokens per call | Where they're billed |
+|---|---|---|
+| Four examples | 600 input | Input, and they're a stable prefix, so a cache can serve them |
+| Reasoning before the label | 250 output | Output, which costs five times as much per token in the current price list, plus waiting time |
+
+Measured in input tokens, the examples cost 600 and the reasoning costs 1,250. With a cache the gap grows. So at equal quality, examples win here. For a contract check with 200 runs a day and rules that interact, the same calculation says little, because one error costs more than all the tokens.
+
+That's the sense of "without unnecessary token cost" in the guide: the cheapest technique **that fixes the pattern**, for a task of the stated complexity.
+
+### Work in this order
+
+1. Group the failures of a baseline run.
+2. Take the largest group and pick the technique from the table.
+3. Change only that. Measure quality, tokens and latency.
+4. Keep it if the gain is worth the price. Remove it if it isn't: techniques pile up in prompts because nobody takes them out.
+
+<Trap>
+Reasoning is a popular answer to every failure. On simple extraction or a clear label it adds cost and delay without a gain. Look at the pattern: is a **chain of steps** going wrong, or is a **definition** missing?
+</Trap>
+
+</Item>
+
+<Item id="D2.3.2">
+
+<Rules>
+- **Prompted reasoning** = you ask for steps in the visible answer. **Native thinking** = the model reasons in separate thinking blocks before the answer. **Structured output** = the API constrains the shape of the answer.
+- **They solve different problems.** The first two improve the path to the answer. The third fixes its form.
+- **On current models, thinking is adaptive:** Claude decides when and how much to think. You steer with `effort`, not with a token budget.
+- **A valid schema doesn't mean a true value.** Check the values in code or with an evaluation.
+- **Thinking and structured output work together:** the thinking block holds the reasoning, the text block holds only the JSON.
+- **Ask for visible steps when a person or a check needs to read them.** Don't use them as a second copy of thinking.
+</Rules>
+
+### Compare the three
+
+| | Prompted reasoning | Native thinking | Structured output |
+|---|---|---|---|
+| How you get it | Text in the prompt, such as "list the clauses first, then decide" | On by default on current models; `effort` regulates it | `output_config.format` with a JSON schema, or `strict: true` on a tool |
+| Where it appears | In the answer | In thinking blocks, with the text omitted by default on current models | The answer itself |
+| Fixes | A path that a reader must see and check | Errors in multi-step reasoning | Parse errors, missing fields, wrong types |
+| Doesn't fix | Missing facts | Missing facts, format | Wrong values |
+| Cost | Output tokens | Output tokens, billed even when hidden | A small addition to the prompt |
+
+### What the current docs say about thinking
+
+As of 30 December 2026 ([thinking](https://platform.claude.com/docs/en/build-with-claude/thinking)):
+
+- **Adaptive thinking** is on by default in Haiku 5.5, Sonnet 5.6, Opus 5.6 and Fable 5.2. Of these four, only Haiku 5.5 lets you turn it off.
+- **Extended thinking** with a fixed `budget_tokens` is the older form. From Claude 4.7 on, the API rejects it with a 400 error, so older code needs a change when you move to a newer model.
+- **Thinking tokens count** as output and inside `max_tokens`. A low limit can end the response before the answer is complete.
+- **In a tool loop**, return the thinking blocks unchanged with the rest of the assistant message.
+
+**On the exam:** the guide says "native thinking" and "prompted reasoning". If a question mentions extended thinking or a thinking budget, read it as the native option.
+
+### Put the analysis in the right place
+
+A bank wants a decision on each loan file, with JSON for a downstream system and good reasoning on rules that interact.
+
+```python
+response = client.messages.create(
+    model=MODEL,
+    max_tokens=8000,
+    output_config={
+        "effort": "high",
+        "format": {
+            "type": "json_schema",
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "rule_ids": {"type": "array", "items": {"type": "string"}},
+                    "decision": {"type": "string", "enum": ["approve", "decline", "manual_review"]},
+                },
+                "required": ["rule_ids", "decision"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    messages=messages,
+)
+```
+
+Native thinking does the analysis, the schema fixes the output, and `rule_ids` gives the auditor something to check. The enum includes `manual_review`, so the model has a valid way to say "I can't decide". Without it, the schema forces a guess.
+
+If the auditor needs the argument itself, add a short `rationale` field before `decision`. It's a statement for a reader. It isn't a record of how the model reached the result, so don't treat it as proof.
+
+### Check the edges of structured output
+
+- Read `stop_reason` before you parse. After a refusal or `max_tokens`, the content may not match the schema.
+- Not every JSON Schema constraint is enforced. String length is an example. Validate in code what matters.
+- Changing the schema invalidates the prompt cache.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/thinking">
+
+Forcing a tool with `tool_choice` (`any` or a named tool) returns a 400 error on Sonnet 5.6, Opus 5.6 and Fable 5.2, on every request. Haiku 5.5 accepts it. An older recipe for guaranteed JSON was "define a tool and force it". On those models, use structured outputs, or `auto` with a clear instruction and a strict tool.
+
+</Outside>
+
+<Trap>
+"The output validates, so the extraction is correct" confuses form and truth. A schema accepts `"total": 1450.00` when the invoice says 1,540.00.
+</Trap>
+
+</Item>

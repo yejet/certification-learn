@@ -9,11 +9,12 @@ Study app for Microsoft and Anthropic certification exams, organized by exam dom
 | **AI-103** Developing AI Apps and Agents on Azure | `/ai-103/` | AI-103T00 |
 | **AI-500** Designing and Implementing Multi-Agent AI Solutions | `/ai-500/` | AI-500T00 |
 | **CCAR-F** Claude Certified Architect – Foundations | `/ccar-f/` | Exam guide 1.2 and public Claude docs |
+| **CCAR-P** Claude Certified Architect – Professional | `/ccar-p/` | Exam guide of December 7, 2026 and public Claude docs |
 
 - **Review screen**: every exam sub-skill as an item, each with a state (unseen, read, known, flagged, where you stopped).
 - **Skill pages**: decision rules first, then the detail. Basics are collapsed. Content from outside the course is labeled with its official source.
 - **Cram path, practice questions, flashcards and comparison sheets.** Practice questions and flashcards are authored for study. They are not official exam questions.
-- **Exam simulation** (`/<exam>/exam/`): full or half length (50 questions in 100 minutes for Microsoft exams, 60 in 120 for CCAR-F), drawn by domain weight, with no feedback until you submit. It survives a reload; the clock keeps running.
+- **Exam simulation** (`/<exam>/exam/`): full or half length (50 questions in 100 minutes for Microsoft exams, 60 in 120 for CCAR-F, 70 in 120 for CCAR-P), drawn by domain weight, with no feedback until you submit. It survives a reload; the clock keeps running.
 - Retired features stay in the content labeled "Legacy, may still appear on the exam"; current Microsoft docs are the main answer (last reviewed 2026-12-30).
 - Progress is stored in localStorage only. You can export and import it at `/<exam>/progress/`.
 

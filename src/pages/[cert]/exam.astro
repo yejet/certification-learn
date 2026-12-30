@@ -6,10 +6,11 @@ import { certPaths, getCert } from '../../lib/certs';
 
 export const getStaticPaths = certPaths;
 const cert = getCert(Astro.params.cert);
-const { base, domains, domainShort, itemHref, items, elsewhere, forms } = cert;
+const { base, domains, domainShort, itemHref, items, elsewhere, forms, passing } = cert;
 const meta = {
   base,
   domains: domains.map((d) => ({ id: d.id, weight: d.weight, name: domainShort[d.id] })),
+  passing,
   hrefs: Object.fromEntries(items.map((i) => [i.id, itemHref(i.id)])),
 };
 ---
@@ -69,7 +70,7 @@ const meta = {
         <span class="clock" role="timer"><span class="mono" data-clock></span> left</span>
       </div>
       <form class="q" data-q>
-        <p class="q-stem" data-stem tabindex="-1"></p>
+        <div class="q-stem" data-stem tabindex="-1"></div>
         <p class="q-kind" data-kind></p>
         <ol class="opts" data-opts></ol>
         <div class="q-actions">
@@ -120,10 +121,10 @@ const meta = {
 <script>
   import type { Question } from '../../lib/bank';
   import { draw, isRight, score, type DomainWeight, type ExamResult, type ExamRun } from '../../lib/exam';
-  import { fmt } from '../../lib/quiz';
+  import { fmt, fmtBlock, fmtLine } from '../../lib/quiz';
   import { load, update } from '../../lib/store';
 
-  const meta = (window as any).__EXAM as { base: string; domains: (DomainWeight & { name: string })[]; hrefs: Record<string, string> };
+  const meta = (window as any).__EXAM as { base: string; domains: (DomainWeight & { name: string })[]; hrefs: Record<string, string>; passing: number };
   const root = document.querySelector<HTMLElement>('.exam-page')!;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
 
@@ -207,7 +208,7 @@ const meta = {
     const q = byId.get(e.id)!;
     const multi = q.kind === 'multi';
     $('[data-pos]').textContent = `Question ${run!.pos + 1} of ${run!.entries.length}`;
-    $('[data-stem]').innerHTML = fmt(q.stem);
+    $('[data-stem]').innerHTML = fmtBlock(q.stem);
     $('[data-kind]').textContent = multi ? `Choose ${q.options.filter((o) => o.correct).length}.` : 'Choose one.';
     $('[data-opts]').replaceChildren(...e.order.map((oi, i) => {
       const li = document.createElement('li');
@@ -298,7 +299,7 @@ const meta = {
     show('done');
     const pc = (t: { n: number; ok: number }) => Math.round((t.ok / t.n) * 100);
     $('[data-final]').textContent = `${pc(r)}%  (${r.ok} / ${r.n})`;
-    $('[data-final-note]').textContent = `${timeUp ? 'Time ran out, so the exam was submitted for you. ' : `Finished in ${plural(Math.max(1, Math.round(r.ms / 60_000)), 'minute')}. `}The real exam needs a scaled 700 out of 1,000, which is not the same as 70% correct. Leave yourself a margin.`;
+    $('[data-final-note]').textContent = `${timeUp ? 'Time ran out, so the exam was submitted for you. ' : `Finished in ${plural(Math.max(1, Math.round(r.ms / 60_000)), 'minute')}. `}The real exam needs a scaled ${meta.passing} out of 1,000, which is not the same as ${meta.passing / 10}% correct. Leave yourself a margin.`;
     $('[data-domains]').replaceChildren(...meta.domains.filter((d) => r.domains[d.id]).map((d) => {
       const t = r.domains[d.id];
       const li = document.createElement('li');
@@ -311,7 +312,11 @@ const meta = {
       const d = document.createElement('details');
       d.dataset.ok = String(ok);
       d.dataset.flagged = String(!!e.flagged);
-      d.innerHTML = `<summary><span class="mono">${i + 1}</span><span class="ans-stem">${fmt(q.stem)}</span><span class="ans-tag">${ok ? 'Correct' : e.answer.length ? 'Wrong' : 'Unanswered'}</span></summary>
+      // The summary shows the stem on one line; one with a table or code is repeated in full below.
+      const rich = q.stem.includes('\n');
+      d.dataset.rich = String(rich);
+      d.innerHTML = `<summary><span class="mono">${i + 1}</span><span class="ans-stem">${fmtLine(q.stem)}</span><span class="ans-tag">${ok ? 'Correct' : e.answer.length ? 'Wrong' : 'Unanswered'}</span></summary>
+        ${rich ? `<div class="q-stem">${fmtBlock(q.stem)}</div>` : ''}
         <ol class="opts">${e.order.map((oi, k) => {
           const o = q.options[oi];
           const mine = e.answer.includes(oi);
@@ -391,7 +396,6 @@ const meta = {
   .clock { margin-left: auto; }
   .clock .mono { font-weight: 700; font-size: 1.05rem; }
   .q { background: var(--surface); border: 1px solid var(--seam-strong); border-top: 0; padding: var(--s5) var(--s5) 0; border-radius: 0 0 var(--r) var(--r); }
-  .q-stem { font-size: 1.12rem; margin: 0 0 var(--s2); max-width: 68ch; }
   .q-kind { margin: 0 0 var(--s4); color: var(--ink-2); font-size: 0.92rem; font-weight: 700; }
   .opts, .answers :global(.opts) { list-style: none; padding: 0; margin: 0 0 var(--s5); display: grid; gap: var(--s2); }
   .q-actions { position: sticky; bottom: 0; display: flex; gap: var(--s2); margin-inline: calc(var(--s5) * -1); padding: var(--s3) var(--s5); background: var(--chrome); border-top: 1px solid var(--seam-strong); border-radius: 0 0 var(--r) var(--r); }
@@ -427,6 +431,7 @@ const meta = {
   .answers :global(summary::-webkit-details-marker) { display: none; }
   .answers :global(summary:hover) { background: var(--chrome); }
   .answers :global(details:not([open]) .ans-stem) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .answers :global(details[open][data-rich='true'] .ans-stem) { visibility: hidden; block-size: 1.5em; overflow: hidden; }
   .answers :global(.ans-tag) { font-size: 0.86rem; font-weight: 700; color: var(--wrong); }
   .answers :global([data-ok='true'] .ans-tag) { color: var(--right); }
   .answers :global(.opt-row) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s1) var(--s3); padding: var(--s3) var(--s4); }

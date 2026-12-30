@@ -1,0 +1,68 @@
+[
+ {
+  "id": "D3.3.1-c1",
+  "item": "D3.3.1",
+  "front": "How do you identify the binding constraint?",
+  "back": "Compare each measurement with its target. The one that's missed, or has the least margin, binds. If all targets are met, none does."
+ },
+ {
+  "id": "D3.3.1-c2",
+  "item": "D3.3.1",
+  "front": "Cheap test to separate retrieval failures from reasoning failures?",
+  "back": "Give the same model the correct passage by hand. If the answer becomes right, retrieval was the limit."
+ },
+ {
+  "id": "D3.3.1-c3",
+  "item": "D3.3.1",
+  "front": "Which parts add up to the total time of an agent run?",
+  "back": "For each turn: time to first token, output time and tool time. Plus queue and retries."
+ },
+ {
+  "id": "D3.3.1-c4",
+  "item": "D3.3.1",
+  "front": "A scenario says \"results are due at 7 a.m., the job ends at midnight\". Does latency bind?",
+  "back": "No. There are hours of slack to spend on accuracy or cost."
+ },
+ {
+  "id": "D3.3.1-c5",
+  "item": "D3.3.1",
+  "front": "Both accuracy and latency miss their targets. What do you look for first?",
+  "back": "Waste that costs both: too many chunks, bulky tool results, needless turns. Trade one side for the other only after that."
+ },
+ {
+  "id": "D3.3.2-c1",
+  "item": "D3.3.2",
+  "front": "Latency binds: which changes don't cost accuracy?",
+  "back": "Caching a repeated prefix, running independent calls in parallel, removing needless turns, and streaming if people read the answer."
+ },
+ {
+  "id": "D3.3.2-c2",
+  "item": "D3.3.2",
+  "front": "Candidates vs. chunks sent to the model: what's the difference?",
+  "back": "Candidates are what the search brings and affect recall. Chunks sent are what the model reads and affect latency, cost and noise. Reranking connects both."
+ },
+ {
+  "id": "D3.3.2-c3",
+  "item": "D3.3.2",
+  "front": "The right chunk is found at position 34 and you send 20. Best change?",
+  "back": "Rerank the candidates and still send about 20. Sending 40 also works, but every request becomes slower and noisier."
+ },
+ {
+  "id": "D3.3.2-c4",
+  "item": "D3.3.2",
+  "front": "Does streaming shorten the total time?",
+  "back": "No. It shows the first text earlier. It doesn't help a program that needs the complete output."
+ },
+ {
+  "id": "D3.3.2-c5",
+  "item": "D3.3.2",
+  "front": "When does a larger model or a higher effort fit?",
+  "back": "When the right context is present and the reasoning fails. Apply it to the step that fails, not to the whole pipeline."
+ },
+ {
+  "id": "D3.3.2-c6",
+  "item": "D3.3.2",
+  "front": "Why can 50 parallel requests all miss the prompt cache?",
+  "back": "The entry is available only after the first response has begun. Send one request first, then the rest."
+ }
+]

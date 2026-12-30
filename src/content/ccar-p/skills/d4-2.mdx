@@ -1,0 +1,158 @@
+---
+id: D4.2
+domain: D4
+title: Deriving Evaluations from Business Processes
+summary: Whether you can pick the part of a process that gives a valid test for the decision at hand, turn the business outcome into a pass criterion, and combine test methods so that the result holds for the traffic that will really arrive.
+items:
+  - id: D4.2.1
+    title: Turn a business outcome into a success criterion
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.2.2
+    title: Mix test methods to cover the deployed distribution
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.2.1">
+
+<Rules>
+- **Name the decision first:** model change, prompt change or release gate. The same process gives a different valid test for each.
+- **Test the portion that Claude controls.** If the result depends mainly on people or on another system, a change in the score says nothing about Claude.
+- **A valid portion is attributable, repeatable, gradable now and representative.** One missing property makes the score misleading.
+- **Go from the outcome to the case:** business outcome → what a good single case looks like → a check that returns pass or fail → a threshold.
+- **Derive the threshold from the cost of an error** or from today's performance, not from a round number.
+- **A lagging KPI isn't an evaluation.** Churn or the yearly loss ratio arrives too late and has too many other causes.
+- **Two experts should give the same verdict** on a case. If they don't, the criterion is still vague.
+</Rules>
+
+### Which portion of the process is a valid test?
+
+Take an insurance process: a claim arrives → Claude extracts the facts → Claude proposes approve, reject or refer → an adjuster decides → the claim is paid → the customer renews or leaves.
+
+| Portion | Attributable to Claude | Repeatable offline | Gradable now | Verdict |
+|---|---|---|---|---|
+| Facts extracted from the claim | Yes | Yes, with stored documents | Yes, against the file | Valid for a model or prompt change |
+| Proposal compared with the audited decision on closed claims | Yes | Yes | Yes | Valid for a release gate |
+| Adjuster's decision after seeing the proposal | Partly: the adjuster may simply follow it | No | Yes | Measures the pair, and leans toward agreement |
+| Renewal rate | Hardly | No | After months | A business KPI, not an evaluation |
+
+Two traps hide in this table:
+
+- **Contaminated labels.** If the adjuster saw Claude's proposal, their decision isn't an independent reference. Use cases decided **before** the assistant existed, or label blind.
+- **The easy part.** Extraction is simple to grade, while the harm comes from the proposal. A release gate must include the step that carries the risk.
+
+### Match the evaluation to the decision
+
+| Decision | What changes | Valid evaluation |
+|---|---|---|
+| Prompt change in one step | One prompt; model, tools and retrieved passages stay fixed | Replay the stored inputs of **that step**, plus a short end-to-end regression |
+| Model change | The model, in every step that it serves | The complete task set, with cost and latency beside quality |
+| Release gate | Everything in the release; the gate itself stays fixed | End-to-end runs in a production-like environment, with a pass line for each critical dimension |
+
+A step-level replay is sensitive and cheap, but it can't see effects on later steps. An end-to-end run sees them, but it hides which step moved. Use the first to iterate and the second to decide.
+
+### From outcome to criterion
+
+1. **Outcome:** "Fewer claims paid by mistake, without slowing down the simple ones."
+2. **Good case:** a claim that the policy excludes is never proposed for approval, and a simple valid claim is proposed without a referral.
+3. **Check:** compare the proposal with the audited decision. Report two numbers: wrong approvals and unnecessary referrals.
+4. **Threshold:** take it from the economics.
+
+Suppose a manual review costs 6 USD, a wrongly approved claim costs 90 USD on average, and today's adjusters approve 3% wrongly. The manual route then costs `6 + 0.03 × 90` = 8.70 USD per claim, because people make errors too. Automatic approval pays only while `error rate × 90 USD` stays below that, which means an error rate below **9.7%** (the cost of the model call is ignored here).
+
+The process owner doesn't accept worse than today. The gate is therefore 3%, and 9.7% is the point at which automation loses money. Write down both numbers and the reason for each. Dividing only the review cost by the error cost gives 6.7%, which treats the adjusters as free of errors.
+
+The [platform documentation](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests) asks for criteria that are specific, measurable, achievable and relevant. "Handles claims well" fails the first two. "100% correct" fails the third, and it leads to a gate that everyone learns to bypass.
+
+### Proxies
+
+Sometimes the outcome can't be graded per case, and you need a proxy. Check that it moves with the outcome:
+
+- **Deflection rate** rises when customers give up. Pair it with "no new contact on the same topic within 7 days".
+- **Agreement with the previous system** punishes every improvement.
+- **Length or completeness** rewards padding.
+
+<Trap>
+"Use customer satisfaction as the release gate, because it's what the business cares about." It can't be measured before the release, and price, delivery and waiting time move it too. Gate on the case-level behavior that drives it, and follow satisfaction after the rollout.
+</Trap>
+
+</Item>
+
+<Item id="D4.2.2">
+
+<Rules>
+- **Report like production, sample by risk.** Weight the score by traffic, and oversample rare and costly slices so that each one has its own result.
+- **Code where a rule decides, a model where judgment is needed, people to calibrate** and for the cases on which experts differ.
+- **Include cases where the behavior should not happen.** One-sided sets produce one-sided agents.
+- **Synthetic cases fill holes; they don't define the distribution.** Production samples do.
+- **Keep a held-out set** that nobody tunes against.
+- **Offline first, then shadow or canary, then A/B.** Each step costs more and shows something the previous one can't.
+- **Refresh the set** when the traffic changes. An old set stays green while the world moves.
+</Rules>
+
+### Coverage in numbers
+
+A support assistant is tested on 400 cases, taken mostly from the FAQ team's examples:
+
+| Slice | Share of test set | Share of traffic | Pass rate |
+|---|---|---|---|
+| Order status | 70% | 40% | 97% |
+| Returns | 25% | 35% | 90% |
+| Billing disputes | 5% | 25% | 64% |
+
+- Score as reported: `0.70 × 97 + 0.25 × 90 + 0.05 × 64` = **93.6%**
+- Score weighted by traffic: `0.40 × 97 + 0.35 × 90 + 0.25 × 64` = **86.3%**
+
+The assistant is the same; only the mix differs. There is a second problem. 5% of 400 is only 20 disputes, so the 64% is itself uncertain by about 21 points either way. Reweighting corrects the average, but only **more dispute cases** make that slice reliable.
+
+Do both: give each important slice enough cases, then weight the slice results by traffic. CCAR-F covers [stratified sampling](../../../ccar-f/skills/d5-5/) for human review; the logic is the same.
+
+### Pick the method for each question
+
+| Method | Good for | Can't tell you |
+|---|---|---|
+| Code check (match, schema, query, unit test) | Facts, formats, final state | Whether a valid but unexpected answer is fine |
+| LLM judge with a rubric | Open answers, tone, groundedness, at volume | Whether it agrees with your experts, until calibrated ([D4.3](../d4-3/)) |
+| Expert review | High stakes, ambiguous cases, calibration of the judge | Anything at volume or on every commit |
+| Simulated user (a second model) | Multi-turn behavior before launch | How real users phrase things |
+| Adversarial set | Injection, abuse, policy evasion | Everyday quality |
+| Load test | Tail latency, rate limits | Quality |
+| Shadow run on live traffic | Behavior on real input, with no effect on users | How users react |
+| Canary or A/B test | Real outcomes | Why something changed; it also needs traffic and time |
+
+[Anthropic's article](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) compares the layers with a model from safety engineering: each layer has holes, and several together catch what one lets through.
+
+### A mix for a stated distribution
+
+A bank assistant gets 80% informational questions, 15% account actions and 5% complaints. Traffic in Portuguese is growing.
+
+1. **Informational:** groundedness by LLM judge on a sample from production logs, with a weekly expert check of some graded answers.
+2. **Account actions:** a state check in a sandbox after each run, and a transcript check that verification came first. Several trials per case, because it must work **every** time.
+3. **Complaints:** oversampled, graded with an expert rubric, including messages that aren't complaints.
+4. **Portuguese:** its own slice with real messages, not translations of existing cases.
+5. **All slices:** injected documents, and a load test at peak concurrency.
+6. **Then:** a shadow run, a small canary, and only after that the full rollout.
+
+### One success or every success?
+
+Repeated trials can be read in two ways:
+
+- **pass@k:** at least one of k trials succeeds. Right when a person picks the best of several drafts.
+- **pass^k:** all k trials succeed. Right when every customer must be served correctly.
+
+With 90% per trial and k = 5, pass@5 is above 99.9% and pass^5 is 59%. Choose the reading from the business process, before you see the numbers.
+
+<Outside source="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">
+
+**How large should the first set be?** For an early agent, the article calls 20 to 50 tasks taken from real failures a great start, because early changes have large effects. The platform docs prefer many automatically graded cases over few hand-graded ones. The two fit together: start small and real, then grow as the effects that you need to detect get smaller ([D4.4](../d4-4/)).
+
+The article also recommends a **reference solution** for each task. A task that every run of a strong model fails is usually broken, not hard.
+
+</Outside>
+
+<Trap>
+Generating 5,000 synthetic cases from ten examples to "cover the distribution". They cover variations of those ten examples. The language, the errors and the topics of real users are still missing.
+</Trap>
+
+</Item>

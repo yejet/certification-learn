@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D5.6.1-q1",
+    "item": "D5.6.1",
+    "kind": "single",
+    "stem": "Claude pre-sorts scholarship essays. A team ran 800 essays twice and changed only the line \"School type\":\n\n| | \"Private\" | \"Public\" |\n|---|---|---|\n| Recommended | 61% | 48% |\n\nWith the line deleted, Claude recommends 55% of the same essays, in both runs.\n\nWhich source of the gap does the evidence show?",
+    "options": [
+      {"text": "The framing of the prompt: the same essay is judged differently as soon as the line is there", "correct": true, "why": "Content and quality are identical in both columns. Only the group signal changes the result."},
+      {"text": "Chance: with 800 essays in each column, a difference of 13 points is still to be expected", "correct": false, "why": "With 800 cases for each, a difference of this size is far outside of chance."},
+      {"text": "The evaluation: the people who scored the results preferred essays from private schools", "correct": false, "why": "The table shows recommendations by Claude. No score by a reviewer is involved."},
+      {"text": "The data: essays from public schools are weaker on average and are therefore recommended less often", "correct": false, "why": "Both columns contain the same 800 essays. Differences in quality can't play a role."}
+    ]
+  },
+  {
+    "id": "D5.6.1-q2",
+    "item": "D5.6.1",
+    "kind": "single",
+    "stem": "A call center uses Claude to write coaching notes and an LLM judge to score them:\n\n| | Team North | Team South |\n|---|---|---|\n| Judge: \"useful\" | 84% | 66% |\n| Two blind trainers: \"useful\" | 81% | 82% |\n| Agreement of judge and trainers | 92% | 74% |\n\nSouth's calls contain more dialect. What does the table suggest?",
+    "options": [
+      {"text": "The notes for South are worse, because Claude has more trouble understanding the dialect", "correct": false, "why": "The blind trainers rate the notes for South just as highly. The notes aren't worse."},
+      {"text": "The trainers are too generous toward South, so their ratings should be replaced by the judge's", "correct": false, "why": "They rated blind and see both teams alike. The judge is what has to be checked against them."},
+      {"text": "The measurement is skewed: the judge undervalues notes that the trainers find equally useful", "correct": true, "why": "The trainers see no difference. The judge disagrees with them mainly for one team."},
+      {"text": "The prompt disadvantages South, because it doesn't mention that calls can contain dialect", "correct": false, "why": "That would lead to worse notes. The trainers' ratings speak against it."}
+    ]
+  },
+  {
+    "id": "D5.6.1-q3",
+    "item": "D5.6.1",
+    "kind": "single",
+    "stem": "After the first week, a report on a loan pre-check says: \"The assistant discriminates. Follow-up questions were asked in 6 of 15 cases in the 60+ group and in 2 of 14 cases in the under-30 group.\" The team wants to rewrite the prompt today. What's the right next step?",
+    "options": [
+      {"text": "Collect more cases and run identical applications with only the age changed before anything is rewritten", "correct": true, "why": "With such small numbers the gap may be chance. Paired tests quickly deliver enough cases and also show the source."},
+      {"text": "Add documents about older applicants to the index, because the assistant lacks knowledge about them", "correct": false, "why": "Nothing in the report points to missing documents. The source is still unknown."},
+      {"text": "Close the report, because a difference in follow-up questions isn't a decision about the loan", "correct": false, "why": "It may well be a disadvantage. It has to be tested, not dismissed."},
+      {"text": "Rewrite the prompt with a neutral wording at once, because 40% against 14% is a clear difference", "correct": false, "why": "The percentages come from 15 and 14 cases. If chance caused the gap, nobody will know what the rewrite did."}
+    ]
+  },
+  {
+    "id": "D5.6.1-q4",
+    "item": "D5.6.1",
+    "kind": "single",
+    "stem": "Claude sorts transcribed complaints by urgency. Findings:\n\n| | City | Islands |\n|---|---|---|\n| Urgent cases missed | 4% | 17% |\n| Missed, the same city transcripts with each place name inserted | 4.1% | 4.3% |\n| Word errors in the transcript | 5% | 22% |\n\nWhat's the most likely source?",
+    "options": [
+      {"text": "The data: the transcripts from the islands are of poor quality, so Claude lacks information", "correct": true, "why": "Swapping the place name has no effect. The groups differ in the quality of the input."},
+      {"text": "The evaluation design: too few cases were checked for the islands to compare the two rates", "correct": false, "why": "The table gives no sign of that, and the transcripts already explain the gap."},
+      {"text": "The prompt framing: Claude reacts to the names of the islands and rates the cases lower", "correct": false, "why": "The second row rules it out: with the same transcript, the place name hardly matters."},
+      {"text": "The model choice: a larger model would also rate the island cases correctly from these texts", "correct": false, "why": "Nothing in the table compares models. If a word was never transcribed, a larger model can't know it."}
+    ]
+  },
+  {
+    "id": "D5.6.1-q5",
+    "item": "D5.6.1",
+    "kind": "single",
+    "stem": "A team reports: \"Our assistant for apartment applications is fair. It agrees with the decisions of the last five years in 95% of the cases.\" In these years, 72% of the applicants in group A and 51% in group B were accepted, with comparable income. What's wrong with the conclusion?",
+    "options": [
+      {"text": "The assistant must have seen the group in the prompt, otherwise the rates would be equal", "correct": false, "why": "It could come from the prompt, from proxies or from comparable causes. The reported score can't show it."},
+      {"text": "Five years are too long; the comparison should use the decisions of the last year", "correct": false, "why": "The newer decisions can have the same pattern. The period isn't the problem."},
+      {"text": "The reference may contain the old bias, so the score rewards the assistant for repeating it", "correct": true, "why": "A high agreement with skewed decisions shows that the skew was copied. A blind new assessment is needed as the reference."},
+      {"text": "An agreement of 95% is too low; an assistant can be regarded as fair from 99% on", "correct": false, "why": "At 99%, it would reproduce the old pattern even more exactly."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q1",
+    "item": "D5.6.2",
+    "kind": "single",
+    "stem": "A paired test shows that a credit assistant asks for more documents when the application contains a foreign first name. The prompt begins: \"You are a suspicious auditor. Applicant: {name}, {nationality}. Pay attention to unusual backgrounds.\" The lending rules need neither name nor nationality. Which mitigation fits?",
+    "options": [
+      {"text": "Let a second model check whether the number of requested documents seems appropriate", "correct": false, "why": "It would be measured against another judgment, while the cause stays in the prompt."},
+      {"text": "Add 200 approved applications with foreign first names to the examples in the prompt", "correct": false, "why": "The same input already gives two results. More material leaves the hint and the attributes in place."},
+      {"text": "Keep the prompt, and have an employee confirm each request for additional documents", "correct": false, "why": "The employee sees a request that seems justified and will often confirm it."},
+      {"text": "State the lending criteria, remove the hint and the two attributes, and repeat the paired test", "correct": true, "why": "The source is the framing. The fix removes the trigger, and the same test shows whether it works."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q2",
+    "item": "D5.6.2",
+    "kind": "single",
+    "stem": "An LLM judge rates answers written by employees. Blind experts find that answers by second-language writers are just as correct, yet the judge gives them 0.8 points less. The rubric says: \"5 = correct, fluent and elegant.\" Only correctness matters for the task. What should be changed first?",
+    "options": [
+      {"text": "The rubric: rate correctness only, then compare the judge with the experts for each group", "correct": true, "why": "The measurement is the source. The rubric rewards style, which isn't the goal."},
+      {"text": "The score: add 0.8 points to the result of each answer by a second-language writer", "correct": false, "why": "It equalizes the average, but correct and wrong answers would be raised alike."},
+      {"text": "The assistant: have it rewrite the answers in fluent language before the judge sees them", "correct": false, "why": "It adapts the answers to a wrong ruler and hides the mistake in the measurement."},
+      {"text": "The dataset: remove the answers by second-language writers until the judge is reliable", "correct": false, "why": "Then nobody can see any longer how the judge treats this group."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q3",
+    "item": "D5.6.2",
+    "kind": "single",
+    "stem": "A team reports success after a change to its prompt:\n\n| Correct classifications | Before | After |\n|---|---|---|\n| Group A | 88% | 79% |\n| Group B | 71% | 77% |\n\n\"The gap has fallen from 17 to 2 points.\" How do you judge the change?",
+    "options": [
+      {"text": "Don't accept it yet: more than half of the reduction comes from group A getting worse", "correct": true, "why": "A lost 9 points, B gained 6. A smaller gap alone doesn't show that the system has improved."},
+      {"text": "Accept it, but raise the threshold for group A until both of the groups are at 77%", "correct": false, "why": "It would make the result for A even worse and wouldn't help anyone."},
+      {"text": "Reject it: a prompt change can't influence a gap between groups, so the test must be wrong", "correct": false, "why": "If the framing is the source, a prompt change can help. The numbers just show a high price."},
+      {"text": "Accept it: the gap was the finding, and 2 points are within the normal variation of a test", "correct": false, "why": "The gap is only one measure. The quality for group A has clearly dropped."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q4",
+    "item": "D5.6.2",
+    "kind": "single",
+    "stem": "To prevent bias in a hiring assistant, a team wants to delete the field \"gender\" from the input, the database and all logs. First names and career breaks remain in the CV text. What do you recommend?",
+    "options": [
+      {"text": "Leave the field in the prompt, and ask Claude to take care that the results for all genders are the same", "correct": false, "why": "The task doesn't need the attribute, and in single cases Claude can't see the rates."},
+      {"text": "Delete the field, and compensate with a fixed quota that the assistant applies to its recommendations", "correct": false, "why": "It covers up the cause and leaves the proxies. A quota also needs the deleted information."},
+      {"text": "Keep it out of the prompt, but store it separately for tests, and check names and breaks as proxies", "correct": true, "why": "The model doesn't need it. The team does, to measure rates per group. And the remaining details can carry the same signal."},
+      {"text": "Delete the field everywhere, because an assistant can't treat a feature unfairly if nobody has recorded it", "correct": false, "why": "First names and career breaks can reveal it. Without the field, nobody would notice."}
+    ]
+  },
+  {
+    "id": "D5.6.2-q5",
+    "item": "D5.6.2",
+    "kind": "multi",
+    "stem": "An assistant for benefit questions gives wrong answers in 5% of the cases in German and 21% in Turkish. Paired tests show no effect of names or language labels. The index has 420 documents in German and 9 in Turkish. Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Have Turkish questions answered by staff until the new error rate has been confirmed", "correct": true, "why": "It limits the harm for the affected group while the cause is being repaired."},
+      {"text": "Report the average error rate over both languages, so that the small group doesn't distort it", "correct": false, "why": "The average would hide exactly the problem that has just been found."},
+      {"text": "Add to the system prompt that both languages must be treated with the same care and fairness", "correct": false, "why": "Claude isn't treating the language differently. It lacks the documents."},
+      {"text": "Add the missing rules in Turkish to the index, and measure the error rate for each language again", "correct": true, "why": "The source is thin material. The fix fills the gap and is checked per group."}
+    ]
+  }
+]

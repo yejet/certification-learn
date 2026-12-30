@@ -1,0 +1,163 @@
+---
+id: D2.4
+domain: D2
+title: Context Composition and Token Economics
+summary: Which part of each request uses the token budget at a given call volume, and what can be removed, moved, cached or fetched later without losing facts that the task needs.
+items:
+  - id: D2.4.1
+    title: Find where the tokens go for a given call volume
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.4.2
+    title: Cut tokens without losing information the task needs
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.4.1">
+
+<Rules>
+- **Break a request into parts:** tool definitions, system prompt, documents, history, tool results, the new question, and output. Count each part.
+- **Multiply by volume.** A part of 6,000 tokens in 100,000 calls a day matters more than a part of 60,000 tokens in 200 calls.
+- **Weigh each token by its price.** Output costs more than input, a cache read costs a fraction of input, and a cache write costs a bit more.
+- **Look at growth per turn.** The API is stateless: each turn sends the whole history again.
+- **Read the total from three usage fields.** `input_tokens` is only what comes after the last cache breakpoint.
+- **Count, don't estimate.** Use the token counting endpoint before launch and the `usage` object in production.
+</Rules>
+
+### Build the table
+
+A support assistant of a telecom company handles 40,000 calls a day. The budget is 600 USD a day. Prices for the exercise: 2 USD per million input tokens, 10 USD per million output tokens.
+
+| Part | Tokens per call | Same in every call? | USD per day |
+|---|---|---|---|
+| Tool definitions (34 tools) | 9,000 | Yes | 720 |
+| System prompt | 2,500 | Yes | 200 |
+| Retrieved articles (10) | 6,000 | No | 480 |
+| History | 1,500 on average | Per conversation | 120 |
+| Question | 100 | No | 8 |
+| Output | 300 | No | 120 |
+
+The total is 1,648 USD, almost three times the budget. The table gives three answers at once:
+
+- The **tool definitions** are the largest line. Nobody mentioned them, because they aren't in the prompt file.
+- The **stable** part, 11,500 tokens, costs 920 USD. It's identical in 40,000 calls, so caching is the first lever. With reads at a tenth of the price, it falls to about 92 USD plus the writes.
+- Shortening the **answers** by half saves 60 USD. It's the popular idea, and here it's the weakest.
+
+After caching, the articles are the largest line. The next step is to find out how many of the ten the answers really use.
+
+### Read the usage fields
+
+```python
+u = response.usage
+total_input = u.input_tokens + u.cache_creation_input_tokens + u.cache_read_input_tokens
+cached_share = u.cache_read_input_tokens / total_input
+```
+
+| What you see over many calls | Meaning |
+|---|---|
+| Reads high, writes low | The prefix is stable and reused |
+| Writes high in every call, reads near zero | Something changes before the breakpoint |
+| Both zero | No breakpoint, or the prefix is below the minimum length. There's no error message |
+| `input_tokens` low and the bill high | You forgot to add the other two fields, or the cost is in the output |
+
+### Volume decides the lever
+
+| Workload | Where the cost concentrates | First lever |
+|---|---|---|
+| Many short calls, same instructions | The repeated prefix | Cache, or a shorter prefix |
+| Few long conversations | History that's sent again each turn | Cache, then clear or compact |
+| Agent with many tools | Definitions and tool results | Fewer tools or tools on demand, smaller results |
+| Long generation | Output and thinking | Length, format, effort |
+| Nightly job, no one waiting | Everything | Batch processing |
+
+In a loop, the cost of history grows roughly with the square of the number of turns when nothing is cached: turn 50 pays again for the 49 before it. A session of 100 turns therefore costs far more than two of 50.
+
+### The budget isn't only money
+
+- **Window:** input plus output must fit.
+- **Accuracy:** the docs describe [context rot](https://platform.claude.com/docs/en/build-with-claude/context-windows): recall gets worse as the number of tokens grows. Irrelevant text can lower quality even when it fits.
+- **Latency:** a long uncached input delays the first token. Output length extends the rest.
+- **Rate limits:** for most models, cache reads don't count toward the input token limit, so caching also raises the throughput.
+
+<Trap>
+The part that people see gets the attention: the answer, or the system prompt. The parts that nobody typed, such as tool definitions, old tool results and resent history, are often the largest. Measure before you cut.
+</Trap>
+
+</Item>
+
+<Item id="D2.4.2">
+
+<Rules>
+- **Cut in order of risk:** cache first (nothing is lost), then remove what's never used, then load on demand, then summarize.
+- **Define what the task needs** before you cut: the facts, identifiers and rules that the answer depends on.
+- **Prefer a pointer to a copy.** Keep the ID or the path and let Claude fetch the detail.
+- **Filter at the source.** A tool that returns 6 fields is better than one that returns 80 and an instruction to ignore 74.
+- **A summary loses something.** Keep exact values, such as amounts, dates and IDs, outside of it.
+- **Check with the same evaluation.** Tokens down and quality down isn't a saving.
+</Rules>
+
+### From safe to risky
+
+| Step | Lever | What you can lose |
+|---|---|---|
+| 1 | Prompt caching | Nothing: the model reads the same tokens |
+| 2 | Batch processing, when nobody waits | Nothing in the content; the answer arrives later |
+| 3 | Remove duplicates, dead instructions, unused tools | Nothing, if they're really unused |
+| 4 | Trim tool results to the fields that count | A field that a rare case needs |
+| 5 | Fewer or shorter retrieved passages | The passage with the answer |
+| 6 | Load on demand (Skills, tool search, file by path) | The model may not fetch when it should |
+| 7 | Clear old tool results | A detail that's needed later, unless it can be fetched again |
+| 8 | Summarize the history | Exact values, reasons, exceptions |
+
+Steps 1 and 2 don't touch the content. They're the first answer when the question says "without loss of information".
+
+### Trim a tool result
+
+An order lookup returns the whole record: 84 fields, 3,800 tokens. The agent uses six fields.
+
+```python
+KEEP = ("order_id", "status", "promised_date", "carrier", "total", "return_deadline")
+
+def compact_order(record: dict) -> dict:
+    slim = {k: record[k] for k in KEEP}
+    slim["details"] = f"get_order_field(order_id='{record['order_id']}', field=...)"
+    return slim
+```
+
+The last line matters. It tells the model that more exists and how to get it. Without a pointer, a rare question about the billing address ends in "I don't have that information".
+
+### Reduce retrieval with evidence
+
+You suspect that ten passages are too many. Don't just change the number to three. For the questions of your test set, note the rank of the passage that holds the answer:
+
+| Passages sent | Questions with the right passage included | Tokens |
+|---|---|---|
+| 10 | 97% | 6,000 |
+| 5 | 96% | 3,000 |
+| 3 | 88% | 1,800 |
+
+Five is the cut that keeps the information. At three, nine more questions in a hundred have no source, and no prompt repairs that. If you want three, improve the ranking first.
+
+### Protect the facts in long sessions
+
+- Keep a small block of **case facts** outside the summary: customer number, amounts, dates, decisions taken. Update it in code.
+- Replace documents already processed with their **findings and a reference**.
+- Send subagents to read large material. Only their report enters the main context.
+
+### Two false savings
+
+- **Rewriting the prefix all the time.** An edit in the stable part forces a new cache write. A prompt that's 10% shorter and changes daily is fine; one that changes on each call costs more.
+- **Cutting instructions that prevent errors.** If 200 tokens of rules avoid one rework in fifty, they may be the cheapest tokens you have. Count the cost of a completed task.
+
+<Outside source="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">
+
+Clearing old tool results also breaks the cache at the point of the cut. In Anthropic's own tests, context editing cost more than it saved on a short run and changed nothing on the long one. The reason to use it is room in the window more than price. Measure it on your own sessions.
+
+</Outside>
+
+<Trap>
+"The window holds 1M tokens, so we can send everything" answers a question about capacity. The task has a budget per call, a latency limit and an accuracy that falls with noise.
+</Trap>
+
+</Item>

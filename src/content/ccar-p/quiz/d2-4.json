@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D2.4.1-q1",
+  "item": "D2.4.1",
+  "kind": "single",
+  "stem": "A utility's assistant handles 60,000 calls a day. Average per call: tool definitions 7,000 tokens, system prompt 1,800, retrieved text 2,200, question 80, output 250. Input costs 2 USD and output 10 USD per million tokens. Nothing is cached, and the first two parts are identical in all calls. The team proposes shorter answers to save money. What does the calculation say?",
+  "options": [
+   {
+    "text": "Start with the output; each of its tokens costs five times as much as a token of the input.",
+    "correct": false,
+    "why": "The price per token is right. But there are 250 output tokens against more than 11,000 of input."
+   },
+   {
+    "text": "Start with the identical 8,800 tokens; they cost about seven times as much as the whole output.",
+    "correct": true,
+    "why": "8,800 tokens in 60,000 calls cost 1,056 USD a day. The output costs 150 USD, so even answers of half the length save only 75."
+   },
+   {
+    "text": "Start with the question; it's the only part that can't be served from a cache in any call.",
+    "correct": false,
+    "why": "It has 80 tokens and costs less than 10 USD a day."
+   },
+   {
+    "text": "Start with the retrieved text; it's the largest part that changes from one call to the next.",
+    "correct": false,
+    "why": "It costs 264 USD a day, a quarter of the stable part. That it changes doesn't make it the biggest line."
+   }
+  ]
+ },
+ {
+  "id": "D2.4.1-q2",
+  "item": "D2.4.1",
+  "kind": "single",
+  "stem": "After a team turned on prompt caching for a contract assistant, the dashboard shows an average of 300 `input_tokens` per call. The team reports that the prompt has shrunk from 24,000 to 300 tokens. The bill has gone **up**. What should you look at?",
+  "options": [
+   {
+    "text": "The output field: a shorter prompt gives less guidance, so the model must be writing longer answers.",
+    "correct": false,
+    "why": "The prompt isn't shorter. The report has misread the field."
+   },
+   {
+    "text": "The token counting endpoint: the dashboard must be using an estimate that differs from the real count.",
+    "correct": false,
+    "why": "The figure can be exact. It just measures a part of the input."
+   },
+   {
+    "text": "The number of calls: a cached prompt is faster, so users have probably started to ask more questions.",
+    "correct": false,
+    "why": "It's possible, but nothing in the stem shows it, and the cache fields answer the question directly."
+   },
+   {
+    "text": "The cache fields: repeated writes with few reads would explain both the low figure and the bill.",
+    "correct": true,
+    "why": "`input_tokens` counts only what comes after the last breakpoint. The other 23,700 tokens are in the write or read fields, and writes cost more than plain input."
+   }
+  ]
+ },
+ {
+  "id": "D2.4.1-q3",
+  "item": "D2.4.1",
+  "kind": "single",
+  "stem": "An agent for building permits works in sessions of about 60 turns. Each turn adds 1,500 tokens to the history. There's no caching and the system prompt is short. The operator wonders why one session of 60 turns costs far more than three sessions of 20 turns. What's the explanation?",
+  "options": [
+   {
+    "text": "Each turn after a certain length is charged at a higher rate for the additional context.",
+    "correct": false,
+    "why": "Some prices have such a threshold, but the effect here exists with a constant price per token."
+   },
+   {
+    "text": "Each turn needs the system prompt again, so its cost multiplies in the longer session.",
+    "correct": false,
+    "why": "The system prompt is short and is sent 60 times in both cases."
+   },
+   {
+    "text": "Each turn makes the model think longer, so the output becomes the largest part of the cost.",
+    "correct": false,
+    "why": "Nothing in the profile says that the output grows. The resent input does."
+   },
+   {
+    "text": "Each turn sends the whole earlier history again, so the input grows with every turn.",
+    "correct": true,
+    "why": "The sum of the resent history grows roughly with the square of the turns. Three short sessions never reach the long, expensive turns."
+   }
+  ]
+ },
+ {
+  "id": "D2.4.1-q4",
+  "item": "D2.4.1",
+  "kind": "single",
+  "stem": "Four workloads share one platform. Which one gains most from **clearing old tool results**, rather than from caching a prefix, batch processing or a shorter output?",
+  "options": [
+   {
+    "text": "A nightly job that writes 40,000 product texts, which the shop needs before the next afternoon.",
+    "correct": false,
+    "why": "Each call stands alone and nobody waits. Batch processing is the lever."
+   },
+   {
+    "text": "A chatbot with 200,000 single-turn calls a day that all carry the same 9,000-token instructions.",
+    "correct": false,
+    "why": "There's no old result to clear. The repeated prefix asks for a cache."
+   },
+   {
+    "text": "An agent that opens 150 inspection reports in one session, uses each once, and nears the window limit.",
+    "correct": true,
+    "why": "The space is taken by results that have done their work and can be opened again."
+   },
+   {
+    "text": "A report generator that turns a table of 500 tokens into 6,000 tokens of text for managers.",
+    "correct": false,
+    "why": "The cost is in the output, not in old tool results."
+   }
+  ]
+ },
+ {
+  "id": "D2.4.2-q1",
+  "item": "D2.4.2",
+  "kind": "single",
+  "stem": "A leasing company must cut the cost of an assistant by 40% **without losing any information that the task needs**. Per call: 12,000 tokens of rules that are the same in every call, 3,000 tokens of customer data, 200 tokens of question. Traffic is steady, with several calls each minute. Which measure comes first?",
+  "options": [
+   {
+    "text": "Move the rules to files that the model opens when it decides that a rule is relevant.",
+    "correct": false,
+    "why": "The model may not open the right one. The rules are used in every call, so there's little to gain."
+   },
+   {
+    "text": "Summarize the rules to 4,000 tokens and compare the summary with the original text.",
+    "correct": false,
+    "why": "A summary can drop an exception. It accepts a risk that the caching option doesn't have."
+   },
+   {
+    "text": "Send only the rules that a keyword search finds for the question of the customer.",
+    "correct": false,
+    "why": "A rule without the keyword is lost, and the changing selection prevents a cache."
+   },
+   {
+    "text": "Cache the rules as a stable prefix, with the customer data and the question after it.",
+    "correct": true,
+    "why": "The model reads the same tokens at a fraction of the price. Nothing is removed, and the traffic keeps the entry alive."
+   }
+  ]
+ },
+ {
+  "id": "D2.4.2-q2",
+  "item": "D2.4.2",
+  "kind": "single",
+  "stem": "A search returns 12 passages per question. For 300 test questions, the table shows how often the passage with the answer is among those sent.\n\n| Passages sent | Answer included |\n|---|---|\n| 12 | 96% |\n| 6 | 95% |\n| 3 | 83% |\n\nThe input budget allows at most 7 passages. A colleague suggests 3, \"because less noise gives better answers\". What do you decide?",
+  "options": [
+   {
+    "text": "Send 12 and shorten each passage by half, so that all the sources stay in the input.",
+    "correct": false,
+    "why": "Cutting inside the passages can remove the sentence with the answer. Nobody has measured that."
+   },
+   {
+    "text": "Send 7, because the input budget should be used completely for the best result.",
+    "correct": false,
+    "why": "The curve is flat between 6 and 12. The seventh passage costs tokens for almost no gain."
+   },
+   {
+    "text": "Send 3, because the model answers better when it has fewer irrelevant passages.",
+    "correct": false,
+    "why": "Less noise helps only if the answer is there. In 17% of the questions it would be missing."
+   },
+   {
+    "text": "Send 6, because halving the input costs one point and stays inside the budget.",
+    "correct": true,
+    "why": "It meets the budget and keeps almost all of the needed information."
+   }
+  ]
+ },
+ {
+  "id": "D2.4.2-q3",
+  "item": "D2.4.2",
+  "kind": "single",
+  "stem": "In a service agent, `get_customer` returns 110 fields and 5,200 tokens. The agent needs seven of them in nearly every case. Once in about 200 cases, it needs another field, such as a former address. How do you cut the tokens without losing that case?",
+  "options": [
+   {
+    "text": "Return all of the fields the first time and clear the result after the next turn.",
+    "correct": false,
+    "why": "Each case pays for the full record at least once, and the agent may need it again."
+   },
+   {
+    "text": "Return the seven fields and offer a second call that fetches any other field by name.",
+    "correct": true,
+    "why": "The normal case becomes small, and the rare one has a way to the data."
+   },
+   {
+    "text": "Return the seven fields and tell the agent to answer that other data isn't available.",
+    "correct": false,
+    "why": "It cuts the tokens by giving up the rare case, and it says something untrue."
+   },
+   {
+    "text": "Return all of the fields and tell the agent in the prompt to ignore the other 103.",
+    "correct": false,
+    "why": "The tokens are still sent and paid. An instruction doesn't make them disappear."
+   }
+  ]
+ },
+ {
+  "id": "D2.4.2-q4",
+  "item": "D2.4.2",
+  "kind": "multi",
+  "stem": "A negotiation assistant works for hours on one deal. To save tokens, the team replaces the history with a summary every 20 turns. Users report that agreed quantities and dates \"drift\": 1,250 becomes \"about 1,200\". The token saving must stay. Which two changes address the cause? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Summarize every 5 turns instead of every 20, so that each summary has less text to compress.",
+    "correct": false,
+    "why": "Values would pass through more summaries, so there are more chances to change them."
+   },
+   {
+    "text": "Keep agreed quantities, prices and dates in a structured block that code maintains, outside the summary.",
+    "correct": true,
+    "why": "Exact values then don't pass through a lossy step at all."
+   },
+   {
+    "text": "Tell the summary step to copy figures, dates and open points word for word instead of describing them.",
+    "correct": true,
+    "why": "It protects the values that are still in the history when it's summarized."
+   },
+   {
+    "text": "Raise the effort of the assistant, so that it notices when a figure differs from the earlier one.",
+    "correct": false,
+    "why": "The earlier figure is no longer in the context, so there's nothing to compare."
+   }
+  ]
+ }
+]

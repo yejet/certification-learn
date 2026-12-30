@@ -1,0 +1,98 @@
+[
+  {
+    "id": "D6.2.1-q1",
+    "item": "D6.2.1",
+    "kind": "single",
+    "stem": "Draft ADR: *\"Context: quality managers listen to only 1% of the calls. Decision: Claude evaluates all calls and creates a score for each employee. Consequences: full coverage, lower cost, faster feedback.\"* Notes from the stakeholder meetings:\n\n- Finance: at most 0.08 EUR per call; the estimate is 0.05\n- Works council: no evaluation of named employees without an agreement\n- IT: results have to appear in the existing dashboard; the interface exists\n- Quality: results by the next morning; the job takes two hours\n\nWhich constraint does the draft fail to address?",
+    "options": [
+      {"text": "The quality department's, since the draft doesn't name the duration of the job", "correct": false, "why": "Two hours are enough for the next morning. There's no conflict here either."},
+      {"text": "The IT department's, since the draft doesn't describe the interface to the dashboard", "correct": false, "why": "The interface exists. It's an implementation detail without a conflict."},
+      {"text": "The finance department's, since the estimate per call isn't quoted in the draft", "correct": false, "why": "The estimate is below the limit. It can be added, but it doesn't change anything."},
+      {"text": "The works council's, since the decision depends on scores for named employees", "correct": true, "why": "It can stop the decision as written, and the draft doesn't mention it at all."}
+    ]
+  },
+  {
+    "id": "D6.2.1-q2",
+    "item": "D6.2.1",
+    "kind": "single",
+    "stem": "ADR 7, accepted in spring: \"We will run our agent on our own Kubernetes cluster.\" After six months, the team switches to a hosted runtime. A developer opens ADR 7 and replaces the text. What should happen instead, following the original ADR format?",
+    "options": [
+      {"text": "ADR 7 keeps its text, and the switch is described in the release notes of the next version", "correct": false, "why": "The reader of ADR 7 would still think that it's valid. The new decision would have no record."},
+      {"text": "A new ADR records the switch, and ADR 7 is marked as superseded with a reference to it", "correct": true, "why": "The old decision and its reasons remain readable. That's what the numbering and the status are for."},
+      {"text": "ADR 7 is changed after all, but with a table of the changes at the end of the document", "correct": false, "why": "The context of two decisions gets mixed. The format provides for one decision per record."},
+      {"text": "ADR 7 is deleted, so that new colleagues don't confuse it with the decision that's now valid", "correct": false, "why": "Then nobody can see why the cluster was once the right choice, or what changed."}
+    ]
+  },
+  {
+    "id": "D6.2.1-q3",
+    "item": "D6.2.1",
+    "kind": "single",
+    "stem": "Draft ADR: *\"We will run the agent with the Agent SDK in our own containers. Consequences: full control, no dependency on a hosted runtime.\"* The head of operations had said: \"We're three people, and nobody is on call at night.\" The agent has to process orders at night. Which revision addresses the constraint?",
+    "options": [
+      {"text": "\"Failures at night are unlikely, because the agent passed the load tests in autumn. If necessary, the operations team will find a pragmatic solution.\"", "correct": false, "why": "It replaces the constraint with hope. Load tests don't rule out failures at night."},
+      {"text": "\"The Agent SDK offers sessions, hooks and permissions. This gives us more control over the loop than a hosted runtime, which is important to the developers.\"", "correct": false, "why": "It strengthens the reason that was already there. The statement by operations isn't dealt with."},
+      {"text": "\"The containers restart automatically and are monitored. The operations team was informed about the decision and will receive documentation in due course.\"", "correct": false, "why": "Informing isn't answering. Who reacts to an error at 3 a.m. remains open."},
+      {"text": "\"Nobody can respond at night. If a run fails, orders stay in the queue until 7 a.m.; sales accepts this delay. An on-call service would cost two more positions.\"", "correct": true, "why": "It names the consequence for the constraint, the person who accepts it, and the alternative with its price."}
+    ]
+  },
+  {
+    "id": "D6.2.1-q4",
+    "item": "D6.2.1",
+    "kind": "single",
+    "stem": "An ADR about a document index has the status \"accepted\". In the meeting notes, the head of security writes: \"I'll agree as soon as it's clear how access rights from the source system get into the index.\" The ADR contains the sentence \"Security was involved.\" Which revision is right?",
+    "options": [
+      {"text": "Set the status to \"proposed\" and add the open question about access rights, with an owner and a date", "correct": true, "why": "The stakeholder hasn't agreed yet. The record has to show what's missing and who will clarify it."},
+      {"text": "Leave the status, and add to the consequences that access rights will be considered during implementation", "correct": false, "why": "The answer can change the architecture. It mustn't be moved behind the decision."},
+      {"text": "Set the status to \"deprecated\", because an ADR with an open objection must no longer be used by anyone", "correct": false, "why": "Deprecated describes a decision that was once valid. This one hasn't been made yet."},
+      {"text": "Leave the status, and replace the sentence with a list of the meetings that the security team attended", "correct": false, "why": "Attendance isn't agreement. The condition is still not mentioned."}
+    ]
+  },
+  {
+    "id": "D6.2.2-q1",
+    "item": "D6.2.2",
+    "kind": "single",
+    "stem": "An ADR for an email agent is to describe the residual risk of prompt injection. In the test, the agent followed 4 of 250 prepared emails. The mail tool can only create drafts. Which wording is right?",
+    "options": [
+      {"text": "\"The error rate for prompt injection is 1.6% and will not exceed this value, since the tests covered the attacks that are relevant.\"", "correct": false, "why": "A test shows a value for its cases. It gives no upper limit for unknown attacks."},
+      {"text": "\"Through the system prompt and the tests, prompt injection is ruled out. The remaining 1.6% are a statistical effect that can be neglected.\"", "correct": false, "why": "Four attacks succeeded. The text turns an observed failure into a guarantee."},
+      {"text": "\"Language models can be manipulated in many ways. The team is aware of this and will keep an eye on the topic during operation.\"", "correct": false, "why": "It names neither size nor limit nor owner. Nobody can decide on this basis."},
+      {"text": "\"In our test, 4 of 250 attacks changed a draft. Nothing is sent without a person. The head of service accepts this until the next model change.\"", "correct": true, "why": "It separates observation, limiting control and acceptance, and it names a trigger for a review."}
+    ]
+  },
+  {
+    "id": "D6.2.2-q2",
+    "item": "D6.2.2",
+    "kind": "single",
+    "stem": "Excerpt from an ADR: *\"The refund service rejects amounts over 300 EUR in most cases, we believe. Claude recognizes customers who are entitled to a refund without error.\"* The service has a fixed check in its code. Recognition was tested with 400 cases, 11 of them wrong. Which correction is right?",
+    "options": [
+      {"text": "Soften both of the sentences, because no statement about a system with a language model is really certain", "correct": false, "why": "The check doesn't depend on the model. Unnecessary doubt hides what the design can rely on."},
+      {"text": "Remove both sentences, because test results and limits belong in the test report and not in an ADR", "correct": false, "why": "The consequences need exactly these facts. Without them, the risk can't be judged."},
+      {"text": "State both sentences firmly, because stakeholders expect a clear basis for their decision in an ADR", "correct": false, "why": "Clear isn't the same as certain. With 11 errors, \"without error\" is wrong."},
+      {"text": "State the limit firmly, because code enforces it, and report the recognition as 11 errors in 400 test cases", "correct": true, "why": "Certainty and caution are the wrong way round here. The wording has to follow the kind of evidence."}
+    ]
+  },
+  {
+    "id": "D6.2.2-q3",
+    "item": "D6.2.2",
+    "kind": "single",
+    "stem": "Draft ADR: *\"The assistant doesn't mix up patients. In 90 test cases, it didn't happen once.\"* A mix-up would have serious consequences. Which revision describes the situation correctly?",
+    "options": [
+      {"text": "\"No mix-up in 90 cases. We therefore estimate the rate at 0%, with a review of this figure after one year.\"", "correct": false, "why": "Zero observed cases don't mean a rate of zero. In the year until the review, nothing would protect patients."},
+      {"text": "\"No mix-up in 90 cases. A rate of up to about 3% remains possible, so the service checks the patient number in code.\"", "correct": true, "why": "It gives the limits of the test (3 divided by 90) and answers the serious case with a control that doesn't depend on the model."},
+      {"text": "\"No mix-up in 90 cases. If the next 10 cases are also free of errors, the risk can be regarded as eliminated.\"", "correct": false, "why": "Even 100 cases without an error leave a rate of about 3% possible. It isn't eliminated."},
+      {"text": "\"No mix-up in 90 cases. As a precaution, we point out that artificial intelligence can make mistakes in general.\"", "correct": false, "why": "The general note gives no size and has no consequence for the design."}
+    ]
+  },
+  {
+    "id": "D6.2.2-q4",
+    "item": "D6.2.2",
+    "kind": "multi",
+    "stem": "An ADR says about the residual risk: \"In 2% of the cases, the summary leaves out a deadline. A check in code finds most of them.\" The steering committee can't do anything with this. Which two additions make the risk decidable? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The assurance that the summaries use current methods and an established model", "correct": false, "why": "It sounds calming and doesn't change what's known about the missed deadlines."},
+      {"text": "The complete list of the test cases with input, output and rating, as an annex", "correct": false, "why": "The details belong in the test report. A link is enough, and the committee still wouldn't know who decides."},
+      {"text": "The event that reopens the decision, such as a new model or a measured rate over 1%", "correct": true, "why": "The acceptance is based on today's values. A trigger keeps it from lasting forever."},
+      {"text": "The person who accepts the remaining risk, and the scope for which it's accepted", "correct": true, "why": "Without a named owner, the risk belongs to nobody. The scope shows where the acceptance ends."}
+    ]
+  }
+]

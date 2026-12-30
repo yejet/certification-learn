@@ -1,0 +1,56 @@
+[
+ {
+  "id": "D2.1.1-c1",
+  "item": "D2.1.1",
+  "front": "What is a binding limit in model selection?",
+  "back": "A limit that removes at least one candidate, such as p95 under 2 seconds. Filter with the binding limits first, then optimize among the options that are left."
+ },
+ {
+  "id": "D2.1.1-c2",
+  "item": "D2.1.1",
+  "front": "In what order do you choose a tier?",
+  "back": "Hard gates (context, region, retention, required features), then latency, cost and quality limits, then the cheapest or fastest of the survivors."
+ },
+ {
+  "id": "D2.1.1-c3",
+  "item": "D2.1.1",
+  "front": "Efficiency first or capability first?",
+  "back": "Efficiency first for high volume and simple tasks: start small and move up on evidence. Capability first for complex or costly tasks: prove that it works, then lower effort or tier."
+ },
+ {
+  "id": "D2.1.1-c4",
+  "item": "D2.1.1",
+  "front": "What does a cascade of two tiers need to pay off?",
+  "back": "A reliable signal for the hard cases, a small share of them, and a calculation that counts both calls for the cases that go up."
+ },
+ {
+  "id": "D2.1.1-c5",
+  "item": "D2.1.1",
+  "front": "Why compare the cost of a completed task and not the price of a token?",
+  "back": "Retries, longer outputs and human corrections can make the cheaper token the more expensive result."
+ },
+ {
+  "id": "D2.1.2-c1",
+  "item": "D2.1.2",
+  "front": "What does a good reason for rejecting a tier contain?",
+  "back": "The limit that it breaks, the measured value, and the configuration. \"p95 is 6.4 s against 5 s at high effort\", not \"too slow\"."
+ },
+ {
+  "id": "D2.1.2-c2",
+  "item": "D2.1.2",
+  "front": "A tier has the best quality but breaks the latency limit. Verdict?",
+  "back": "Rejected. One broken limit is enough, and points above the quality threshold don't compensate for it."
+ },
+ {
+  "id": "D2.1.2-c3",
+  "item": "D2.1.2",
+  "front": "Name three causes that look like a tier that is too weak.",
+  "back": "Missing or wrong documents in the context, a vague prompt, and effort set too low."
+ },
+ {
+  "id": "D2.1.2-c4",
+  "item": "D2.1.2",
+  "front": "When should you reopen a rejected tier?",
+  "back": "When the condition behind the rejection changes: a new price, a new version, a different volume or threshold."
+ }
+]

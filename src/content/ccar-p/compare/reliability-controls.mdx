@@ -1,0 +1,70 @@
+---
+title: "Reliability controls: rate-limit handling, backoff, idempotency and fallback routing"
+items: [D3.8.1, D3.8.2, D3.8.3, D3.4.1]
+---
+
+## Verdict
+
+- You send too much, or too much at once → **rate-limit handling**: shape the traffic
+- A short fault that passes → **retry with backoff**, jitter and a limit
+- The first attempt may have worked → **idempotency**
+- The primary path stays down → **fallback routing** to capacity that it doesn't share
+
+| | Rate-limit handling | Retry with backoff | Idempotency | Fallback routing |
+|---|---|---|---|---|
+| Failure it fixes | 429, bursts, noisy neighbor | 529, 5xx, lost connection, short 429 | Duplicate effects after a repetition | Long overload or outage of one model or platform |
+| Doesn't fix | Overload of the provider | Bad requests, missing rights, spend cap | The original error | Bad requests, a burst on a shared limit |
+| What it can break | Adds waiting time in a queue | Retry storm, missed deadlines, duplicates | A key that's too wide blocks legitimate operations | Lower quality, cold cache, a second overload |
+| Needs | Limits per workload, cache, batches | `retry-after`, jitter, deadline, one layer | One stored key per business operation | Own limit, eval, way back, metric for its share |
+| Signal to watch | Use of each limit, cache reads | Attempts per request | Effects compared with cases | Share per serving model |
+| Who builds it | You | SDK or you, not both | The system that causes the effect | You or your gateway |
+
+They work in this order: shape first, then wait, then route. Idempotency is a condition for the second and the third one, if tools change something.
+
+## Which log line asks for which control
+
+| Line | Control |
+|---|---|
+| `429 retry-after: 3`, only at full hours | Spread the starts, limit concurrency |
+| `429`, cache reads fell to zero after a release | Repair the static prefix |
+| `429` without `retry-after`, spend cap reached | Raise the cap or stop. No retry |
+| `529` for one minute | Backoff with jitter |
+| `529` for half an hour | Circuit breaker and fallback |
+| `400 prompt is too long` | Correct the request |
+| `timeout` on a tool that creates something | Look it up by key, then decide |
+| `200 stop_reason=refusal` | Treat the content. It isn't an outage |
+
+## When to pick each one
+
+<div className="picks">
+
+### Rate-limit handling
+- The errors follow **your** traffic.
+- Move work that can wait to Message Batches.
+
+### Retry with backoff
+- The error is transient **and** the call is safe to repeat.
+- The deadline still leaves time.
+
+### Idempotency
+- A tool creates, sends, adds or charges, and anything can repeat it: SDK, queue, restarted run, second model.
+
+### Fallback routing
+- The fault lasts longer than your deadline allows you to wait.
+- The fallback passes the eval for **this** kind of request.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **Backoff against duplicates:** it changes when you repeat, not what the repetition does.
+- **A new key in each attempt:** it protects nothing.
+- **Fallback to a version that shares the limit:** the same bucket is empty.
+- **The API's `fallbacks` option for outages:** it reacts to refusals, not to 429 or 529.
+- **Retries in three layers:** they multiply.
+- **An idempotency header of the Claude API:** none is documented. Protect your own tools.
+- **A restarted agent run with keys only:** the model may decide differently. Save each step's result.
+
+</div>

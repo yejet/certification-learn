@@ -1,0 +1,157 @@
+---
+id: D6.2
+domain: D6
+title: Architecture Decision Records
+summary: Whether you can find the stakeholder constraint that a draft ADR ignores, and revise it so that the trade-off and the residual risk are explicit without claiming more than the evidence shows.
+items:
+  - id: D6.2.1
+    title: Find the stakeholder constraint an ADR misses
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.2.2
+    title: State the trade-off and residual risk without overstating certainty
+    priority: high
+    sources: [gaps/D6]
+---
+
+<Item id="D6.2.1">
+
+<Rules>
+- **An ADR records one significant decision:** the forces, the choice, and what follows from it.
+- **Read Context against the stakeholders.** Each constraint that somebody stated must appear there, and each must be answered in Decision or Consequences.
+- **The usual gap:** an ADR written by engineers optimizes quality, latency and cost, and leaves out legal, security, operations or the people who will run it.
+- **A constraint that's mentioned but not answered is still missed.** "Compliance was informed" isn't an answer.
+- **Consequences without a negative point are incomplete.** Every real choice gives something up.
+- **An accepted ADR isn't rewritten when the decision changes.** Write a new one and mark the old one as superseded.
+</Rules>
+
+### The original format
+
+[Michael Nygard's article from 2011](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions) describes a short text file, one or two pages, kept in the project repository and numbered in sequence.
+
+| Section | Contains | Common weakness in AI projects |
+|---|---|---|
+| **Title** | A short noun phrase | Names a product, not the decision |
+| **Context** | The forces, in neutral language: technical, political, social, project. Tensions are named | A sales pitch for the option that has already been chosen |
+| **Decision** | The answer to these forces, in full sentences: "We will…" | "We should consider…" |
+| **Status** | Proposed, accepted, deprecated or superseded, with a reference to the replacement | Accepted, although a stakeholder hasn't agreed |
+| **Consequences** | **All** results, positive, negative and neutral | Only benefits |
+
+The original has no section for alternatives, evidence or residual risk. Many teams add them, and for AI decisions that's worthwhile. If a question asks what Nygard's format contains, stay with the five.
+
+### Find the missing constraint
+
+Make a list with two columns: who said what, and where the ADR answers it.
+
+**Draft ADR 14: Hosted agent runtime for claims handling**
+
+> **Context.** Adjusters spend 40% of their time collecting documents. We need an agent that runs for up to an hour. The team has two engineers and no Kubernetes experience.
+> **Decision.** We will use Claude Managed Agents, so that Anthropic runs the loop and the sandbox.
+> **Status.** Accepted.
+> **Consequences.** Faster delivery, less operations work, automatic scaling.
+
+| Stakeholder statement, from the meeting notes | Answered? |
+|---|---|
+| Operations: "We can't run containers at night" | Yes, in Context and Decision |
+| Business: "Launch before the storm season" | Yes, faster delivery |
+| Privacy officer: "Claim files must be deleted 30 days after closing, and nothing with medical content may stay at a vendor without an agreement" | **No.** Sessions are kept until someone deletes them, and Managed Agents hosted by Anthropic has no zero-retention or BAA coverage |
+| Finance: "Cost per claim must be known" | No, but it's easy to add |
+
+The privacy statement decides, because it can make the option impossible. The finance point can be added later. When several constraints are missing, look for the one that **changes the decision**.
+
+A useful revision doesn't only add a sentence such as "Privacy: to be clarified". It does one of these:
+
+- changes the decision, for example to an own runtime with the Agent SDK and own storage;
+- limits it, for example to claims without medical content, enforced before the session starts;
+- keeps the status at **proposed**, names the open question, the owner and the date.
+
+### Who tends to be missing
+
+| Stakeholder | Typical constraint |
+|---|---|
+| Legal, privacy | Location, retention, deletion, sub-processors |
+| Security | Untrusted input, credentials, egress |
+| Operations | On-call, rollback, monitoring, known limits |
+| Finance | Cost per case, ceiling, variation |
+| Affected users | Explanation, objection, a person to talk to |
+| The receiving team | Skills, languages, ownership after handoff |
+
+### Significant enough?
+
+An ADR fits a decision that's expensive to reverse, or that affects structure, dependencies, interfaces or qualities such as security. Surface, runtime, retrieval architecture, the position of a human gate and the choice to depend on one provider belong here. A prompt wording belongs in version control and in the eval results.
+
+<Trap>
+A revision can be longer and still miss the point. More detail about latency doesn't answer a constraint about deletion. Match the option to the stakeholder sentence in the stem.
+</Trap>
+
+<Trap>
+Editing the accepted ADR so that it always seems to have been right destroys its value. Supersede it, and link both.
+</Trap>
+
+</Item>
+
+<Item id="D6.2.2">
+
+<Rules>
+- **Trade-off in one sentence:** we choose X, we give up Y, because Z weighs more here.
+- **Residual risk is what remains after the control**, with likelihood, impact, owner and a trigger for a review.
+- **Write model behavior as an observation:** measured, on what, how many cases, which version, when.
+- **"Will", "ensures" and "eliminates" belong to code and contracts.** For model behavior use "in our test", "reduces", "we expect".
+- **Vagueness is the opposite mistake.** "There may be some risks" gives nobody a basis for a decision.
+- **Name the trigger:** a model change, a measured rate, a new data class, a date.
+- **Accepting a risk needs a name.** The author of the ADR usually isn't the one who may accept it.
+</Rules>
+
+### Three ways to write the same consequence
+
+| Version | Text | Problem |
+|---|---|---|
+| Too certain | "The system prompt ensures that the assistant never gives medical advice" | Claims a guarantee that a prompt can't give |
+| Too vague | "The assistant might sometimes behave unexpectedly" | No size, no owner, no decision possible |
+| **Useful** | "In 600 test dialogs, 7 answers (1.2%) contained dosage advice although the prompt forbids it. An output check blocked 6 of the 7. We expect that isolated cases will reach users. Clinical safety accepts this for the pilot with 200 staff members and decides again before patients get access" | Says what was seen, what's left, who accepts it and when it's looked at again |
+
+The useful version is no longer than it has to be. It separates **evidence** (600 dialogs), **inference** (isolated cases will get through) and **decision** (accepted for the pilot).
+
+### Words that fit the evidence
+
+| You have | Write | Don't write |
+|---|---|---|
+| A test with 600 cases on one model version | "Observed 1.2% in our test of November, version …" | "The error rate is 1.2%" |
+| No failure in 80 cases | "None in 80 cases; a rate of a few percent can't be ruled out" | "The problem doesn't occur" |
+| A check in code that rejects amounts over 500 | "The refund service rejects amounts over 500" | — (this may be stated firmly) |
+| A vendor's documentation | "According to the documentation of 12 December…" | "The vendor guarantees…", unless a contract says so |
+| An assumption | "We assume 3,000 requests a day. Above 9,000 we'd need higher limits" | The number alone |
+
+Not everything needs hedging. A deterministic control may be described with certainty. If every sentence is softened, readers can't tell what the design relies on.
+
+### Consequences section, revised
+
+For ADR 14 from above, limited to property claims:
+
+> **Consequences.**
+> We gain a runtime that two engineers can operate, and expect to deliver before October.
+> We give up zero data retention. Session transcripts stay at Anthropic until we delete them. A daily job deletes the sessions of claims that were closed 30 days ago, and an alert fires if it fails.
+> Claims with medical content stay out. The intake service sends them to the existing manual process by claim type.
+> *Residual risk:* customers sometimes put medical details into property claims. In a sample of 400 files, we found 9. Their text would reach the hosted runtime. A text check before the session is planned and not yet tested. Until then, this risk is open. Owner: privacy officer. The status stays "proposed" until the officer has decided.
+> *Review:* when the check has been tested, when the retention terms change, or on 1 March.
+
+This names a benefit, a price, a control, a gap in the control, a size, an owner and three triggers. It doesn't call the check a solution, because it doesn't exist yet.
+
+### Checklist for reviewing an ADR
+
+1. Is each stakeholder constraint in Context, and answered below?
+2. Does Decision contain one decision, in active voice?
+3. Is there at least one serious disadvantage in Consequences?
+4. Does each statement about the model have a source: test, documentation or assumption?
+5. Are planned controls marked as planned?
+6. Who accepts the remaining risk, and what reopens the decision?
+
+<Trap>
+Between two options, the more reassuring one is often wrong. "Guardrails eliminate the risk" is weaker than a sentence with a rate and an owner. "All risks were considered" says nothing at all.
+</Trap>
+
+<Trap>
+Moving the residual risk into a separate risk register and leaving the ADR clean separates it from the decision that created it. A link in both directions is fine. Silence in the ADR isn't.
+</Trap>
+
+</Item>

@@ -1,0 +1,70 @@
+---
+title: "Architectural patterns: augmented LLM, workflow, agent and Skills"
+items: [D1.3.1, D1.3.2, D1.4.1]
+---
+
+## Verdict
+
+- One call with good context is enough → **augmented LLM**
+- You know the steps, or somebody must prove their order → **workflow**
+- The next step depends on what was just found → **agent**
+- Several teams or runtimes need the same procedure → **Skills**, on top of one of the other three
+- A step must always happen → **code**, in every pattern
+
+| | Augmented LLM | Workflow | Agent | Skills |
+|---|---|---|---|---|
+| What it is | One call with retrieval, tools or memory | Model calls on a path in code | A loop that the model directs | A package of instructions, scripts and files |
+| Who picks the next step | Your application | Code | The model | The host runtime; the model picks the Skill |
+| The model decides | Content | Content of each step | Content, path, tools and end | Also which procedure applies |
+| Side effects | After your check | After a gate in code | Can happen inside the loop | With the rights of the runtime |
+| Cost and latency | Lowest | Mostly predictable | Variable; needs limits | Small until a Skill loads |
+| Proof for an auditor | Input and output | Each step and gate | Trace of each decision | Version used, plus the trace |
+| Reuse | Copy or shared service | Shared service | Shared service | **One package, many runtimes** |
+| Typical failure | Too many steps in one call | A real case doesn't fit the path | Errors compound over turns | The Skill isn't triggered |
+| Main control | Output validation | Gates and tested branches | Tools, permissions, limits | Review, owner, pinned version |
+
+The first three follow Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents). Skills came later. The exam guide lists them next to the other three, while the docs treat them as packaging that a runtime loads.
+
+## When to pick each pattern
+
+<div className="picks">
+
+### Augmented LLM
+- Classification, extraction, answers from documents. A tight latency limit, or an evaluation that already meets the target.
+
+### Workflow
+- Fixed order, mandatory checks, known categories. Also when a wrong output must wait in code before it has an effect.
+
+### Agent
+- Investigation, coding or research with an unknown path. There's time for several turns, and errors are reversible or gated.
+
+### Skills
+- The same expert method in many places, with frequent changes of the method and one owner.
+
+### A combination
+- A workflow with one agentic step, or an agent that proposes while code executes. Often the best answer under mixed constraints.
+
+</div>
+
+## One agent or several
+
+| Situation | Choice |
+|---|---|
+| All steps need the same knowledge | One agent |
+| Independent parts, each with a lot to read | Subagents in parallel |
+| The same subagents in every run | Code starts them; no LLM orchestrator |
+| The subtasks depend on the input | Orchestrator with subagents |
+| An independent check of a finished result | A separate verifier with the criteria |
+
+<div className="traps-box">
+
+### Exam traps
+
+- **Agent because it's modern:** a known order with an auditor asks for a workflow.
+- **Mandatory check in a Skill:** triggering is normally the model's decision. Enforce the check in code.
+- **Boundary in the prompt:** if the tool and the right exist, the boundary doesn't.
+- **Better quality above the latency limit:** a limit eliminates before quality ranks.
+- **One agent per job title:** each handoff loses context and costs tokens.
+- **Orchestrator-workers as "an agent":** Anthropic lists it with the workflows. Look at what code still fixes.
+
+</div>

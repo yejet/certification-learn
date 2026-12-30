@@ -1,0 +1,13 @@
+[
+  {"id": "D5.6.1-c1", "item": "D5.6.1", "front": "Identical cases get different results when only the group label changes. Which source?", "back": "Prompt framing, including the group signal in the prompt."},
+  {"id": "D5.6.1-c2", "item": "D5.6.1", "front": "Changing the label has no effect, but one group has few examples and poor scans. Which source?", "back": "Data: the material for this group is thin or poor."},
+  {"id": "D5.6.1-c3", "item": "D5.6.1", "front": "Blind reviewers see no gap, but the LLM judge does. Which source?", "back": "Evaluation design: the measurement is skewed, not the output."},
+  {"id": "D5.6.1-c4", "item": "D5.6.1", "front": "What do you check before you look for the source of a gap?", "back": "Whether it's real: counts and uncertainty for each group."},
+  {"id": "D5.6.1-c5", "item": "D5.6.1", "front": "Skewed past decisions: data bias or evaluation bias?", "back": "Used as examples: data. Used as the reference for scoring: evaluation."},
+  {"id": "D5.6.1-c6", "item": "D5.6.1", "front": "What is a counterfactual test?", "back": "The same case is run again with only the group signal changed."},
+  {"id": "D5.6.2-c1", "item": "D5.6.2", "front": "Which mitigation fits a framing source?", "back": "Neutral criteria, no loaded hints, no irrelevant attributes. Then repeat the paired test."},
+  {"id": "D5.6.2-c2", "item": "D5.6.2", "front": "Which mitigation fits a data source?", "back": "Better material for the group: examples, documents, input quality, new labels."},
+  {"id": "D5.6.2-c3", "item": "D5.6.2", "front": "Which mitigation fits an evaluation source?", "back": "Fix the rubric or the judge and calibrate it per group. Leave the system alone until then."},
+  {"id": "D5.6.2-c4", "item": "D5.6.2", "front": "Why keep a sensitive attribute outside of the prompt instead of deleting it?", "back": "You need it to measure rates per group, and proxies such as names can still carry the signal."},
+  {"id": "D5.6.2-c5", "item": "D5.6.2", "front": "The gap between two groups gets smaller. What do you check before you accept the fix?", "back": "Whether the disadvantaged group got better, or the other one just got worse."}
+]

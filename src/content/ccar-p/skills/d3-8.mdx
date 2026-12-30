@@ -1,0 +1,278 @@
+---
+id: D3.8
+domain: D3
+title: Production Reliability Controls
+summary: Whether you can read error traces and throughput data, name the failure pattern, and choose rate-limit handling, backoff, idempotency or fallback routing so that the fix doesn't create duplicate effects or a second failure.
+items:
+  - id: D3.8.1
+    title: Read the failure pattern in errors and throughput
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.8.2
+    title: Handle rate limits with backoff and fallback routing
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.8.3
+    title: Make side effects safe to retry
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.8.1">
+
+<Rules>
+- **429 is about you; 529 is about everybody.** A 429 says that your organization or workspace hit a limit. A 529 says that the API is overloaded.
+- **Read the headers and the body.** `retry-after`, the `anthropic-ratelimit-*` headers and the error type tell you which limit it is and whether waiting helps.
+- **4xx errors other than 429 rarely get better by themselves.** An invalid request, a missing permission or an oversized prompt fails again.
+- **A timeout means "unknown", not "failed".** The work may have been done.
+- **Compare attempts with requests.** Traffic that triples while the number of users stays equal is a retry storm.
+- **A success status can hide a failure:** a refusal, a cut-off answer, or an error in the middle of a stream.
+- **Name the pattern before the control.** The same symptom, "requests fail at 9:00", has four different fixes.
+</Rules>
+
+### The error table
+
+| Response | Meaning | Reaction |
+|---|---|---|
+| 400, 413 | The request is wrong or too large | Correct it. No retry |
+| 401, 403 | Credential or permission | Fix access. No retry |
+| 429 with `retry-after` | Rate limit of your organization or workspace | Wait at least that long, smooth the traffic |
+| 429 without `retry-after`, code `enforced_spend_limit_reached` | Monthly spend cap of your tier reached | Waiting some seconds doesn't help. Raise the cap or stop. A lower limit that you set yourself returns a 400 |
+| 500 | Error inside the API | Backoff, a few attempts |
+| 504 | Processing took too long | Backoff; stream long answers |
+| 529 `overloaded_error` | High load across all users | Backoff, then fallback routing |
+| Connection lost or client timeout | Unknown result | Safe to repeat for a read. For a write, see D3.8.3 |
+
+Source: [API errors](https://platform.claude.com/docs/en/api/errors) and [rate limits](https://platform.claude.com/docs/en/api/rate-limits).
+
+### Patterns in the data
+
+| What you see | Pattern | Control |
+|---|---|---|
+| 429 in the first seconds of each hour, quiet after it | Burst: all jobs start together | Spread the starts, queue with a concurrency limit |
+| 429 on input tokens, while requests per minute are at 20% | Large prompts, not many requests | Cache the prefix, shorten the context |
+| 429 minutes after a traffic jump, although usage is under the limits | Ramp: growth was too fast (code `ramp_limit_exceeded`) | Increase the traffic gradually |
+| 529 on one model, no change in your traffic | Provider overload | Backoff, fallback to another model or platform |
+| Requests ×4, successes flat, attempts per request rising | Retry storm | Fewer layers of retries, jitter, circuit breaker |
+| Errors begin after a deployment, all 400 | Your change | Roll back |
+| Tool calls 2% above the number of cases | Duplicate effects | Idempotency |
+| Latency rises for an hour, then timeouts | A saturated dependency | Limit concurrency, find the slow part |
+| One tenant slow, the others too a minute later | Noisy neighbor on a shared limit | Quota per tenant, separate workspaces |
+
+### What counts toward the limits
+
+The API measures requests per minute, input tokens per minute and output tokens per minute for each model class, with a bucket that refills continuously. Therefore a limit "per minute" can be hit by a burst of a few seconds.
+
+With the API's default limits, **tokens read from the cache don't count toward the input limit**; uncached input and cache writes do. If the log says `input_tokens 1,200, cache_read 45,000`, only 1,200 weigh on the limit. A good cache hit rate thus raises your effective throughput, and a fall in that rate can cause 429s without one more user.
+
+`max_tokens` doesn't reserve output capacity: the output limit counts the tokens that are really generated.
+
+### Retries that hide and multiply
+
+Client SDKs retry connection errors, timeouts, 429 and 5xx on their own (twice by default in the [Python SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python), so three attempts). They wait as `retry-after` says, and an `x-should-retry` header overrides the rule for the status. A wrapper with 3 attempts and a queue with 5 deliveries on top make up to 3 × 3 × 5 = 45 calls from one failing request. Look in the code for each layer that repeats, and let **one** layer decide.
+
+<Outside source="https://platform.claude.com/docs/en/api/errors">
+
+In a stream, an error can arrive after the 200 status. Then, part of the answer was already sent, and the SDK doesn't repeat it automatically. Handle error events in the stream and decide what to do with the partial text.
+
+</Outside>
+
+<Trap>
+
+Asking for a higher limit when the log shows bursts at 15% average use. The new limit is hit by the next larger burst. Shape the traffic first.
+
+</Trap>
+
+<Trap>
+
+Treating a refusal as an outage. It's an HTTP 200 with `stop_reason: "refusal"`. Backoff repeats the same content and gets the same answer.
+
+</Trap>
+
+</Item>
+
+<Item id="D3.8.2">
+
+<Rules>
+- **Obey `retry-after`.** Without it: exponential backoff, a maximum wait and random jitter.
+- **Limit attempts and total time.** The budget comes from the caller's deadline.
+- **Retries are for transient errors.** For permanent ones they only add load.
+- **Prevent before you retry:** a queue, a concurrency limit, caching, batch processing for work that can wait.
+- **A fallback model helps with overload and with a limit that it doesn't share.** Models in the same limit group share the bucket.
+- **Test the fallback like a release:** quality, tools, context size, output format. It also starts with a cold cache.
+- **Return on purpose.** The primary path comes back after a health check, and the fallback share is monitored.
+</Rules>
+
+### Backoff done well
+
+```python
+RETRYABLE = {408, 429, 500, 502, 503, 504, 529}
+
+def call_with_backoff(send, deadline, attempts=4, base=0.5, cap=8.0):
+    for n in range(attempts):
+        resp = send()
+        if resp.status < 400:
+            return resp
+        if resp.status not in RETRYABLE or is_spend_cap(resp):
+            raise Permanent(resp)
+        wait = resp.retry_after or random.uniform(0, min(cap, base * 2**n))
+        if n == attempts - 1 or time.monotonic() + wait > deadline:
+            raise Exhausted(resp)          # let the router choose the fallback
+        time.sleep(wait)
+```
+
+- **Jitter** keeps 500 clients that failed together from returning together.
+- **The deadline** prevents a retry whose answer nobody awaits any more.
+- **Only one layer retries.** If this code does it, set `max_retries=0` in the SDK client.
+
+A **circuit breaker** completes it. After a series of failures, it stops the calls for a time, sends traffic to the fallback at once, and lets a test request through later. Without it, each request pays for all its failed attempts before it reaches the fallback.
+
+### Prevention, by cause
+
+| Cause | Measure |
+|---|---|
+| Bursts from scheduled jobs | Different start times, a queue with a maximum rate |
+| Input tokens | Cache the static prefix, load less context |
+| Interactive and batch work share the limit | Message Batches for the work that can wait. It has separate limits |
+| One team uses all the capacity | Limits per workspace |
+| Growth is too fast | A ramp over hours or days |
+| The limit is too low for steady, smooth use | Now ask for a higher one |
+
+### Fallback routing
+
+| Route to | Helps with | Check |
+|---|---|---|
+| Another model with **its own** limit | Limit or overload of the first one | Quality floor, tools, window |
+| The same model on another platform (a cloud provider) | Outage of one platform, separate quota | Features available there, data residency, identifiers |
+| A cached or simplified answer | Any failure | Is it recent enough? |
+| A queue: "we'll send it to you" | Long outages | Does the user accept to wait? |
+| A person | High-risk decisions | Capacity |
+
+Two failures to look for in a proposed design:
+
+1. **Same bucket.** The rate-limit page groups some versions of one model family in a shared limit. After a 429, moving to a version in the same group changes nothing.
+2. **Cascade.** The primary fails, and 100% of the traffic goes to a fallback sized for 20%, with a cold cache. Now both fail. Move the traffic gradually, drop low-priority work, and reserve capacity.
+
+If the fallback's quality isn't enough for one kind of request, don't route that kind. Queue it or hand it to a person.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">
+
+**Two meanings of "fallback".** The Claude API has a server-side `fallbacks` option and client middleware (both beta) that send a **refused** request to another model. They don't act on 429, 529 or other errors. For availability, the routing is yours or your gateway's. Claude Code has a list of fallback models that does act when the main model is overloaded or not available.
+
+**On the exam:** the guide's *fallback routing* is the availability kind: a control for a failure pattern in errors or throughput.
+
+</Outside>
+
+<Trap>
+
+Immediate failover at the first 429. The limit was hit by your burst, and a wait of two seconds would have solved it. Failing over gives up the warm cache, changes the behavior, and moves the burst to another limit.
+
+</Trap>
+
+<Trap>
+
+Retries without a limit "so that nothing is lost". During an overload, they keep it going. To lose nothing, use a durable queue and few attempts.
+
+</Trap>
+
+</Item>
+
+<Item id="D3.8.3">
+
+<Rules>
+- **Every retry policy needs an answer to: "and if the first attempt worked?"**
+- **Idempotency: the same operation, executed twice, has the effect of one.** The system that causes the effect guarantees it.
+- **One key per business operation,** created before the first attempt and reused in all of them. A new key per attempt protects nothing.
+- **Store the key and the result together with the effect,** atomically. The repeated call gets the stored result.
+- **Without support in the target: check first, then act,** with a natural key, and accept only one writer.
+- **The Claude API documents no idempotency header.** Repeating a model request costs tokens. The danger is in the tools that the answer triggers.
+- **A new model run can choose differently.** Reuse the decision that you saved. Don't ask the model again.
+</Rules>
+
+### Where duplicates come from
+
+| Origin | Example |
+|---|---|
+| Lost response | The laboratory received the order, and the connection broke before the confirmation |
+| Queue delivers at least once | A worker finished and crashed before the acknowledgment |
+| Agent run restarted | The new run repeats steps 1 to 4, with their emails |
+| The model repeats a call | An unclear error message, and the agent "tries again" |
+| Fallback in the middle of a turn | The second model doesn't know that the first one had already booked |
+| Two layers of retries | SDK and wrapper repeat the same tool call |
+
+A prompt line, "don't book twice", covers only one of them, and only by chance. The model doesn't see a lost response or a second queue delivery.
+
+### Design the key
+
+A good key identifies **the intention**, not the attempt:
+
+| Key | Verdict |
+|---|---|
+| Random value generated in each attempt | Useless: each retry is new |
+| Hash of all the arguments, with a free text from the model | Fragile: another wording is another key |
+| `patient_id + date` | Too wide: it blocks a legitimate second order |
+| `case_id + step + version of the approved plan` | Good: stable in retries, new for a new decision |
+
+The orchestrator creates it, not the model. In a tool call, your code adds the key before it executes.
+
+```python
+def order_test(args, ctx):
+    key = f"{ctx.case_id}:order_test:{ctx.plan_version}"
+    with db.transaction():
+        done = db.get("operations", key)          # unique constraint on key
+        if done:
+            return done.result                    # same answer, no second order
+        order = db.insert("orders", args)
+        result = {"order_id": order.id, "status": "created"}
+        db.insert("operations", key=key, result=result)
+    return result
+```
+
+If the effect happens in an **external** system, a local transaction can't include it. Three options, in order of preference:
+
+1. **Send your key** in the idempotency field of that API, if it has one.
+2. **Ask before you repeat:** look up the order by your reference. If it exists, take it. If not, create it.
+3. **Outbox:** save the intention and the state in one transaction, and let a single worker execute it and record the result.
+
+### Read, reversible, irreversible
+
+| Tool | Repeat after an unknown result? |
+|---|---|
+| Reads | Yes |
+| Set a value (`status = closed`) | Yes: it's idempotent by nature |
+| Create, send, add, charge | Only with a key or after a check |
+| Irreversible without a key and without a lookup | No automatic retry. A person decides |
+
+<Outside source="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">
+
+MCP tools can declare hints: `readOnlyHint`, `destructiveHint`, `idempotentHint`. If a hint is absent, assume that the tool isn't idempotent and may be destructive. They're statements by the server, so they only count for servers that you trust, and they don't make a tool idempotent. If a response is lost, the client can't tell if the tool ran.
+
+</Outside>
+
+### Restart an agent run safely
+
+Save a **checkpoint** after each step with an effect: what was decided, the key and the result. When the run resumes, read the checkpoint, skip what's done, and continue. If the run starts from zero, the model may take another path and create *different* effects for the same case. Keys can't recognize those as duplicates.
+
+The same care applies to what a tool tells the model. After a timeout, return "result unknown" together with a way to check. If the text says "failed", the model may look for another supplier, and no key connects the two orders.
+
+**Compensation** (cancel the second booking) is the last net and not the design. It needs a detection, and some effects can't be recalled, such as an email.
+
+<Trap>
+
+Backoff as the answer to duplicates. Backoff controls **when** you repeat. It reduces how often it happens and leaves the effect of each repetition as it was.
+
+</Trap>
+
+<Trap>
+
+Turning off all retries for a tool that writes. No more duplicates, but now each lost connection leaves a case with an unknown state. With a key, you can retry.
+
+</Trap>
+
+<Basics title="At least once, at most once">
+
+*At least once* repeats until it's confirmed, so duplicates are possible. *At most once* never repeats, so losses are possible. "Exactly once" in practice is *at least once* plus idempotent processing.
+
+</Basics>
+
+</Item>

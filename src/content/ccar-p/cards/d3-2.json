@@ -1,0 +1,74 @@
+[
+ {
+  "id": "D3.2.1-c1",
+  "item": "D3.2.1",
+  "front": "First question when you look for credential exposure in an agent system?",
+  "back": "Who can read the secret? A value from a good vault is exposed if it ends up in the environment of an agent with a shell."
+ },
+ {
+  "id": "D3.2.1-c2",
+  "item": "D3.2.1",
+  "front": "What does workload identity federation replace, and what do you protect instead?",
+  "back": "It replaces the long-lived API key with a short-lived token exchanged from the platform's own identity. You protect the federation rule, which decides who may exchange."
+ },
+ {
+  "id": "D3.2.1-c3",
+  "item": "D3.2.1",
+  "front": "Federation is configured, but usage still appears under the old API key. Why?",
+  "back": "`ANTHROPIC_API_KEY` is still set and takes precedence over the federation variables, with no warning."
+ },
+ {
+  "id": "D3.2.1-c4",
+  "item": "D3.2.1",
+  "front": "Proxy pattern for agent credentials: how does it work?",
+  "back": "The agent sends the request without a credential. A proxy outside its boundary checks the destination, adds the credential and logs the call."
+ },
+ {
+  "id": "D3.2.1-c5",
+  "item": "D3.2.1",
+  "front": "Can an `HTTPS_PROXY` tunnel inject an API key?",
+  "back": "Not unless it terminates TLS. A plain tunnel sees the host but not the headers."
+ },
+ {
+  "id": "D3.2.1-c6",
+  "item": "D3.2.1",
+  "front": "A key was found in a prompt and in stored transcripts. Order of actions?",
+  "back": "Revoke it, close the path by moving the call into a tool that authenticates on its own side, then issue a new key."
+ },
+ {
+  "id": "D3.2.2-c1",
+  "item": "D3.2.2",
+  "front": "Token passthrough: what is it, and what is the correct design?",
+  "back": "The server forwards the client's token upstream. Forbidden by the MCP specification. The server validates that the token is for itself and gets a separate token for the upstream API."
+ },
+ {
+  "id": "D3.2.2-c2",
+  "item": "D3.2.2",
+  "front": "Confused deputy in an MCP proxy: which conditions, and which fix?",
+  "back": "One static client ID at the third party, dynamic registration, remembered consent. Fix: consent per client at the proxy before forwarding, plus exact `redirect_uri` match."
+ },
+ {
+  "id": "D3.2.2-c3",
+  "item": "D3.2.2",
+  "front": "MCP server answers 401 or 403: what does each mean?",
+  "back": "401: no valid token, so sign in again. 403 with `insufficient_scope`: valid token without that right, so request the extra scope. Don't just retry."
+ },
+ {
+  "id": "D3.2.2-c4",
+  "item": "D3.2.2",
+  "front": "Why must `user_id` not be a tool argument for authorization?",
+  "back": "The model fills in arguments, and text in the conversation can influence it. Take the identity from the verified session."
+ },
+ {
+  "id": "D3.2.2-c5",
+  "item": "D3.2.2",
+  "front": "What are the OAuth roles in MCP authorization?",
+  "back": "MCP server: resource server. MCP client: OAuth client. Authorization server: signs in the user and issues tokens for that MCP server."
+ },
+ {
+  "id": "D3.2.2-c6",
+  "item": "D3.2.2",
+  "front": "Which federation rule is an escalation path?",
+  "back": "One that matches a whole organization, or a repository without a branch or environment condition. Any matching run can obtain a token."
+ }
+]

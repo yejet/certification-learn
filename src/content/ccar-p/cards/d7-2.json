@@ -1,0 +1,74 @@
+[
+ {
+  "id": "D7.2.1-c1",
+  "item": "D7.2.1",
+  "front": "What does a permission mode decide?",
+  "back": "What happens to a call that no rule covers: ask a person, ask a classifier, deny it, or run it."
+ },
+ {
+  "id": "D7.2.1-c2",
+  "item": "D7.2.1",
+  "front": "Does `allowed_tools` remove the other tools?",
+  "back": "No. It approves in advance. Use `disallowed_tools` to remove one, or `dontAsk` to deny what isn't approved."
+ },
+ {
+  "id": "D7.2.1-c3",
+  "item": "D7.2.1",
+  "front": "Is `plan` mode read-only?",
+  "back": "No. File-edit tools wait for the approval, but shell commands can change files."
+ },
+ {
+  "id": "D7.2.1-c4",
+  "item": "D7.2.1",
+  "front": "Where do you put a check that must see every call?",
+  "back": "In a `PreToolUse` hook. `canUseTool` only gets calls that nothing has decided yet."
+ },
+ {
+  "id": "D7.2.1-c5",
+  "item": "D7.2.1",
+  "front": "Which exit code of a hook blocks the call?",
+  "back": "2. Other codes, a missing script or a timeout don't block, unless `onFailure` is set to `block`."
+ },
+ {
+  "id": "D7.2.1-c6",
+  "item": "D7.2.1",
+  "front": "Do deny rules hold in `bypassPermissions`?",
+  "back": "Yes. Allow rules have no effect there, because everything is allowed already."
+ },
+ {
+  "id": "D7.2.1-c7",
+  "item": "D7.2.1",
+  "front": "When is a subagent's own `permissionMode` ignored?",
+  "back": "When the main session runs in `plan`, `acceptEdits`, `auto` or `bypassPermissions`, or when the subagent comes from a plugin. Limit it with `tools`."
+ },
+ {
+  "id": "D7.2.2-c1",
+  "item": "D7.2.2",
+  "front": "Standard configuration for a closed CI job?",
+  "back": "`dontAsk` with a short allow list, limits for turns, cost and time, and a credential with minimal rights."
+ },
+ {
+  "id": "D7.2.2-c2",
+  "item": "D7.2.2",
+  "front": "What happens in `claude -p` when a call needs approval and nothing approves it?",
+  "back": "It is denied and the run continues. A green job can hide unfinished work, so check the result."
+ },
+ {
+  "id": "D7.2.2-c3",
+  "item": "D7.2.2",
+  "front": "What does `--bare` skip?",
+  "back": "Hooks, skills, subagents, MCP servers and `CLAUDE.md`. Don't use it if a hook is your guardrail."
+ },
+ {
+  "id": "D7.2.2-c4",
+  "item": "D7.2.2",
+  "front": "Why is a headless run on a stranger's branch dangerous?",
+  "back": "It runs the hooks and MCP servers of that branch without a trust question."
+ },
+ {
+  "id": "D7.2.2-c5",
+  "item": "D7.2.2",
+  "front": "When is `bypassPermissions` acceptable?",
+  "back": "In a disposable, isolated container without secrets and with limited network access."
+ }
+]

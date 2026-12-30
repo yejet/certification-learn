@@ -1,0 +1,186 @@
+---
+id: D3.5
+domain: D3
+title: Retrieval Architecture Selection
+summary: Whether you can choose between a pre-built RAG pipeline, agentic search and full-corpus context from the corpus, the queries, and the latency and cost limits, and then configure contextual retrieval and a fallback when you index.
+items:
+  - id: D3.5.1
+    title: Choose a RAG pipeline, agentic search or full-corpus context
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.5.2
+    title: Configure contextual retrieval and fallback
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.5.1">
+
+<Rules>
+- **Small, stable and reused corpus: put all of it in the context,** with prompt caching. Anthropic's post gives about 200,000 tokens (some 500 pages) as the size below which you may not need retrieval.
+- **Large corpus, many similar questions, tight latency: a pre-built RAG pipeline.** The work is done at index time, and a query is one fast search.
+- **Questions that need several steps, or content that changes by the hour: agentic search.** The agent reads the live source and decides what to open next.
+- **Agentic search pays with turns.** Each step is a model call. With a limit of one or two seconds, it rarely fits.
+- **An index is a copy.** It gets stale, and it needs its own permissions, refresh and deletion.
+- **Fitting in the window isn't the only test.** Cost per query, time to first token and attention in long inputs also count.
+- **Hybrids are normal:** a small core always loaded, an index for the bulk, and search tools for the exceptions.
+</Rules>
+
+### The three options
+
+| | Full-corpus context | Pre-built RAG pipeline | Agentic search |
+|---|---|---|---|
+| When the work happens | Never: the model reads everything | At index time | At query time |
+| Corpus size | Small enough for the window, with margin | Large to very large | Any size that tools can search or navigate |
+| Rate of change | Low: each change rewrites the cache | Moderate: needs an ingestion process | High: always reads the present state |
+| Question type | Anything, also "compare all of them" | Lookup: the answer sits in a few passages | Multi-step, exploratory, follows references |
+| Latency per query | Low with a warm cache, high without | Low and predictable | High and variable |
+| Cost per query | Tokens of the whole corpus, cheap if cached | A few thousand tokens | Several model turns |
+| Main failure | Attention in long input; growth | The right chunk isn't retrieved | Wrong path, stops early, too many turns |
+| You operate | Almost nothing | Chunking, embeddings, index, refresh, access filters | Tools, limits on turns, permissions |
+
+### Read the scenario in this order
+
+1. **Size and growth.** 90,000 tokens and stable: full context is the simplest design. 90,000 today and doubling each quarter: plan the index now.
+2. **Freshness.** If an answer from yesterday's copy is wrong, an index with a nightly refresh fails, whatever its recall. Read the source directly.
+3. **Question shape.** *"What is the notice period in contract 4471?"* is one lookup. *"Why did we change the supplier, and who approved it?"* follows a trail through mails, minutes and orders. One similarity search doesn't plan the second question from the first answer.
+4. **Latency and volume.** 50 queries per second under one second: a pipeline. Ten analysts who wait two minutes: agentic. With high volume, multiply the cost too: tokens per question × price × questions. Cached tokens are cheap but not free, so 150,000 cached tokens can cost more per question than 4,000 uncached ones.
+5. **Permissions.** With full context, all callers see everything in the prompt. With an index, filter by the user's rights **before** the search returns. With agentic search over live systems, the source applies its own rights if the tool acts for the user.
+
+### Why agentic search isn't "RAG with more steps"
+
+In a pipeline, the application searches once, before the model starts. With agentic search, the model has tools such as `grep`, `list_folder`, `search`, `open_page`, sees each result and decides on the next step. Anthropic's [post on context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) calls this just-in-time context: keep light references (paths, IDs, links) and load the content when it's needed. It avoids stale indexes, and the post says plainly that exploring at run time is slower than using data prepared in advance.
+
+Structure helps it. Code, wikis and folders with good names give the agent something to navigate. A million scanned PDFs named `scan_00417.pdf` don't.
+
+An agent can also have the index as one of its tools. Then "agentic or RAG" isn't the choice; the choice is who decides when and how often to search. Foundations covers exploration of a codebase ([CCAR-F D5.4](../../../ccar-f/skills/d5-4/)).
+
+### Full context, done properly
+
+- Put the corpus in the static prefix and mark it for caching. Then the question comes after it.
+- Compare the traffic with the cache lifetime. A corpus of 150,000 tokens asked twice a day is processed in full each time.
+- Test questions whose answer is in the middle, and questions that must combine distant parts.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/context-windows">
+
+The 200,000-token figure comes from a post of September 2024. Most current models have a window of one million tokens, so more material *fits*. The docs still warn that accuracy and recall degrade as the token count grows. Treat the figure as a guide to simplicity and not as a technical limit.
+
+</Outside>
+
+<Trap>
+
+Vector search as the default for "company documents". If the stem says 60 pages, stable, and thousands of questions a day, an index adds chunking errors and operation to a problem that a cached prompt solves.
+
+</Trap>
+
+<Trap>
+
+Agentic search because it's more modern, with a stated limit of 800 ms. Count the turns: three model calls don't fit, whatever their quality.
+
+</Trap>
+
+</Item>
+
+<Item id="D3.5.2">
+
+<Rules>
+- **Add context to each chunk before you index it:** 50–100 tokens that say which document and part it comes from. Add them for the embedding **and** for the BM25 index.
+- **Combine embeddings with BM25.** Embeddings find meaning; BM25 finds exact strings, such as error codes, article numbers and names.
+- **Then rerank:** a wide first search (150 in Anthropic's test), and the best 20 to the model.
+- **Contextualizing costs at index time,** not per query. Reranking adds a small step to each query.
+- **Define what happens when search fails.** Weak results, no results and an unavailable index are three cases with three answers.
+- **Never fall back in silence** to the model's own knowledge. Say what was searched and what's missing.
+- **Tune with a set of questions and known passages.** The published figures come from Anthropic's corpora, not yours.
+</Rules>
+
+### The problem that contextual retrieval solves
+
+A chunk says: "The rate rises to 4.1% after the third year." Which product, which country, which edition? The heading that said so is in another chunk. Neither the embedding nor BM25 can match "fixed mortgage, Portugal, 2026 edition".
+
+[Contextual retrieval](https://www.anthropic.com/engineering/contextual-retrieval) has Claude write a short context for each chunk, from the full document, at index time:
+
+> From the 2026 price list for fixed-rate mortgages in Portugal, section on early years. The rate rises to 4.1% after the third year.
+
+With prompt caching, the document is loaded once and reused for each of its chunks, so the one-time cost stays low. A generic summary of the document added to all chunks gave much smaller gains in the same tests.
+
+| Configuration (Anthropic's tests) | Failure to retrieve in the top 20 | Reduction |
+|---|---|---|
+| Embeddings only | 5.7% | – |
+| Contextual embeddings | 3.7% | 35% |
+| + contextual BM25 | 2.9% | 49% |
+| + reranking | 1.9% | 67% |
+
+The metric is 1 minus recall@20: the share of relevant documents missing from the top 20 results, as an average over several kinds of corpus. It isn't the share of wrong answers. Learn the order and what each layer adds. The exact figures belong to those tests.
+
+### Match the layer to the failure
+
+| Failure in your eval | Layer to add or change |
+|---|---|
+| The query has a code or a name, and the results are only "similar" | BM25 next to the embeddings |
+| The chunk is right but anonymous: wrong year, wrong product | Contextualized chunks, plus metadata filters |
+| The right chunk is found at position 60 | Reranking |
+| The right chunk is found, but half of the clause is in the next one | Chunk boundaries and overlap |
+| The document was updated yesterday | Refresh process, not ranking |
+| The user sees passages without having the rights | Access filter in the search |
+
+### Put it in the latency budget
+
+At query time you have: embedding of the query, two searches in parallel, fusion of the results, reranking, and generation. Under a hard limit, decide with measurements:
+
+- Contextualized chunks and hybrid search add almost nothing per query. Keep them first.
+- Reranking is the flexible part: fewer candidates make it faster.
+- Fewer chunks to the model lower the time to first token. In Anthropic's test, 20 were better than 10 or 5, so check the loss.
+
+```python
+def retrieve(query, user):
+    allowed = acl_filter(user)                       # rights before ranking
+    dense = vectors.search(embed(query), k=150, where=allowed)
+    exact = bm25.search(query, k=150, where=allowed)
+    fused = rank_fusion(dense, exact)[:150]          # merge and remove duplicates
+    try:
+        return rerank(query, fused, timeout=0.3)[:20]
+    except TimeoutError:
+        return fused[:20]                            # weaker order, still an answer
+```
+
+### Fallbacks
+
+"Fallback" here means what the system does when the first way of retrieving isn't good enough or isn't available. Design it for each case:
+
+| Case | Signal | Fallback |
+|---|---|---|
+| Weak results | Best reranker score under a threshold from your eval | Rewrite the query, widen the search, or give an agent the search tools for this one request |
+| No results | Zero hits with valid filters | Say that nothing was found, and where you looked. Ask or hand over |
+| Reranker slow or down | Timeout | Use the fused order, and record it |
+| Vector index down | Error | BM25 only, marked as degraded |
+| Stale index | Age of the index over the limit | Read the source directly, or state the date |
+
+A good pattern for mixed traffic: **pipeline first, agentic search as the fallback** for questions where the pipeline's confidence is low. The 90% of simple questions stay fast, and the difficult 10% get more turns.
+
+Record which path answered. Otherwise a permanent fallback looks like normal service (D3.4).
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/search-results">
+
+To cite passages from your own search, return them as `search_result` blocks with a source, a title and text, and enable citations on them. It works from a tool result or directly in a user message. Citations can't be combined with structured outputs in the same request. Anthropic has no embedding model of its own, so the choice of embeddings is part of your design.
+
+</Outside>
+
+<Trap>
+
+A better embedding model for a query like "error TS-4410". Similarity isn't identity: it brings neighbors such as TS-4401. Exact terms need BM25 or another lexical index.
+
+</Trap>
+
+<Trap>
+
+Falling back to "answer from general knowledge" when nothing was found. It hides the miss in fluent text. In a regulated scenario, that's the failure and not the fallback.
+
+</Trap>
+
+<Basics title="BM25 and embeddings">
+
+BM25 ranks documents by the words that they share with the query, giving more weight to rare words. An embedding turns text into a vector, and similar meanings have near vectors. Rank fusion joins two ordered lists into one.
+
+</Basics>
+
+</Item>

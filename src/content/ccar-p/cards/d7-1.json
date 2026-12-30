@@ -1,0 +1,62 @@
+[
+ {
+  "id": "D7.1.1-c1",
+  "item": "D7.1.1",
+  "front": "What can a Claude Code plugin contain?",
+  "back": "Skills, commands, subagents, hooks, MCP configuration and more, in one directory with a version."
+ },
+ {
+  "id": "D7.1.1-c2",
+  "item": "D7.1.1",
+  "front": "Plugin, marketplace, managed settings: who does what?",
+  "back": "The plugin bundles, the marketplace offers, managed settings install and force."
+ },
+ {
+  "id": "D7.1.1-c3",
+  "item": "D7.1.1",
+  "front": "A fix was merged but users keep the old plugin. Most likely cause?",
+  "back": "The `version` in the manifest didn't change."
+ },
+ {
+  "id": "D7.1.1-c4",
+  "item": "D7.1.1",
+  "front": "Which fields does Claude Code ignore in a plugin's agent file?",
+  "back": "`permissionMode`, `hooks` and `mcpServers`, among others. Limit the agent with `tools`."
+ },
+ {
+  "id": "D7.1.1-c5",
+  "item": "D7.1.1",
+  "front": "What do you remove from a team's workflow before you package it?",
+  "back": "Local paths, names, project keys and credentials."
+ },
+ {
+  "id": "D7.1.2-c1",
+  "item": "D7.1.2",
+  "front": "Which controls belong to the center?",
+  "back": "Those whose failure harms the whole company: secrets, bypass mode, sources of plugins and MCP servers, the audit hook."
+ },
+ {
+  "id": "D7.1.2-c2",
+  "item": "D7.1.2",
+  "front": "Why does a managed allow list not limit developers?",
+  "back": "Lists from all levels are merged. You need `allowManagedPermissionRulesOnly`."
+ },
+ {
+  "id": "D7.1.2-c3",
+  "item": "D7.1.2",
+  "front": "What side effect does `allowManagedPermissionRulesOnly` have?",
+  "back": "It also drops the ask and deny rules of projects and users. Move the needed ones into managed settings first."
+ },
+ {
+  "id": "D7.1.2-c4",
+  "item": "D7.1.2",
+  "front": "`extraKnownMarketplaces` or `strictKnownMarketplaces`?",
+  "back": "The first registers a catalog. The second limits which marketplaces users can add, install from and load. It doesn't block `--plugin-dir`."
+ },
+ {
+  "id": "D7.1.2-c5",
+  "item": "D7.1.2",
+  "front": "Order of settings, from strongest to weakest?",
+  "back": "Managed, command line, local project, shared project, user. A deny at any level wins."
+ }
+]

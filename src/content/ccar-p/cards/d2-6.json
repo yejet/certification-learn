@@ -1,0 +1,68 @@
+[
+ {
+  "id": "D2.6.1-c1",
+  "item": "D2.6.1",
+  "front": "What does the effort level affect?",
+  "back": "Text, tool calls and thinking, so quality, cost and latency change together. It guides; `max_tokens` is the hard limit."
+ },
+ {
+  "id": "D2.6.1-c2",
+  "item": "D2.6.1",
+  "front": "How do you find the right effort level?",
+  "back": "Take the lowest level that passes the quality threshold and stays inside the latency limit, measured on your own cases."
+ },
+ {
+  "id": "D2.6.1-c3",
+  "item": "D2.6.1",
+  "front": "When does more effort not help?",
+  "back": "When information is missing or wrong, or when the instruction is vague."
+ },
+ {
+  "id": "D2.6.1-c4",
+  "item": "D2.6.1",
+  "front": "Answers at high effort end with `max_tokens`. What do you do?",
+  "back": "Raise the output limit. Thinking counts toward it."
+ },
+ {
+  "id": "D2.6.1-c5",
+  "item": "D2.6.1",
+  "front": "When does \"low effort first, high effort for failures\" work?",
+  "back": "When a check, such as a test suite, can tell good results from bad ones."
+ },
+ {
+  "id": "D2.6.2-c1",
+  "item": "D2.6.2",
+  "front": "Old tool results fill the window and can be fetched again. Which strategy?",
+  "back": "Context editing."
+ },
+ {
+  "id": "D2.6.2-c2",
+  "item": "D2.6.2",
+  "front": "Facts are needed in a new session next week. Which strategy?",
+  "back": "The memory tool: files outside the window."
+ },
+ {
+  "id": "D2.6.2-c3",
+  "item": "D2.6.2",
+  "front": "One long dialog is near the limit and its thread matters. Which strategy?",
+  "back": "Compaction, at a natural break and with instructions for what the summary must contain."
+ },
+ {
+  "id": "D2.6.2-c4",
+  "item": "D2.6.2",
+  "front": "Why combine compaction with memory?",
+  "back": "The summary holds the story, and the memory file holds exact values that a summary could lose."
+ },
+ {
+  "id": "D2.6.2-c5",
+  "item": "D2.6.2",
+  "front": "Which tool results should be excluded from clearing?",
+  "back": "Those that can't be produced again, such as a code that is issued only once."
+ },
+ {
+  "id": "D2.6.2-c6",
+  "item": "D2.6.2",
+  "front": "Who executes the file commands of the memory tool?",
+  "back": "Your application. So it has to check paths and separate users and tenants."
+ }
+]

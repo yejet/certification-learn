@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D4.5.1-q1",
+    "item": "D4.5.1",
+    "kind": "single",
+    "stem": "Trace of a support assistant at a bicycle manufacturer:\n\n```text\nuser       \"What torque for the stem bolts on the 2026 Ridge?\"\nretrieval  k=4 -> [Ridge 2023 manual p.41, Ridge 2023 manual p.12, Care guide, Warranty]\nmodel      stop_reason=end_turn  \"Tighten the stem bolts to 6 Nm (Ridge manual, p. 41).\"\n```\n\nPage 41 of the 2023 manual says 6 Nm. The 2026 manual says 5 Nm and has been in the index for months. What is the root cause?",
+    "options": [
+      {"text": "Hallucination: the model stated a torque that isn't correct for the bicycle in the question", "correct": false, "why": "The value stands on the cited page. The model reported its source faithfully."},
+      {"text": "Retrieval: the 2026 manual is in the index, and the search returned the 2023 edition instead", "correct": true, "why": "The needed page never reached the context. This is the first step that went wrong."},
+      {"text": "Model mismatch: a stronger model would have known the torque for the 2026 edition by itself", "correct": false, "why": "The model shouldn't answer from memory here, and the right page wasn't available to it."},
+      {"text": "Tool error: the search call failed, and the assistant continued with a result from its cache", "correct": false, "why": "The trace shows a successful call with four hits. They're the wrong ones."}
+    ]
+  },
+  {
+    "id": "D4.5.1-q2",
+    "item": "D4.5.1",
+    "kind": "single",
+    "stem": "Trace of a billing agent:\n\n```text\n14:03:20 tool  list_open_invoices(customer=5521)  duration=30000ms  -> []   is_error=false\n14:03:51 model \"You have no open invoices.\"\n```\n\nAll other calls to this tool take 200 to 400 ms. The invoice system had an outage at 14:03, and the customer has three open invoices. Which cause does the trace support?",
+    "options": [
+      {"text": "Tool error: a call that ran into the time limit came back as a successful result with an empty list", "correct": true, "why": "Thirty seconds, an outage and an empty list without an error flag fit together. The model had no sign of a failure."},
+      {"text": "Hallucination: the agent said that there are no invoices without any support in its context", "correct": false, "why": "The empty list supports the sentence. The support was false."},
+      {"text": "Prompt: the instructions don't say that the agent has to be careful with financial statements", "correct": false, "why": "Care doesn't help when the failure looks exactly like a valid result."},
+      {"text": "Retrieval: the search for invoices used a query that didn't match any of the three documents", "correct": false, "why": "It was an exact lookup by customer number, and it failed because of the outage."}
+    ]
+  },
+  {
+    "id": "D4.5.1-q3",
+    "item": "D4.5.1",
+    "kind": "single",
+    "stem": "A tax assistant gives a wrong allowance. The logged context contains the current guideline with the correct value of 1,250 EUR, no other document mentions an allowance, and the tool results are right. The answer says 1,400 EUR without a source. In ten replays with the same input, the assistant says 1,250 EUR seven times and three times another amount that stands nowhere. What does this evidence show?",
+    "options": [
+      {"text": "Retrieval failure, because a correct guideline should lead to a correct answer in every run", "correct": false, "why": "The guideline was found and passed on. Retrieval did its part."},
+      {"text": "Tool error, because amounts that change between runs come from an unstable data source", "correct": false, "why": "The input was the same in each replay. The variation arises in the answer."},
+      {"text": "Conflict in the prompt, because the assistant had to choose between two different allowances", "correct": false, "why": "Only one document mentions an allowance, so there was nothing to choose."},
+      {"text": "Hallucination, because the stated amounts have no support in a context that has the right one", "correct": true, "why": "The claim is unsupported although the source was visible. This points to grounding measures."}
+    ]
+  },
+  {
+    "id": "D4.5.1-q4",
+    "item": "D4.5.1",
+    "kind": "single",
+    "stem": "An airline's assistant answers baggage questions. For partner flights it sometimes applies the airline's own rule and sometimes that of the partner. In every trace, both rules are in the context, complete and up to date. The answers quote the rule they use correctly. The system prompt says: \"Answer according to the baggage rules.\" Which diagnosis fits?",
+    "options": [
+      {"text": "Hallucination, since the assistant sometimes states a rule that doesn't apply to the flight", "correct": false, "why": "Both rules exist and are quoted correctly. Nothing is invented."},
+      {"text": "Retrieval failure, since the search returns a document that isn't relevant for partner flights", "correct": false, "why": "Both rules can be relevant. Which one has priority isn't a question that the search can settle."},
+      {"text": "Prompt failure, since no instruction says which rule applies when both are in the context", "correct": true, "why": "The behavior stays within the instructions. The missing precedence explains the change from case to case."},
+      {"text": "Model mismatch, since a stronger model would recognize the right rule from its knowledge", "correct": false, "why": "The priority is a business decision. A stronger model could only guess it more consistently."}
+    ]
+  },
+  {
+    "id": "D4.5.1-q5",
+    "item": "D4.5.1",
+    "kind": "multi",
+    "stem": "A coordinator sends three subagents to examine suppliers. The final report calls supplier Norvik \"without findings\". The trace of the Norvik subagent shows: brief \"Check Norvik\", 2 of 6 searches ended with a rate limit error, return value \"No issues found.\" The other two briefs contained a list of sanctions registers; this one didn't. Which two failures does the trace show? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The brief left out the registers, so the subagent didn't know what it had to check.", "correct": true, "why": "A subagent sees only its brief. The other two received the list."},
+      {"text": "The coordinator invented the statement about Norvik without any basis in the results.", "correct": false, "why": "The statement repeats what the subagent returned."},
+      {"text": "The report upward hid that a third of the searches had failed, so it looked complete.", "correct": true, "why": "\"No issues found\" without the failed searches turns a partial result into a complete one."},
+      {"text": "The model of the subagent is too weak to assess suppliers and needs a higher tier.", "correct": false, "why": "Nothing shows a reasoning problem. Failed searches and a poor brief explain the result."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q1",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "An assistant for building codes gives outdated answers. Traces show that for 80% of the wrong answers the current section is in the index but at rank 8 to 15, while the five best hits go into the context. When an engineer inserts the right section by hand, the answers are correct in 19 of 20 cases. The latency budget has 400 ms left. Which correction fits the evidence?",
+    "options": [
+      {"text": "Add to the prompt that the assistant must use the current section of the code in every case", "correct": false, "why": "The current section isn't in the context, so the instruction can't be followed."},
+      {"text": "Move the assistant to a higher model tier, which handles old and new sections with more care", "correct": false, "why": "With the right section, the present model is correct in 19 of 20 cases. The model isn't the limit."},
+      {"text": "Build the index again from the same documents, because the current sections can't be found", "correct": false, "why": "They are found, at rank 8 to 15. The order is the problem and not the content."},
+      {"text": "Fetch 20 candidates, rerank them by relevance, and pass only the best five on to the model", "correct": true, "why": "The right section is among the candidates and must move up. A reranking step can fit into the remaining 400 ms."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q2",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "A pension assistant answers from retrieved plan rules. When the rules don't cover a question, retrieval correctly returns nothing relevant, and the assistant still gives a precise answer that no document supports. When the rules do cover it, the answers are right. The prompt says: \"Always give the member a complete answer.\" What should be changed first?",
+    "options": [
+      {"text": "Raise the number of retrieved passages from 5 to 20, so that something relevant is included", "correct": false, "why": "The rules don't cover these questions. More passages bring more irrelevant text."},
+      {"text": "Allow and require \"the rules don't say\", and ask for a supporting quote before each claim", "correct": true, "why": "The instruction forces an answer where there is none. A way out and a duty to quote remove the cause."},
+      {"text": "Add a tool that lets the assistant search the internet when the plan rules contain no answer", "correct": false, "why": "General pages don't state the rules of this plan. The invention would only get a source that looks right."},
+      {"text": "Raise the effort level, so that the assistant thinks longer about questions without a rule", "correct": false, "why": "More thinking doesn't create the missing rule, and the instruction to be complete remains."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q3",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "In an agent that books freight, `get_rates` returns `{\"rates\": []}` both when no carrier serves a route and when the carrier API is down. During outages, the agent tells customers that the route isn't served. A colleague proposes this line for the system prompt: \"If there are no rates, try again twice, then apologize.\" Which correction addresses the first wrong step?",
+    "options": [
+      {"text": "Have the tool report an outage as an error with its cause, and keep `[]` for unserved routes", "correct": true, "why": "The information is lost in the tool. If the two cases look different, the agent can react to each."},
+      {"text": "Adopt the line, because two more attempts are enough to bridge most of the short outages", "correct": false, "why": "Unserved routes would be tried three times for nothing, and in a longer outage the agent still can't explain what happened."},
+      {"text": "Let a second agent check every statement about unserved routes before the customer sees it", "correct": false, "why": "The second agent reads the same empty list and can't tell the cases apart either."},
+      {"text": "Store the rates of the last week, and answer from this copy whenever the list is empty", "correct": false, "why": "Unserved routes and outages remain mixed, and customers could get prices that are no longer valid."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q4",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "An engineering firm's agent fails on load calculations with more than three dependent steps. Traces show the right standards, right input values and a clear instruction. Replays with the correct context give the same type of error in 9 of 10 runs. With a higher effort level for this step, 9 of 10 runs are right. Simple calculations, 85% of the volume, are correct today. Costs matter. What is the right correction?",
+    "options": [
+      {"text": "Move the complete agent to the highest tier and effort, so that no calculation can fail again", "correct": false, "why": "85% of the work is already right. It would become more expensive without a benefit."},
+      {"text": "Write the steps of such a calculation into the system prompt for all of the requests", "correct": false, "why": "The instruction is already clear, and the text would be sent with every simple request."},
+      {"text": "Raise the effort for the calculations with many steps, and leave the other requests as they are", "correct": true, "why": "The replay confirms that the setting is the limit for this step. The change stays where the failure is."},
+      {"text": "Improve retrieval, so that the agent receives more standards for the difficult calculations", "correct": false, "why": "The right standards were in the context in the failing cases."}
+    ]
+  },
+  {
+    "id": "D4.5.2-q5",
+    "item": "D4.5.2",
+    "kind": "single",
+    "stem": "An incident review for a hotel assistant finds two things. A new release of the price tool returns net prices in a field that used to hold gross prices. The system prompt has never said that prices must include tax. Since the release, every price quoted is too low. The team has time for one change today and one next week. What should come first?",
+    "options": [
+      {"text": "The line in the prompt, because a prompt can be changed faster than a tool, and helps at once", "correct": false, "why": "The model would present the net value as a price including tax, or guess a tax rate. The field stays wrong."},
+      {"text": "A check by a second model of whether each price seems plausible for the season and the hotel", "correct": false, "why": "Net prices look plausible. The check would miss most of them and add latency."},
+      {"text": "A new evaluation suite for prices, because every change needs a measurement before it's made", "correct": false, "why": "The suite is a good follow-up. Meanwhile, customers would keep getting wrong prices from a known cause."},
+      {"text": "The meaning of the field in the tool, because this is where the correct value was lost", "correct": true, "why": "It's the first wrong step and explains why the errors began with the release. The line in the prompt can follow."}
+    ]
+  }
+]

@@ -1,0 +1,145 @@
+---
+id: D5.3
+domain: D5
+title: Risk Assessment and Ranking
+summary: Whether you can find the risks of a proposed deployment across four categories and rank them by exposure instead of by how alarming they sound.
+items:
+  - id: D5.3.1
+    title: Identify the risk categories of a deployment
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.3.2
+    title: Rank risks by exposure
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.3.1">
+
+<Rules>
+- **Four categories, every time:** attack surface, failure modes, token and quota exhaustion, dependency and supply-chain risk.
+- **Attack surface** needs an adversary. **Failure modes** happen with everyone behaving well.
+- **Quota is shared.** Rate limits apply to the organization, so one workload can starve another.
+- **Everything that can change without your deploy is a dependency:** the model version, an MCP server, an unpinned Skill, a prompt in a shared repository.
+- **Silent failures are the ones to look for:** a wrong answer with status 200, a truncated output, a refusal nobody counts.
+- **Write a risk as cause → event → impact**, with a number where you have one. "Hallucinations" isn't a risk statement.
+</Rules>
+
+### The four categories, with questions
+
+| Category | Ask about the design | Typical findings |
+|---|---|---|
+| **Attack surface** | Who can write to the context? What can the agent change or send? Whose identity does it use? | Indirect injection, access to other tenants' data, over-broad token, secrets in the context |
+| **Failure modes** | What if the model is wrong, slow, declines, or stops early? What if a tool half-succeeds? | Confident wrong answer, duplicated write, endless loop, `max_tokens` cut, unhandled refusal |
+| **Token and quota exhaustion** | What sets the size of a request? Who shares the limit? What stops a loop? | A long document fills the budget, a report job takes the interactive traffic's quota, retries multiply load |
+| **Dependency and supply chain** | What do we run or call that somebody else controls? What happens on the day it changes or disappears? | Model retirement, MCP server outage, unpinned Skill, single region or provider |
+
+One event can touch two categories. A user who sends enormous documents on purpose is an attack that shows up as exhaustion. Put it where the control sits, here limits per user and per request, and move on.
+
+### Product facts that turn into risks
+
+- **Shared limits.** Rate limits are [enforced for the organization](https://platform.claude.com/docs/en/api/rate-limits) and describe a maximum, not a guaranteed minimum. You can set lower limits per workspace, which protects the others. Requests for US-only and global inference draw from the same pool.
+- **Spend limits stop traffic.** When a limit is reached, requests fail until access resumes. That's a safety net for cost and an outage for users, so alert well before.
+- **Models retire.** Requests to a retired model fail. For publicly released models, Anthropic gives [at least 60 days' notice](https://platform.claude.com/docs/en/about-claude/model-deprecations). Bedrock and the Google-managed surface set their own dates.
+- **Refusals are successful responses** (D5.1.2), so an error-rate alert misses them.
+- **Agent budgets.** The Agent SDK accepts a turn limit, and Managed Agents sessions accept a budget. A budget caps the cost; it doesn't restrict what the agent does before the cap.
+
+### Worked example
+
+Proposal from a travel company: an agent rebooks passengers after a cancellation. It reads airline emails, calls a community MCP server for fares, and books with a corporate card. It uses the same API organization as the nightly report job. There's no turn limit. The model it names has an announced retirement date in ten weeks.
+
+| # | Risk statement | Category |
+|---|---|---|
+| 1 | A forged airline email steers the agent into a fraudulent booking, and the card is charged | Attack surface |
+| 2 | A timeout after booking leads to a second booking for the same passenger | Failure mode |
+| 3 | A storm cancels 300 flights during the report job, and rebooking requests get 429 errors when they matter most | Quota |
+| 4 | A search that never finds a fare loops until the spend limit stops all products | Quota, failure mode |
+| 5 | The operator of the fare server changes a result format or a price field, and nobody reviews it | Supply chain |
+| 6 | In ten weeks, requests to the model fail | Dependency |
+
+The proposal's own risk section said: "The model could hallucinate." That's true of any design, and it leads to no decision. Each line above points at a component and a control.
+
+### Gaps that reviewers miss
+
+- The **subagents**: do the limits and permissions of the main agent apply to them?
+- The **retry layers**: if SDK, wrapper and queue each try three times, one request can become 27 calls to a struggling service.
+- The **observability store**: exported prompts copy personal data into a system with other access rules.
+- The **people**: approval queues with no owner, or a single person who knows how to stop the agent.
+
+<Trap>
+An answer that lists five kinds of attack and no failure mode looks thorough. The guide names four categories. If the design has no turn limit and a shared quota, a list with only security risks is incomplete.
+</Trap>
+
+</Item>
+
+<Item id="D5.3.2">
+
+<Rules>
+- **Exposure = likelihood × impact, after the controls that exist today.** Planned controls don't count.
+- **Reachability comes first.** A path that nobody can reach has little exposure, however severe it sounds.
+- **Impact includes reversibility and spread:** one record or every tenant, undone in a minute or never.
+- **High frequency can beat high drama.** A small loss 400 times a day adds up to a large one.
+- **Low probability doesn't excuse a catastrophic, irreversible impact.** Treat it as a limit to respect, not as one more number to average.
+- **Rank first, then spend.** The cheapest fix may go first in the plan, but it doesn't move up in the ranking.
+- **Say how sure you are.** A guess with two decimals is still a guess.
+</Rules>
+
+This item is engineering judgment: Anthropic's docs describe threats and controls, not a scoring method.
+
+### Four questions per risk
+
+1. **Can it be reached** in this deployment, by whom, and how often are they there?
+2. **What stops it today?** Point to the configuration, not to the intention.
+3. **How bad is one occurrence:** money, people, legal duty, trust? Can it be undone?
+4. **How far does it spread,** and how soon would you notice?
+
+Detection time belongs to impact. A wrong price that you see in five minutes is a different risk from one that you see at the end of the quarter.
+
+### Example: rank these four
+
+An internal HR assistant answers policy questions for 6,000 employees. It's read-only, and it cites the handbook.
+
+| Risk | Reachable? | Frequency | One occurrence | Existing control |
+|---|---|---|---|---|
+| A. An outsider steals data through injection | Sources are written only by HR; no outgoing tools | Very rare | High | Closed sources, no egress |
+| B. An outdated policy is quoted as current | Yes, by everyone | About 40 answers a week, measured in a sample | Medium: wrong leave decisions, seen weeks later | None |
+| C. The assistant stalls during open enrollment, when the shared limit is used up | Yes, one week a year | Yearly, almost certain | Medium: delays | Phone line |
+| D. An employee sees another employee's case notes | Case notes sit in the same index, filtered by the prompt | Not observed, easy to do | High: personal data, can't be undone | A sentence in the prompt |
+
+**Ranking: D, B, C, A.**
+
+- **D** hasn't happened, but the only barrier is a sentence, 6,000 people can reach it, and disclosure can't be reversed.
+- **B** happens every week and nobody notices.
+- **C** is nearly certain but bounded, and there's a fallback.
+- **A** sounds worst and is last, because the path is missing two of its parts.
+
+If someone gives the assistant a web tool next month, A changes. A ranking is valid for one version of the design, so note what would change it.
+
+### When scores mislead
+
+A five-by-five matrix is quick, and it hides three things:
+
+- **Ties.** "2 × 5" and "5 × 2" both score 10. One is a rare catastrophe and the other a daily nuisance. They need different treatment.
+- **Combined risks.** Two medium findings can form one high path: a readable credential **and** an open network.
+- **Risk before and after controls.** Rank by what remains today. Report the risk without controls separately, so that people see what depends on a single one.
+
+### What to do with the top of the list
+
+| Response | Fits when | Example |
+|---|---|---|
+| Avoid | The feature isn't worth the exposure | Leave out the auto-send tool |
+| Reduce | A control on the path exists | Filter by user in the query, not in the prompt |
+| Transfer | Someone else is better placed to carry it | Contract or insurance; your users will still hold you responsible |
+| Accept | The remainder is small and has an owner and a review date | A yearly delay with a phone line |
+
+Acceptance is a decision by the person who owns the impact, in writing (D6.2). It isn't what happens when the team runs out of time.
+
+<Trap>
+The option that ranks "prompt injection" first isn't automatically right. Check whether untrusted content exists and whether the agent can do anything with it. In a read-only tool with closed sources, a frequent wrong answer or a missing access filter ranks higher.
+</Trap>
+
+<Trap>
+"We plan to add a rate limit before launch" doesn't lower the exposure in the assessment. A limit counts once it's configured and tested.
+</Trap>
+
+</Item>

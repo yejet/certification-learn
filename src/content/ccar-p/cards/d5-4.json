@@ -1,0 +1,14 @@
+[
+  {"id": "D5.4.1-c1", "item": "D5.4.1", "front": "Which two questions decide where a gate goes?", "back": "Can the effect be undone, and what does a mistake cost?"},
+  {"id": "D5.4.1-c2", "item": "D5.4.1", "front": "When is an effect really reversible?", "back": "When someone notices the mistake and can undo it in time, at a reasonable cost."},
+  {"id": "D5.4.1-c3", "item": "D5.4.1", "front": "Why bind an approval to a fingerprint of the arguments?", "back": "So that exactly what the person saw is what runs. Changed arguments need a new approval."},
+  {"id": "D5.4.1-c4", "item": "D5.4.1", "front": "Agent SDK: why might `can_use_tool` never be called for a tool?", "back": "An earlier step, such as `allowed_tools` or the permission mode, has already approved the call."},
+  {"id": "D5.4.1-c5", "item": "D5.4.1", "front": "Agent SDK: where does a check belong that must always run?", "back": "In a `PreToolUse` hook. Its deny applies even in `bypassPermissions`."},
+  {"id": "D5.4.1-c6", "item": "D5.4.1", "front": "Managed Agents: does the policy `auto` count as human approval?", "back": "No. The docs say that it isn't a human checkpoint. Use `always_ask`."},
+  {"id": "D5.4.2-c1", "item": "D5.4.2", "front": "How do you keep a gate from stopping the whole workflow?", "back": "Gate the single step, prepare everything beforehand, and let independent work go on."},
+  {"id": "D5.4.2-c2", "item": "D5.4.2", "front": "An approval takes hours. What happens to the process?", "back": "Save the state outside the process, end it, and resume the session after the decision."},
+  {"id": "D5.4.2-c3", "item": "D5.4.2", "front": "Nobody answers an approval request. What follows?", "back": "No execution, and an escalation. Silence isn't consent."},
+  {"id": "D5.4.2-c4", "item": "D5.4.2", "front": "99% of the requests are approved unchanged. What does this suggest?", "back": "The gate covers low-risk cases. Raise the threshold or replace the gate with a constraint and a cap."},
+  {"id": "D5.4.2-c5", "item": "D5.4.2", "front": "Which hook decision pauses a call in an Agent SDK app without a terminal?", "back": "`defer`: the turn ends with `tool_deferred`, and the session is resumed later."},
+  {"id": "D5.4.2-c6", "item": "D5.4.2", "front": "An approval arrives after two days. What do you check before execution?", "back": "That the preconditions, such as price and stock, are still the approved ones."}
+]

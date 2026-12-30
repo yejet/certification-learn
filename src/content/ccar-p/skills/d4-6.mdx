@@ -1,0 +1,190 @@
+---
+id: D4.6
+domain: D4
+title: Cost and Latency Optimization
+summary: Whether you can split a bill and a response time into their parts, read cache usage correctly, attack the largest part first, and prove that the cheaper or faster version still meets the quality floor.
+items:
+  - id: D4.6.1
+    title: Find where cost and latency concentrate, including cache hit rates
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.6.2
+    title: Optimize without breaking the quality floor
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.6.1">
+
+<Rules>
+- **Split the bill into its token types before you choose a lever:** uncached input, cache writes, cache reads, output. Each has its own price.
+- **Total input = `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`.** `input_tokens` alone is only the part after the last cache breakpoint.
+- **Cache hit rate = cache reads ÷ total input.** Compute it from sums over many requests, by workload.
+- **Writes high and reads near zero → the prefix changes or expires.** You pay the write surcharge and never get the discount.
+- **Writes and reads both zero → nothing was cached:** no `cache_control`, or a prefix below the minimum length. No error is returned.
+- **Time to first token follows the input; the rest follows the output.** Caching shortens the first, not the second.
+- **Measure cost per completed task and latency at p95.** Price per token and the average hide retries and the tail.
+</Rules>
+
+### Price a workload
+
+A document assistant handles 50,000 requests per day. Prices for this exercise, per million tokens: input 3 USD, output 15 USD, cache write 1.25 × input, cache read 0.1 × input.
+
+| Tokens per request | Value | Cost per day |
+|---|---|---|
+| `input_tokens` | 1,200 | 180 USD |
+| `cache_creation_input_tokens` | 14,000 | **2,625 USD** |
+| `cache_read_input_tokens` | 0 | 0 USD |
+| `output_tokens` | 250 | 188 USD |
+
+- 88% of the bill is cache **writes**. The team "has caching on", and it costs 25% more than sending the prefix without caching.
+- A shorter answer or a cheaper output format touches 6% of the bill.
+- If the prefix became stable and 95% of it were read, the bill would fall from 2,993 to about 698 USD per day.
+
+Multipliers and prices change, and some models read the cache for less than 0.1 ×. Take them from the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing), and don't memorize the amounts.
+
+### Read the cache fields
+
+| Pattern in `usage` | Likely cause | Next check |
+|---|---|---|
+| Writes on every request, reads 0 | Something that changes sits before the breakpoint: timestamp, user name, unordered tool list | Compare two requests byte by byte, or use cache diagnostics |
+| Both 0 | Missing `cache_control`, or the prefix is too short for this model | Minimum length for the model |
+| Reads good, then writes after each pause | Entries expire between requests | Time between requests against the 5-minute or 1-hour lifetime |
+| Many parallel requests, all write | They started before the first response began, so there was no entry yet | Send one first, then the rest |
+| Reads dropped on the day of a release | The release changed tools, system prompt, thinking or effort settings, or the model | Release notes. The cache is separate for each model |
+| Hit rate 90%, and the bill is still high | Output or the number of turns dominates | Output tokens per task |
+
+With a write price of 1.25 × and a read price of 0.1 ×, caching pays from the first reuse: 1.25 + 0.1 is less than 2. Seen as a rate, it pays when more than about 22% of the cacheable tokens are read instead of written. The 1-hour lifetime costs 2 × to write and needs at least two reads.
+
+```python
+def cache_hit_rate(usages):
+    read = sum(u.cache_read_input_tokens or 0 for u in usages)
+    written = sum(u.cache_creation_input_tokens or 0 for u in usages)
+    fresh = sum(u.input_tokens for u in usages)
+    return read / (read + written + fresh)
+```
+
+Placing breakpoints is the topic of [D2.5](../d2-5/). Here the task is to see in the numbers that the placement doesn't work.
+
+### Split the latency
+
+| Part | Grows with | Visible as |
+|---|---|---|
+| Waiting and retries | Rate limits, client backoff | Time before the successful attempt |
+| Time to first token | Uncached input, thinking before the first text, model | TTFT |
+| Generation | Output tokens, including thinking | Total time minus TTFT |
+| Tools | Slow services, calls in sequence | Gaps between model requests |
+| Turns | Number of round trips | Requests per task |
+
+Look at the slow requests, not at the average. If p50 is 4 s and p95 is 38 s, open the traces of the slowest 5%. They often share one cause: a tool, a retry chain, or very long documents.
+
+Streaming improves what the user **perceives**, because text appears earlier. The total time stays the same, so it doesn't help a step that needs the complete answer.
+
+### Where to get the data
+
+<Outside source="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api">
+
+The **Usage and Cost Analytics API** (beta) reports tokens and cost for an organization by model, workspace, API key, actor and more. On the cost endpoint, `group_by[]=token_type` splits the bill into its five token types: uncached input, two kinds of cache writes, cache reads, output. It doesn't know your features or tasks, so log a task ID and the `usage` object in your own application as well.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics">
+
+**Cache diagnostics** compares a request with the previous one and names the first difference: `model_changed`, `system_changed`, `tools_changed` or `messages_changed`. No reported difference together with zero reads means that the entry expired or the prefix was too short. It's documented for the Claude API and for Claude Models on Google Cloud (Anthropic managed). On other surfaces, compare the serialized requests yourself.
+
+</Outside>
+
+<Trap>
+"`input_tokens` is only 1,200, so our prompts are small." With caching, this field leaves out everything before the last breakpoint. The real input in the example is 15,200 tokens.
+</Trap>
+
+<Trap>
+Treating the hit rate as the goal. A padded prefix raises the rate and the bill. The goal is cost per completed task; the hit rate explains it.
+</Trap>
+
+</Item>
+
+<Item id="D4.6.2">
+
+<Rules>
+- **First the levers that don't touch quality:** caching, fewer unneeded tokens, batch for work that nobody waits for. Then effort, model tier and routing.
+- **Attack the largest part.** Halving 6% of the bill saves 3%.
+- **Write the quality floor as a test before you optimize:** metric, slice, value, and how certain you need to be.
+- **One lever at a time, with the regression suite after each.** Savings add up, and so do small losses.
+- **Batch: half the token price, results within 24 hours, no promise of speed.** Good for evaluations, backfills and reports.
+- **`max_tokens` is a safety limit, not a savings lever.** The model doesn't see it, and a cut-off answer is paid for and repeated.
+- **A failed cheap attempt isn't cheap.** Count the retry, the escalation and the human correction.
+</Rules>
+
+### Match the lever to the part that dominates
+
+| Dominant part | Levers, in this order | What it costs |
+|---|---|---|
+| Repeated uncached input | Stable prefix, breakpoint at its end | Nothing in quality |
+| Cache writes after pauses | 1-hour lifetime, or keep the entry warm | Higher write price, or extra requests |
+| Long unique input | Better retrieval, remove unused tool definitions, clear old tool results | Risk of dropping something needed: measure |
+| Output | Ask for the answer you will read, structured fields, lower effort | Possible loss on hard cases |
+| Many turns | Combine calls, run independent tools in parallel, better tool results | Engineering work |
+| Price of the tier | Route simple cases to a smaller model | Router errors, a second configuration to maintain |
+| Unattended volume | [Message Batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing) | Up to 24 hours of delay |
+
+For latency the list is similar, with two differences. Parallel tool calls and fewer turns often bring more than a faster model. And batch makes latency worse.
+
+### Caching for latency: warm the entry early
+
+The first request after a deployment or a quiet night pays for writing the prefix, in money and in time. To avoid that, send a **pre-warm request** before the users arrive.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">
+
+- Set `max_tokens: 0`. The API reads the prompt, writes the cache and returns without output. You pay for the cache write.
+- Put the breakpoint on the last **shared** block, not on the placeholder message, and use the same thinking and effort settings as the real traffic.
+- The entry lives 5 minutes by default, counted from the start of the request that wrote or last read it. Repeat the call, or use the 1-hour lifetime.
+- It's rejected together with streaming, structured outputs, forced tool use, or manual extended thinking, and inside a batch.
+
+</Outside>
+
+Pre-warming helps time to first token when traffic is sparse. With steady traffic, real requests keep the entry alive, and the extra calls only cost money.
+
+### Batch for offline work
+
+Batch and cache discounts can be combined, but requests in a batch run at the same time and in any order, so cache hits are **best effort**. The docs suggest the 1-hour lifetime for batches with shared context. [CCAR-F D4.5](../../../ccar-f/skills/d4-5/) covers when a workload may wait.
+
+Your own evaluation runs are the most natural candidate: high volume, no reader waiting. Single-turn grading fits directly. An agent that needs results from your tools between turns doesn't.
+
+### Prove the floor
+
+A claims classifier costs 4.0 cents per case and solves 95%. The team tests a smaller model at 1.2 cents.
+
+| | Current | Candidate |
+|---|---|---|
+| Cost per attempt | 4.0 cents | 1.2 cents |
+| Pass rate | 95% | 88% |
+| Cost of a failure (manual correction) | 60 cents | 60 cents |
+| **Total per case** | 4.0 + 0.05 × 60 = **7.0 cents** | 1.2 + 0.12 × 60 = **8.4 cents** |
+
+The model bill falls by 70%, and the process gets 20% more expensive. If the stated floor were 93%, the candidate would be out before any calculation.
+
+A gate for an optimization therefore has two parts:
+
+1. **Floor:** the complete interval of the pass rate, or of the paired difference, lies above the limit, in every critical slice ([D4.4](../d4-4/)).
+2. **Gain:** total cost per completed task, or p95, improves by an amount worth the work.
+
+### A middle way: escalate only what fails
+
+If a reliable check exists (tests, a schema, a rule), run everything at the cheap setting and repeat only the failures at the stronger one. The price is a second delay for those cases. Without a reliable check, bad answers pass unnoticed and this pattern is no longer safe.
+
+<Outside source="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">
+
+Anthropic's cost guide groups the levers in the same way: caching, trimming tokens, batch and a prompt audit cost no quality, while model choice and effort trade it. In its measurements, caching was usually the largest lever. It calls the results directional and asks you to measure on your own workload.
+
+</Outside>
+
+<Trap>
+Lowering `max_tokens` to save money. You pay for the tokens that were generated, not for the limit. Long answers are cut off, fail, and run again. To shorten output, ask for less or lower the effort.
+</Trap>
+
+<Trap>
+Choosing batch because "the median batch finishes within an hour" when a person waits. The limit is 24 hours, and requests can expire.
+</Trap>
+
+</Item>

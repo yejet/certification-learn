@@ -1,0 +1,62 @@
+[
+ {
+  "id": "D3.7.1-c1",
+  "item": "D3.7.1",
+  "front": "Progressive discovery: what are the three levels?",
+  "back": "A short catalog that's always visible, the full definition or instructions when chosen, and the detail when it's executed or read."
+ },
+ {
+  "id": "D3.7.1-c2",
+  "item": "D3.7.1",
+  "front": "What stays up front in a progressive design?",
+  "back": "What most requests use, what's needed to know what to look for, and rules that must never be missed."
+ },
+ {
+  "id": "D3.7.1-c3",
+  "item": "D3.7.1",
+  "front": "How does an Agent Skill load?",
+  "back": "Name and description always, `SKILL.md` when it's triggered, references and scripts when they're needed. A script's code doesn't enter the context; its output does."
+ },
+ {
+  "id": "D3.7.1-c4",
+  "item": "D3.7.1",
+  "front": "The agent answers without opening the right document. First repair?",
+  "back": "The catalog line. It should say when to open the document, in the users' own words."
+ },
+ {
+  "id": "D3.7.1-c5",
+  "item": "D3.7.1",
+  "front": "Skill or tool search?",
+  "back": "Skill: instructions for a kind of task. Tool search: definitions of many tools."
+ },
+ {
+  "id": "D3.7.2-c1",
+  "item": "D3.7.2",
+  "front": "When does monolithic loading win?",
+  "back": "Stable content used widely by most requests, constant traffic that keeps the cache warm, and a tight latency limit."
+ },
+ {
+  "id": "D3.7.2-c2",
+  "item": "D3.7.2",
+  "front": "What does a warm cache not solve?",
+  "back": "Room and attention. The cached tokens still occupy the window and compete with the relevant part."
+ },
+ {
+  "id": "D3.7.2-c3",
+  "item": "D3.7.2",
+  "front": "High variety and a very tight latency limit: which strategy?",
+  "back": "Let code route the case and preload its package. The context stays small and there's no discovery turn."
+ },
+ {
+  "id": "D3.7.2-c4",
+  "item": "D3.7.2",
+  "front": "Why does changing the tool list between turns hurt?",
+  "back": "The tools are part of the cached prefix, so each change invalidates it. With tool search the list stays the same."
+ },
+ {
+  "id": "D3.7.2-c5",
+  "item": "D3.7.2",
+  "front": "How do you decide later what to promote or demote?",
+  "back": "From telemetry: opened in most runs, load it up front. Loaded and hardly used, move it to the catalog. Needed and not opened, repair its description."
+ }
+]

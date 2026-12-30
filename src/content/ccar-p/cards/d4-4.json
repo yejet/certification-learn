@@ -1,0 +1,13 @@
+[
+  {"id": "D4.4.1-c1", "item": "D4.4.1", "front": "Why one change per comparison?", "back": "A result belongs to everything that changed. In a bundle, a gain of one part can hide the loss of another."},
+  {"id": "D4.4.1-c2", "item": "D4.4.1", "front": "New model and new prompt: which runs?", "back": "Old model + old prompt, new model + old prompt, new model + adapted prompt. Each step changes one thing."},
+  {"id": "D4.4.1-c3", "item": "D4.4.1", "front": "What does pairing do?", "back": "Both configurations answer the same cases, and you analyze the difference per case. Shared difficulty drops out, so the interval gets narrower."},
+  {"id": "D4.4.1-c4", "item": "D4.4.1", "front": "Which cases carry the information in a paired pass/fail test?", "back": "Only the discordant ones: A passes and B fails, or the reverse."},
+  {"id": "D4.4.1-c5", "item": "D4.4.1", "front": "20 variants tested, one wins. What next?", "back": "Confirm it on fresh cases. Among many variants, the best value is partly luck."},
+  {"id": "D4.4.2-c1", "item": "D4.4.2", "front": "More cases or more trials?", "back": "More cases reduce both kinds of variance. More trials reduce only the run-to-run part. Use trials when cases can't be added."},
+  {"id": "D4.4.2-c2", "item": "D4.4.2", "front": "How do you choose K, the trials per case?", "back": "From a pilot: raise K until 2 × run variance ÷ K is small beside the variance between cases, or until the target difference is detectable."},
+  {"id": "D4.4.2-c3", "item": "D4.4.2", "front": "Half the effect size: how many more cases?", "back": "Four times as many. The detectable difference shrinks with the square root of n."},
+  {"id": "D4.4.2-c4", "item": "D4.4.2", "front": "50 cases × 10 trials: what is n?", "back": "50. Average the trials within each case, and compute the error over the cases."},
+  {"id": "D4.4.2-c5", "item": "D4.4.2", "front": "How do you show \"not worse than 2 points\"?", "back": "The whole confidence interval of the difference must lie above −2. \"Not significant\" isn't enough."},
+  {"id": "D4.4.2-c6", "item": "D4.4.2", "front": "What is an A/A test for?", "back": "The same configuration runs twice. The difference shows the noise that a real effect has to exceed."}
+]

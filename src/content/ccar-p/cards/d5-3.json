@@ -1,0 +1,13 @@
+[
+  {"id": "D5.3.1-c1", "item": "D5.3.1", "front": "Which four categories does a complete risk analysis cover?", "back": "Attack surface, failure modes, token and quota exhaustion, dependency and supply-chain risk."},
+  {"id": "D5.3.1-c2", "item": "D5.3.1", "front": "Attack surface or failure mode: what's the difference?", "back": "An attack needs an adversary. A failure mode happens although everyone behaves well."},
+  {"id": "D5.3.1-c3", "item": "D5.3.1", "front": "What form does a usable risk statement have?", "back": "Cause → event → impact, with a number if there is one."},
+  {"id": "D5.3.1-c4", "item": "D5.3.1", "front": "Why can a report job slow down the customer chat?", "back": "API rate limits apply to the whole organization. Lower limits per workspace protect the others."},
+  {"id": "D5.3.1-c5", "item": "D5.3.1", "front": "What counts as a supply-chain dependency in a Claude system?", "back": "Everything that can change without your deploy: model, MCP server, unpinned Skill, shared prompt."},
+  {"id": "D5.3.1-c6", "item": "D5.3.1", "front": "SDK, wrapper and queue each try three times. How many calls can one request cause?", "back": "27. Retry layers multiply."},
+  {"id": "D5.3.2-c1", "item": "D5.3.2", "front": "How do you estimate exposure?", "back": "Likelihood × impact, after the controls that exist today. Planned controls don't count."},
+  {"id": "D5.3.2-c2", "item": "D5.3.2", "front": "What do you check before you judge the severity of a risk?", "back": "Whether the path can be reached in this deployment, by whom and how often."},
+  {"id": "D5.3.2-c3", "item": "D5.3.2", "front": "Two risks both score 10: \"2 × 5\" and \"5 × 2\". Are they equal?", "back": "No. One is a rare, severe loss, the other a frequent nuisance. A final loss needs a barrier."},
+  {"id": "D5.3.2-c4", "item": "D5.3.2", "front": "When can a small error rank above prompt injection?", "back": "When it happens often, nobody notices it, and injection lacks untrusted content or a way to do harm."},
+  {"id": "D5.3.2-c5", "item": "D5.3.2", "front": "What does accepting a risk require?", "back": "A decision in writing by the owner of the impact, with a review date or trigger."}
+]

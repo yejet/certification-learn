@@ -1,0 +1,19 @@
+[
+  {"id": "D5.5.1-c1", "item": "D5.5.1", "front": "Residency or retention: which question does each one answer?", "back": "Residency: where. Retention: how long. A control for one doesn't meet the other."},
+  {"id": "D5.5.1-c2", "item": "D5.5.1", "front": "Claude API: `default_inference_geo` or `allowed_inference_geos` to enforce a location?", "back": "`allowed_inference_geos`. The default only fills in a missing value."},
+  {"id": "D5.5.1-c3", "item": "D5.5.1", "front": "Who processes the data on Amazon Bedrock?", "back": "AWS. Its terms and settings apply, not your agreement with Anthropic."},
+  {"id": "D5.5.1-c4", "item": "D5.5.1", "front": "Name features that zero data retention doesn't cover.", "back": "Batch processing, Files API, code execution, Skills through the API, MCP connector and Managed Agents (with an exception for self-hosted ones)."},
+  {"id": "D5.5.1-c5", "item": "D5.5.1", "front": "A feature works although the organization has zero retention. Is it covered?", "back": "That doesn't follow. The API usually doesn't block features that aren't covered."},
+  {"id": "D5.5.1-c6", "item": "D5.5.1", "front": "Is HIPAA readiness an addition to zero data retention?", "back": "No, it's an alternative with its own feature list and a business associate agreement."},
+  {"id": "D5.5.2-c1", "item": "D5.5.2", "front": "At which point do you redact personal data?", "back": "Before it leaves your boundary, and before each copy: prompt, log, trace, eval set, index."},
+  {"id": "D5.5.2-c2", "item": "D5.5.2", "front": "Token or mask: when do you use a reversible token?", "back": "When the answer has to refer to the person. The mapping table stays outside the model's reach."},
+  {"id": "D5.5.2-c3", "item": "D5.5.2", "front": "What does an audit log answer that a debug trace doesn't?", "back": "Who did what, when, for whom, and on whose authority."},
+  {"id": "D5.5.2-c4", "item": "D5.5.2", "front": "Compliance API: what does the Activity Feed lack for API workloads?", "back": "Prompts and responses. It shows sign-ins, keys and settings in your Anthropic organization."},
+  {"id": "D5.5.2-c5", "item": "D5.5.2", "front": "Where does the tenant filter for a search get its value?", "back": "From the verified identity, added by code. Never from the prompt or a model argument."},
+  {"id": "D5.5.2-c6", "item": "D5.5.2", "front": "What does a separate workspace not isolate?", "back": "Your own index, sessions, memory and logs."},
+  {"id": "D5.5.3-c1", "item": "D5.5.3", "front": "Which three kinds of evidence complement each other?", "back": "Configuration (it's set), operation (it worked over time) and test (it stops the wrong case)."},
+  {"id": "D5.5.3-c2", "item": "D5.5.3", "front": "What does the provider's certificate say about your application?", "back": "Nothing. It covers the provider's audited controls."},
+  {"id": "D5.5.3-c3", "item": "D5.5.3", "front": "How do you show that inference ran only in the US?", "back": "Workspace allowlist, the logged `usage.inference_geo`, and a test request that was rejected."},
+  {"id": "D5.5.3-c4", "item": "D5.5.3", "front": "The Compliance API was enabled in June. What does it show about March?", "back": "Nothing. Events are recorded from activation on and aren't added later."},
+  {"id": "D5.5.3-c5", "item": "D5.5.3", "front": "What does an architecture diagram prove in an audit?", "back": "The intention. Records from operation show that a control worked."}
+]

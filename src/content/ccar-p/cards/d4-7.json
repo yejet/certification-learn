@@ -1,0 +1,12 @@
+[
+  {"id": "D4.7.1-c1", "item": "D4.7.1", "front": "What happens to requests after a model is retired?", "back": "They fail. On the Claude API the answer is a 404 `not_found_error`. There's no automatic move to a successor."},
+  {"id": "D4.7.1-c2", "item": "D4.7.1", "front": "Minimum notice before retirement on the Claude API", "back": "At least 60 days for publicly released models."},
+  {"id": "D4.7.1-c3", "item": "D4.7.1", "front": "Which surfaces set their own retirement dates?", "back": "Amazon Bedrock, and Claude Models on Google Cloud (Google managed). For the others, the docs refer to Anthropic's dates."},
+  {"id": "D4.7.1-c4", "item": "D4.7.1", "front": "Is `claude-opus-4-8` an alias for the newest model?", "back": "No. IDs without a date, from the 4.6 generation on, are fixed versions. Only the older 4.5 models have aliases."},
+  {"id": "D4.7.1-c5", "item": "D4.7.1", "front": "Which hidden users of an old model do you look for?", "back": "Judges, fallback routes, subagents, batch jobs and notebooks. The usage export shows model and API key."},
+  {"id": "D4.7.2-c1", "item": "D4.7.2", "front": "Re-tune or re-baseline?", "back": "Re-tune: the output is wrong because of prompt or settings. Re-baseline: the output is fine, and the reference, threshold or judge is outdated."},
+  {"id": "D4.7.2-c2", "item": "D4.7.2", "front": "When may you defer?", "back": "A real regression in a critical slice remains, and the retirement date leaves enough time. Name a condition and a new date."},
+  {"id": "D4.7.2-c3", "item": "D4.7.2", "front": "Regression in one slice, three weeks left: what now?", "back": "Migrate and contain it: send this slice to people or to another suitable model."},
+  {"id": "D4.7.2-c4", "item": "D4.7.2", "front": "What must a rollback restore?", "back": "The complete tested unit: model ID, prompt, parameters and parser."},
+  {"id": "D4.7.2-c5", "item": "D4.7.2", "front": "What stays the same when you re-baseline?", "back": "The success criterion from the business process. Only the measurement is renewed, and it's applied to both models."}
+]

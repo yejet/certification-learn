@@ -1,0 +1,171 @@
+---
+id: D4.5
+domain: D4
+title: Root-Cause Isolation from Logs and Traces
+summary: Whether you can walk through a trace from input to output, find the first step that went wrong, name its cause among prompt, retrieval, hallucination, tool or subagent, and model, and choose the fix that acts on that step.
+items:
+  - id: D4.5.1
+    title: Tell prompt, retrieval, hallucination, tool and model failures apart
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.5.2
+    title: Match the corrective action to the cause
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.5.1">
+
+<Rules>
+- **Find the first wrong step, not the last.** Everything after it may be correct work on bad input.
+- **Was the needed fact in the context?** No → retrieval or tool. Yes → prompt, hallucination or model. This question halves the list.
+- **Retrieval failure:** the passage is missing, outdated or ranked out. The answer is faithful to the wrong material.
+- **Hallucination:** the claim has no support anywhere in the context, although the right source, or the gap, was visible.
+- **Tool or subagent error:** a call failed, got wrong arguments, or returned an empty or partial result that the next step took as complete.
+- **Prompt failure:** the model did what the instructions allow. The same kind of input fails in the same way.
+- **Model mismatch:** context and instructions are right and a stronger configuration succeeds with the same input. It's the **last** diagnosis, after the others are excluded.
+</Rules>
+
+### Walk the trace in order
+
+| Step | Look at | Suspicious sign |
+|---|---|---|
+| 1. Request | System prompt version, model ID, effort, tools, user input | A version that changed on the day the errors began |
+| 2. Retrieval | Query, returned IDs, scores, dates, tenant filter | Zero hits, an old version, the right document in place 14 with 5 passed on |
+| 3. Tool calls | Name, arguments, result, `is_error`, duration | Wrong ID, `[]` after a timeout, a truncated result |
+| 4. Subagents | The brief sent, the report returned | A missing constraint, "partial" that nobody read |
+| 5. Context at the time of the answer | What the model really saw, after trimming or compaction | The key instruction is gone |
+| 6. Output | `stop_reason`, each claim against the context | `max_tokens`, `refusal`, a claim without a source |
+
+`stop_reason` deserves a look before any theory. A cut-off answer (`max_tokens`) or a filled window (`model_context_window_exceeded`) looks like a careless model and is a limit. The [stop reasons page](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) lists every value. Error categories for tools are covered in [CCAR-F D2.2](../../../ccar-f/skills/d2-2/).
+
+### A trace with five possible culprits
+
+A customer asks a telecom assistant: "What do I pay if I cancel now?" The answer says 120 EUR. Correct is 45 EUR.
+
+```text
+10:02:11 retrieval   q="cancellation fee"  hits=[KB-812 v3 (2024), KB-377]  k=5
+10:02:12 tool        get_contract(id=88213) -> {"plan":"Flex","months_left":3,"fee_rule":"KB-1190"}
+10:02:14 model       stop_reason=end_turn
+         "Your cancellation fee is 120 EUR (KB-812)."
+```
+
+- The tool worked and even named the applicable rule, KB-1190.
+- Retrieval ran **before** the contract was known and returned an old general article.
+- The answer cites KB-812, and KB-812 says 120 EUR. The claim is grounded.
+
+The first wrong step is retrieval: the needed document never reached the context. It isn't a hallucination, because the source says exactly that. A better prompt for the answer can't help, since the model never saw KB-1190.
+
+Change one line and the diagnosis changes:
+
+| Change in the trace | Cause |
+|---|---|
+| KB-1190 is among the hits and says 45 EUR; the answer says 120 EUR and cites nothing | Hallucination, or a model that misread the source |
+| KB-1190 and KB-812 are both present, and nothing says which one wins | Prompt: the rule for conflicts is missing |
+| `get_contract` timed out and returned `{}` | Tool: a failure that looked like data |
+| All sources are right, the calculation needs four steps, and only this kind of case fails in every run | Model mismatch is now plausible; test it |
+
+### Confirm with a swap
+
+A trace gives a hypothesis. A **counterfactual replay** confirms it: change one element, keep the rest, run several times.
+
+| Replace this | If the error disappears, the cause was |
+|---|---|
+| Retrieved passages with the correct ones, by hand | Retrieval |
+| The tool result with a correct one | Tool |
+| The subagent's report with a complete one | Subagent or its brief |
+| The instruction with an explicit one | Prompt |
+| The model or effort, everything else equal | Model mismatch |
+
+Start with the element that the trace makes suspicious. Repeat each run several times: a single success can be luck ([D4.4](../d4-4/)).
+
+### Patterns across many traces
+
+| Pattern | Points to |
+|---|---|
+| All failures share a document type, an index or a date | Retrieval |
+| Failures start at a deployment time | What was deployed: prompt, tool version, model ID, index |
+| Failures follow the load or an hour of the day | Tool timeouts, rate limits |
+| The same input is right in 6 of 10 runs | Unclear instruction, or a task at the limit of the model |
+| The same input fails in 10 of 10 runs | Deterministic cause: missing data, prompt rule, tool bug |
+| Failures only in long conversations | Context: trimmed instructions, old results |
+
+<Trap>
+Calling every wrong statement a hallucination. If the wrong statement stands in a retrieved document or a tool result, the model reported it faithfully. Fix the source.
+</Trap>
+
+<Trap>
+Asking the model why it gave the wrong answer, and treating the reply as evidence. It produces a plausible story after the fact. Use the logged inputs and a replay.
+</Trap>
+
+</Item>
+
+<Item id="D4.5.2">
+
+<Rules>
+- **Fix the first wrong step.** A repair further down hides the symptom until the next variation.
+- **Retrieval → index, query, filter, ranking, freshness.** More instructions don't create a missing passage.
+- **Hallucination → permission to say "I don't know", quotes before the answer, citations, a check of each claim.**
+- **Tool → an explicit error, validated arguments, retry in the right place.** Subagent → a complete brief and a status in the report.
+- **Prompt → the missing rule or example.** Not a stronger tone.
+- **Model → more effort or a higher tier for that step only,** after a replay shows that it helps.
+- **Close the loop:** add the failing case to the regression suite, and add the log field whose absence made the diagnosis slow.
+</Rules>
+
+### Cause and correction
+
+| Cause | Correction that acts on it | Tempting, but beside the point |
+|---|---|---|
+| Passage not retrieved | Hybrid or contextual retrieval, better query, reranking, larger candidate set | A bigger model |
+| Outdated passage retrieved | Remove or date-filter old versions, refresh the index | "Prefer recent information" when only the old one arrives |
+| Claim without support | Quote first, cite, allow "not found", verify claims afterwards | Lower the number of retrieved passages at random |
+| Tool failure read as data | `is_error` with the cause; don't return an empty object | Retry in the prompt |
+| Wrong tool arguments | Clearer description, enums, strict schema | A second agent that watches the first |
+| Subagent lacks a constraint | Put it into the brief, define the return format | A longer system prompt for the coordinator |
+| Conflict without a rule | State the precedence | Few-shot examples for unrelated cases |
+| Cut-off output | Raise `max_tokens`, or shorten the task | "Be concise" as the only measure |
+| Reasoning too hard for the setting | Raise effort for this step, then try the next tier | Moving the entire system to the top tier |
+
+The techniques against hallucination are in the [platform guide](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations). The guide says that they reduce hallucinations and don't remove them, so a high-stakes answer still needs a check. For retrieval design see [D3.5](../d3-5/).
+
+### Two causes at once
+
+Real incidents often have a **trigger** and an **enabler**. A search tool timed out (trigger). The wrapper returned `[]`, and the prompt has no rule for "no results", so the agent answered from general knowledge (enabler).
+
+1. Repair the trigger where it occurs: the tool reports the failure as a failure.
+2. Repair the enabler, because other triggers will come: "If the search fails or finds nothing, say so."
+3. Verify each repair **alone** by replay, then both. Otherwise you don't know whether one of them does anything.
+
+If a question asks for **the** corrective action, choose the one at the first wrong step.
+
+### Verify, then prevent
+
+1. Replay the failing traces with the fix, several runs each.
+2. Run the regression suite: a fix for one slice often costs another.
+3. Add the incident as a case with the grader that can see it ([D4.1](../d4-1/)).
+4. Compare the failure rate in production before and after, for the affected slice.
+
+### What a trace must contain
+
+Without these fields, the causes can't be separated:
+
+- Versions: model ID, prompt, tool schema, index
+- Retrieval: query, IDs and versions of the passages, scores, how many were passed on
+- Tools: arguments, raw result, error flag, duration, retries
+- Subagents: parent ID, brief, status
+- Model: `stop_reason`, `usage`, effort, request ID
+- Outcome: what changed in the target system
+
+[D3.4](../d3-4/) covers how to collect them, and D5.5 covers redaction of personal data in logs.
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/session-observability">
+
+With **Claude Managed Agents**, much of this exists already. The session viewer in the Claude Console shows turns, model requests, tool uses and threads with their status, context size and cost. The session object carries cumulative `usage`.
+
+</Outside>
+
+<Trap>
+Upgrading the model because the demo case then works. A stronger model can guess around a missing passage in one case and fail in the next. If the needed fact isn't in the context, the upgrade buys a more convincing error.
+</Trap>
+
+</Item>

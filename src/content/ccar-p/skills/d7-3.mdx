@@ -1,0 +1,158 @@
+---
+id: D7.3
+domain: D7
+title: Accountability for AI-Generated Code
+summary: Where a team that adopts AI-assisted development loses the person who understands and answers for a change, and which control brings that person back.
+items:
+  - id: D7.3.1
+    title: Find the gap in review and ownership
+    priority: high
+    sources: [gaps/D7]
+  - id: D7.3.2
+    title: Choose the control that keeps a person accountable
+    priority: high
+    sources: [gaps/D7]
+---
+
+<Item id="D7.3.1">
+
+<Rules>
+- **Follow one change from the request to production.** At each step ask: who decided, who understood it, and who answers for it tomorrow?
+- **Accountability needs a named person** with the knowledge and the power to say no. A tool, a bot or "the team" can't hold it.
+- **Generating faster moves the bottleneck to review.** Growing pull requests and shorter reviews are the first sign.
+- **An AI review finds defects. It doesn't accept responsibility.**
+- **Green tests don't prove intent**, least of all when the same agent wrote the code and the tests.
+- **Separate the gap from the symptom.** Bugs in production are the symptom. "Nobody who knows billing has to approve billing" is the gap.
+</Rules>
+
+### Walk through the process
+
+| Step | Question | Typical gap |
+|---|---|---|
+| Request | Who wrote down what should change and why? | The only specification is a prompt in a closed session |
+| Generation | Who directs the agent and reads the result? | A person starts five agents and reads none of the diffs |
+| Pull request | Who presents it as their own work? | The author is a bot, with no human named |
+| Review | Does someone other than the author, who knows the area, read it? | Any approval counts, or the reviewer is the person who gave the prompt |
+| Merge | Can it happen without the review? | Direct pushes, administrators with a bypass, automatic merge |
+| Operation | Who's called when it fails? | The answer is "Claude wrote it" |
+
+### A gap that looks like a control
+
+A payments company describes its process like this:
+
+> Every change has a pull request. Claude reviews all of them and comments. CI must be green. One approval is required. Changes merge automatically when the conditions are met.
+
+It sounds complete. Look at who can give the approval:
+
+- The agent's pull requests are opened by a bot account. The developer who gave the prompt isn't the author for the platform, so that developer can approve. **One person asks and approves**; nobody else has read the change.
+- The rule asks for any approval. A person from another team can give it for the settlement module.
+- A commit pushed after the approval enters without a new look, if old approvals stay valid.
+
+There are three gaps, and none of them is "Claude makes mistakes". Better prompts or a stronger model wouldn't close any of them.
+
+<Outside source="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/approving-a-pull-request-with-required-reviews">
+
+GitHub's general rule is that authors can't approve their own pull requests. For Copilot, its own agent, it goes further: the approval of the person who asked for the change doesn't count, and a pull request that isn't attributed to a person needs [one more approval](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) by default. We found no such rule for other bots, so don't assume that the platform knows who gave the prompt. Test it in your repository.
+
+</Outside>
+
+### Signals in the data
+
+| Signal | What it suggests |
+|---|---|
+| Size of pull requests up, review time down | Approval as a formality |
+| Approvals within two minutes on 800 changed lines | Nobody read it |
+| Authors who can't explain a change in the review or after an incident | Ownership lost at the generation step |
+| One person approves 70% of the changes | A bottleneck, and no real check |
+| Tests changed in the same commit so that they pass | The check was adapted to the code |
+| Defects concentrated in modules without an owner | Missing ownership, not a missing tool |
+
+Look at the numbers as a trend and by module. An average across the company hides the one team that has the problem.
+
+### What isn't a gap
+
+- **AI-generated code as such.** The question is whether the process gives it an owner.
+- **A missing label.** Knowing which code came from an assistant helps the analysis, but a label doesn't review anything.
+- **Different depth for different risk.** A text correction and a change in access control don't need the same review. The gap is a missing rule about which is which.
+
+<Trap>
+"We have code review" isn't the end of the diagnosis. Ask **who** can approve, **what** they have to know, **whether** it can be avoided, and **what happens** after the approval.
+</Trap>
+
+</Item>
+
+<Item id="D7.3.2">
+
+<Rules>
+- **Choose the control for the gap that you found.** A control for another gap adds friction and no safety.
+- **The core is a required approval by a person who isn't the author and who owns the area**, enforced by the platform.
+- **The person who submits the change owns it**, whatever wrote it. They have to be able to explain it.
+- **Use automated checks and AI review before the person, not in place of the person.**
+- **Close the ways around:** direct pushes, bypass rights, approvals that stay valid after new commits.
+- **Match the depth to the risk**, so that people's attention goes to the changes that need it.
+</Rules>
+
+### From gap to control
+
+| Gap | Control | What wouldn't close it |
+|---|---|---|
+| Code reaches the main branch without a review | A protected branch that requires a pull request and an approval | A rule in the handbook |
+| Anyone can approve critical modules | `CODEOWNERS` **and** the setting that requires a review by code owners | The file alone: it only requests the review |
+| New commits after the approval | Dismiss old approvals, or require an approval of the last push by someone else | More reviewers at the start |
+| The requester approves the agent's pull request | An independent reviewer; a policy that excludes the people behind the change | A second AI review |
+| Administrators merge without the rules | Apply the rules to administrators too; a short list for emergencies, with a record | Trust and a reminder |
+| The author can't explain the change | The submitter writes the intent, the risks and the tests, and answers in the review | A label "AI-generated" |
+| Review is a formality because of the volume | Smaller changes, checks before the review, depth by risk | A limit in minutes for each review |
+
+Details of the GitHub settings: [protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) and [code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners). By default, the rules of a protected branch don't apply to administrators.
+
+```text
+# .github/CODEOWNERS
+*                     @acme/platform
+/services/settlement/ @acme/payments-core
+/infra/               @acme/sre
+/.claude/             @acme/platform
+/.github/             @acme/platform
+```
+
+The last two lines protect the controls themselves. Someone who can change the hooks, the workflow or the owners file without a review can remove the rest.
+
+### Where AI review belongs
+
+A good order uses each part for what it does well:
+
+1. **Hooks and CI** check facts: tests, types, security scans, format.
+2. **AI review** searches for errors in a fresh context and comments. It works better if it isn't the session that wrote the code.
+3. **The submitter** resolves the comments and confirms the intent.
+4. **The code owner** decides: is this the right change, and do we want to maintain it?
+
+The person starts with a cleaner diff and spends time on the questions that a tool can't answer. By itself, the managed Code Review of Claude doesn't approve or block a pull request.
+
+### Depth by risk
+
+| Class | Example | Review |
+|---|---|---|
+| Low | Texts, internal documentation | One approval by a colleague |
+| Normal | A feature with tests | One approval by the code owner |
+| High | Access, payments, personal data, infrastructure, the agent's own configuration | Two people, one from the owning team; a plan before the code |
+
+The paths define the class, and the platform applies it. If the submitter chooses the class, the pressure of a deadline decides. The table is an example; adapt it to your own risks.
+
+### Keep the evidence
+
+- The approval in the platform, with a name and the commit that was approved.
+- The intent and the risks in the pull request, not only in a chat.
+- A mark for AI-assisted commits, if you want to compare defects. Claude Code can add an attribution line. It gives information; it doesn't give responsibility.
+- An owner for each module who gets the call at night.
+
+<Outside source="https://code.claude.com/docs/en/approvals-github-rules">
+
+Claude Approvals, in beta, applies a review policy and can post an approving review. GitHub can count that review as the required approval, so with one required approval a change could merge without a person. To avoid it, the policy has to ask for people who aren't authors, or Claude's part has to be limited to comments. A `neutral` check also counts as passed in GitHub.
+
+</Outside>
+
+<Trap>
+Two wrong extremes appear as options. One prohibits AI-generated code or demands that a committee reads each line. The other adds a second model as the approver. The first loses the benefit, the second still has no accountable person.
+</Trap>
+
+</Item>

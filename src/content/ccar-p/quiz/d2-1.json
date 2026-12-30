@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D2.1.1-q1",
+  "item": "D2.1.1",
+  "kind": "single",
+  "stem": "A parcel company classifies 300,000 delivery notes a day. Each call has 1,000 input and 100 output tokens. Limits: 150 USD a day, p95 under 3 s, agreement with experts of at least 93%. Measured results: tier A costs 45 USD a day, 0.8 s, 90%; tier B costs 900 USD, 1.6 s, 96%; tier C costs 1,800 USD, 3.1 s, 97%. Of the disagreements of tier A, 85% carry a low-confidence flag, and flagged notes are 10% of the volume. What do you recommend?",
+  "options": [
+   {
+    "text": "Move all notes to tier C with batch processing, because the discount makes its quality affordable.",
+    "correct": false,
+    "why": "Half of 1,800 USD is still six times the budget, and a batch can't meet a p95 of 3 seconds."
+   },
+   {
+    "text": "Move all notes to tier B, because it is the cheapest single tier that passes both quality and latency.",
+    "correct": false,
+    "why": "It costs 900 USD a day against a limit of 150. Passing two limits doesn't compensate for the third."
+   },
+   {
+    "text": "Keep tier A for all notes and send the flagged 10% to tier B, then confirm the combined agreement.",
+    "correct": true,
+    "why": "Tier B on 10% of the volume adds about 90 USD, so the total stays near 135 USD. Both calls in a row take about 2.4 s, inside the limit. The flag covers most of the errors, so the combination can pass 93%."
+   },
+   {
+    "text": "Keep tier A for all notes and accept 90%, because it is the only tier that fits the daily budget.",
+    "correct": false,
+    "why": "It breaks the quality limit. The flag offers a way to repair that within the budget."
+   }
+  ]
+ },
+ {
+  "id": "D2.1.1-q2",
+  "item": "D2.1.1",
+  "kind": "single",
+  "stem": "A bank plans an assistant for its call center agents. The profile says: 4,000 conversations a day, the agent on the phone needs the first words within 1.5 s, answers of about 400 tokens, a budget with ample room for any tier, and at least 90% correct answers on 500 graded questions. Two tiers pass 90%. Which measurement decides between them?",
+  "options": [
+   {
+    "text": "The time to the first token at p95, under the real load and with streaming.",
+    "correct": true,
+    "why": "The cost doesn't bind and both pass the quality limit. The limit that's left is the first words within 1.5 seconds, for almost all calls."
+   },
+   {
+    "text": "The price for each correct answer, calculated with the volume of 4,000 conversations.",
+    "correct": false,
+    "why": "The budget has room for any tier, so the price doesn't remove a candidate."
+   },
+   {
+    "text": "The accuracy gap between both tiers, measured again with a larger set of questions.",
+    "correct": false,
+    "why": "Both pass the agreed threshold. A more precise number for a limit that's already met doesn't decide."
+   },
+   {
+    "text": "The average time until the complete answer, measured over the 500 graded questions.",
+    "correct": false,
+    "why": "The limit is about the first words, and an average hides the slow calls that the agents would notice."
+   }
+  ]
+ },
+ {
+  "id": "D2.1.1-q3",
+  "item": "D2.1.1",
+  "kind": "single",
+  "stem": "A publisher wants to translate its archive: 90,000 articles, no deadline inside the month, a fixed budget. In a blind test, the balanced tier met the editors' quality bar and the small tier didn't. At list price, the balanced tier exceeds the budget by 60%. What should the architect check first?",
+  "options": [
+   {
+    "text": "Whether the small tier meets the bar after the editors lower it for old articles.",
+    "correct": false,
+    "why": "It changes the requirement to fit the tool. A lever that keeps the bar exists and is cheaper to check."
+   },
+   {
+    "text": "Whether a lower limit for output tokens reduces the cost of the longest articles.",
+    "correct": false,
+    "why": "It cuts long translations in the middle. The job would be cheaper and incomplete."
+   },
+   {
+    "text": "Whether batch processing brings the cost of the balanced tier under the fixed budget.",
+    "correct": true,
+    "why": "Nobody waits for the result, so the batch discount applies without a loss of quality. At half price, 160% of the budget becomes 80%."
+   },
+   {
+    "text": "Whether the most capable tier needs fewer output tokens for the same translation.",
+    "correct": false,
+    "why": "A translation has roughly the same length in any tier, and the price per token is higher."
+   }
+  ]
+ },
+ {
+  "id": "D2.1.1-q4",
+  "item": "D2.1.1",
+  "kind": "multi",
+  "stem": "An insurer proposes its most capable tier at high effort for a claims agent \"to be safe\". The agent performs these steps: read the claim type, collect four records, compare the damage with 30 policy clauses, and fill in a fixed letter. An adjuster waits during the first two steps; the comparison may take a minute. Which two changes improve the design without lowering the quality of the decision? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Run the reading and collection steps on a faster tier, after a test on real claims.",
+    "correct": true,
+    "why": "These steps are simple and a person is waiting. A test proves that the faster tier is enough."
+   },
+   {
+    "text": "Use one balanced tier at medium effort for all four steps, so that operation stays simple.",
+    "correct": false,
+    "why": "It gives away quality in the comparison, the step where an error costs most, without any measurement."
+   },
+   {
+    "text": "Keep the strong configuration for the clause comparison, where the errors are expensive.",
+    "correct": true,
+    "why": "It's the only step with difficult reasoning, and it has time. The cost buys something there."
+   },
+   {
+    "text": "Raise the effort of the letter step, because the letter is the part that the customer sees.",
+    "correct": false,
+    "why": "The letter is a fixed template. The decision has been made, so more reasoning adds only time and cost."
+   }
+  ]
+ },
+ {
+  "id": "D2.1.2-q1",
+  "item": "D2.1.2",
+  "kind": "single",
+  "stem": "Limits for a triage service in a hospital network: p95 under 5 s, under 0.03 USD per case, recall of urgent cases at least 98%.\n\n| Option | p95 | USD | Recall |\n|---|---|---|---|\n| Small tier | 1.2 s | 0.002 | 95.5% |\n| Balanced, medium effort | 3.9 s | 0.018 | 98.4% |\n| Balanced, high effort | 6.4 s | 0.027 | 99.1% |\n| Capable, low effort | 4.8 s | 0.041 | 99.0% |\n\nWhich statement explains the rejection of an option correctly?",
+  "options": [
+   {
+    "text": "The balanced tier at high effort has the best recall, and fails because its cost per case is too high.",
+    "correct": false,
+    "why": "0.027 USD is inside the limit. It fails on latency: 6.4 s against 5 s."
+   },
+   {
+    "text": "The small tier is the fastest and cheapest option, and fails because it can't be tuned for recall.",
+    "correct": false,
+    "why": "The table shows that recall is 2.5 points short. It says nothing about what tuning could reach."
+   },
+   {
+    "text": "The balanced tier at medium effort is acceptable, but fails against the option with 99.1% recall.",
+    "correct": false,
+    "why": "It meets all three limits. A better value in another option isn't a failure, and that option breaks the time limit."
+   },
+   {
+    "text": "The capable tier at low effort meets the limits for time and recall, and fails only on cost.",
+    "correct": true,
+    "why": "4.8 s and 99.0% are inside the limits. 0.041 USD is above 0.03."
+   }
+  ]
+ },
+ {
+  "id": "D2.1.2-q2",
+  "item": "D2.1.2",
+  "kind": "single",
+  "stem": "A team rejects the balanced tier for a tax assistant with this note: \"Wrong in 18% of questions about the new regulation. We need the most capable tier.\" In the logs, the wrong answers have one thing in common: the retrieved passages are all from the previous year's regulation. What's wrong with the rejection?",
+  "options": [
+   {
+    "text": "The errors come from the retrieval, so they'd stay with any tier until the new text is supplied.",
+    "correct": true,
+    "why": "No tier can quote a regulation that isn't in its context. The team has measured the retrieval, not the model."
+   },
+   {
+    "text": "The note has no cost figure, so the rejection must wait until both tiers have a price per answer.",
+    "correct": false,
+    "why": "A price is needed later. It doesn't change the fact that the failure isn't a failure of the tier."
+   },
+   {
+    "text": "The sample is too small, so the error rate has to be confirmed on more questions about the regulation.",
+    "correct": false,
+    "why": "A larger sample would give a better estimate of the same wrong cause. The logs already show the pattern."
+   },
+   {
+    "text": "The effort level is missing, so the balanced tier has to run again at high effort before a decision.",
+    "correct": false,
+    "why": "More reasoning over last year's text still gives last year's answer."
+   }
+  ]
+ },
+ {
+  "id": "D2.1.2-q3",
+  "item": "D2.1.2",
+  "kind": "single",
+  "stem": "An architect receives this comparison for a coding assistant: \"Tier X: 71% of tasks solved, tuned prompt, high effort. Tier Y: 64%, prompt from the first draft, default effort. Tier Y is rejected for quality.\" The threshold is 70%. What should happen before the rejection is accepted?",
+  "options": [
+   {
+    "text": "Run tier X with the first draft of the prompt, so that both tiers show their worst result.",
+    "correct": false,
+    "why": "It makes the comparison equal and useless: neither run shows whether tier Y can reach 70% in production."
+   },
+   {
+    "text": "Raise the threshold to 75%, so that the winner has a clear margin over the other candidate.",
+    "correct": false,
+    "why": "The threshold comes from the business. Moving it doesn't repair the measurement."
+   },
+   {
+    "text": "Run tier Y with an equally tuned prompt and a stated effort level, on the same tasks.",
+    "correct": true,
+    "why": "The two runs differ in three things. Only an equal configuration shows whether the tier is responsible for the six points."
+   },
+   {
+    "text": "Add a third tier to the comparison, so that the difference between X and Y has a reference.",
+    "correct": false,
+    "why": "Another unequal run doesn't explain the gap between the first two."
+   }
+  ]
+ },
+ {
+  "id": "D2.1.2-q4",
+  "item": "D2.1.2",
+  "kind": "single",
+  "stem": "Eight months ago, a retailer documented: \"Capable tier rejected for product descriptions: 0.05 USD per item against a limit of 0.02. Quality was 97%, the balanced tier has 94%, required 93%.\" Now a new version of the capable tier costs 0.018 USD per item. What should the team do with the old decision?",
+  "options": [
+   {
+    "text": "Repeat the evaluation of all the tiers from the start, because the old quality figures have expired.",
+    "correct": false,
+    "why": "Only one fact has changed. A check of the new version against the current choice is enough."
+   },
+   {
+    "text": "Reverse it, because the capable tier now meets every limit and has the higher quality of the two.",
+    "correct": false,
+    "why": "Meeting the limits makes it a candidate, not the winner. The extra points have no value until someone needs them."
+   },
+   {
+    "text": "Leave it, because the balanced tier meets the threshold and a decision record shouldn't change.",
+    "correct": false,
+    "why": "A record describes a decision under conditions. When the condition disappears, the record is exactly what tells you to look again."
+   },
+   {
+    "text": "Reopen it, and ask whether three extra points are worth the difference to the current cost.",
+    "correct": true,
+    "why": "The reason for the rejection is gone, so the option is valid again. It still has to offer something: the balanced tier already passes."
+   }
+  ]
+ }
+]

@@ -1,0 +1,67 @@
+---
+title: "Agent runtimes: Messages API loop, Agent SDK, headless Claude Code and Managed Agents"
+items: [D1.6.2, D1.6.3]
+---
+
+## Verdict
+
+- You need to control each model call or the stored history → **Messages API loop**
+- You want Claude Code's loop and tools inside your own service → **Agent SDK**
+- A short job in CI, a script or a schedule → **headless Claude Code**
+- Nobody can operate sessions and sandboxes → **Managed Agents**, if beta status and custody are acceptable
+- One request, no loop → no agent runtime at all
+
+| | Messages API loop | Agent SDK | Headless Claude Code | Managed Agents |
+|---|---|---|---|---|
+| Who runs the loop | Your code | A library in your process | A CLI process on your runner | **The service** |
+| Session state | What you store | Local disk; add a session store | Local disk | Event history in the service |
+| Sandbox | You build it | Your container or VM | Your CI runner | In the cloud, or your own |
+| Custody of transcripts | You | You | You | The operator of the service |
+| Built-in tools | None; you add them | Files, shell, search, subagents | The same | Shell, files, web, MCP |
+| Scaling and recovery | You | You; one process per session | Your CI system | The service |
+| Surfaces | All | All | All | Hosted service: not Google managed, not Foundry |
+| You mainly pay with | Development | Operation | Limited interaction | Custody and dependence on the service |
+
+"Custody" covers what your side stores. In each runtime, the model provider still receives the prompts and the tool results that are in them. More in the [Agent SDK hosting guide](https://code.claude.com/docs/en/agent-sdk/hosting) and the [Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview).
+
+## Four variants of Managed Agents
+
+| Variant | Loop and history | Tools run | You operate |
+|---|---|---|---|
+| Cloud sandbox | Anthropic | Anthropic | Nothing |
+| Self-hosted **sandbox** | Anthropic | Your infrastructure | The workers |
+| On Amazon Bedrock (preview) | AWS | Your AWS account or machine | The tool environment |
+| **Self-hosted service** (on request) | You | You | Server, database, workers, upgrades |
+
+**On the exam:** the guide treats surface and runtime as one decision, because the surface limits the runtimes. Google managed and Foundry have no hosted loop, so the loop and the state are yours. On AWS, a hosted loop inside the boundary now exists as a preview with fewer functions. Let the conditions in the scenario decide.
+
+## When to pick each runtime
+
+<div className="picks">
+
+### Messages API loop
+- Custom compaction, your own message store, several model vendors, or a handful of simple tools in an existing product.
+
+### Agent SDK
+- An agent that works with files and a shell, runs in your boundary and connects to your permissions. A platform team exists.
+
+### Headless Claude Code
+- Reviews of merge requests, migrations, nightly checks. The runner isolates the job, and the result is a file or a comment.
+
+### Managed Agents
+- Long tasks and small teams. Beta conditions are accepted, and the operator may store the sessions.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **The Agent SDK as a hosted service:** it's a library. Hosting, isolation and storage are yours.
+- **Containers with default settings:** sessions are on local disk, and a restart can erase them.
+- **Self-hosted sandbox as full custody:** the loop and the history stay with the service.
+- **Your own loop for full control:** correct only if you need control that the SDK doesn't give. You also inherit all of its work.
+- **Consequences from another runtime:** "we must maintain the sandbox" doesn't belong to the variant with a cloud sandbox.
+- **Self-hosting as "no trade-off":** custody improves, and the operating effort is yours.
+
+</div>

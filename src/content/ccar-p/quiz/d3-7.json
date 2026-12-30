@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D3.7.1-q1",
+  "item": "D3.7.1",
+  "kind": "single",
+  "stem": "A field-service agent for elevators has a 74,000-token system prompt with 48 repair procedures. Usage data for a quarter: each visit uses one or two procedures; the four safety rules at the end of the prompt apply to all visits; no procedure is used in more than 5% of them. The agent mixes steps of similar procedures. Technicians accept a few extra seconds. How do you restructure the context?",
+  "options": [
+   {
+    "text": "Move the safety rules and the 48 procedures into Skills, so that each of them loads when the agent finds it relevant.",
+    "correct": false,
+    "why": "The rules would then depend on the agent's judgment of relevance. A rule for all visits must be present in all."
+   },
+   {
+    "text": "Keep all of it in the prompt and cache it, so that the 74,000 tokens are cheap to read again in each of the visits.",
+    "correct": false,
+    "why": "It lowers the cost. The agent still has 48 similar procedures in view and keeps mixing their steps."
+   },
+   {
+    "text": "Shorten each procedure to a third of its length, so that the complete set still fits in the prompt but weighs less.",
+    "correct": false,
+    "why": "Technicians would lose steps, and 48 similar texts would still compete."
+   },
+   {
+    "text": "Keep the safety rules and a catalog with one line per procedure up front, and let the agent open the ones it needs.",
+    "correct": true,
+    "why": "Procedures are rarely used, large in total and easily confused, so they're discovered. The rules apply always, so they stay."
+   }
+  ]
+ },
+ {
+  "id": "D3.7.1-q2",
+  "item": "D3.7.1",
+  "kind": "single",
+  "stem": "A tax assistant uses progressive discovery. Its catalog has lines such as `guide_12: Section 12` and `guide_31: Section 31`. Traces of 200 wrong answers show: in 150 the agent answered without opening a guide; in 40 it opened the wrong one; in 10 it had the right one. When testers name the guide in the question, 97% of the answers are right. What do you change first?",
+  "options": [
+   {
+    "text": "The catalog lines, so that each one says for which questions and terms the guide should be opened.",
+    "correct": true,
+    "why": "The guides work once they're opened. The agent can't tell from \"Section 12\" when it needs that guide."
+   },
+   {
+    "text": "The loading strategy, so that all of the guides are in the prompt and the agent can't fail to open one.",
+    "correct": false,
+    "why": "It would avoid the miss at the price of all the content in each request. The cheaper cause is the catalog text."
+   },
+   {
+    "text": "The model, so that a more capable one can work out which guide is needed for each of the questions.",
+    "correct": false,
+    "why": "No model can deduce the content of \"Section 31\" from its number."
+   },
+   {
+    "text": "The guides themselves, so that each one is shorter and the agent needs less time to read it to the end.",
+    "correct": false,
+    "why": "With the right guide open, 97% are right. Their length isn't the problem."
+   }
+  ]
+ },
+ {
+  "id": "D3.7.1-q3",
+  "item": "D3.7.1",
+  "kind": "single",
+  "stem": "A design review for a museum's audio-guide agent shows this load plan: `up front: 6 tools (all used in most visits), tone guide 900 tokens, opening hours` `on demand: list of prohibited topics, 300 tokens, \"open if the visitor asks something sensitive\"` `on demand: 400 object descriptions`. Which element is in the wrong place?",
+  "options": [
+   {
+    "text": "The object descriptions: a visitor can ask about any of the 400, so all of them should be in the prompt from the start.",
+    "correct": false,
+    "why": "Each visit needs a few of them. That's the profile for loading on demand."
+   },
+   {
+    "text": "The six tools: their definitions should be behind a search, so that the visit begins with the smallest context.",
+    "correct": false,
+    "why": "They're few and used in most visits. A search would add a turn to nearly every one."
+   },
+   {
+    "text": "The tone guide: it's needed only for the answer itself, so it should be opened just before the text is written.",
+    "correct": false,
+    "why": "It applies to every answer. Opening it each time adds a turn and saves almost nothing."
+   },
+   {
+    "text": "The list of prohibited topics: it's short, and the agent may not recognize the question for which it should open it.",
+    "correct": true,
+    "why": "A rule that must always hold can't depend on a decision to look it up. 300 tokens are a small price."
+   }
+  ]
+ },
+ {
+  "id": "D3.7.1-q4",
+  "item": "D3.7.1",
+  "kind": "single",
+  "stem": "An operations team has two needs for its agent. First, 85 internal tools, of which a task uses three or four. Second, a 14-page procedure for the monthly fleet inspection, with a script that checks the figures. It's used once a month and is ignored if it's only a link in the wiki. Which combination of mechanisms do you propose?",
+  "options": [
+   {
+    "text": "A Skill for each of the 85 tools, and the procedure in the system prompt so that it can't be ignored any more.",
+    "correct": false,
+    "why": "Skills hold instructions, not definitions. The procedure would be paid in every request for one use a month."
+   },
+   {
+    "text": "Tool search for the tools, and the procedure as the 86th tool, whose description contains the 14 pages of text.",
+    "correct": false,
+    "why": "A description isn't the place for a procedure. When found, it would load everything and run nothing."
+   },
+   {
+    "text": "Tool search for the 85 tools, and a Skill with the procedure and its script for the inspection of the fleet.",
+    "correct": true,
+    "why": "Definitions are found by searching. The Skill's description triggers the procedure, and the script runs without filling the context."
+   },
+   {
+    "text": "A subagent for each group of tools, and one more subagent that has the 14 pages in its own system prompt.",
+    "correct": false,
+    "why": "It works around the size with many agents to maintain. The need is to load parts, not to separate roles."
+   }
+  ]
+ },
+ {
+  "id": "D3.7.2-q1",
+  "item": "D3.7.2",
+  "kind": "single",
+  "stem": "A bank's voice agent has a limit of 1.2 s to the first token. A call is about one of nine topics, which the phone menu already knows when the call begins. Each topic has a package of 9,000 tokens. Today the agent gets a catalog and opens the package itself, which takes one more turn (0.8 s) and breaks the limit. All nine packages together make the answers less precise. What do you propose?",
+  "options": [
+   {
+    "text": "Have the code load the package of the known topic before the first turn, and cache each package as a prefix.",
+    "correct": true,
+    "why": "The menu already made the decision. The context stays small, no turn is spent, and repeated packages are read from the cache."
+   },
+   {
+    "text": "Load all nine packages at the start with a cache, so that the agent never has to open one of them during a call.",
+    "correct": false,
+    "why": "It meets the time but puts 81,000 tokens in view, which the stem says makes the answers less precise."
+   },
+   {
+    "text": "Keep the catalog, and shorten each package to 3,000 tokens so that opening one takes less time than it does now.",
+    "correct": false,
+    "why": "The time goes into the additional turn. A shorter package barely changes it and loses content."
+   },
+   {
+    "text": "Keep the catalog, and play a short greeting while the agent opens the package, so that the pause isn't noticed.",
+    "correct": false,
+    "why": "It hides the wait on the first turn only. The limit is for the first token, and the code already knows the topic."
+   }
+  ]
+ },
+ {
+  "id": "D3.7.2-q2",
+  "item": "D3.7.2",
+  "kind": "single",
+  "stem": "An ADR compares two loading strategies for 70,000 tokens of API reference in a coding assistant: \"X: all up front. Y: index and open on demand. Y costs less, so we choose Y.\" The measurements: 400 requests per hour on the same reference; warm cache hit rate of 98%; the reference changes twice a year; most requests need 5 to 8 pages from different parts; quality is equal; users complain about the wait with Y (3 more turns on average). What do you conclude?",
+  "options": [
+   {
+    "text": "Choose Y as proposed. A smaller context is worth the wait, since each request pays for the 70,000 tokens in full.",
+    "correct": false,
+    "why": "With a hit rate of 98%, the reference is almost always read at the price of the cache, not in full."
+   },
+   {
+    "text": "Choose X with the cache. The cost gap is small when nearly all reads are cached, and Y adds three turns per request.",
+    "correct": true,
+    "why": "Stable content, constant traffic and wide use per request favor loading up front. The deciding cost here is the users' time."
+   },
+   {
+    "text": "Choose Y with larger pages. If each page has twice the text, the agent opens half of them and the wait is shorter.",
+    "correct": false,
+    "why": "It reduces the gap, but it still adds turns to a case that has none with X."
+   },
+   {
+    "text": "Choose X without the cache. The reference changes twice a year, and a cached copy could be stale after a change.",
+    "correct": false,
+    "why": "The cache matches the exact prefix. After a change, the new text is processed; an old copy isn't used."
+   }
+  ]
+ },
+ {
+  "id": "D3.7.2-q3",
+  "item": "D3.7.2",
+  "kind": "single",
+  "stem": "A long-running migration agent works for four hours over 900 files. To save discovery turns, the team loads all module guides at the start: 110,000 tokens. The log shows that each module is finished before the next one begins, compaction runs six times, and after each one the agent forgets decisions from its current module. The run has no time limit. What do you change?",
+  "options": [
+   {
+    "text": "Load each module's guide when its work begins, and keep the decisions in a file that the agent can open again.",
+    "correct": true,
+    "why": "The start load fills the window for four hours, although one guide is needed at a time. Without it, compaction is rarer."
+   },
+   {
+    "text": "Keep the guides at the start, and cache them, so that they don't count in the context for the rest of the run.",
+    "correct": false,
+    "why": "Cached tokens occupy the window like any others. Compaction would run just as often."
+   },
+   {
+    "text": "Keep the guides at the start, and repeat the most important decisions in each message that the user sends.",
+    "correct": false,
+    "why": "The run is autonomous for four hours, and the window would fill even faster."
+   },
+   {
+    "text": "Load the guides of the next three modules in advance, so that the agent never waits when it changes modules.",
+    "correct": false,
+    "why": "There's no time limit, so the waiting has no price. Two of the three guides would be in the way."
+   }
+  ]
+ },
+ {
+  "id": "D3.7.2-q4",
+  "item": "D3.7.2",
+  "kind": "multi",
+  "stem": "A SaaS company's agent adds and removes tools between turns: the application chooses 12 of 140 by keywords in the last message and sends only those. Dashboards show a cache hit rate of 4%, and a time to first token of 3.8 s against a limit of 2.5 s. In 9% of the tasks the needed tool wasn't among the 12. The conversations have a static prompt of 20,000 tokens. Which two changes fix the design? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Raise the selection from 12 to 40 tools for each turn, so that the needed one is included more often than now.",
+    "correct": false,
+    "why": "It may lower the 9%, but the list still changes each turn, so the cache keeps missing."
+   },
+   {
+    "text": "Send the same complete tool list in each turn, with most of the definitions deferred behind a tool search.",
+    "correct": true,
+    "why": "The prefix no longer changes, and Claude looks for a tool itself instead of depending on a keyword filter."
+   },
+   {
+    "text": "Move the changing tool list before the static prompt, so that the model reads the tools before anything else.",
+    "correct": false,
+    "why": "A change at the beginning of the prefix invalidates everything after it."
+   },
+   {
+    "text": "Keep the few tools used in most conversations loaded all the time, so that common tasks need no search.",
+    "correct": true,
+    "why": "It avoids the additional turn in the frequent case, which helps to stay inside the time limit."
+   }
+  ]
+ }
+]

@@ -1,0 +1,282 @@
+[
+ {
+  "id": "D3.6.1-q1",
+  "item": "D3.6.1",
+  "kind": "single",
+  "stem": "A property insurer has a claims system with a REST API. Today, a claims agent (Agent SDK), a fraud agent of another team and about 60 developers with Claude Code need it. Each group has written its own wrapper. Last month a renamed field broke two of the three. All of them need the same eleven operations with the user's own rights. Which connection do you propose?",
+  "options": [
+   {
+    "text": "A shared library with the wrapper code, which each of the three groups installs and updates in its own project.",
+    "correct": false,
+    "why": "It reduces duplicate code, but each group still has to update and deploy it, and Claude Code can't use it as a tool directly."
+   },
+   {
+    "text": "A claims agent that the other groups contact, so that only one agent needs to know the details of the API.",
+    "correct": false,
+    "why": "The operations are plain calls. A second model would add time, tokens and variance to each lookup."
+   },
+   {
+    "text": "One remote MCP server owned by the claims team, with OAuth per user, that replaces the three private wrappers.",
+    "correct": true,
+    "why": "Several different clients share the same operations. One maintained contract ends the triple repair, and OAuth keeps the user's rights."
+   },
+   {
+    "text": "The API's command-line client in all three environments, since every agent can run a shell command if needed.",
+    "correct": false,
+    "why": "The claims and fraud agents would need a shell with wide access for eleven narrow operations."
+   }
+  ]
+ },
+ {
+  "id": "D3.6.1-q2",
+  "item": "D3.6.1",
+  "kind": "single",
+  "stem": "A payroll product calls Claude to explain a payslip. Before every explanation, it needs the employee's current tax class from an internal service. The lookup takes 40 ms, uses the logged-in user's ID and never varies. The team plans an MCP server so that Claude can fetch the value. In tests this adds 1.6 s, and in 2% of cases Claude doesn't call the tool. What do you recommend?",
+  "options": [
+   {
+    "text": "Call the service in code before the request, and put the tax class into the prompt together with the payslip.",
+    "correct": true,
+    "why": "The step is always the same, so no model has to decide on it. It takes 40 ms and can't be skipped."
+   },
+   {
+    "text": "Keep the MCP server, and force the tool on the first turn so that Claude always fetches the value before it answers.",
+    "correct": false,
+    "why": "It would close the 2% where the model allows it, but the extra turn stays, for a value known in advance."
+   },
+   {
+    "text": "Replace the MCP server with a custom tool over the same service, so that there's one hop less in each request.",
+    "correct": false,
+    "why": "The hop costs milliseconds. The 1.6 s come from the additional model turn, and the 2% remain."
+   },
+   {
+    "text": "Give the lookup to a small subagent with a fast model, which returns the value while the main agent begins.",
+    "correct": false,
+    "why": "It adds a second agent for a fixed lookup, and the main agent needs the value before it can explain."
+   }
+  ]
+ },
+ {
+  "id": "D3.6.1-q3",
+  "item": "D3.6.1",
+  "kind": "single",
+  "stem": "A shipbuilder's design agent needs a classification opinion for each new hull variant. The opinion takes 15 to 30 steps through standards that only the compliance department may read. The rest of the design work doesn't need the details, just the verdict with the relevant clauses. Compliance wants to change its procedure without touching the design agent. Which mechanism fits?",
+  "options": [
+   {
+    "text": "An MCP server with the standards as resources, so that the design agent can read the clauses that it needs.",
+    "correct": false,
+    "why": "It would give the design agent content that only compliance may read, and fill its context with 30 steps of work."
+   },
+   {
+    "text": "A handoff to an agent owned by compliance, with the variant's data as input and a verdict with clauses as output.",
+    "correct": true,
+    "why": "It needs judgment over many steps, other access rights and another owner, and only a short result returns."
+   },
+   {
+    "text": "A custom tool over the standards database, with one parameter for the type of hull and one for the clause number.",
+    "correct": false,
+    "why": "A lookup returns text. The opinion needs a series of decisions about which clauses apply."
+   },
+   {
+    "text": "A set of compliance rules in the design agent's prompt, updated by the department whenever its procedure changes.",
+    "correct": false,
+    "why": "It couples both teams, exposes the content and leaves the judgment to an agent without the sources."
+   }
+  ]
+ },
+ {
+  "id": "D3.6.1-q4",
+  "item": "D3.6.1",
+  "kind": "single",
+  "stem": "A platform team gives its release agent an isolated sandbox with a shell. The agent checks pipelines, reads failed job logs of up to 8 MB, and comments on pull requests. The connected MCP server for the code host has 70 tools and returns complete logs. The host's own CLI is installed in the sandbox with a token limited to this repository. Which connection costs the least context for this work?",
+  "options": [
+   {
+    "text": "The MCP server with tool search, so that the 70 definitions stay out of the context until one of them is needed.",
+    "correct": false,
+    "why": "It solves the definitions. The complete logs of 8 MB would still arrive as results."
+   },
+   {
+    "text": "A custom tool for each of the three tasks over the host's API, with the log text returned page by page.",
+    "correct": false,
+    "why": "It's workable, but the agent would still read many pages of text, and you'd maintain what the CLI offers already."
+   },
+   {
+    "text": "The CLI in the sandbox, with its output filtered by pipes, and rules for the commands that change something.",
+    "correct": true,
+    "why": "The shell and the narrow token are already there. The agent can cut 8 MB to the failing lines before reading them."
+   },
+   {
+    "text": "A log agent that reads the complete text in its own context, and returns a summary of the failure to the release agent.",
+    "correct": false,
+    "why": "It keeps the main context clean but pays for a second agent to do what a filter does."
+   }
+  ]
+ },
+ {
+  "id": "D3.6.1-q5",
+  "item": "D3.6.1",
+  "kind": "multi",
+  "stem": "A travel company's planner agent hands visa questions to a separate visa agent. The handoff message is: \"Please check the visa for this customer.\" In 18% of the cases the visa agent asks for the nationality again or assumes one. In 5% it runs out of turns and returns an unfinished text, which the planner presents as the answer. Which two changes repair the handoff? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Send the task with the facts that the planner already has: nationality, destination, dates and the source of each.",
+    "correct": true,
+    "why": "The receiver doesn't see the planner's conversation. What isn't in the message has to be asked for or guessed."
+   },
+   {
+    "text": "Give both agents the same tools and the same system prompt, so that each of them can finish the other one's work.",
+    "correct": false,
+    "why": "The facts would still be missing from the message, and the reason for a specialist disappears."
+   },
+   {
+    "text": "Return a structured result with a status such as complete or partial, and have the planner act on that status.",
+    "correct": true,
+    "why": "The planner can then tell an unfinished text from an answer, and retry or say that something is missing."
+   },
+   {
+    "text": "Use a larger model for the visa agent, so that it infers the missing facts from the short text of the request.",
+    "correct": false,
+    "why": "The nationality can't be inferred. A better guess is still a guess about a legal requirement."
+   }
+  ]
+ },
+ {
+  "id": "D3.6.2-q1",
+  "item": "D3.6.2",
+  "kind": "single",
+  "stem": "An MCP server for an online grocer keeps each basket in the memory of the process. It follows the current MCP specification, over Streamable HTTP, with six instances behind a round-robin load balancer. Users report baskets that vanish between two tool calls, and all baskets are lost at every deployment. What is the right correction?",
+  "options": [
+   {
+    "text": "Store baskets in a shared store, and return a random basket ID that the tools accept as an argument and check.",
+    "correct": true,
+    "why": "The protocol has no session to rely on, so state goes behind an explicit handle. Each instance can then serve each call."
+   },
+   {
+    "text": "Turn on sticky sessions in the load balancer, so that all calls of one user arrive at the same instance.",
+    "correct": false,
+    "why": "It hides the first symptom. Baskets are still lost at a deployment or when an instance stops."
+   },
+   {
+    "text": "Run a single larger instance, so that all baskets are in one memory and no request can arrive at the wrong one.",
+    "correct": false,
+    "why": "A deployment or a crash still loses all baskets, and the service can't scale."
+   },
+   {
+    "text": "Have the model repeat the content of the basket in each call, so that the server doesn't need to store anything.",
+    "correct": false,
+    "why": "The model could change or drop an item. The conversation isn't a reliable store for an order."
+   }
+  ]
+ },
+ {
+  "id": "D3.6.2-q2",
+  "item": "D3.6.2",
+  "kind": "single",
+  "stem": "A report tool on a remote MCP server takes between 12 and 25 minutes for a mining company's yearly data. The client keeps the HTTP response open and waits. Proxies on the way close every connection after five minutes, active or not, and the client then starts the report again. The server doesn't stop the earlier runs and has eight copies of the same report running. Which design solves it?",
+  "options": [
+   {
+    "text": "Raise the timeout of the proxies and of the client to 30 minutes, so that the longest report can be completed.",
+    "correct": false,
+    "why": "It depends on every hop, and one interruption at minute 20 still starts a new report."
+   },
+   {
+    "text": "Return a job ID at once, and offer a status call that the agent uses until the finished report can be fetched.",
+    "correct": true,
+    "why": "No connection has to outlive a proxy, and a lost response doesn't start another report: the ID identifies the job."
+   },
+   {
+    "text": "Have the server send a progress line each minute, so that no proxy on the way considers the connection idle.",
+    "correct": false,
+    "why": "These proxies close active connections too, so progress lines don't keep one open. The report would still be lost and started again."
+   },
+   {
+    "text": "Move the server to stdio on the client's machine, so that there's no proxy between the client and the report.",
+    "correct": false,
+    "why": "It would require the yearly data and the credentials on each client machine, and a restart still loses the job."
+   }
+  ]
+ },
+ {
+  "id": "D3.6.2-q3",
+  "item": "D3.6.2",
+  "kind": "single",
+  "stem": "A hotel group designs a guest chat with a limit of 1.5 s to the first token. Each reply needs the guest's booking. Measured: a model turn takes about 0.9 s to its first token, the booking API 60 ms, the hop to an MCP server 15 ms. Two architects argue: one wants MCP, the other a direct custom tool, \"because MCP is too slow\". What do you tell them?",
+  "options": [
+   {
+    "text": "The custom tool is right. Without the hop to the server, the complete flow stays under the limit of 1.5 s.",
+    "correct": false,
+    "why": "The hop is 15 ms. Two model turns of 0.9 s are already over the limit."
+   },
+   {
+    "text": "MCP is right. The server can hold the booking in a session, so the second request doesn't need to fetch it.",
+    "correct": false,
+    "why": "The first reply also has a limit, and the turn that decides on the call is still there."
+   },
+   {
+    "text": "Neither is right. Hand the booking lookup to a second agent that works while the first one greets the guest.",
+    "correct": false,
+    "why": "A handoff adds more turns, and the greeting would have no booking data."
+   },
+   {
+    "text": "Both add a model turn before the answer. Fetch the booking in code first, and then one turn fits in the limit.",
+    "correct": true,
+    "why": "Two turns take about 1.8 s with either mechanism. The 15 ms don't decide anything; the additional turn does."
+   }
+  ]
+ },
+ {
+  "id": "D3.6.2-q4",
+  "item": "D3.6.2",
+  "kind": "single",
+  "stem": "A tax firm wants an agent that opens PDF attachments from unknown senders and enters amounts into its bookkeeping system. Two proposals exist. Proposal 1: a general shell with the system's CLI, logged in as the office administrator. Proposal 2: a custom tool `propose_entry(client_id, amount, account, evidence)` on the server side, with a queue that a clerk approves. Which argument decides?",
+  "options": [
+   {
+    "text": "The CLI is more efficient, so the shell wins: the agent can filter the output and needs no additional definition.",
+    "correct": false,
+    "why": "Context isn't the constraint here. The efficiency doesn't offset administrator rights exposed to hostile text."
+   },
+   {
+    "text": "The CLI has its own login, so the shell wins: the system checks each command against the rights of the account.",
+    "correct": false,
+    "why": "The account is the office administrator, so the check permits everything."
+   },
+   {
+    "text": "The content is untrusted, so the narrow tool wins: its worst result is a wrong proposal that a clerk can reject.",
+    "correct": true,
+    "why": "A hostile PDF could steer a shell with administrator rights to anything. The narrow tool limits the arguments and the effect."
+   },
+   {
+    "text": "The queue is slower, so the tool loses: the clerk's approval adds a wait that the firm didn't have before.",
+    "correct": false,
+    "why": "No latency limit is given. For entries from unknown senders, the approval is part of the value."
+   }
+  ]
+ },
+ {
+  "id": "D3.6.2-q5",
+  "item": "D3.6.2",
+  "kind": "single",
+  "stem": "An internal MCP server with access to a hospital's bed planning runs over stdio. Each of the 45 coordinators has it installed with a shared database password in the local configuration. A new version takes three weeks to reach everyone, and the audit asks who changed a bed on 4 May. Which change fits the requirements?",
+  "options": [
+   {
+    "text": "Keep it local, and give each coordinator a personal database password in the same local configuration file.",
+    "correct": false,
+    "why": "It answers the audit but leaves 45 secrets on machines and 45 installations to update."
+   },
+   {
+    "text": "Run it once as a remote server over HTTP, with OAuth sign-in for each coordinator and the password on the server.",
+    "correct": true,
+    "why": "One deployment for everyone, a personal identity in each call, and no shared secret on 45 machines."
+   },
+   {
+    "text": "Keep it local, and have the server write each change with the name of the machine's user to a central log.",
+    "correct": false,
+    "why": "The log depends on a name from the local machine. The shared password and the slow updates stay."
+   },
+   {
+    "text": "Replace it with a CLI that the coordinators' agents run in a shell, with the password read from a local vault.",
+    "correct": false,
+    "why": "It's still a local installation with a shared credential, and a shell is added."
+   }
+  ]
+ }
+]

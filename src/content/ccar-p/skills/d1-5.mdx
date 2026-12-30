@@ -1,0 +1,153 @@
+---
+id: D1.5
+domain: D1
+title: Value-Based Architectural Decisions
+summary: Whether you can choose the option with the largest measurable business result that still fits the cost or SLA ceiling, and rank competing features by the value pillar the business actually asked for.
+items:
+  - id: D1.5.1
+    title: Maximize a business outcome under a cost or SLA ceiling
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.5.2
+    title: Weigh competing features against value pillars
+    priority: medium
+    sources: [gaps/D1]
+---
+
+<Item id="D1.5.1">
+
+<Rules>
+- **The ceiling is a filter, the outcome is the ranking.** Remove what breaks the ceiling, then take the largest outcome among the rest.
+- **Being far below the ceiling earns nothing** unless the business asked for savings.
+- **Measure per successful outcome,** not per call: cost of all attempts, reviews and corrections, divided by the cases that were really solved.
+- **Use the metric that the SLA uses.** If it says p95, an average proves nothing.
+- **Include people in the cost.** Three minutes of review can cost more than all the tokens of the case.
+- **Look at the marginal gain.** Two more points of quality at triple the cost need a reason in the business.
+- **A dominated option is out:** another one is at least as good on everything and better on something.
+</Rules>
+
+### A calculation you should be able to do
+
+A bank wants to resolve card inquiries without an agent call. Volume: 100,000 per month. Ceiling: 30,000 USD per month for the system. SLA: p95 under 8 seconds. An avoided call saves 4 USD.
+
+| Option | Resolved | Cost per case | Cost per month | p95 | Verdict |
+|---|---|---|---|---|---|
+| A. One call with retrieval | 52% | 0.06 USD | 6,000 USD | 3 s | Fits |
+| B. Routing: simple cases as in A, hard ones to a small agent | 64% | 0.17 USD | 17,000 USD | 7 s | Fits |
+| C. Agent for every case | 67% | 0.41 USD | 41,000 USD | 16 s | Breaks both limits |
+
+C is out before you look at its 67%. Between A and B, B resolves 12,000 more cases, worth 48,000 USD, for 11,000 USD more. B wins. A costs less, but nobody asked for the minimum. If the ceiling were 15,000 USD, A would win, and you should tell the business how much value the ceiling costs.
+
+### Cost per successful outcome
+
+| | Option X | Option Y |
+|---|---|---|
+| Model cost per document | 0.04 USD | 0.15 USD |
+| Documents that need manual correction | 18% | 5% |
+| Correction | 3.00 USD each | 3.00 USD each |
+| **Total per document** | 0.04 + 0.54 = **0.58 USD** | 0.15 + 0.15 = **0.30 USD** |
+
+The option with nearly four times the token cost is the cheaper system. A scenario may show the model price in a table and the correction cost in a sentence.
+
+### Before you change the model
+
+Architecture has several levers, and they affect different limits:
+
+| Limit under pressure | Levers, roughly from cheap to expensive |
+|---|---|
+| Cost | Cache the stable part, send fewer tokens, route simple cases to a smaller model, batch what can wait |
+| Latency the user feels | Stream, do less in the request, run independent steps in parallel, take fewer turns |
+| Quality | Better context, a check with one correction, a stronger model for hard cases, multiple agents |
+
+D2 and D4 cover the details. At this level, choose the lever that touches the **binding** limit. [Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing) halves the token price on the Claude API, but a batch may take up to 24 hours and can expire. It isn't an option for a chat with an 8-second SLA. For a report due at 6:00 tomorrow, plan with the worst case and not with the usual one.
+
+### SLA traps
+
+- **Averages hide the tail.** A mean of 2.1 s and a p95 of 11 s are compatible.
+- **Availability multiplies along a chain.** Three independent services in series with 99.5% each give about 98.5%.
+- **The SLA covers the whole path.** Retrieval, tools and the queue count, too.
+- **A human step has its own clock.** "Answer in one minute" and "a person approves each answer" don't fit together at volume. D6.1 covers commitments that a design can't meet.
+
+### State the decision
+
+> *We choose B. It resolves 64% within the 30,000 USD ceiling and the 8-second SLA. C resolves 3 points more but breaks both. We review the decision if B's monthly cost passes 25,000 USD, or if the business changes the ceiling.*
+
+A decision without a condition for review will be defended long after it stopped being right.
+
+<Trap>
+The option with the best quality number in the table, placed there with a cost or a p95 just above the limit. A stated ceiling isn't a preference. Eliminate first, then compare.
+</Trap>
+
+<Trap>
+The cheapest option as the "responsible" one. If the goal is the outcome and three options fit the budget, choosing the lowest cost leaves value on the table.
+</Trap>
+
+</Item>
+
+<Item id="D1.5.2">
+
+<Rules>
+- **Ask which pillar the business named.** The same feature is first for one goal and last for another.
+- **Efficiency:** the same work with less effort. **Productivity:** more output per person. **Transformation:** something that wasn't possible before.
+- **Solution cost:** what it costs to build and run. **Performance SLAs:** the speed and availability that were promised.
+- **Turn each proposal into a metric, a baseline and a date.** What can't be measured can't win a comparison.
+- **SLAs and cost ceilings are usually limits. The other three are usually goals.** Don't trade a limit against a goal.
+- **Compare what a feature adds** to the ones that are already planned.
+- **Say what you're not doing** and which value that postpones.
+</Rules>
+
+### The five pillars
+
+| Pillar | Question | Example metric | Not evidence |
+|---|---|---|---|
+| **Efficiency** | Does the same process need less time or rework? | Minutes per claim, rework rate | "The team likes it" |
+| **Productivity** | Does each person get more done? | Cases closed per adviser and week | Number of prompts sent |
+| **Transformation** | Can we offer or do something new? | Revenue from a new service, markets served | "Uses agents" |
+| **Solution cost** | What does it cost over its life? | USD per resolved case, including operation | Price per million tokens |
+| **Performance SLAs** | Is the promise kept? | p95 latency, availability | Average latency in a demo |
+
+The guide lists the pillars without defining them. These are working definitions, so let the scenario's own words decide.
+
+Efficiency and productivity are easy to confuse. If claims take 20 minutes instead of 30, that's efficiency. It becomes productivity when the team closes more claims in the week. If the saved time disappears between other tasks, the second metric doesn't move.
+
+### Weigh three proposals
+
+A hospital group wants to **reduce the administrative time of nurses**. There's budget for one feature this quarter:
+
+| Proposal | Pillar | Effect | Problem |
+|---|---|---|---|
+| Voice assistant for patients | Transformation | New channel, unknown use | Doesn't touch the goal |
+| Shift handover drafted from the record, checked by the nurse | Efficiency | 14 of 45 minutes per shift, measured in a pilot | Needs integration with the record system |
+| Move to a smaller model | Solution cost | 30% lower running costs | Costs aren't the complaint |
+
+The second one wins. It has the largest measured effect on the named goal. The first one may be a good idea for another year. The third is easy and answers a question that nobody asked.
+
+### Score without hiding the judgment
+
+Use a table with few columns: effect on the named metric, confidence in the estimate, cost, time, risk. Then:
+
+1. **Remove what breaks a limit.**
+2. **Rank by effect on the named pillar × confidence.** A pilot result counts more than a supplier's slide.
+3. **Break ties with the time to a measurable result** and with how easily you can go back.
+4. **Check dependencies.** An evaluation suite has little visible value and can make the next three features possible.
+
+Weighted scores look objective, but the weights decide the result. Agree on them with the sponsor before the options are scored.
+
+### Conflicts between pillars
+
+| Conflict | Way to decide |
+|---|---|
+| Transformation against SLA | Keep the promise. Offer the new function as a separate path with its own expectation. |
+| Productivity against cost | Calculate per case. More output can justify a higher bill. |
+| Efficiency against quality | Set a quality floor first, then optimize time above it. |
+| Two sponsors, two pillars | It's a business decision. Bring numbers for both and a recommendation. |
+
+<Trap>
+The technically most interesting feature with the word "transformation" next to it. If the scenario names a cost or service goal, transformation is a benefit in another category.
+</Trap>
+
+<Trap>
+Counting the same benefit twice: "saves 2,000 hours" under efficiency and "2,000 hours of extra capacity" under productivity. It's one effect. Count it where it's measured.
+</Trap>
+
+</Item>

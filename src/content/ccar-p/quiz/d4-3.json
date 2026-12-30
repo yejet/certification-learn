@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D4.3.1-q1",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "An online school compares two tutoring prompts with an LLM judge that sees both answers. Prompt A is always shown first. A wins 68% of 400 pairs, while teachers who read the same pairs are split 50/50. The team then shows B first: now B wins 66%. The answers have similar length and come from the same model. Which correction fits?",
+    "options": [
+      {"text": "Add to the rubric that long answers get no bonus, and repeat the comparison in the first order", "correct": false, "why": "The answers have similar length, and the preference moved with the slot."},
+      {"text": "Judge each pair in both orders, and count a win only when the same answer wins both times", "correct": true, "why": "The win stays with the first slot, which is position bias. Verdicts that flip become ties."},
+      {"text": "Replace the judge with a model from another family, because it prefers answers of its own kind", "correct": false, "why": "Both answers come from the same model, so a family preference can't favor one of them."},
+      {"text": "Run the judge five times on each pair in the first order, and use the verdict of the majority", "correct": false, "why": "Repetition removes noise. The preference for the first slot would appear in all five runs."}
+    ]
+  },
+  {
+    "id": "D4.3.1-q2",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "A judge scores single answers from 1 to 10 for a pension fund. The team takes 40 answers that experts rated as complete, and adds a paragraph to each that repeats the content in other words. The mean score rises from 7.1 to 8.6. What should the team change?",
+    "options": [
+      {"text": "Present each answer twice, once at the start and once at the end of the judge's prompt", "correct": false, "why": "Position matters when answers compete for slots. Here each answer is scored alone, and only the padding changed."},
+      {"text": "Use a panel of judges from three families, because a single judge prefers its own style", "correct": false, "why": "The style of the family is the same before and after. A panel could share the preference for length."},
+      {"text": "Grade whether named elements are present, and state that repetition earns no credit", "correct": true, "why": "The test shows verbosity bias: more text without new content raises the score. A rubric on content removes the incentive."},
+      {"text": "Limit every answer to 80 words before the judge reads it, so that the length is equal", "correct": false, "why": "Cutting removes content and punishes answers that need the space. The judge would then grade fragments."}
+    ]
+  },
+  {
+    "id": "D4.3.1-q3",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "A software vendor compares models X and Y for release notes. The judge is a model from the family of X. Pairs were judged in both orders, and the lengths are similar. Result: X wins 64%. Blind technical writers see no difference (51% for X). A judge from an unrelated family gives X 52%. What explains the first result, and what should the vendor do?",
+    "options": [
+      {"text": "Position bias: assign the order at random and collect more pairs with the same judge", "correct": false, "why": "Both orders were already judged, so the slot can't produce this gap."},
+      {"text": "Judge drift: pin the version of the first judge and calibrate it again on older labels", "correct": false, "why": "Nothing here changed over time. The two judges disagree at the same moment."},
+      {"text": "A real advantage: X is better in ways that only a judge from its family can recognize", "correct": false, "why": "Expert readers are the reference, and they see no difference."},
+      {"text": "Self-preference: use the unrelated judge, and confirm it with the writers' labels", "correct": true, "why": "The advantage exists only when a relative judges. The other judge agrees with the experts."}
+    ]
+  },
+  {
+    "id": "D4.3.1-q4",
+    "item": "D4.3.1",
+    "kind": "single",
+    "stem": "In February, a judge agreed with expert labels in 90% of 250 stored answers. In October, the same judge prompt on the same stored answers agrees in 77%. The labels are unchanged. The configuration of the evaluation gateway shows that the route \"judge-default\" was moved to a newer model in August. The product's weekly score fell by 9 points in the same period. What should the team conclude first?",
+    "options": [
+      {"text": "The judge drifted, so the weekly score can't be interpreted before the judge is recalibrated", "correct": true, "why": "Answers and labels are fixed, so only the judge changed. The fall in the weekly score may come from it."},
+      {"text": "The product became worse, because the weekly score and the agreement fell in the same months", "correct": false, "why": "The stored answers don't depend on the product. Their changed scores point to the judge."},
+      {"text": "The experts' labels are outdated, so the 250 answers should be labeled again before October ends", "correct": false, "why": "The labels didn't change, and neither did the answers. The route to the judge did."},
+      {"text": "The judge is noisy, so each stored answer should be graded ten times and the scores averaged", "correct": false, "why": "Noise scatters around the old level. A fall of 13 points after a model change has a direction."}
+    ]
+  },
+  {
+    "id": "D4.3.1-q5",
+    "item": "D4.3.1",
+    "kind": "multi",
+    "stem": "A marketing team lets one Claude model write product texts, and the same model picks the better of two texts, one from Claude and one from an agency. The Claude text always stands first and is on average 40% longer. Claude wins 81%. Editors prefer the agency in 55% of the pairs. Which two checks help to find out which bias is responsible? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Repeat all comparisons with the present setup until the win rate no longer changes.", "correct": false, "why": "It gives a precise value of a biased result. Slot, length and author remain mixed."},
+      {"text": "Swap the order of the texts, and see whether the wins follow the text or the slot.", "correct": true, "why": "This isolates position, one of three possible causes."},
+      {"text": "Tell the judge which text is from Claude, so that it can correct its own preference.", "correct": false, "why": "It adds a cue and separates nothing. An instruction to be fair isn't a test."},
+      {"text": "Compare only pairs of similar length, and add a judge from an unrelated family.", "correct": true, "why": "The first part isolates length, the second one the family. Both were confounded in the original setup."}
+    ]
+  },
+  {
+    "id": "D4.3.2-q1",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A judge is to replace manual review of claim letters. On 300 letters with expert labels it reaches this result: 268 of 270 good letters accepted, 9 of 30 bad letters rejected. The project lead writes: \"Agreement of 92%, ready as a release gate.\" What is the best answer?",
+    "options": [
+      {"text": "Agreed, because two experts rarely reach more than 92% agreement with each other either", "correct": false, "why": "The ceiling between experts isn't known here, and an overall figure hides what the gate has to do."},
+      {"text": "Not ready: the judge rejects good letters too often, which will slow down the releases", "correct": false, "why": "It wrongly rejects only 2 of 270. The weakness is on the other side."},
+      {"text": "Ready with a stricter limit: require 95% agreement on the next 300 letters of this mix", "correct": false, "why": "With 90% good letters, a judge that accepts everything already reaches 90%. The figure can't show the weakness."},
+      {"text": "Not ready: it lets 21 of 30 bad letters pass, and catching those is the purpose of a gate", "correct": true, "why": "It detects 30% of the bad letters. Detection rate and false alarms have to be reported separately."}
+    ]
+  },
+  {
+    "id": "D4.3.2-q2",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A museum's judge rates audio guide texts for \"quality\" from 1 to 10. It agrees with the curators in only 58% of the cases. The team lets two curators rate the same 100 texts independently: they agree with each other in 61%. In the discussion, one curator looks at accuracy and the other at liveliness. What comes next?",
+    "options": [
+      {"text": "Choose a more capable judge model, because 58% shows that the current one lacks knowledge", "correct": false, "why": "The judge is almost as close to the curators as they are to each other. A better judge can't match a reference that disagrees with itself."},
+      {"text": "Split quality into separate criteria that both curators can apply, then label and judge again", "correct": true, "why": "The criterion is ambiguous. Once the experts agree, the judge has something to be calibrated against."},
+      {"text": "Use the mean of both curators as the reference, and tune the judge's prompt to match the mean", "correct": false, "why": "The mean of accuracy and liveliness describes neither. The judge would learn a compromise that nobody meant."},
+      {"text": "Accept the judge, because its agreement of 58% is close to the human ceiling of 61%", "correct": false, "why": "The ceiling is low because the criterion is unclear. A judge at this level says little about either quality."}
+    ]
+  },
+  {
+    "id": "D4.3.2-q3",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A judge checks whether answers of an HR assistant comply with the company's leave policy. Its input is the question, the answer and the instruction \"Decide whether the answer is correct.\" Experts find that it approves fluent answers with wrong day counts. They themselves always look into the policy document. Which change comes first?",
+    "options": [
+      {"text": "Give the judge the policy text, and allow \"unknown\" when a claim can't be checked", "correct": true, "why": "The judge lacks the evidence that experts use, so it can only judge plausibility."},
+      {"text": "Raise the judge's reasoning effort, so that it examines the day counts more carefully", "correct": false, "why": "More thinking doesn't reveal the policy of this company. The fact isn't in the input."},
+      {"text": "Show two answers at once, so that the judge can recognize the wrong count by comparison", "correct": false, "why": "Without the policy, it still wouldn't know which count is right, and position bias could be added."},
+      {"text": "Ask for a score from 1 to 10 instead of a decision, so that doubts become visible", "correct": false, "why": "A scale expresses doubt only if the judge has a reason for it. The missing fact stays missing."}
+    ]
+  },
+  {
+    "id": "D4.3.2-q4",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A team improved its judge prompt in eight rounds on 120 labeled answers, until agreement reached 97%. Three of these answers are included in the prompt as examples. The judge should now decide on releases. Which evidence is still missing?",
+    "options": [
+      {"text": "A ninth round, because agreement should come as close as possible to 100% before use", "correct": false, "why": "Another round on the same answers fits the prompt more closely to them and proves nothing new."},
+      {"text": "The result on the same 120 answers with a second judge, to show that the labels are right", "correct": false, "why": "It says something about the other judge. Labels are verified by experts."},
+      {"text": "The agreement on labeled answers that were used neither for tuning nor as examples", "correct": true, "why": "Eight rounds on 120 answers adapt the prompt to them. Only unseen labels show how it will do on a release."},
+      {"text": "The agreement on 120 unlabeled answers from production, compared with the 97% so far", "correct": false, "why": "Without labels there's nothing to agree with."}
+    ]
+  },
+  {
+    "id": "D4.3.2-q5",
+    "item": "D4.3.2",
+    "kind": "single",
+    "stem": "A judge has replaced most of the expert review at an energy supplier. It was calibrated in spring on German and English answers. Since summer, 15% of the traffic is in Polish. The judge's model ID and rubric are pinned, and the scores on the frozen spring set are unchanged. Management asks whether the judge can be trusted for all the answers. What is the best response?",
+    "options": [
+      {"text": "Yes, because the pinned version and the stable scores on the frozen set rule out any drift", "correct": false, "why": "They rule out a change of the judge. They say nothing about a language that it was never tested on."},
+      {"text": "Not at all, because the change of traffic invalidates the spring calibration completely", "correct": false, "why": "The calibration still holds for German and English, which are 85% of the traffic."},
+      {"text": "Yes, once the weekly score for Polish is as high as the score for the other languages", "correct": false, "why": "That score comes from the judge in question. It can't confirm itself."},
+      {"text": "Only for German and English; Polish answers need expert labels and their own agreement figure", "correct": true, "why": "The input changed, not the judge. A new slice needs its own calibration."}
+    ]
+  }
+]

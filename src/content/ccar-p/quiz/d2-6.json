@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D2.6.1-q1",
+  "item": "D2.6.1",
+  "kind": "single",
+  "stem": "A water utility measures three effort levels for a leak diagnosis. Limits: at least 90% correct, p95 under 12 s, since a dispatcher is waiting.\n\n| Effort | Correct | p95 | USD per case |\n|---|---|---|---|\n| low | 84% | 3 s | 0.01 |\n| medium | 91% | 8 s | 0.03 |\n| high | 94% | 19 s | 0.07 |\n\nThe head of operations asks for high, \"because leaks are expensive\". What do you recommend?",
+  "options": [
+   {
+    "text": "Medium, because it is the only level that meets the quality and the time limit.",
+    "correct": true,
+    "why": "91% passes the threshold and 8 s is inside the time limit. High fails on time and low on quality."
+   },
+   {
+    "text": "High, with streaming, so that the dispatcher sees the first words earlier.",
+    "correct": false,
+    "why": "Most of the added time comes before the answer. And the dispatcher needs the diagnosis, not its first words."
+   },
+   {
+    "text": "High, because three more points of accuracy justify the longer wait.",
+    "correct": false,
+    "why": "The dispatcher can't wait 19 seconds. If accuracy is worth more, the limit has to be changed first, as a decision."
+   },
+   {
+    "text": "Low, with a second call at low effort that confirms the first answer.",
+    "correct": false,
+    "why": "Two answers with the same weakness often agree on the same error. Nothing shows that the pair reaches 90%."
+   }
+  ]
+ },
+ {
+  "id": "D2.6.1-q2",
+  "item": "D2.6.1",
+  "kind": "single",
+  "stem": "A research agent runs at the highest effort. Two complaints arrive: many reports end in the middle of a sentence with the stop reason `max_tokens`, and simple lookups take minutes. The difficult reports that finish are excellent. What do you change?",
+  "options": [
+   {
+    "text": "Lower the effort for all requests until the reports fit into the current limit for the output.",
+    "correct": false,
+    "why": "It repairs the cut and gives up the quality of the reports that the users value."
+   },
+   {
+    "text": "Lower the output limit for all requests, so that the agent plans its reasoning within the space.",
+    "correct": false,
+    "why": "The limit cuts; it doesn't plan. More reports would end in the middle of a sentence."
+   },
+   {
+    "text": "Keep the high effort for everything and tell the agent in the prompt to write shorter reports.",
+    "correct": false,
+    "why": "Shorter text leaves the reasoning as it is, and the lookups still take minutes."
+   },
+   {
+    "text": "Keep the high effort for the difficult reports with a larger output limit, and lower it for lookups.",
+    "correct": true,
+    "why": "The limit cuts the reports because reasoning counts toward it. Lookups don't need the same level."
+   }
+  ]
+ },
+ {
+  "id": "D2.6.1-q3",
+  "item": "D2.6.1",
+  "kind": "single",
+  "stem": "An agent for grant applications is set to medium effort. It fails in 15% of the cases. You read 40 failures: in 34 of them, the agent applied a funding rule that was replaced last month, and the prompt still contains the old text. In 6, it skipped one of several conditions. What's the first action?",
+  "options": [
+   {
+    "text": "Correct the rule in the prompt, then measure whether the skipped conditions still justify more effort.",
+    "correct": true,
+    "why": "Most of the failures have wrong information as their cause. After the correction, the rest can be judged at its real size."
+   },
+   {
+    "text": "Raise the effort one level, because skipped conditions are a sign of an analysis that isn't deep enough.",
+    "correct": false,
+    "why": "It addresses 6 of 40 failures and makes all the requests more expensive. The old rule stays in the prompt."
+   },
+   {
+    "text": "Move to a more capable tier, because the failures have two causes and one parameter can't cover both.",
+    "correct": false,
+    "why": "Neither cause points to the tier. One is a wrong text and the other may be a matter of effort."
+   },
+   {
+    "text": "Raise the effort to the maximum for one week and compare the failures with those of the current level.",
+    "correct": false,
+    "why": "More reasoning applies the outdated rule more carefully."
+   }
+  ]
+ },
+ {
+  "id": "D2.6.1-q4",
+  "item": "D2.6.1",
+  "kind": "multi",
+  "stem": "A software company uses one agent with high effort for three jobs: naming the component in a bug report (50,000 a day, one of 30 values), writing a fix (a test suite checks the result), and planning a database migration (twice a month, errors are very expensive). Which two allocations are sensible? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "The same high effort for all three jobs, because a uniform setting makes the results easier to compare.",
+    "correct": false,
+    "why": "The jobs have different limits. A comparison between them has no use that would justify the price."
+   },
+   {
+    "text": "Low effort for the migration plan as well, because a job that runs twice a month saves almost nothing.",
+    "correct": false,
+    "why": "If the saving is tiny and an error is very expensive, there's no reason to lower it."
+   },
+   {
+    "text": "Low effort for naming the component, if the accuracy on a labeled sample stays above the threshold.",
+    "correct": true,
+    "why": "It's one bounded decision at high volume. The sample shows whether the lower level is enough."
+   },
+   {
+    "text": "Lower effort for the first attempt at a fix, with high effort only for the fixes that fail the tests.",
+    "correct": true,
+    "why": "The test suite separates good from bad, so the expensive level goes only to the cases that need it."
+   }
+  ]
+ },
+ {
+  "id": "D2.6.2-q1",
+  "item": "D2.6.2",
+  "kind": "single",
+  "stem": "An agent audits a warehouse system. In a single session of about an hour, it opens 180 configuration files, notes a finding for each one, and rarely needs a file again. After 120 files, the window is nearly full; 85% of it is file content. The files don't change. Which strategy fits best?",
+  "options": [
+   {
+    "text": "The memory tool, so that the agent writes each file into a note and reads the note when needed.",
+    "correct": false,
+    "why": "The files already exist outside the window. Copying them into notes doesn't free the space that they take."
+   },
+   {
+    "text": "Context editing that clears older file contents and keeps the findings and the recent results.",
+    "correct": true,
+    "why": "The space is taken by results that have been used and can be opened again. The findings are in the dialog, so they stay."
+   },
+   {
+    "text": "Compaction, so that the files and findings become one summary each time that the window fills up.",
+    "correct": false,
+    "why": "It would work, but it summarizes the findings as well, with a possible loss. The problem is only the old file contents."
+   },
+   {
+    "text": "A model with a larger window, so that the contents of all 180 files stay available to the end.",
+    "correct": false,
+    "why": "It moves the limit and keeps paying for contents that nobody uses again."
+   }
+  ]
+ },
+ {
+  "id": "D2.6.2-q2",
+  "item": "D2.6.2",
+  "kind": "single",
+  "stem": "A language school offers a tutor. A lesson lasts up to three hours with a dense dialog and hardly any tools. Near the end, the window fills up. In addition, the tutor should know next week which mistakes the student usually makes. Which design covers both needs?",
+  "options": [
+   {
+    "text": "Context editing during the lesson, and the memory tool for the student's typical mistakes.",
+    "correct": false,
+    "why": "There are hardly any tool results to clear. The dialog itself fills the window."
+   },
+   {
+    "text": "Compaction during the lesson, whose summary also serves as the record for next week.",
+    "correct": false,
+    "why": "The summary belongs to this conversation, and it holds the lesson, not a maintained list of mistakes."
+   },
+   {
+    "text": "Compaction during the lesson, and the memory tool for the student's typical mistakes.",
+    "correct": true,
+    "why": "The summary keeps the thread of one long dialog. The memory file is there when a new session starts."
+   },
+   {
+    "text": "The memory tool for every sentence of the lesson, read again at the start of each lesson.",
+    "correct": false,
+    "why": "It fills the new window with the old transcript and does nothing for the current one."
+   }
+  ]
+ },
+ {
+  "id": "D2.6.2-q3",
+  "item": "D2.6.2",
+  "kind": "single",
+  "stem": "A planning agent for a trade fair works all day in one conversation. In the morning, the client sets nine fixed limits, such as \"at most 412 visitors in hall B\". After a compaction at noon, the agent plans 450 visitors. The summary says: \"The client set capacity limits for the halls.\" What prevents this most reliably?",
+  "options": [
+   {
+    "text": "Write the limits to a file as soon as they're set, and read it again after each compaction.",
+    "correct": true,
+    "why": "The exact values never pass through the summary. The agent gets them back word for word."
+   },
+   {
+    "text": "Raise the effort for the summary, so that the model considers which of the details matter.",
+    "correct": false,
+    "why": "It can improve the summary, but the exact values still depend on what the summary keeps."
+   },
+   {
+    "text": "Compact later in the day, so that the limits of the morning stay in the window for longer.",
+    "correct": false,
+    "why": "It delays the loss. At the next compaction the values can disappear in the same way."
+   },
+   {
+    "text": "Clear old tool results instead of compacting, so that the whole dialog with the client stays.",
+    "correct": false,
+    "why": "It helps only if tool results fill the window. The stem describes a long dialog."
+   }
+  ]
+ },
+ {
+  "id": "D2.6.2-q4",
+  "item": "D2.6.2",
+  "kind": "single",
+  "stem": "An agent prepares switching plans for a railway's power grid. It uses context editing that clears all tool results except the last three. A supervisor's release arrives as the result of `request_release` and holds a code that is issued only once. Later in the session the agent needs the code, and it has been cleared. Reading circuit diagrams uses most of the window. What do you change in the context strategy?",
+  "options": [
+   {
+    "text": "Clear the results more often in smaller amounts, so that no single step removes too much.",
+    "correct": false,
+    "why": "The code would still be cleared, and each step costs a new cache write."
+   },
+   {
+    "text": "Keep the last ten results instead of three, so that a recent release is still in the window.",
+    "correct": false,
+    "why": "It moves the problem to the eleventh result and keeps many large diagrams."
+   },
+   {
+    "text": "Switch the clearing off completely, so that all of the release codes stay until the end.",
+    "correct": false,
+    "why": "The diagrams then fill the window again. The strategy was right for them."
+   },
+   {
+    "text": "Exclude the release tool from the clearing, and continue to clear the results of diagram reads.",
+    "correct": true,
+    "why": "The code can't be produced again by a second call, and it's small. The diagrams can be read again."
+   }
+  ]
+ }
+]

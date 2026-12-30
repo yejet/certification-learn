@@ -1,0 +1,189 @@
+---
+id: D3.2
+domain: D3
+title: Authentication and Authorization Posture
+summary: Whether you can read an integration's credentials, tokens and scopes, find where a secret is exposed or a caller can gain more rights than it should, and name the mitigation that fits each one.
+items:
+  - id: D3.2.1
+    title: Find credential exposure
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.2.2
+    title: Close privilege escalation paths
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.2.1">
+
+<Rules>
+- **Ask who can read the secret, not where it's stored.** An environment variable from a good vault is still readable by an agent with a shell in that environment.
+- **Best mitigation: no long-lived secret.** On a workload with a cloud or CI identity, use workload identity federation instead of an API key.
+- **Next best: keep the secret outside the agent's boundary.** A proxy, a gateway or a remote tool adds it to the request, so that the model and its code never hold it.
+- **Never put a secret in a prompt, a tool argument or a tool result.** It then reaches context, transcripts, logs and traces.
+- **No Claude API key in a browser or a mobile app.** Whoever has the client has the key. Call your backend, or use App Attest in an iOS or macOS app.
+- **After an exposure, revoke first.** Deleting the line from the code doesn't un-publish the key.
+- **Test the migration.** An `ANTHROPIC_API_KEY` that is still set takes precedence over federation without any warning.
+</Rules>
+
+### Where agent systems leak credentials
+
+| Exposure | How you see it in an artifact | Mitigation |
+|---|---|---|
+| Key in source, image or MCP config | Literal value in `.mcp.json`, Dockerfile, notebook | Revoke; use variable expansion or federation; scan the repository |
+| Key in the prompt | "Use token … when you call the API" | Move the call into a tool that authenticates on its own side |
+| Key in the agent's environment | `env` shows it, and the agent has `Bash` or runs code | Proxy outside the sandbox that injects it |
+| Key in readable files | Home directory mounted, even read-only: `~/.aws/credentials`, `~/.git-credentials`, `.env` | Mount only the work folder; exclude credential files |
+| Key in telemetry | Request headers or tool arguments in logs | Redact at the source; keep content logging off by default |
+| Token in a URL | `?access_token=…` | `Authorization` header. The MCP specification forbids tokens in the query string |
+| Shared key | One key for five services and two developers | One identity per workload, each with its own scope and expiry |
+
+A read-only mount deserves attention. It stops the agent from changing the file, and it does nothing against reading the key inside.
+
+### Choose how a workload signs in to Claude
+
+[Authentication options](https://platform.claude.com/docs/en/manage-claude/authentication) depend on where the code runs:
+
+| Where it runs | Use | Because |
+|---|---|---|
+| Developer's laptop | CLI sign-in | Tied to a person, no file with a key |
+| CI, Kubernetes, a cloud VM or function | **[Workload identity federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation)** | The platform already proves the identity of the workload |
+| A server with no identity provider | API key in a secret manager, with one workspace and an expiry | Nothing to federate with |
+| An iOS or macOS app without a backend | [App Attest](https://platform.claude.com/docs/en/manage-claude/app-attest), through a Swift package in beta | Apple proves that the app is genuine, and the device gets a one-hour token. It names the app and not the user, so limits per user still need a backend |
+| Claude through a cloud provider | That cloud's IAM | Access follows the cloud account's identities and policies |
+
+**On the exam:** the guide says Google Vertex AI. Current docs say Google Cloud's Agent Platform, and there is also a Claude service on Google Cloud that Anthropic manages. The credential logic is the same: use the platform's identity.
+
+### Workload identity federation in one pass
+
+1. The workload gets a signed OIDC token from its own platform.
+2. It exchanges that token with Anthropic. A **federation rule** checks the issuer, the audience and the claims, such as the subject.
+3. It receives a **short-lived access token** that acts as a **service account** in a workspace.
+
+You store no secret, and there's nothing to rotate. What's left to protect is the **rule**. It decides who may exchange, so it's as sensitive as a key (D3.2.2).
+
+<Outside source="https://platform.claude.com/docs/en/manage-claude/wif-reference">
+
+Migration order that avoids the classic failure: set up federation next to the key, remove `ANTHROPIC_API_KEY` from every place that sets it, verify which credential wins with `ant auth status`, and then delete the key. The SDK reads the key before the federation variables. If you skip the second step, everything works and nothing has improved.
+
+</Outside>
+
+### Keep the secret away from the agent
+
+An agent reads untrusted content and may run code, so design as if it could be made to print anything it can read. The [secure deployment guide](https://code.claude.com/docs/en/agent-sdk/secure-deployment) describes the **proxy pattern**: the agent sends a request without credentials, a proxy outside its boundary checks the destination, adds the credential and records the call.
+
+- `ANTHROPIC_BASE_URL` sends only the model requests through your proxy. Calls to GitHub or to a CRM need their own route.
+- A plain `HTTPS_PROXY` tunnel sees encrypted traffic. It can filter by host, but it can't add a header unless it terminates TLS.
+- An alternative is a tool or an MCP server that runs outside the boundary and holds the credential. The agent sees `create_issue(title, body)` and never the token.
+- An allowed destination can still receive stolen data. The proxy protects the credential, not all of the content.
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/vaults">
+
+Claude Managed Agents (beta) applies the same idea with **vaults**. MCP credentials are matched by server URL, and OAuth tokens can be refreshed for you. For an environment-variable credential, the sandbox sees a placeholder, and the real value is put in when the request leaves for an allowed host. Reference one vault per end user in the session. Vaults belong to the workspace, so any key with access to that workspace can use them: separate workspaces where that matters.
+
+</Outside>
+
+<Trap>
+
+"Store the key in a secret manager" as the full answer when the agent has a shell. It fixes storage. If the start script then exports the value into the agent's environment, the exposure in the stem is still there.
+
+</Trap>
+
+<Trap>
+
+More frequent rotation as the fix for a key in the prompt or in logs. Each new key follows the same path. Close the path, then rotate.
+
+</Trap>
+
+</Item>
+
+<Item id="D3.2.2">
+
+<Rules>
+- **Compare three sets of rights:** the end user's, the agent's, and those of the token used downstream. If the last one is larger than the first, look for the check that closes the gap.
+- **Authentication isn't authorization.** A valid token says who is calling. Each server still checks the audience, the scope and the resource.
+- **An MCP server accepts only tokens issued for it.** It validates the audience and rejects others.
+- **No token passthrough.** To call an upstream API, the server gets its own token for that API.
+- **Confused deputy:** a proxy with one client ID for a third party asks for consent **per client** before it forwards the user.
+- **Start with small scopes and step up.** An `all` or `*` scope makes one stolen token enough.
+- **An ID or a state handle isn't a credential.** Check that it belongs to the caller, from the verified token.
+</Rules>
+
+### Roles in MCP authorization
+
+[MCP authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) is optional and applies to HTTP transports. It uses OAuth 2.1 roles:
+
+| Role | Who | Main duty |
+|---|---|---|
+| Resource server | The MCP server | Publishes where its authorization server is; validates every token |
+| Client | The MCP client in the host app | Names the target server in the `resource` parameter; uses PKCE |
+| Authorization server | Your identity provider or a dedicated one | Signs the user in, asks for consent, issues tokens |
+
+A stdio server runs as a local process and takes credentials from its environment. Who can start it and what the process can read are the controls there.
+
+Two status codes tell you where the problem is. **401** means no valid token: sign in again. **403** with `insufficient_scope` means a valid token without the right: request the additional scope for that operation. Retrying a 403 with the same token changes nothing.
+
+### Escalation paths to recognize
+
+| Path | Condition in the artifact | Mitigation |
+|---|---|---|
+| **Shared service account** | The agent serves many users with one token; filters are in the prompt | Act on behalf of the user, or enforce the user's rights in the tool from the verified identity |
+| **Token passthrough** | The server forwards the client's bearer token upstream | Validate audience; obtain a separate upstream token |
+| **Missing audience check** | Any token from the company's identity provider is accepted | Reject tokens that weren't issued for this server |
+| **Confused deputy** | Proxy with a static client ID, dynamic client registration and a remembered consent | Own consent screen per client, exact match of `redirect_uri`, validated `state` |
+| **Omnibus scope** | `scope=files:* db:* admin:*` "to avoid prompts" | Minimal initial scope and step-up |
+| **Broad federation rule** | Subject matches every repository of the organization | Match one repository and one protected branch or environment |
+| **Guessable handle** | `basket_1042` returned as state and accepted from anyone | Random, expiring, bound to the user |
+| **Self-modification** | The agent can write its own permission settings, hooks or MCP config | Make those files read-only for the agent; managed settings |
+
+### Token passthrough and the confused deputy
+
+They're often mixed up.
+
+**Token passthrough.** The client sends token A, and the server sends the same token A to the upstream API. The upstream service can't tell the server from the client. Its audit log names the wrong actor, limits that depend on the caller fail, and a token stolen for one service opens another. The specification forbids it. The right form has two tokens: one from the client to the server, and one that the server obtains as an OAuth client of the upstream service.
+
+**Confused deputy.** The server has legitimate rights, and somebody else makes it use them. In an MCP proxy, the third party knows only the proxy's client ID. The user already consented once, so the third party skips the consent screen. An attacker registers a client with their own redirect address, sends the user a link, and receives the authorization code. The cure is consent at the proxy, for each client, **before** going to the third party ([MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)). The 2026-07-28 specification deprecates dynamic client registration in favor of Client ID Metadata Documents, but the attack still applies to proxies that support it.
+
+An agent can be a confused deputy without any OAuth. A user with basic rights asks an agent that runs as administrator to export the salary table. The agent's token allows it. If the tool doesn't check the *user's* rights, the agent has lent its own.
+
+```python
+def export_table(args, ctx):
+    user = ctx.verified_user            # from the validated token, never from the model
+    if not policy.can(user, "export", args["table"]):
+        return error("permission: this user can't export this table")
+    return db.export(args["table"], limit=args["limit"])
+```
+
+The identity comes from the session context. If `user_id` is a tool argument, the model fills it in, and any text in the conversation can influence it.
+
+### Users present, users absent
+
+- **A person is in the session:** act with delegated rights and per-user tokens. Audit shows the person and the agent.
+- **No person (nightly job, agent to server):** the workload has its own identity with only the job's rights. MCP has an extension for the OAuth client credentials flow, and it prefers a signed assertion to a shared secret.
+- **A company wants central control of which clients reach which servers:** MCP's enterprise-managed authorization extension puts the identity provider in that decision.
+
+<Outside source="https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions">
+
+A federation rule for GitHub Actions that matches a whole organization, with no condition on the branch, also matches runs from pull requests, including those opened from forks. Then, anyone who can open a pull request against a matching repository could obtain a token. Match the exact repository plus the protected branch, or a deployment environment with reviewers.
+
+</Outside>
+
+<Trap>
+
+"The gateway already checked the token" isn't a reason for the MCP server to skip validation. It must know that the token was issued **for it**. Otherwise, any internal service that gets hold of a token can replay it there.
+
+</Trap>
+
+<Trap>
+
+Longer consent text or more approval prompts for a scope problem. A person who approves 40 prompts a day approves the bad one too. Reduce what the token can do.
+
+</Trap>
+
+<Basics title="Delegation and impersonation">
+
+With delegation, the token shows both parties: the agent acting for the user. With impersonation, the downstream service sees only the user. Delegation gives a better audit trail. Both need the user's rights as the upper limit.
+
+</Basics>
+
+</Item>

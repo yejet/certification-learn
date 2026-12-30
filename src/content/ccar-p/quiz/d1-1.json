@@ -1,0 +1,98 @@
+[
+  {
+    "id": "D1.1.1-q1",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "A city plans this split for building permits:\n\n1. Code checks that all mandatory forms are present.\n2. Claude reads the floor area from the plans, and a clerk compares it with the drawing.\n3. Claude calculates the fee from the floor area and the published rate table.\n4. An inspector decides on exceptions.\n\nIn the pilot, 3% of the fees were wrong although the floor area was right. Which assignment should change?",
+    "options": [
+      {"text": "Step 3: code calculates the fee from the checked floor area.", "correct": true, "why": "The input is already structured and the rule is published. A rule in code is exact and easy to audit, and it removes the observed error."},
+      {"text": "Step 2: the clerk reads the floor area without help from Claude.", "correct": false, "why": "The floor area was right in the faulty cases. This change gives up the time saved and leaves the wrong calculation."},
+      {"text": "Step 3: Claude calculates the fee twice and compares the two results.", "correct": false, "why": "It lowers the error rate a little at a higher cost. The step still has no need for a model."},
+      {"text": "Step 4: Claude decides on exceptions, and the inspector checks the fees.", "correct": false, "why": "It moves a decision that needs authority to the model and uses an expert as a calculator."}
+    ]
+  },
+  {
+    "id": "D1.1.1-q2",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "A hospital receives 900 referral letters per day. A nurse must set the priority of each one; the regulator doesn't accept another arrangement. A nurse needs 7 minutes per letter, and 6 of them go into finding the relevant facts. The nurses have 40 hours per day for this work. Which split fits?",
+    "options": [
+      {"text": "Claude proposes the priority of each letter, and a nurse checks a random sample of 5% every day.", "correct": false, "why": "The regulator requires a nurse for each priority. A sample finds patterns after the decisions were made."},
+      {"text": "Claude lists the relevant facts with their place in the letter, and a nurse sets every priority.", "correct": true, "why": "It takes away the search and leaves the decision with the nurse. At 1 to 2 minutes per letter, 900 letters need 15 to 30 hours."},
+      {"text": "A nurse reads each letter and sets the priority, and Claude writes the answer to the referring doctor.", "correct": false, "why": "900 letters at 7 minutes are 105 hours. The bottleneck stays where it is."},
+      {"text": "Claude sets the priority when the letter is clear, and a nurse sets it when Claude reports doubts.", "correct": false, "why": "The model would decide the clear cases alone, which the regulator doesn't accept. Its own doubts are also a weak filter."}
+    ]
+  },
+  {
+    "id": "D1.1.1-q3",
+    "item": "D1.1.1",
+    "kind": "multi",
+    "stem": "A process description says: \"Claude proposes a settlement for each supplier dispute. A buyer reviews it.\" After three weeks, buyers report that they open three systems to check one proposal, and that a rejected proposal comes back almost unchanged. The buyers must keep the decision on every settlement. Which two additions repair this handoff? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "Show the invoice lines and contract clauses behind each proposal next to it.", "correct": true, "why": "The buyer can judge the proposal without collecting the evidence again."},
+      {"text": "Show a confidence value, and accept proposals above 90% without a buyer.", "correct": false, "why": "The buyers must decide every settlement, and self-reported confidence isn't a reliable reason to skip them."},
+      {"text": "Store the reason for each rejection and pass it to the next attempt.", "correct": true, "why": "Without the reason, the revision has the same information as the first proposal and repeats it."},
+      {"text": "Ask a second buyer to approve each settlement after the first one.", "correct": false, "why": "It doubles the search in three systems and gives Claude no new information."}
+    ]
+  },
+  {
+    "id": "D1.1.1-q4",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "An airline lets Claude draft the list of defects from inspection photos, and an inspector completes it. A trial shows that inspectors who see the draft first overlook the defects that the draft misses three times as often as inspectors who work without it. The goal is fewer missed defects. Inspection time may grow by up to 10%. Which collaboration fits best?",
+    "options": [
+      {"text": "Claude drafts the list as today, with a clear warning on top that the list may have gaps.", "correct": false, "why": "The inspector still starts from the draft. A warning rarely removes that influence."},
+      {"text": "Claude writes the list alone, and the inspector reviews a sample of photos each week.", "correct": false, "why": "The defects that Claude misses are found late or never, which is the opposite of the goal."},
+      {"text": "Claude drafts the list, and two inspectors go through the draft together and sign it.", "correct": false, "why": "Both are influenced by the same draft, and the working time doubles."},
+      {"text": "The inspector records the defects first, and Claude then points to possible others.", "correct": true, "why": "The person's judgment stays independent, and Claude adds a second look at a small extra cost in time."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q1",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "A private clinic lets Claude do four tasks without approval. One senior employee has 20 minutes per day for approvals. The tasks are:\n\n- File the monthly radiation dose report with the authority. By law, the appointed safety officer answers for its content. A report can be corrected for 30 days.\n- Order gloves and masks for up to 60 USD. The supplier takes back unopened boxes.\n- Suggest a duty roster that the head nurse releases every Friday.\n- Send 700 appointment reminders per day from a fixed template.\n\nWhere does the approval belong?",
+    "options": [
+      {"text": "Before the roster, because an error in it affects the shifts of the whole team", "correct": false, "why": "The head nurse already releases it, so a person stands before the effect."},
+      {"text": "Before the dose report, because a named person must answer for it", "correct": true, "why": "It can be corrected, but the accountability is personal. The officer can only answer for a report that was checked before it was filed."},
+      {"text": "Before the orders, because they're the only task that spends the clinic's money", "correct": false, "why": "The amount is capped and the goods can be returned. An error is small and can be undone."},
+      {"text": "Before the reminders, because a message can't be recalled once a patient has it", "correct": false, "why": "It's irreversible but harmless: the text is fixed. Nobody could read 700 reminders in 20 minutes anyway."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q2",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "A lender uses Claude to recommend reductions of credit lines. A qualified person has to review each one before it takes effect. Telemetry of the review step:\n\n```\nrecommendations/day   2,400\nreviewers             3\nmedian review time    7 s\napproved              99.9%\nseeded errors found   1 of 20\n```\n\nThe screen shows the customer number and the new limit. Which change turns this step into a real control?",
+    "options": [
+      {"text": "Add a second approval by another member of the same team after the first one", "correct": false, "why": "Two people who see only a number and a limit have the same problem twice."},
+      {"text": "Show only recommendations for which Claude reports a confidence below 80%", "correct": false, "why": "Each reduction needs a review, and the confident errors would pass without anybody seeing them."},
+      {"text": "Show the reasons and account data for each case, and staff for the time a review needs", "correct": true, "why": "The reviewers lack evidence and time. With both, a qualified person can judge a case and refuse it."},
+      {"text": "Replace the review with a monthly audit in which an expert studies 5% of the cases", "correct": false, "why": "An audit after the effect doesn't meet the requirement of a review before it."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q3",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "A hotel group lets Claude change room rates about 2,000 times per day. The design document says: \"No control needed, because a rate can be restored in one minute.\" Bookings come in at 400 per hour, the group must honor each one, and wrong rates were noticed after 45 minutes on average. Two revenue managers are on duty. What is the best assessment?",
+    "options": [
+      {"text": "The rate is reversible and the bookings aren't. Limit the size of a change in code and hold larger ones for a manager.", "correct": true, "why": "The commitment to the guest is the real effect. A limit covers the 2,000 routine changes, and the managers see only the few large ones."},
+      {"text": "The rate is reversible, so the document is right. Keep a log of all changes so that a wrong rate can be restored.", "correct": false, "why": "About 300 bookings can arrive before anybody notices. Restoring the rate doesn't cancel them."},
+      {"text": "The rate has financial effects, so each change needs approval by one of the two managers before it's published.", "correct": false, "why": "2,000 approvals per day for two people end in clicks without a check, or in outdated rates."},
+      {"text": "The rate matters to guests, so the prompt should tell Claude to verify unusual values before it changes them.", "correct": false, "why": "An instruction makes errors less likely. It doesn't limit the damage of the ones that still happen."}
+    ]
+  },
+  {
+    "id": "D1.1.2-q4",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "An architecture board asks why Claude may close duplicate IT tickets without approval. Four justifications are proposed. Which one can the board check and later prove wrong if conditions change?",
+    "options": [
+      {"text": "Claude found 97% of the duplicates in the test set, which is better than the 91% that the service desk reached in the same test last year.", "correct": false, "why": "It compares accuracy. It says nothing about undoing an error, its damage or the person responsible."},
+      {"text": "Closing tickets is an internal task without customers or money, and other companies in our sector already automate it with good results.", "correct": false, "why": "It claims low risk without a limit or an owner. What others do isn't evidence for this process."},
+      {"text": "Claude explains each closure in the ticket, and the prompt tells it to leave a ticket open whenever the match isn't completely certain.", "correct": false, "why": "It describes intended behavior of the model. It names no damage, no way back and no owner."},
+      {"text": "The reporter can reopen a ticket for 14 days, urgent tickets are excluded, and the service desk lead answers for the weekly reopen rate.", "correct": true, "why": "It covers reversibility, stakes and accountability, and each part can be verified."}
+    ]
+  }
+]

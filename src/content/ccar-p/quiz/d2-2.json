@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D2.2.1-q1",
+  "item": "D2.2.1",
+  "kind": "single",
+  "stem": "A museum's assistant has this instruction: \"Answer visitors' questions briefly and in an appropriate tone.\" In ten runs of the same question, the answers have between 20 and 180 words, and some address children while others address researchers. The facts are right in all ten. What does the prompt leave open?",
+  "options": [
+   {
+    "text": "Who the reader is and how long the answer should be.",
+    "correct": true,
+    "why": "Both vary while the facts hold. \"Briefly\" and \"appropriate\" leave these two decisions to each run."
+   },
+   {
+    "text": "Which steps the model should follow before it answers.",
+    "correct": false,
+    "why": "The content is correct every time. Nothing points to an error in the reasoning."
+   },
+   {
+    "text": "What to do when a visitor asks about another museum.",
+    "correct": false,
+    "why": "It may be missing too, but the ten runs use the same in-scope question."
+   },
+   {
+    "text": "Which sources count when the collection's texts disagree.",
+    "correct": false,
+    "why": "The facts are right in all ten runs, so the choice of source isn't what varies."
+   }
+  ]
+ },
+ {
+  "id": "D2.2.1-q2",
+  "item": "D2.2.1",
+  "kind": "single",
+  "stem": "A credit union's prompt says: \"Classify each complaint as serious or routine. Escalate serious complaints.\" Two problems are reported. (1) Complaints about a fee of 15 USD get \"serious\" in about half of the runs. (2) Complaints in Portuguese are answered with an invented reference number, because the case system had no entry. Which diagnosis fits?",
+  "options": [
+   {
+    "text": "The instruction to escalate is too weak, and it has no emphasis that makes the model obey.",
+    "correct": false,
+    "why": "The model escalates what it calls serious. The problem is what counts as serious, not whether it obeys."
+   },
+   {
+    "text": "The boundary between the classes isn't defined, and there's no rule for a missing reference.",
+    "correct": true,
+    "why": "Different labels for the same case show an open criterion. The invented number shows an open case: what to return when a value isn't there."
+   },
+   {
+    "text": "The model is too small for the task, and it doesn't have enough capacity for other languages.",
+    "correct": false,
+    "why": "The Portuguese cases have a specific cause: the entry is missing. The first problem is a definition that no model can guess."
+   },
+   {
+    "text": "The task is too complex for a single call, and it needs one call for each class and language.",
+    "correct": false,
+    "why": "More calls with the same open criterion give the same split result."
+   }
+  ]
+ },
+ {
+  "id": "D2.2.1-q3",
+  "item": "D2.2.1",
+  "kind": "single",
+  "stem": "A travel company's prompt has 1,400 words. Rule 4 says \"Always give the traveler exactly one recommendation.\" Rule 19, added in March, says \"Whenever a flight is affected by a strike, list all alternatives.\" Since March, answers about strikes sometimes have one option and sometimes five. All other answers are stable. What's the most likely cause?",
+  "options": [
+   {
+    "text": "The word \"alternatives\" is vague, so the model can't tell what it has to list.",
+    "correct": false,
+    "why": "It lists sensible alternatives in many runs. What varies is whether it lists one or all of them."
+   },
+   {
+    "text": "Two rules apply to the same case and the prompt doesn't say which goes first.",
+    "correct": true,
+    "why": "The instability is limited to the cases where both rules hold, and it began with the second one."
+   },
+   {
+    "text": "The model doesn't know which flights are affected by a strike on a given day.",
+    "correct": false,
+    "why": "It would then miss strikes. Here it recognizes them and varies in the number of options."
+   },
+   {
+    "text": "The prompt has grown too long, so the model loses the rules in the middle of it.",
+    "correct": false,
+    "why": "Then other rules would fail as well. All the other answers are stable."
+   }
+  ]
+ },
+ {
+  "id": "D2.2.1-q4",
+  "item": "D2.2.1",
+  "kind": "single",
+  "stem": "You take over a prompt for summaries of medical device reports. The users say that \"quality has dropped\". You have the prompt, 200 recent outputs and access to the users. Which first step leads to a diagnosis?",
+  "options": [
+   {
+    "text": "Rewrite the prompt with the current best practices and compare the general impression.",
+    "correct": false,
+    "why": "If it gets better or worse, you don't know why. The old gaps may be in the new version as well."
+   },
+   {
+    "text": "Ask the users for a score from 1 to 10 for each of the 200 outputs and calculate the mean.",
+    "correct": false,
+    "why": "A mean confirms that they're unhappy. It doesn't say which decision the prompt leaves open."
+   },
+   {
+    "text": "Run the same reports with a more capable model and see how many complaints disappear.",
+    "correct": false,
+    "why": "It may hide some of the failures at a higher price, and the open decisions stay open."
+   },
+   {
+    "text": "Group the bad outputs by type of failure and name the decision behind each group.",
+    "correct": true,
+    "why": "It turns a general complaint into failures with a cause. Each group then points to a rule, a missing case or missing data."
+   }
+  ]
+ },
+ {
+  "id": "D2.2.2-q1",
+  "item": "D2.2.2",
+  "kind": "single",
+  "stem": "A bookshop's assistant once promised a customer a discount that didn't exist. The team added: \"Never mention prices, discounts or money.\" Now the assistant refuses to tell customers what they paid for their own order. Which rule repairs both problems?",
+  "options": [
+   {
+    "text": "\"Don't offer or promise discounts. You may state prices that appear in the order or the catalog.\"",
+    "correct": true,
+    "why": "It forbids the act that did the damage and permits the legitimate use, with a source for each price."
+   },
+   {
+    "text": "\"Never mention prices, discounts or money, except when the customer insists on an answer.\"",
+    "correct": false,
+    "why": "It makes customers ask twice, and it allows an invented discount to anyone who insists."
+   },
+   {
+    "text": "\"If a question is about prices, discounts or money, transfer the customer to an employee.\"",
+    "correct": false,
+    "why": "It's safe, but simple questions about an order would go to employees. The restriction is still wider than the risk."
+   },
+   {
+    "text": "\"Use your judgment about prices and discounts, and always put the customer's interest first.\"",
+    "correct": false,
+    "why": "It removes the limit completely. The invented discount can come back."
+   }
+  ]
+ },
+ {
+  "id": "D2.2.2-q2",
+  "item": "D2.2.2",
+  "kind": "single",
+  "stem": "A law firm's prompt for case summaries demands \"exactly five bullet points of 20 words\". For short cases, the summaries contain filler. For cases with several defendants, important facts are missing. A lawyer reads the summaries; no program does. Which revision is best?",
+  "options": [
+   {
+    "text": "Keep the five bullet points and allow up to 60 words in each one for the complicated cases.",
+    "correct": false,
+    "why": "Short cases still get five bullets with filler. The number of bullets is part of the problem."
+   },
+   {
+    "text": "Name the facts that every summary must have and set a maximum length, with the layout left open.",
+    "correct": true,
+    "why": "It constrains what must hold, the content and the limit, and lets the form follow the case."
+   },
+   {
+    "text": "Remove the rule about the format and ask for a professional summary with the right level of detail.",
+    "correct": false,
+    "why": "\"Right level\" is open again. Important facts can be missing for another reason."
+   },
+   {
+    "text": "Replace the bullet points with a JSON schema that has five fields for the five kinds of facts.",
+    "correct": false,
+    "why": "It's the same rigid form in another shape, and no program needs it."
+   }
+  ]
+ },
+ {
+  "id": "D2.2.2-q3",
+  "item": "D2.2.2",
+  "kind": "single",
+  "stem": "A support prompt was revised to stop answers about topics outside the product. On the 60 failed cases, wrong answers fell from 60 to 3. The team wants to release. What evidence is still missing?",
+  "options": [
+   {
+    "text": "The result on the 3 remaining cases after another round of changes to the scope rule.",
+    "correct": false,
+    "why": "Three of 60 may be acceptable. Working on them before you know the side effect can make it worse."
+   },
+   {
+    "text": "The result on valid but unusual questions that the old version answered correctly.",
+    "correct": true,
+    "why": "A tighter scope can refuse good questions. The 60 failed cases can't show that, because all of them should be refused."
+   },
+   {
+    "text": "The result on the same 60 cases with the old prompt, repeated to confirm the baseline.",
+    "correct": false,
+    "why": "The baseline is known: these are the cases that failed."
+   },
+   {
+    "text": "The result of a check in which a colleague reads the new prompt and finds it clear.",
+    "correct": false,
+    "why": "It's useful while writing. It doesn't show how the revised prompt behaves."
+   }
+  ]
+ },
+ {
+  "id": "D2.2.2-q4",
+  "item": "D2.2.2",
+  "kind": "multi",
+  "stem": "A city's assistant for permits has these requirements: a form system reads the category of each request; citizens read the explanation; questions about court cases must go to the legal office; and every citizen describes their project in their own words. Which two decisions constrain the output where it's needed and leave the rest free? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Require citizens to choose from a list of project types before they may describe their project.",
+    "correct": false,
+    "why": "It limits the input instead of the output, and unusual projects don't fit the list."
+   },
+   {
+    "text": "Return the category as a field with a fixed list of values that the form system accepts.",
+    "correct": true,
+    "why": "A program reads it, so its shape and values have to be exact."
+   },
+   {
+    "text": "Give a fixed text for each category that the assistant copies as the explanation for the citizen.",
+    "correct": false,
+    "why": "Projects differ. A copied text can't refer to the details that the citizen described."
+   },
+   {
+    "text": "Say that court cases are out of scope and give the sentence that sends them to the legal office.",
+    "correct": true,
+    "why": "It sets the boundary and the exit. The assistant doesn't have to guess what to do with these questions."
+   }
+  ]
+ }
+]

@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D7.3.1-q1",
+  "item": "D7.3.1",
+  "kind": "single",
+  "stem": "A fintech lets developers assign tickets to an agent. The agent opens the pull request under a bot account. One approval is required, and the developer who assigned the ticket usually gives it. An incident shows that nobody else had seen the change. Where's the gap?",
+  "options": [
+   {
+    "text": "The number of approvals is too low, because agents write more code than people in the same time.",
+    "correct": false,
+    "why": "Two approvals can also come from people without knowledge of the area. What's missing is independence."
+   },
+   {
+    "text": "The bot account has no training in the company's standards, so its changes contain more errors.",
+    "correct": false,
+    "why": "Better changes would still reach production with one pair of eyes."
+   },
+   {
+    "text": "The tickets aren't detailed enough, so the agent implements something other than what was meant.",
+    "correct": false,
+    "why": "It may happen, and a second person would be the one to notice. The stem shows a missing review."
+   },
+   {
+    "text": "The person who requests the change is also its only reviewer, because the bot counts as the author.",
+    "correct": true,
+    "why": "The platform sees two parties, but only one person was involved. The independent look is missing."
+   }
+  ]
+ },
+ {
+  "id": "D7.3.1-q2",
+  "item": "D7.3.1",
+  "kind": "single",
+  "stem": "An online shop reports these figures for the six months since it introduced an assistant: pull requests per week from 80 to 210; median size from 120 to 540 lines; median time from opening to approval from 5 hours to 11 minutes; defects in production up by 60%. All pull requests have an approval. What do the figures suggest?",
+  "options": [
+   {
+    "text": "The assistant writes poorer code than people, so its use has to be restricted.",
+    "correct": false,
+    "why": "The figures don't compare the origin of the code. The review that should catch defects has collapsed at the same time."
+   },
+   {
+    "text": "The team has become more productive, so more defects are a normal side effect.",
+    "correct": false,
+    "why": "Defects may grow with volume. The fall from hours to minutes shows a different cause that can be repaired."
+   },
+   {
+    "text": "Approvals have become a formality, so the review no longer works as a control.",
+    "correct": true,
+    "why": "More and larger changes in a fraction of the time can't get the same attention. The approval exists; the reading doesn't."
+   },
+   {
+    "text": "The tests don't cover the new code, so the pipeline needs a coverage threshold.",
+    "correct": false,
+    "why": "There's no figure about tests. A threshold wouldn't restore the attention of the reviewers."
+   }
+  ]
+ },
+ {
+  "id": "D7.3.1-q3",
+  "item": "D7.3.1",
+  "kind": "single",
+  "stem": "A logistics company describes its controls: \"Every change needs a pull request. All tests must pass. Claude reviews each pull request. A colleague has to approve it.\" After an error in the tariff module, nobody in the company could explain the changed code. The approval came from a colleague in the web team. Which question finds the gap?",
+  "options": [
+   {
+    "text": "\"How many of the errors in the tariff module did the automated review report?\"",
+    "correct": false,
+    "why": "It measures a tool. Even a good result would leave the module without an owner."
+   },
+   {
+    "text": "\"Which version of the model wrote the code for the tariff module that week?\"",
+    "correct": false,
+    "why": "It's a detail for the analysis. It doesn't tell who answers for the module."
+   },
+   {
+    "text": "\"Who has to approve changes in the tariff module, and what do they have to know?\"",
+    "correct": true,
+    "why": "Any colleague may approve, so no person with knowledge of tariffs is involved. That's the missing ownership."
+   },
+   {
+    "text": "\"Why did the tests for the tariff module pass although the result was wrong?\"",
+    "correct": false,
+    "why": "It leads to better tests, which is useful, but still nobody could explain the code."
+   }
+  ]
+ },
+ {
+  "id": "D7.3.1-q4",
+  "item": "D7.3.1",
+  "kind": "multi",
+  "stem": "In a review of a team's process you find: (a) code owners are defined for each folder, and their approval is required; (b) commits pushed after the approval don't need a new one; (c) administrators can merge without the rules and did it 14 times last month; (d) small text changes need one approval, changes to payments need two. Which two findings are gaps? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Finding (d): two levels of review mean that some of the changes are checked less.",
+    "correct": false,
+    "why": "It's a deliberate choice by risk. It directs the attention to payments."
+   },
+   {
+    "text": "Finding (b): a change can enter after the approval without anyone having seen it.",
+    "correct": true,
+    "why": "The approval refers to an earlier state of the code. What's merged can be something else."
+   },
+   {
+    "text": "Finding (c): the rules can be avoided, and it happens regularly without a new look.",
+    "correct": true,
+    "why": "A control that a group avoids 14 times a month isn't a control for that group."
+   },
+   {
+    "text": "Finding (a): the owners decide alone, so the team as a whole loses its influence.",
+    "correct": false,
+    "why": "A named owner with a required approval is the desired state. Others can still comment."
+   }
+  ]
+ },
+ {
+  "id": "D7.3.2-q1",
+  "item": "D7.3.2",
+  "kind": "single",
+  "stem": "A company adds a `CODEOWNERS` file that assigns `/billing/` to the finance engineering team. Two weeks later, a change in this folder is merged with the approval of a person from the mobile team. The branch is protected and requires one approval. What's missing?",
+  "options": [
+   {
+    "text": "The branch rule that makes a review from the code owners mandatory.",
+    "correct": true,
+    "why": "The file requests the review. Only the rule makes the owners' approval a condition for the merge."
+   },
+   {
+    "text": "A list of the finance engineers in the project's `CLAUDE.md` file.",
+    "correct": false,
+    "why": "It guides Claude. It has no effect on who may approve on the platform."
+   },
+   {
+    "text": "A second required approval for every pull request in the repository.",
+    "correct": false,
+    "why": "Two people from other teams could approve. The number doesn't bring in the owner."
+   },
+   {
+    "text": "An automated review that tells the author who owns the folder.",
+    "correct": false,
+    "why": "The owners have already been asked. Information doesn't stop the merge."
+   }
+  ]
+ },
+ {
+  "id": "D7.3.2-q2",
+  "item": "D7.3.2",
+  "kind": "single",
+  "stem": "Leadership wants faster reviews and proposes: \"Claude reviews each pull request and approves it when it finds nothing. People look only at the rejected ones.\" The company must be able to name a responsible person for each change in its trading system. Which alternative keeps the speed gain and the responsibility?",
+  "options": [
+   {
+    "text": "Claude's review runs first and comments; a code owner then decides on every trading change.",
+    "correct": true,
+    "why": "The person gets a cleaner change and needs less time. The decision keeps a name."
+   },
+   {
+    "text": "Claude reviews nothing in the trading system, and two people read each line of all changes.",
+    "correct": false,
+    "why": "It keeps the responsibility and gives up the speed that a review before the human one would bring."
+   },
+   {
+    "text": "Two different models review each change, and a person decides only when they disagree.",
+    "correct": false,
+    "why": "Two models that agree still aren't a responsible person."
+   },
+   {
+    "text": "Claude approves the changes, and a person signs a list of all the approved ones each month.",
+    "correct": false,
+    "why": "The signature comes after the changes are running. It covers a list, not a decision about each one."
+   }
+  ]
+ },
+ {
+  "id": "D7.3.2-q3",
+  "item": "D7.3.2",
+  "kind": "single",
+  "stem": "A reviewer approves a pull request for an access control module. The agent then pushes another commit that \"fixes a warning\" and changes a condition. The pull request is merged with the old approval. The code owners' approval was required and was given. Which setting closes this gap?",
+  "options": [
+   {
+    "text": "Commits must be signed, so that each of them can be traced to its author.",
+    "correct": false,
+    "why": "It shows who pushed the commit. The signed commit would still enter without a review."
+   },
+   {
+    "text": "New commits make earlier approvals invalid, so that the final state needs an approval.",
+    "correct": true,
+    "why": "The approval is tied to what's merged. The owner has to look at the changed condition."
+   },
+   {
+    "text": "The branch must be up to date with the main branch before it can be merged.",
+    "correct": false,
+    "why": "It ensures that the change fits the current code. It doesn't ask for a new look."
+   },
+   {
+    "text": "All conversations in the pull request must be resolved before it can be merged.",
+    "correct": false,
+    "why": "No comment was open. The new commit came after the discussion."
+   }
+  ]
+ },
+ {
+  "id": "D7.3.2-q4",
+  "item": "D7.3.2",
+  "kind": "single",
+  "stem": "An insurance company has 30 code owners who can't keep up: 65% of the pull requests are text and configuration of test environments, 30% are normal features, and 5% concern premiums and personal data. All of them need two approvals. The owners admit that they approve premium changes without reading them carefully. What do you change?",
+  "options": [
+   {
+    "text": "Set the depth by path: one approval for low risk, and two with an owner for premiums and data.",
+    "correct": true,
+    "why": "The attention goes to the 5% where an error is expensive. The platform applies the classes, so nobody has to choose."
+   },
+   {
+    "text": "Set the same two approvals for all, and name another 30 code owners to divide the work.",
+    "correct": false,
+    "why": "New owners don't know the premiums yet, and most of their time would go to text changes."
+   },
+   {
+    "text": "Set the class in the pull request form, where the author chooses the risk and the reviewers.",
+    "correct": false,
+    "why": "Under time pressure, the author decides about their own control."
+   },
+   {
+    "text": "Set a minimum time of 20 minutes for each review, and measure whether the owners keep to it.",
+    "correct": false,
+    "why": "It adds waiting time to the easy 65% and doesn't show that someone reads."
+   }
+  ]
+ }
+]

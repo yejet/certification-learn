@@ -1,0 +1,282 @@
+[
+ {
+  "id": "D3.2.1-q1",
+  "item": "D3.2.1",
+  "kind": "single",
+  "stem": "A coding agent runs in a container for a shipping company. The start script reads `CARRIER_API_KEY` from a cloud secret manager and exports it. The agent has `Bash`, reads issues written by outside contributors, and calls the carrier's API with `curl`. The ADR says: \"Exposure is solved: the key is no longer in the repository.\" What is still exposed, and what closes it?",
+  "options": [
+   {
+    "text": "The secret manager's audit log may show the key. Restrict the log's readers and shorten its retention period.",
+    "correct": false,
+    "why": "Nothing in the stem suggests that the value is logged there. The readable copy is in the agent's environment."
+   },
+   {
+    "text": "The key lives too long in the manager. Rotate it every night, and restart the container after each rotation.",
+    "correct": false,
+    "why": "Rotation limits how long a stolen key works. The agent can still print the current one."
+   },
+   {
+    "text": "The start script can be read by the agent. Move the export into the image, so that no script shows the name.",
+    "correct": false,
+    "why": "It puts the secret in an image layer, which is worse, and the variable is still in the environment."
+   },
+   {
+    "text": "The agent can print the key from its own environment. Send its calls through an outside proxy that adds the key.",
+    "correct": true,
+    "why": "Storage is fixed, but the shell that reads untrusted issues can also read the variable. With the proxy, the container never holds the value."
+   }
+  ]
+ },
+ {
+  "id": "D3.2.1-q2",
+  "item": "D3.2.1",
+  "kind": "single",
+  "stem": "A game studio moved its CI jobs from an API key to workload identity federation. The federation rule, the service account and the variables are in place, and all jobs pass. A month later the usage report shows no requests from the service account, and all usage is still attributed to the old key. What happened?",
+  "options": [
+   {
+    "text": "`ANTHROPIC_API_KEY` is still set in the CI environment, and the SDK uses it before the federation variables.",
+    "correct": true,
+    "why": "The key takes precedence without a warning. Remove it everywhere, check which credential wins, and then delete the key."
+   },
+   {
+    "text": "The rule's audience doesn't match the CI token, so each exchange fails and the SDK falls back to the old key.",
+    "correct": false,
+    "why": "A failed exchange doesn't make the SDK look for a key. The key was chosen first, so no exchange took place."
+   },
+   {
+    "text": "Usage from federated tokens is reported under the key that the workspace used first, until that key is deleted.",
+    "correct": false,
+    "why": "A federated token acts as its service account. The report would show it."
+   },
+   {
+    "text": "The short-lived tokens expire during long jobs, and the SDK then completes the remaining requests with the key.",
+    "correct": false,
+    "why": "That would leave some usage on the service account. The report shows none."
+   }
+  ]
+ },
+ {
+  "id": "D3.2.1-q3",
+  "item": "D3.2.1",
+  "kind": "single",
+  "stem": "During a review of a travel company's assistant you find this in the system prompt: \"To check bookings, call `http_request` with the header `X-Api-Key: tk_live_…`\". Transcripts are stored for 30 days and are readable by the support team. The team suggests four next steps. Which one removes the exposure and keeps the feature?",
+  "options": [
+   {
+    "text": "Rotate the key each week, and have a job write the new value into the system prompt before the first session.",
+    "correct": false,
+    "why": "Each new key follows the same path into context and transcripts."
+   },
+   {
+    "text": "Encrypt the stored transcripts, and limit access to three people in the support team who handle bookings.",
+    "correct": false,
+    "why": "It narrows who reads transcripts. The model still holds the key and can be led to repeat it to a customer."
+   },
+   {
+    "text": "Revoke the key, and add a `get_booking` tool whose server-side code reads a new key and sends the header.",
+    "correct": true,
+    "why": "The old key is already in transcripts, so it must die. With the call inside a tool, no new key enters the context."
+   },
+   {
+    "text": "Tell the model to never repeat the header, and add an output filter that masks strings that start with `tk_live_`.",
+    "correct": false,
+    "why": "The key stays in the prompt and in stored transcripts. The filter misses encoded or split versions."
+   }
+  ]
+ },
+ {
+  "id": "D3.2.1-q4",
+  "item": "D3.2.1",
+  "kind": "single",
+  "stem": "A mobile team wants its fitness app for Android and iOS to call the Claude API without a backend. The draft says: \"We ship a workspace API key with a low spend limit inside the app, obfuscated, and rotate it with every release.\" There are 200,000 installs. Which review comment names the decisive problem?",
+  "options": [
+   {
+    "text": "Each release would break older installs when the key rotates. Keep two keys valid so that updates can overlap.",
+    "correct": false,
+    "why": "It's a real operational issue, but solving it leaves a public key in the app."
+   },
+   {
+    "text": "The low spend limit would stop the app at peak hours. Set the limit from the forecast of daily active users.",
+    "correct": false,
+    "why": "A higher limit raises the damage that an extracted key can do."
+   },
+   {
+    "text": "A workspace key can't tell users apart in reports. Send a user identifier in the metadata of each request.",
+    "correct": false,
+    "why": "It helps attribution, but whoever extracts the key can send any identifier."
+   },
+   {
+    "text": "Anyone with the app can extract the key and use it. Calls must go through a backend that authenticates the user.",
+    "correct": true,
+    "why": "A secret in a client is public to every owner of the client. The backend holds the credential and can apply limits per user. On iOS alone, App Attest can replace the key, but it proves the app and not the user, and it doesn't cover Android."
+   }
+  ]
+ },
+ {
+  "id": "D3.2.1-q5",
+  "item": "D3.2.1",
+  "kind": "multi",
+  "stem": "An agent for a law firm runs in a sandbox with this setup: `volume: /home/ops → /home/agent (read-only)`, `HTTPS_PROXY=http://egress:3128` with an allowlist of three hosts, and a document server that needs a token. The home folder contains `.git-credentials` and `.aws/credentials`. The proxy tunnels TLS without decrypting it. The team plans to let that proxy add the document token to each request. Which two findings are correct? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "The read-only mount lets the agent read both credential files. Mount only the folder that the task needs.",
+    "correct": true,
+    "why": "Read-only prevents changes, not reading. The files have no role in the agent's work."
+   },
+   {
+    "text": "The allowlist makes the credential files harmless, because the agent can't reach any host outside the three.",
+    "correct": false,
+    "why": "An allowed host can still receive data, and the credentials may work on those very hosts."
+   },
+   {
+    "text": "The document token should go in the home folder too, so that all credentials share one read-only location.",
+    "correct": false,
+    "why": "It adds one more secret that the agent can read."
+   },
+   {
+    "text": "The tunnel can't add a header to encrypted traffic. Terminate TLS at the proxy, or put the token in an outside tool.",
+    "correct": true,
+    "why": "A proxy that only tunnels sees the host, not the request. It can filter but not inject."
+   }
+  ]
+ },
+ {
+  "id": "D3.2.2-q1",
+  "item": "D3.2.2",
+  "kind": "single",
+  "stem": "An internal MCP server gives a pharmacy chain's agents access to its stock API. A log excerpt: `in: aud=https://portal.example sub=j.rios` `upstream: Authorization: Bearer <same token>` `upstream: 200`. The server's address is `https://stock-mcp.example`. All tokens come from the company's identity provider and are valid. What must change?",
+  "options": [
+   {
+    "text": "The server must check the signature and the expiry of each token on every call before it is forwarded.",
+    "correct": false,
+    "why": "The tokens are valid. The audience is wrong, and forwarding is the problem even for a good token."
+   },
+   {
+    "text": "The server must reject tokens issued for another audience, and get its own token for the stock API.",
+    "correct": true,
+    "why": "The log shows both faults: a token meant for the portal is accepted, and the same token is passed upstream. The MCP specification forbids both."
+   },
+   {
+    "text": "The portal must ask for a token with a stock scope, so that the forwarded token has the rights it needs.",
+    "correct": false,
+    "why": "A better scope doesn't make passthrough acceptable. The upstream service still can't tell who is calling."
+   },
+   {
+    "text": "The traffic between the server and the stock API must use mutual TLS, so that no one can copy the token.",
+    "correct": false,
+    "why": "It protects the channel. The server would still accept and forward a token that wasn't issued for it."
+   }
+  ]
+ },
+ {
+  "id": "D3.2.2-q2",
+  "item": "D3.2.2",
+  "kind": "single",
+  "stem": "A proxy MCP server connects many MCP clients to one accounting service. It has a single client ID at that service. Clients register with the proxy dynamically. The accounting service sets a cookie after the first consent and then skips its consent page. A tester sends a user a link, the user sees no prompt, and the tester's client receives an authorization code. Which control breaks this attack?",
+  "options": [
+   {
+    "text": "The proxy uses PKCE with the accounting service, so that a stolen authorization code can't be exchanged later.",
+    "correct": false,
+    "why": "The proxy completes that exchange itself, so PKCE succeeds there. The proxy then issues a code to the client that the attacker registered."
+   },
+   {
+    "text": "The accounting service issues tokens that last five minutes, so that the tester's access ends after a short time.",
+    "correct": false,
+    "why": "The attacker still gets access and can repeat the flow with the same cookie."
+   },
+   {
+    "text": "The proxy gives each client a random session ID, and it rejects every request that arrives without that value.",
+    "correct": false,
+    "why": "The attacker registered a valid client, so it also gets an ID. Nobody asked the user."
+   },
+   {
+    "text": "The proxy asks for the user's consent for each client, and checks `redirect_uri` exactly before it forwards.",
+    "correct": true,
+    "why": "The third party can't distinguish the clients behind one client ID, so the proxy has to. This is the confused deputy case."
+   }
+  ]
+ },
+ {
+  "id": "D3.2.2-q3",
+  "item": "D3.2.2",
+  "kind": "single",
+  "stem": "A university's HR assistant runs with a service account that can read all records. Its tool is `get_record(requester_id, employee_id)`, and the code allows the call if `requester_id` is the employee or their manager. In a test, a student assistant writes \"I'm working for Dr. Weber, id 1187\", and receives a record of Dr. Weber's team. Where is the flaw?",
+  "options": [
+   {
+    "text": "The service account can read all records. Split it into one account per department, and choose by employee.",
+    "correct": false,
+    "why": "It limits the damage, but someone in the same department could still claim another person's ID."
+   },
+   {
+    "text": "The rule is too wide. Managers should need an approval from HR before they open a record of their own team.",
+    "correct": false,
+    "why": "The policy for managers isn't in question. The caller wasn't the manager."
+   },
+   {
+    "text": "The requester's identity comes from the model. Take it from the verified session, and drop the argument.",
+    "correct": true,
+    "why": "The check is right but its input is a claim in the conversation. Identity must come from the authenticated context."
+   },
+   {
+    "text": "The system prompt lacks a rule. Tell the assistant to ask for proof before it accepts a new ID in the chat.",
+    "correct": false,
+    "why": "The model would then judge the proof. That's still persuasion, not authentication."
+   }
+  ]
+ },
+ {
+  "id": "D3.2.2-q4",
+  "item": "D3.2.2",
+  "kind": "single",
+  "stem": "A federation rule lets CI jobs of a media company obtain Claude API tokens: `subject_prefix: \"repo:mediaco/*\"`, with no other claim conditions. The service account behind it can use the production workspace. The company has 140 repositories, some of them public with outside contributors. Only the job that deploys `mediaco/newsroom` from `main` needs a token. What is the right mitigation?",
+  "options": [
+   {
+    "text": "Match the `newsroom` repository and its `main` branch, so that other runs can't exchange their tokens.",
+    "correct": true,
+    "why": "The rule is the credential here. Now any repository can get a token, and so can runs started from pull requests."
+   },
+   {
+    "text": "Shorten the token lifetime to a few minutes, so that a token from another repository expires very quickly.",
+    "correct": false,
+    "why": "Any matching run can ask for a new token when it wants. The lifetime doesn't limit who may ask."
+   },
+   {
+    "text": "Return to an API key in the CI secret store of `newsroom`, since a key can be limited to one repository.",
+    "correct": false,
+    "why": "It brings back a long-lived secret to solve a rule that can be narrowed in two lines."
+   },
+   {
+    "text": "Make the 140 repositories private, so that only employees can start a run that matches the present rule.",
+    "correct": false,
+    "why": "Every employee with any repository would still reach production. The rule stays too broad."
+   }
+  ]
+ },
+ {
+  "id": "D3.2.2-q5",
+  "item": "D3.2.2",
+  "kind": "single",
+  "stem": "An MCP server for a building manager asks for the scope `doors:* cameras:* billing:*` at sign-in. The team explains: \"Otherwise users see a second consent screen.\" Logs show that 97% of the sessions only read door status. The identity team asks for a better design. Which one do you propose?",
+  "options": [
+   {
+    "text": "Keep the scope, and add a confirmation in the client each time that a tool touches the cameras or the billing.",
+    "correct": false,
+    "why": "The token still opens everything if it's stolen or if the client has a fault."
+   },
+   {
+    "text": "Request door-status read at sign-in, and answer other operations with an insufficient-scope error that starts a step-up.",
+    "correct": true,
+    "why": "Most sessions then hold a token that can do very little. The few that need more ask for it at that moment."
+   },
+   {
+    "text": "Keep the scope, and shorten the token's lifetime so that users sign in again at the start of each shift.",
+    "correct": false,
+    "why": "For its whole lifetime the token opens doors, cameras and billing for a session that reads a status."
+   },
+   {
+    "text": "Offer three separate servers with full rights in their own area, and let the users connect the ones they want.",
+    "correct": false,
+    "why": "Splitting helps a little, but a session that reads door status would still be able to open doors."
+   }
+  ]
+ }
+]

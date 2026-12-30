@@ -1,0 +1,254 @@
+[
+ {
+  "id": "D3.1.1-q1",
+  "item": "D3.1.1",
+  "kind": "single",
+  "stem": "You review the configuration of a claims-triage agent at an insurer. Its job is to read a new claim, look up the policy and set a priority field. Telemetry for 90 days of normal work shows: `claims.get_claim` (read-only), 41,200 calls; `claims.set_priority` (can write that field only), 40,900 calls; a `policies` server with 24 tools and a read-write service account, 38,700 calls, all to `get_policy`; `web_search`, 0 calls. Which change set fits the job with the least privilege?",
+  "options": [
+   {
+    "text": "Remove `web_search` and `set_priority`, and keep the policies server as it is, since only reads were recorded.",
+    "correct": false,
+    "why": "Setting the priority is the job, so this breaks it. The 23 other policy tools and the write account stay reachable."
+   },
+   {
+    "text": "Keep all four connections, and add an approval step to any call that isn't one of the three used tools.",
+    "correct": false,
+    "why": "Approval gates the calls but leaves an unneeded connection and a write account in place. No task needs them."
+   },
+   {
+    "text": "Remove `web_search`, allowlist `get_policy` on the policies server, and give that server a read-only account.",
+    "correct": true,
+    "why": "The unused tool goes, and the heavy connection is cut to the one operation the job needs, in the agent and in the backend. The narrow write stays because the job is to set the priority."
+   },
+   {
+    "text": "Keep the connections, and defer the policies tools with tool search so that only `get_policy` is loaded.",
+    "correct": false,
+    "why": "Deferred tools can still be found and called. It saves context and leaves the privilege as it was."
+   }
+  ]
+ },
+ {
+  "id": "D3.1.1-q2",
+  "item": "D3.1.1",
+  "kind": "single",
+  "stem": "A platform team defines this Claude Code subagent for a bank's repositories. Frontmatter: `name: schema-auditor` `description: Reviews SQL migrations and reports risky changes` `model: inherit`. Body: \"You are a read-only auditor. Never modify files or run migrations.\" The main session has `Edit`, `Bash` and a `postgres` MCP server that can run any statement. During a test, the auditor \"fixes\" a migration and applies it. What is the cause to correct?",
+  "options": [
+   {
+    "text": "The description doesn't say \"read-only\", so the main agent delegated work that included changing the files.",
+    "correct": false,
+    "why": "The description affects when the subagent is chosen. It wouldn't take `Edit` or `Bash` away from it."
+   },
+   {
+    "text": "The subagent inherits the model of the session, which is too capable for a narrow and repetitive review role.",
+    "correct": false,
+    "why": "The model decides how well it follows the text. A smaller one with the same tools could still write."
+   },
+   {
+    "text": "The instruction is in the subagent's body, where it has less weight than a rule in the project's `CLAUDE.md`.",
+    "correct": false,
+    "why": "Wherever the sentence lives, it's guidance. The write tools would still be available."
+   },
+   {
+    "text": "No `tools` list is set, so the subagent inherited the editing, shell and database tools of the session.",
+    "correct": true,
+    "why": "Without `tools`, a subagent gets the tools available to it. The body is an instruction, not a limit. An allowlist such as `Read, Grep, Glob` makes the role real."
+   }
+  ]
+ },
+ {
+  "id": "D3.1.1-q3",
+  "item": "D3.1.1",
+  "kind": "single",
+  "stem": "An ADR draft proposes splitting a procurement agent in two, to separate duties: \"The **researcher** compares vendors on the web. The **buyer** creates purchase orders. Both run in one process as threads of one session, share the working directory, and use the procurement token from the environment. Each has its own system prompt, and each prompt names the tools that it should use.\" The reviewer says that the split doesn't reduce privilege. What does the design need?",
+  "options": [
+   {
+    "text": "A third agent that reads the messages between the two and stops any that asks the researcher to create an order.",
+    "correct": false,
+    "why": "It adds a check based on judgment while the researcher still holds the token and the ordering tool."
+   },
+   {
+    "text": "A separate tool list for each agent, and the procurement credential reachable only from the buyer's environment.",
+    "correct": true,
+    "why": "The boundary has to be in configuration and identity. Today both agents have the same tools, files and token, so only their contexts are separate."
+   },
+   {
+    "text": "A shorter context for the researcher, so that content from vendor pages is cleared before the buyer starts to run.",
+    "correct": false,
+    "why": "It limits what is passed on. During its own run the researcher could still create an order."
+   },
+   {
+    "text": "A stronger prompt for each agent, which lists the other agent's tools and states that calling them is a violation.",
+    "correct": false,
+    "why": "It's the same mechanism that the draft already relies on. Prompts guide; they don't remove access."
+   }
+  ]
+ },
+ {
+  "id": "D3.1.1-q4",
+  "item": "D3.1.1",
+  "kind": "multi",
+  "stem": "A hospital's scheduling agent uses a vendor's remote MCP server through the Messages API. The current toolset enables everything except two tools: `\"configs\": {\"delete_patient\": {\"enabled\": false}, \"export_all\": {\"enabled\": false}}`. Last night the vendor released `merge_patients`, and this morning the agent called it. The agent needs only `find_slot` and `book_slot`. Its token was issued with the vendor's administrator role. Which changes fix the posture? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Set `enabled` to `false` as the default for the toolset, and enable only `find_slot` and `book_slot`.",
+    "correct": true,
+    "why": "An allowlist makes new vendor tools unavailable until you review them. The denylist let the new one in."
+   },
+   {
+    "text": "Add `merge_patients` to the disabled tools, and subscribe the team to the vendor's release notes.",
+    "correct": false,
+    "why": "It repairs yesterday's case. The next new tool is on by default until somebody reads the notes."
+   },
+   {
+    "text": "Ask the vendor for a token whose role can search and book appointments, and replace the administrator one.",
+    "correct": true,
+    "why": "The backend then refuses other operations even if the agent's configuration is wrong again."
+   },
+   {
+    "text": "Mark the vendor's tools with `defer_loading`, so that the model doesn't see new definitions at the start.",
+    "correct": false,
+    "why": "The model can find deferred tools by searching. It changes context use, not what may be called."
+   }
+  ]
+ },
+ {
+  "id": "D3.1.1-q5",
+  "item": "D3.1.1",
+  "kind": "single",
+  "stem": "A logistics agent answers drivers' questions about their routes and sends a daily delay notice to one operations mailbox. It has `get_route(driver_id)`, which is read-only; `query_db(sql)`, with a read-only account over the whole database, payroll included; and `send_email(to, subject, body)`, which accepts any recipient. A security reviewer accepts each tool on its own but rejects the set. What is the smallest change that answers the objection and keeps both jobs working?",
+  "options": [
+   {
+    "text": "Replace `send_email` with a tool that has a fixed recipient, and `query_db` with a lookup for delays only.",
+    "correct": true,
+    "why": "The danger is the combination: broad private data plus an open channel out. Two narrow tools keep both jobs and break the path."
+   },
+   {
+    "text": "Remove `send_email`, and let the agent write its daily delay notice into the chat with each of the drivers.",
+    "correct": false,
+    "why": "Operations no longer gets its notice, and the agent can still read payroll data and show it in a chat."
+   },
+   {
+    "text": "Move `query_db` behind a cache of common queries, so that fewer statements reach the production database.",
+    "correct": false,
+    "why": "It lowers load. The agent can still read any table and send the content to any address."
+   },
+   {
+    "text": "Route each `send_email` call to a driver for approval, since drivers know best which delays are real ones.",
+    "correct": false,
+    "why": "The driver isn't the owner of payroll data and can't judge a leak. The open recipient stays."
+   }
+  ]
+ },
+ {
+  "id": "D3.1.2-q1",
+  "item": "D3.1.2",
+  "kind": "single",
+  "stem": "First request of an e-commerce operations agent, from your gateway log: `turn=1 tools=118 input_tokens=71300 user_message_tokens=42` `turn=2 tool=list_returns result_tokens=310` `turn=3 tool=get_return result_tokens=280`. Tasks vary, and each uses two to four tools. The agent often picks `list_returns` when it needs `list_refunds`. All 118 tools are needed by some task. Which change addresses both symptoms?",
+  "options": [
+   {
+    "text": "Let Claude call the tools from code, so that intermediate results no longer pass through the model's context.",
+    "correct": false,
+    "why": "The results are about 300 tokens each. The weight is loaded before the first call."
+   },
+   {
+    "text": "Add a tool search tool, defer most definitions, and keep the few tools used in almost every task loaded.",
+    "correct": true,
+    "why": "Definitions are the weight here: 71,000 tokens before any work. Fewer loaded tools also means fewer similar names to confuse."
+   },
+   {
+    "text": "Cache the tool definitions, so that the 71,000 tokens are read at a lower price from the second turn onward.",
+    "correct": false,
+    "why": "It lowers cost and time. The model still chooses among 118 loaded tools."
+   },
+   {
+    "text": "Cut the 118 tools to the 30 most used ones, and tell the agent to report any task that it can't complete.",
+    "correct": false,
+    "why": "The stem says that every tool is needed by some task, so this trades accuracy for missing functions."
+   }
+  ]
+ },
+ {
+  "id": "D3.1.2-q2",
+  "item": "D3.1.2",
+  "kind": "single",
+  "stem": "A retail analytics agent has six tools. For \"which stores missed their target in May?\", the trace shows one `get_targets` call (14,100 tokens), 50 `get_sales` calls (96,000 tokens in total), and an answer with 12 store names. The rules for the comparison are fixed, and the source systems offer no aggregate endpoint. Which change cuts the most context without losing correctness?",
+  "options": [
+   {
+    "text": "Defer the six tool definitions behind tool search, so that each request loads only the ones that it needs.",
+    "correct": false,
+    "why": "Six definitions are small. The 110,000 tokens come from results, which tool search doesn't touch."
+   },
+   {
+    "text": "Give the 50 store lookups to five subagents that each return the full sales table of their ten stores.",
+    "correct": false,
+    "why": "The tables still come back to the main agent, and you pay for five more contexts on top."
+   },
+   {
+    "text": "Let Claude write code that calls both tools, compares the figures, and returns only the stores that missed.",
+    "correct": true,
+    "why": "Large results, a fan-out over 50 stores and a small aggregate: the rows stay in the execution environment and only 12 names reach the model."
+   },
+   {
+    "text": "Turn on prompt caching for the conversation, so that the sales results are cheap to read again on each turn.",
+    "correct": false,
+    "why": "It makes the rows cheaper to resend. They still fill the window, and the model still compares them by hand."
+   }
+  ]
+ },
+ {
+  "id": "D3.1.2-q3",
+  "item": "D3.1.2",
+  "kind": "single",
+  "stem": "A team wants to add tool search to an agent for a museum's ticket desk. It has 7 tools with 2,900 tokens of definitions in total, and every conversation uses 5 or 6 of them. The first reply must arrive in under two seconds. The static prefix is already cached. What do you advise?",
+  "options": [
+   {
+    "text": "Leave the seven tools loaded. A search would add a step to find tools that nearly every conversation uses.",
+    "correct": true,
+    "why": "The set is small and used in full. Deferred loading saves little here and spends a round trip against a tight latency target."
+   },
+   {
+    "text": "Add tool search with all seven deferred. A smaller context gives faster first replies in each conversation.",
+    "correct": false,
+    "why": "The prefix is small and cached. The extra search costs more time than the 2,900 tokens."
+   },
+   {
+    "text": "Add tool search, and keep the two most used tools loaded so that most conversations skip the search step.",
+    "correct": false,
+    "why": "Conversations use 5 or 6 tools, so nearly all would still search for the rest."
+   },
+   {
+    "text": "Replace the tools with one code execution tool, so that the definitions no longer take up any context.",
+    "correct": false,
+    "why": "Single quick lookups are a poor fit for code, and it adds a sandbox to run for a saving of 2,900 tokens."
+   }
+  ]
+ },
+ {
+  "id": "D3.1.2-q4",
+  "item": "D3.1.2",
+  "kind": "multi",
+  "stem": "An engineering team proposes programmatic tool calling for a supply-chain agent. In the current flow for \"reorder what is low\", `list_stock` returns 9,000 rows. Claude reads them and picks the items under their threshold, a fixed number per item. Then `create_draft_order` runs once for each item. Which two points belong in your review? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Each row still has to be read by Claude once, because the threshold is a different number for each item.",
+    "correct": false,
+    "why": "Code can look up a number per item. Reading 9,000 rows for that is the waste to remove."
+   },
+   {
+    "text": "The threshold comparison is a fixed rule, so code can apply it and only the low items need to reach Claude.",
+    "correct": true,
+    "why": "This is what the proposal gains. The 9,000 rows stay in the execution environment, and the comparison is exact."
+   },
+   {
+    "text": "The definitions of the two tools should be deferred first, because they're the larger part of the context.",
+    "correct": false,
+    "why": "Two definitions are small. The 9,000 rows are the weight."
+   },
+   {
+    "text": "`create_draft_order` must be safe to repeat, because a script that fails halfway can run its calls again.",
+    "correct": true,
+    "why": "Code makes many calls quickly and may be retried. Without protection, a second run creates duplicate drafts."
+   }
+  ]
+ }
+]

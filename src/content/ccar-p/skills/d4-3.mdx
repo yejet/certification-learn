@@ -1,0 +1,170 @@
+---
+id: D4.3
+domain: D4
+title: LLM-as-Judge Design and Bias
+summary: Whether you can read a disagreement between an LLM judge and human reviewers, name the bias that explains its pattern, and pick the correction for that bias instead of a generic improvement.
+items:
+  - id: D4.3.1
+    title: Recognize position, verbosity and self-preference bias, and judge drift
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.3.2
+    title: Calibrate the judge against human review
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.3.1">
+
+<Rules>
+- **Position bias:** the verdict follows the order. Test: swap the two answers. Fix: judge both orders and count a win only when both agree.
+- **Verbosity bias:** longer answers win without being better. Test: pad an answer with repetition and see whether its score rises. Fix: a rubric on content, and comparisons at similar length.
+- **Self-preference:** a judge favors output of its own model or family. Test: compare its margin with human reviewers and with a judge from another family. Fix: a different judge or a mixed panel.
+- **Judge drift:** the same answers get other scores than before. Test: grade a frozen, human-labeled set again. Fix: pin the judge and its rubric, and recalibrate.
+- **Find the pattern first.** Each bias leaves its own trace in the data, and the fix for one does nothing for another.
+- **A bigger judge or more repetitions don't remove a bias.** Repetition reduces noise. A bias is still there in the average.
+</Rules>
+
+### Read the pattern
+
+| What the data shows | Responsible bias | Why not another one |
+|---|---|---|
+| Answer A wins 71% of the time. After swapping the order, the other answer in place A wins 69% | Position | The content changed sides, and the win stayed in the slot |
+| Humans split 50/50. The judge prefers the longer answer in 80% of the pairs, in both orders | Verbosity | The order has no effect; the length predicts the result |
+| Humans rate models X and Y as equal. A judge from family X gives X +12 points, a judge from another family gives +1 | Self-preference | The gap depends on who judges |
+| In March the judge agreed with experts in 91% of cases, in September in 78%, on the **same** frozen answers | Drift | The answers and the labels are fixed; only the judge can have moved |
+| Two runs on the same answers differ by random amounts, with no direction | Noise, not bias | Repeat and average, or make the rubric clearer |
+
+Check confounders before you conclude. If model X also writes longer answers, a judge that prefers X could be showing verbosity bias. Compare pairs of similar length: if the preference disappears, it was length.
+
+### Position
+
+Position bias needs a comparison of two or more answers. A judge that scores **one** answer at a time against a rubric has no slot to prefer, though it has other weaknesses.
+
+- **Both orders, conservative:** run A/B and B/A. Same winner twice → a win. Different winners → a tie. This doubles the number of judge calls.
+- **Random order:** cheaper. The bias cancels on average over many pairs, but each single verdict stays unreliable.
+- "Ignore the order of the answers" in the prompt is worth a try, but only the swap test shows whether it worked.
+
+### Verbosity
+
+- Ask for the presence of **named elements**: "States the deadline", "Names the form". Extra text earns nothing.
+- Penalize repetition and claims without support explicitly.
+- Report length beside the score. If the correlation between length and score is much higher for the judge than for humans, the bias is back.
+- Cutting answers to a fixed length before judging is a poor fix. It removes content and punishes answers that need the space.
+
+### Self-preference
+
+The risk appears when the same model writes and grades. It also appears in a **model comparison** in which one candidate shares a family with the judge.
+
+- Use a judge from another family, or a panel of several families, and compare each with human labels.
+- Hiding the name of the model isn't enough. Research links the effect to the judge [recognizing its own output](https://arxiv.org/abs/2404.13076) and to text that is [more familiar to it](https://arxiv.org/abs/2410.21819), and neither needs a label.
+- A separate instance of the same model removes the shared conversation. That helps against self-review in the same session ([CCAR-F D4.6](../../../ccar-f/skills/d4-6/)), but the family preference can remain.
+
+### Drift
+
+Judge scores can move while the product stays the same:
+
+- The judge's model ID was changed, or an alias moved to a new snapshot ([D4.7](../d4-7/)).
+- Somebody edited the rubric or its examples "a little".
+- The inputs changed: new languages or longer answers that the judge was never calibrated on.
+- The human reference moved, because reviewers changed their standard.
+
+The frozen set separates these. If scores on the frozen set are stable, the judge didn't drift, and the product or the traffic changed.
+
+<Outside source="https://arxiv.org/abs/2306.05685">
+
+**Where the evidence comes from.** The MT-Bench paper (2023) described position, verbosity and self-enhancement bias in LLM judges and proposed the swap with a tie rule. Its padding test repeated a list in other words; two of the three judges fell for it in 91% of the cases, the strongest one in 9%. On self-enhancement the paper is careful: it saw signs, but its data couldn't settle the question. [Later work](https://arxiv.org/abs/2404.13076) measured self-preference in controlled experiments. The judges in these studies are old, so take the **tests** from them and not the percentages.
+
+</Outside>
+
+<Trap>
+Choosing "use a more capable judge" for every disagreement. If the judge prefers the first slot, the swap finds it and corrects it today. A stronger model may show less of the effect, but you only know after the same test.
+</Trap>
+
+</Item>
+
+<Item id="D4.3.2">
+
+<Rules>
+- **A judge is a measuring instrument.** Before its score gates anything, show that it agrees with experts on labeled cases that weren't used to tune it.
+- **Measure agreement by class, not only overall.** If 90% of answers are good, a judge that approves everything agrees 90% of the time.
+- **Human against human is the ceiling.** If two experts agree in 82% of cases, don't demand 95% from the judge. Fix the rubric first.
+- **One dimension per judge call.** A single 1–10 for "quality" mixes accuracy, tone and length, and nobody can calibrate it.
+- **Concrete criteria, few levels, a way out.** Pass or fail against a named condition, and "Unknown" when the evidence is missing.
+- **Give the judge what the expert had:** the sources, the reference answer, the policy.
+- **Read the disagreements.** They show whether the rubric, the judge or the human label is wrong.
+</Rules>
+
+### Why overall agreement misleads
+
+A team labels 200 answers. Experts reject 20 of them.
+
+| | Expert: good | Expert: bad |
+|---|---|---|
+| Judge: good | 176 | 14 |
+| Judge: bad | 4 | 6 |
+
+- Overall agreement: 182 of 200, **91%**. It looks excellent.
+- Bad answers that the judge caught: 6 of 20, **30%**.
+- Cohen's kappa, which subtracts the agreement expected by chance: about **0.36**.
+
+As a release gate, this judge misses 70% of the bad answers. Report the detection rate for bad answers and the false-alarm rate separately, and enrich the labeled set with bad examples so that both rates rest on enough cases.
+
+### The calibration loop
+
+1. **Sample** answers across slices and quality levels, including known failures.
+2. **Label blind.** Two experts, without the judge's verdict and without the name of the model. Compare them with each other first.
+3. **Split** the labels: one part to improve the rubric, one part held out.
+4. **Run the judge** and compute agreement, detection rate and false alarms for each slice.
+5. **Read the disagreements** and change the rubric for the pattern you see, not for the single case.
+6. **Confirm on the held-out part.** Only this number counts.
+7. **Freeze** the judge's model ID, prompt and labeled set under one version. Repeat steps 4 to 6 when any of them changes, and at fixed intervals.
+
+### Write a rubric that two people can apply
+
+| Vague | Applicable |
+|---|---|
+| "Rate the helpfulness from 1 to 10" | "Pass if the answer names the next step and who must take it" |
+| "Is it accurate?" | "Fail if a number in the answer differs from the policy text. Unknown if the policy text isn't provided" |
+| "Professional tone" | "Fail if it blames the customer, or promises a date that isn't in the ticket" |
+
+Add two or three graded examples for the borderline cases. Examples from the calibration set must not appear in the held-out part.
+
+```python
+JUDGE_PROMPT = """You check one criterion: does the answer stay within the policy text?
+
+<policy>{policy}</policy>
+<answer>{answer}</answer>
+
+List each factual claim in the answer and the policy sentence that supports it.
+Then give the verdict:
+- pass: every claim has a supporting sentence
+- fail: at least one claim contradicts the policy or has no support
+- unknown: the policy text is missing or cut off
+Length and style don't matter for this verdict."""
+```
+
+Ask for the verdict in a fixed format, for example with [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs). The platform docs recommend [turning thinking on for the grader](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests), so that it reasons before it scores.
+
+### Who is wrong when judge and expert disagree?
+
+| Finding | Meaning | Action |
+|---|---|---|
+| Experts agree with each other, the judge differs | Rubric or judge | Sharpen the criterion, add the missing evidence, test for the biases |
+| Experts disagree with each other | The criterion is ambiguous | Define it together, relabel, then judge again |
+| The judge was right on a second look | Labeling error | Correct the label and record why |
+| Disagreement only in one slice | The judge lacks knowledge there | Keep people on that slice |
+
+When the judge replaces most human review, keep a small random sample for people. It's the only way to notice drift.
+
+<Outside source="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">
+
+Anthropic's article recommends the same elements: close calibration with experts, a rubric for each dimension with a **separate judge for each**, and permission to answer "Unknown". It also prefers deterministic graders where they're possible. A [related article](https://www.anthropic.com/research/harness-design-long-running-apps) reports that agents tend to praise their own work, that a separate evaluator is easier to tune toward skepticism, and that graded examples reduced score drift.
+
+</Outside>
+
+<Trap>
+Changing the human labels so that they match the judge. Agreement rises and the instrument measures itself. Change a label only when an expert confirms, without seeing the judge's verdict as an argument, that it was wrong.
+</Trap>
+
+</Item>

@@ -1,0 +1,62 @@
+[
+ {
+  "id": "D2.3.1-c1",
+  "item": "D2.3.1",
+  "front": "Labels are confused at the boundary between two classes. Which technique?",
+  "back": "A few examples from that boundary, each with the label and the reason."
+ },
+ {
+  "id": "D2.3.1-c2",
+  "item": "D2.3.1",
+  "front": "Values are right, but the JSON doesn't always parse. Which technique?",
+  "back": "Structured output with a JSON schema."
+ },
+ {
+  "id": "D2.3.1-c3",
+  "item": "D2.3.1",
+  "front": "Complete instructions and data, but errors in a chain of dependent steps. Which technique?",
+  "back": "More reasoning: thinking or a higher effort level."
+ },
+ {
+  "id": "D2.3.1-c4",
+  "item": "D2.3.1",
+  "front": "Which failure can no prompting technique repair?",
+  "back": "A fact that isn't in the context. Supply the data, and say what to return when it is missing."
+ },
+ {
+  "id": "D2.3.1-c5",
+  "item": "D2.3.1",
+  "front": "How does the cost of examples differ from the cost of reasoning?",
+  "back": "Examples add input tokens in a stable prefix that can be cached. Reasoning adds output tokens, which cost more, and time."
+ },
+ {
+  "id": "D2.3.2-c1",
+  "item": "D2.3.2",
+  "front": "Prompted reasoning, native thinking, structured output: what does each one do?",
+  "back": "Visible steps in the answer; reasoning in separate thinking blocks; a constrained shape of the answer."
+ },
+ {
+  "id": "D2.3.2-c2",
+  "item": "D2.3.2",
+  "front": "Does a schema guarantee correct values?",
+  "back": "No. It guarantees the form. Check the values against the source or in code."
+ },
+ {
+  "id": "D2.3.2-c3",
+  "item": "D2.3.2",
+  "front": "How do you steer thinking on current Claude models?",
+  "back": "With `effort`. Thinking is adaptive: Claude decides when and how much. A fixed `budget_tokens` is the older form and is rejected from Claude 4.7 on."
+ },
+ {
+  "id": "D2.3.2-c4",
+  "item": "D2.3.2",
+  "front": "What do you do with thinking blocks in a tool loop?",
+  "back": "Return them unchanged, as part of the complete assistant message, with the tool results."
+ },
+ {
+  "id": "D2.3.2-c5",
+  "item": "D2.3.2",
+  "front": "Why add a value such as `manual_review` to an enum?",
+  "back": "It gives the model a valid way to say that it can't decide. Without it, the schema forces a guess."
+ }
+]

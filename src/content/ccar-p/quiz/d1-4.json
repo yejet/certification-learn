@@ -1,0 +1,98 @@
+[
+  {
+    "id": "D1.4.1-q1",
+    "item": "D1.4.1",
+    "kind": "single",
+    "stem": "A software team uses four subagents for each small feature: planner, developer, tester and reviewer. Traces show that 61% of the tokens go into handoffs, and that the tester often asks why something was built in a certain way. The team wants less rework and still needs an independent check. Which decomposition is better?",
+    "options": [
+      {"text": "Keep the four roles, and give each one the full transcript of all the others", "correct": false, "why": "It replaces lost context with a very large one and raises the token costs further."},
+      {"text": "Keep the four roles, and add a coordinator that answers questions between them", "correct": false, "why": "It adds another handoff. The boundaries still cut through shared knowledge."},
+      {"text": "Keep the four roles, and use a stronger model for the planner and the reviewer", "correct": false, "why": "The tokens are spent on handoffs. Better plans still lose their reasons on the way."},
+      {"text": "One agent plans, builds and tests, and a second one checks the result", "correct": true, "why": "Work that shares context stays together. The checker needs only the finished result and the criteria."}
+    ]
+  },
+  {
+    "id": "D1.4.1-q2",
+    "item": "D1.4.1",
+    "kind": "single",
+    "stem": "A travel agent starts three subagents at the same time: flights, hotels and activities. In 9% of the plans the hotel begins one day too early, always when the chosen flight arrives after midnight. Each subagent follows its brief correctly. What is the right change?",
+    "options": [
+      {"text": "Choose the flight first, and pass the arrival date on to the hotel subagent.", "correct": true, "why": "The hotel depends on the flight. A dependent task has to wait for the decision it needs."},
+      {"text": "Let the final synthesis compare the dates and correct the hotel in the text.", "correct": false, "why": "The text would be right for a hotel that was searched and priced for the wrong night."},
+      {"text": "Start each subagent three times, and take the dates that appear most often.", "correct": false, "why": "All three hotel runs lack the same information, so they agree on the same error."},
+      {"text": "Tell the hotel subagent to assume that flights can arrive after midnight.", "correct": false, "why": "It guesses instead of knowing. Plans with a daytime arrival would now be wrong."}
+    ]
+  },
+  {
+    "id": "D1.4.1-q3",
+    "item": "D1.4.1",
+    "kind": "single",
+    "stem": "An orchestrator prepares company profiles. Summary of 500 runs:\n\n```\nsubagents started      the same five in 496 runs\nbriefs                 identical except for the company name\nmissing subagent       4 runs, profile delivered without that section\norchestrator tokens    22% of the total\n```\n\nAll five sections are mandatory. Each subagent reads about 120,000 tokens. What should the design look like?",
+    "options": [
+      {"text": "The orchestrator keeps its role, and its prompt says that all five subagents are mandatory.", "correct": false, "why": "It makes the four gaps rarer. A mandatory part still depends on a decision of the model."},
+      {"text": "Code starts the five subagents in parallel, and one model call combines their results.", "correct": true, "why": "The set never changes, so there's nothing to orchestrate. Code guarantees all five and saves most of the 22%."},
+      {"text": "One agent does the research for all of the five sections in one long conversation.", "correct": false, "why": "It would collect about 600,000 tokens in one context, which costs attention and money."},
+      {"text": "The orchestrator gets a stronger model, so that it doesn't forget one of the sections.", "correct": false, "why": "It pays more for a decision that is always the same."}
+    ]
+  },
+  {
+    "id": "D1.4.1-q4",
+    "item": "D1.4.1",
+    "kind": "multi",
+    "stem": "A publisher shows you this design for translated product texts:\n\n- An orchestrator sends each language subagent the source text, the style guide and the audience.\n- All language subagents run at the same time and add new terms to one shared glossary file.\n- For each language, a critic and a translator exchange drafts until the critic is satisfied.\n- When all the languages are finished, code publishes the approved texts.\n\nWhich two parts will fail? Each correct answer presents part of the solution. Choose two.",
+    "options": [
+      {"text": "The briefs: subagents can't work without the orchestrator's full conversation.", "correct": false, "why": "The brief contains what the task needs. A separate context is an advantage here."},
+      {"text": "The glossary: simultaneous changes to one file can overwrite each other.", "correct": true, "why": "Nothing defines the order of the writes. Collect the new terms and let one step write them."},
+      {"text": "The publication: only a subagent knows whether its own text is ready.", "correct": false, "why": "Code that publishes approved texts at the end is a good place for the only outside effect."},
+      {"text": "The review loop: nothing limits the rounds if the critic always finds something.", "correct": true, "why": "\"Until satisfied\" has no guaranteed end. It needs a maximum and a rule for what happens then."}
+    ]
+  },
+  {
+    "id": "D1.4.2-q1",
+    "item": "D1.4.2",
+    "kind": "single",
+    "stem": "A multi-agent system writes risk reports about suppliers. The plan for one report had seven topics. The log shows five results and two timeouts, for \"sanctions\" and \"insolvency\". The report reads: \"No relevant risks were found.\" Which change prevents this most reliably?",
+    "options": [
+      {"text": "Ask the synthesis model to mention any topic that it would expect in such a report.", "correct": false, "why": "It would guess. The model doesn't know the plan or that two branches ended without a result."},
+      {"text": "Give each subagent more time, so that slow sources can still return a result.", "correct": false, "why": "It reduces the timeouts. The next one would again disappear without a trace."},
+      {"text": "Let code compare the results with the plan and pass the open topics on to the synthesis.", "correct": true, "why": "Plan and status are known facts. Code can detect each gap, and the report can then name it."},
+      {"text": "Add a reviewer that reads the finished report and judges if it's complete and plausible.", "correct": false, "why": "The report is fluent and plausible. Without the plan and the statuses, the reviewer sees no gap."}
+    ]
+  },
+  {
+    "id": "D1.4.2-q2",
+    "item": "D1.4.2",
+    "kind": "single",
+    "stem": "A procurement run takes 50 minutes. An orchestrator collects the results of 14 subagents in its conversation, and some subagents send questions to suppliers by email. A host failed after 47 minutes. The run started again from zero, and 31 suppliers received the same questions twice. Requirements: lose at most 5 minutes of work, and don't repeat emails that were already sent. Which design meets both?",
+    "options": [
+      {"text": "Store the plan, each result and each sent email outside the process, and continue from there.", "correct": true, "why": "Finished work survives the host, and the record of sent emails keeps the restart from repeating them."},
+      {"text": "Run two identical orchestrators on different hosts, and use the one that finishes first.", "correct": false, "why": "The work survives a failure, but both runs send the emails, even on a normal day."},
+      {"text": "Shorten the briefs so that a run takes 25 minutes, and restart it after a failure.", "correct": false, "why": "Up to 25 minutes can be lost, and a restart still repeats the emails."},
+      {"text": "Save the orchestrator's conversation every 30 minutes, and restart from the last copy.", "correct": false, "why": "Up to 30 minutes are lost, and emails sent after the copy go out again."}
+    ]
+  },
+  {
+    "id": "D1.4.2-q3",
+    "item": "D1.4.2",
+    "kind": "single",
+    "stem": "A client complains that a market report on batteries doesn't mention recycling. The trace contains:\n\n```\norchestrator  brief #4: \"Recycling of batteries: volumes, prices, rules\"\nsubagent #4   status complete, 9 searches, 9 ok\nsubagent #4   result: 3 findings with sources\nsynthesis     input: results #1-#8, 41,000 tokens\nreport        0 mentions of recycling\n```\n\nWhere did the failure happen?",
+    "options": [
+      {"text": "In the decomposition, because the topic was too small to get its own subagent", "correct": false, "why": "The brief existed and named the topic. The size of the task didn't stop the subagent from finding results."},
+      {"text": "In the subagent, because three findings from nine searches are too few to report", "correct": false, "why": "It returned a complete result with sources. Three findings are more than zero mentions."},
+      {"text": "In the search tool, because it must have returned pages without useful content", "correct": false, "why": "All nine calls worked, and they led to three findings."},
+      {"text": "In the synthesis, because the findings reached it and didn't reach the report", "correct": true, "why": "Result #4 was part of its input. The loss happened between that input and the report."}
+    ]
+  },
+  {
+    "id": "D1.4.2-q4",
+    "item": "D1.4.2",
+    "kind": "single",
+    "stem": "Two subagents return the growth of the same market: 4% from a study of 2023 and 11% from a study of 2026. The report says \"around 7%\", without a source. This happens regularly. The readers want to know when sources disagree. Which change addresses the cause?",
+    "options": [
+      {"text": "Tell the subagents to continue searching until both of them find the same number.", "correct": false, "why": "Both numbers can be correct for their dates. The search could go on without an end."},
+      {"text": "Return each value with its source and date, and give conflicts their own field in the report.", "correct": true, "why": "The structure keeps the information that was lost, and the conflict becomes visible instead of being averaged."},
+      {"text": "Tell the synthesis to use more careful language when it reports numbers from studies.", "correct": false, "why": "\"Probably around 7%\" is still a number that no source contains."},
+      {"text": "Let the synthesis always use the study that the search engine listed first.", "correct": false, "why": "The rank in a search says little about quality, and the readers wouldn't learn about the conflict."}
+    ]
+  }
+]

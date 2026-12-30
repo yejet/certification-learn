@@ -1,0 +1,282 @@
+[
+ {
+  "id": "D3.5.1-q1",
+  "item": "D3.5.1",
+  "kind": "single",
+  "stem": "A manufacturer wants an assistant for its safety handbook. Facts from the brief: 210 pages, about 95,000 tokens; one edition a year; 6,000 questions a day, spread over all shifts; many questions combine rules from distant chapters; first token within 2 s (1.3 s in a test with a warm prompt cache). The draft proposes a vector database with a nightly refresh. What do you recommend?",
+  "options": [
+   {
+    "text": "Keep the vector database, and send the top 40 chunks so that the questions about several chapters are covered.",
+    "correct": false,
+    "why": "It may work, but it adds chunking, ranking and refresh to a corpus that fits in the prompt and changes once a year."
+   },
+   {
+    "text": "Use agentic search with tools to open the chapters, since questions that combine rules need more than one step.",
+    "correct": false,
+    "why": "With all chapters in context there's nothing to look for. The extra turns would endanger the 2 s."
+   },
+   {
+    "text": "Fine-tune a model on the handbook every year, so that the prompt stays short and the first token arrives early.",
+    "correct": false,
+    "why": "It's costly, it can't cite the rule, and it answers from memory where the exact text matters."
+   },
+   {
+    "text": "Put the whole handbook in a cached static prefix, and ask the questions after it. No index has to be operated.",
+    "correct": true,
+    "why": "It fits with margin, almost never changes and is asked constantly, so the cache stays warm. Distant chapters are all in view."
+   }
+  ]
+ },
+ {
+  "id": "D3.5.1-q2",
+  "item": "D3.5.1",
+  "kind": "single",
+  "stem": "An investigation unit at a bank asks questions such as \"Who approved the exception for this client, and was it renewed later?\". The answers follow references through mails, committee minutes and a ticket system. These sources change every hour. Eight analysts use the tool and accept waits of up to three minutes. A RAG pipeline with a nightly index answers 48% correctly. Which architecture fits?",
+  "options": [
+   {
+    "text": "Agentic search over the live sources, with search and open tools, the analyst's own rights, and a limit on turns.",
+    "correct": true,
+    "why": "Each step depends on the previous finding and the content changes hourly. Three minutes allow several turns."
+   },
+   {
+    "text": "The same pipeline with an hourly refresh, a larger top-k, and a reranker that sorts the passages for each query.",
+    "correct": false,
+    "why": "It repairs freshness in part. One search still can't plan the second question from the first answer."
+   },
+   {
+    "text": "All three sources in the context of a model with a large window, so that every reference can be followed at once.",
+    "correct": false,
+    "why": "The sources grow without limit and change every hour. The prompt would be stale, costly and at some point too long."
+   },
+   {
+    "text": "A pipeline for each source, with a router that sends each question to the source that most likely has the answer.",
+    "correct": false,
+    "why": "The questions cross the three sources. A router that picks one loses the trail."
+   }
+  ]
+ },
+ {
+  "id": "D3.5.1-q3",
+  "item": "D3.5.1",
+  "kind": "single",
+  "stem": "A marketplace needs an answer box on its help pages. The figures: 1.8 million tokens of articles; 70 requests per second at peak; a hard limit of 900 ms to the first token; most answers sit in one or two paragraphs; articles are updated weekly. An engineer proposes an agent that searches and opens articles until it's satisfied. What do you object, and what do you propose?",
+  "options": [
+   {
+    "text": "The agent could open wrong articles. Keep it, but give it a larger model so that it finds the right one at once.",
+    "correct": false,
+    "why": "Even a perfect agent needs at least a call to search and a call to answer. A larger model is slower."
+   },
+   {
+    "text": "The agent reads articles that change weekly. Load all of them into a cached prompt, and rebuild it every week.",
+    "correct": false,
+    "why": "1.8 million tokens don't fit, and the volume would make even cached reads expensive."
+   },
+   {
+    "text": "Several model turns don't fit in 900 ms. Use a pre-built index with one search per question, refreshed weekly.",
+    "correct": true,
+    "why": "Lookup questions, large corpus, high volume and a tight limit are the profile of a pipeline."
+   },
+   {
+    "text": "The agent has no upper limit on its turns. Keep the design, and stop it after five turns to control the latency.",
+    "correct": false,
+    "why": "Five turns still take several seconds. The limit has to match the 900 ms."
+   }
+  ]
+ },
+ {
+  "id": "D3.5.1-q4",
+  "item": "D3.5.1",
+  "kind": "single",
+  "stem": "An ADR for a biotech company compares two options for 120,000 tokens of laboratory protocols. \"Option X, full context with caching: simplest. Option Y, index.\" The appendix lists: two or three questions per day, at irregular hours; p95 limit of 4 s to the first token; measured time to first token without a cache of 11 s, and with a warm cache of 2 s; cache lifetime of up to one hour. The ADR chooses X. Which flaw do you point out?",
+  "options": [
+   {
+    "text": "The cache is almost never warm at this rate, so nearly each question waits 11 s. The simplicity of X costs the target.",
+    "correct": true,
+    "why": "Two or three questions per day don't keep an entry alive. The 2 s in the appendix won't occur in practice."
+   },
+   {
+    "text": "The corpus is too large for full context, so the model can't read all of it. X must be rejected for its size alone.",
+    "correct": false,
+    "why": "120,000 tokens fit in the window of current models, and they're under the size that Anthropic's post gives."
+   },
+   {
+    "text": "The protocols can't be cached, since a cache works only for system prompts. X would need them as a summary.",
+    "correct": false,
+    "why": "Documents in the prompt prefix can be cached. The appendix even measured it."
+   },
+   {
+    "text": "The index of Y is stale from the first day, so its answers can't be trusted. X is right in spite of the latency.",
+    "correct": false,
+    "why": "Nothing says that the protocols change often. Y would meet the limit."
+   }
+  ]
+ },
+ {
+  "id": "D3.5.1-q5",
+  "item": "D3.5.1",
+  "kind": "single",
+  "stem": "A consulting firm has one assistant for 300 clients. Consultants may see only the clients they work for. The present prototype loads a shared 140,000-token folder of project summaries into the prompt for everybody and has the instruction \"Only answer about the user's own clients\". Quality and latency are good. Which change must happen before launch?",
+  "options": [
+   {
+    "text": "Move the summaries to a vector index, so that the model sees only the passages that are similar to the question.",
+    "correct": false,
+    "why": "Similarity isn't permission. A question about another client would retrieve that client's passages."
+   },
+   {
+    "text": "Split the folder into 300 cached prefixes, and let the model choose the prefix that belongs to the question.",
+    "correct": false,
+    "why": "If the model chooses, a user can ask for any client. The choice must come from the verified user."
+   },
+   {
+    "text": "Repeat the instruction after the documents, where the model gives it more weight, and test it with 100 attempts.",
+    "correct": false,
+    "why": "It may reduce the leaks. The text of all clients is still in each session."
+   },
+   {
+    "text": "Load or retrieve only what the user may read, with the filter applied in code before the text reaches the model.",
+    "correct": true,
+    "why": "With one shared prompt, each user's session contains all clients. An instruction isn't an access control."
+   }
+  ]
+ },
+ {
+  "id": "D3.5.1-q6",
+  "item": "D3.5.1",
+  "kind": "single",
+  "stem": "A price-comparison site wants an assistant for its product manuals: 180,000 tokens, revised monthly, 50,000 questions a day at an even rate, each answered in one paragraph. In a test, all three designs meet the quality floor and the limit of 3 s to the first token. Input may cost $600 a day. Prices per million input tokens: $2 uncached, $0.10 read from the cache. Measured input per question: full context, 180,000 cached tokens; index, 4,000 uncached tokens; agentic search, 30,000 uncached tokens over all turns. Which design do you choose?",
+  "options": [
+   {
+    "text": "Full context with a warm cache, since a corpus under 200,000 tokens doesn't need any retrieval.",
+    "correct": false,
+    "why": "180,000 × $0.10 per million is $0.018 for each question, or $900 a day. The corpus fits, but this volume breaks the cost limit."
+   },
+   {
+    "text": "Agentic search over the manuals, since it reads far fewer tokens per question than full context.",
+    "correct": false,
+    "why": "It reads fewer tokens, but uncached ones: 30,000 × $2 per million is $0.06, or $3,000 a day. Lookup questions don't need the extra turns."
+   },
+   {
+    "text": "The pre-built index, since its few uncached tokens cost less here than the whole corpus cached.",
+    "correct": true,
+    "why": "4,000 × $2 per million is $0.008 for each question, or $400 a day. It's the only design inside the limit, and one-paragraph answers suit a single search."
+   },
+   {
+    "text": "Full context for half of the questions and agentic search for the others, to spread the total cost.",
+    "correct": false,
+    "why": "Half of $900 plus half of $3,000 is $1,950 a day. Mixing two designs that are over the limit doesn't bring the cost under it."
+   }
+  ]
+ },
+ {
+  "id": "D3.5.2-q1",
+  "item": "D3.5.2",
+  "kind": "single",
+  "stem": "Retrieval eval of an industrial spare-parts assistant: conceptual questions (\"how do I vent the pump?\") find the right passage in the top 20 in 95% of cases. Questions with a part number (\"torque for PX-4410-B\") do so in 58%, and the results show passages about PX-4401-B and PX-4110-B. The index uses embeddings only. Which change addresses the gap?",
+  "options": [
+   {
+    "text": "Switch to an embedding model with more dimensions, so that similar part numbers are farther from each other.",
+    "correct": false,
+    "why": "It may move them a little. Similarity still isn't an exact match on a code."
+   },
+   {
+    "text": "Add a BM25 index next to the embeddings, and merge both result lists, so that exact part numbers can match.",
+    "correct": true,
+    "why": "Embeddings bring similar strings; BM25 rewards the exact rare term. The conceptual questions keep their embeddings."
+   },
+   {
+    "text": "Add a reranker over the 20 passages that the search returns at present, so that the right one comes out on top.",
+    "correct": false,
+    "why": "In 42% of the cases the right passage isn't among those 20. A reranker can't add it."
+   },
+   {
+    "text": "Raise the top 20 to a top 60, so that the passages with the right part number have more places in the prompt.",
+    "correct": false,
+    "why": "It might catch some at the cost of three times the noise. The search still doesn't look for the code itself."
+   }
+  ]
+ },
+ {
+  "id": "D3.5.2-q2",
+  "item": "D3.5.2",
+  "kind": "single",
+  "stem": "A search over the annual reports of 80 companies returns chunks such as \"Revenue grew by 6% compared with the previous quarter.\" The passage is often the wrong company or the wrong year. The query names both. The team already uses hybrid search. The latency budget per query is used up. What do you change?",
+  "options": [
+   {
+    "text": "Put the same summary of the whole report before each chunk, so that the chunks of a company are recognizable.",
+    "correct": false,
+    "why": "Anthropic's tests showed small gains for generic summaries. It also says nothing about the part of the chunk."
+   },
+   {
+    "text": "Have Claude check every retrieved chunk at query time, and drop those of another company or of another year.",
+    "correct": false,
+    "why": "It would help, but it adds a model step to each query, and the budget is used up."
+   },
+   {
+    "text": "Have Claude write a short context for each chunk from its full document, and rebuild both indexes with it.",
+    "correct": true,
+    "why": "Company and period then become part of the chunk for embeddings and BM25. The work is done at index time, not per query."
+   },
+   {
+    "text": "Cut the chunks to half of their size, so that each one holds a single fact and is easier to match with the query.",
+    "correct": false,
+    "why": "Smaller chunks lose even more of the surrounding information."
+   }
+  ]
+ },
+ {
+  "id": "D3.5.2-q3",
+  "item": "D3.5.2",
+  "kind": "multi",
+  "stem": "A benefits office runs this retrieval flow: hybrid search → 150 candidates → reranker → top 20 → answer. Two log lines: `rerank timeout 2000ms → 500 to user` (3% of requests) and `best_score=0.08 → answered \"generally, such benefits…\"` (5% of requests; good answers score above 0.4). Answers must rest on the office's own rules. Which two fallbacks do you specify? Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "If the reranker exceeds its time limit, wait for it up to ten seconds, so that no request loses its best order.",
+    "correct": false,
+    "why": "It turns 3% errors into 3% very slow answers, and it fails as well when the reranker is down."
+   },
+   {
+    "text": "If the best score is low, tell the model to use its general knowledge, and to add a note that the user should verify.",
+    "correct": false,
+    "why": "It's what happens today with a disclaimer. The answers must rest on the office's own rules."
+   },
+   {
+    "text": "If the reranker exceeds its time limit, use the merged search order, and record that the request was degraded.",
+    "correct": true,
+    "why": "The candidates are already there. A weaker order is better than an error, and the record keeps the fallback visible."
+   },
+   {
+    "text": "If the best score is under a tested threshold, search again more widely, and otherwise say that no rule was found.",
+    "correct": true,
+    "why": "A low score means weak evidence. It triggers a second attempt and then an honest answer, not general knowledge."
+   }
+  ]
+ },
+ {
+  "id": "D3.5.2-q4",
+  "item": "D3.5.2",
+  "kind": "single",
+  "stem": "A telecom's help assistant uses a RAG pipeline: p95 of 1.8 s with a limit of 3 s. The eval shows 93% correct for single-fact questions (88% of the traffic) and 41% for questions that need several documents (12%). Those users would accept 20 s if they see progress. The retrieval score separates the two groups well. What do you propose?",
+  "options": [
+   {
+    "text": "Replace the pipeline with an agent for all requests, so that both of the groups have one consistent behavior.",
+    "correct": false,
+    "why": "88% of the users would wait longer for answers that are already good, beyond the limit of 3 s."
+   },
+   {
+    "text": "Double the number of chunks for all requests, so that questions about several documents find all their parts.",
+    "correct": false,
+    "why": "It slows every request, and one search still can't follow what the first document reveals."
+   },
+   {
+    "text": "Tell the 12% that their question is too complex, and offer them a link to the list of results of the search.",
+    "correct": false,
+    "why": "It keeps the latency but gives up on a group that the stem shows how to serve."
+   },
+   {
+    "text": "Keep the pipeline as the first path, and hand the requests with a low score to an agent with search tools.",
+    "correct": true,
+    "why": "The fast path stays fast for 88%. The difficult group gets the turns that it needs, and its users accept the time."
+   }
+  ]
+ }
+]

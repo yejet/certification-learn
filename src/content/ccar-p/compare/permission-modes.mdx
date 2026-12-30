@@ -1,0 +1,64 @@
+---
+title: "Permission modes in Claude Code and the Agent SDK, with and without a person"
+items: [D7.2.1, D7.2.2, D7.1.2]
+---
+
+## Verdict
+
+- A person approves each sensitive step → **`default`**
+- A person watches the diff and wants fewer questions about files → **`acceptEdits`**
+- You want to see the plan before any edit → **`plan`**
+- Long, open work in a trusted repository → **`auto`**, with deny rules
+- CI with a known list of calls → **`dontAsk`**
+- A disposable container without secrets → **`bypassPermissions`**
+
+| | `default` | `acceptEdits` | `plan` | `auto` | `dontAsk` | `bypassPermissions` |
+|---|---|---|---|---|---|---|
+| Decides about an uncovered call | A person | A person | A person; for shell commands, the classifier where `auto` is available | A classifier model | Nobody: it's denied | Nobody: it runs |
+| File edits in the project | Ask | **Run** | Wait for the plan | Run, inside the working directory | Only with an allow rule | Run |
+| Other shell commands | Ask, except read-only ones | Ask, except simple file commands | Reviewed or asked; they can change files | Run or blocked by risk | Only with an allow rule | Run |
+| Unattended (`-p`), an uncovered call | Denied, unless a hook or a permission tool approves | The same | The same, but the classifier can approve shell commands | Blocked if the classifier rejects it; the run continues | Denied | It runs |
+| Deny rules hold | Yes | Yes | Yes | Yes | Yes | **Yes** |
+| Ask rules, with a person present | Ask | Ask | Ask | Ask | Denied | Ask |
+| `PreToolUse` hooks run | Yes | Yes | Yes | Yes | Yes | Yes |
+| The center can forbid it | – | – | – | `disableAutoMode` | – | `disableBypassPermissionsMode` |
+
+State on 30 December 2026, from [permission modes](https://code.claude.com/docs/en/permission-modes). The interface shows `default` as "Manual". Recent versions start terminal sessions in `auto`, and `claude -p` and the Agent SDK in `default`. If nobody can answer, a call that matches an ask rule is denied. A few actions, such as deleting a critical path, don't run automatically in any mode by default.
+
+## When to pick each mode
+
+<div className="picks">
+
+### `default`
+- A new repository, production access, or a team that's still learning what Claude does.
+
+### `acceptEdits`
+- Pair work with version control: every edit can be seen and undone, and commands still ask.
+
+### `plan`
+- A change across many files where a wrong direction costs more than an extra step.
+
+### `auto`
+- Hours of work with many harmless commands. Accept that it isn't a guarantee, and put hard limits in rules.
+
+### `dontAsk`
+- You can write the list of calls that the job needs. Everything else should fail visibly.
+
+### `bypassPermissions`
+- The container is the control: no secrets, limited network, thrown away after the run.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **`plan` as a read-only guarantee:** shell commands can still change files.
+- **An allow list as a limit:** it approves in advance. The mode or `disallowed_tools` handles the rest.
+- **`acceptEdits` for a night job:** commands outside the list are denied and the work stays half done.
+- **`auto` as the replacement for a review:** the classifier judges the risk of an action, not the quality of the change.
+- **`bypassPermissions` on a developer's laptop** because prompts are annoying. Try allow rules or `auto`.
+- **A managed `defaultMode` as a lock:** it's a starting point. A lock is `disable…Mode`.
+- **A subagent with its own strict mode:** under a parent in `plan`, `acceptEdits`, `auto` or `bypassPermissions`, its mode is ignored. Limit its tools.
+
+</div>

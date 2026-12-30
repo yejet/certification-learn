@@ -1,0 +1,155 @@
+---
+id: D1.4
+domain: D1
+title: Orchestrator and Subagent Decomposition
+summary: Whether you can review a multi-agent design and say where it will break, at the task boundaries, in the control flow or in the synthesis, and whether anyone could see and repair the failure.
+items:
+  - id: D1.4.1
+    title: Judge task boundaries and control flow
+    priority: high
+    sources: [gaps/D1]
+  - id: D1.4.2
+    title: Check observability, error recovery and result synthesis
+    priority: high
+    sources: [gaps/D1]
+---
+
+<Item id="D1.4.1">
+
+<Rules>
+- **Ask first whether the split is needed.** Three good reasons: protect the context, run independent work in parallel, or separate conflicting tools and instructions.
+- **Split by context, not by job title.** Work that needs the same knowledge stays together. Planner, builder and tester of one feature share almost all of it.
+- **A clean boundary has a small interface:** a short brief goes in, a short result comes out.
+- **Dependent tasks run in order.** Parallel branches that need each other's decisions will contradict each other.
+- **Two agents that write to the same thing are a defect,** unless something settles the order.
+- **The control flow needs an end:** maximum rounds, spend and time, and a rule for a branch that doesn't come back.
+- **What must happen goes in code.** The orchestrator decides what to investigate, and not whether the mandatory check runs.
+</Rules>
+
+Foundations covers [the coordinator's jobs and how to partition a topic](../../../ccar-f/skills/d1-2/) and [passing context to a subagent](../../../ccar-f/skills/d1-3/). Here you get a finished proposal and look for the place where it fails.
+
+### Is it worth the price?
+
+Anthropic has published two figures from its own experience. They measure different things, so don't mix them:
+
+- In the [Research system](https://www.anthropic.com/engineering/multi-agent-research-system), agents used about 4 times the tokens of a chat, and multi-agent systems about 15 times.
+- In a [later guide](https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them), multi-agent implementations typically used 3 to 10 times the tokens of a **single agent** on an equivalent task.
+
+Both sources reach the same conclusion. Multi-agent designs pay off for valuable work with real parallelism or more information than one context can hold. They fit poorly where all agents need the same context or depend heavily on each other. The later guide adds that the main benefit of parallel agents is **thoroughness**: the total time can even grow.
+
+### Good and bad boundaries
+
+| Boundary | Verdict | Reason |
+|---|---|---|
+| One agent per region in a market study | Good | No shared context, same output format |
+| Reading 60 contracts, one agent each, extracting 12 fields | Good | Much input, small output |
+| A verifier that runs the tests against finished code | Good | It needs the artifact and the criteria, not the history |
+| Planner → implementer → tester → reviewer for one small change | Bad | Each handoff loses the reasons behind decisions |
+| Two agents that edit the same configuration file in parallel | Bad | The last writer wins |
+| "Legal", "finance" and "risk" agents that all read the full deal file | Doubtful | You pay for the same input three times. Do the different instructions justify it? |
+
+A quick test is to write the brief for one subagent. If it takes two pages of background, the boundary cuts through shared context.
+
+### Read the control flow
+
+Draw who waits for whom, and check:
+
+1. **Hidden dependencies.** "Pricing" and "discount policy" run in parallel, but the price needs the policy. Run them in order, or merge them.
+2. **Fan-out.** Who limits the number of subagents? Without a rule, a simple question can start dozens. Give explicit effort levels, and set a hard limit in code.
+3. **Waiting.** If the orchestrator waits for all branches, the slowest one sets the time. Define a deadline and what happens after it.
+4. **Loops.** A critic and a writer can exchange drafts for a long time. Limit the rounds, and define who decides at the end.
+5. **Side effects.** Who may write to the outside world? Preferably one agent, at the end, after the checks.
+6. **Depth.** Subagents that start their own subagents are hard to follow and to budget. One level is enough for most work.
+
+### Dynamic or fixed
+
+If the same five subagents run every time in the same way, the orchestrator adds cost and variation. Let code start them in parallel and use one call for the synthesis. An LLM orchestrator earns its place when the **set of subtasks depends on the input**.
+
+<Outside source="https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration">
+
+**In Managed Agents (beta),** subagents of one session share the sandbox and its file system, but each has its own context. Delegation goes one level deep, and the number of child threads per session is limited. A second mode, dynamic workflows, lets the agent write a program that runs many agents and combines their results. The shared file system means that context isolation isn't file isolation: two subagents can still overwrite the same file.
+
+</Outside>
+
+<Trap>
+An organization chart as architecture: one agent for each human role in the process. People split work that way because of their training and hours. Models pay for each handoff in tokens and lost detail. Draw the boundaries where little context has to cross.
+</Trap>
+
+<Trap>
+"Add another agent to check the result" when the brief was wrong. A checker with the same incomplete picture confirms the gap. Repair the boundary first.
+</Trap>
+
+</Item>
+
+<Item id="D1.4.2">
+
+<Rules>
+- **Observable means that you can answer "which agent, with what input, decided this?"** without running it again.
+- **One trace ID through orchestrator, subagents and tools,** with the brief, the tools used, the status, tokens and duration of each one.
+- **Status is part of the result.** Complete, partial, failed and "nothing found" are four different outcomes.
+- **Recover the branch, not the run.** Save finished results outside the orchestrator's context, so that a retry repeats one task.
+- **Restarting is safe only for work without side effects.** Record what was already done in the outside world.
+- **Synthesis fails without an error.** Gaps, conflicts and lost sources turn into fluent text.
+- **Give synthesis its own checks:** coverage against the plan, conflicts listed, each claim linked to a source.
+</Rules>
+
+### What must be visible
+
+The final answer and the application log aren't enough. Minimal record per subagent:
+
+| Field | The question it answers |
+|---|---|
+| Trace ID and parent | Which run and which orchestrator step? |
+| The brief as sent | Was it told the right thing? |
+| Version of prompt, model and tools | What changed since last week? |
+| Tool calls with status | Did it search, and did the search work? |
+| Returned result and status | What did the orchestrator really receive? |
+| Tokens, turns, duration | Where did the time and money go? |
+
+With this record you can separate three failures that look the same in the report. If no brief mentioned a topic, the **decomposition** failed. If a brief did and the result is empty, the **subagent** failed. If the result has it and the report doesn't, the **synthesis** failed. D4.5 goes deeper into traces.
+
+Content can be sensitive. Record structure and decisions by default, and protect prompts and tool data like the source data.
+
+### Recovery
+
+Foundations covers [error reports from a subagent](../../../ccar-f/skills/d5-3/). At design level, check four things:
+
+| Requirement | Design that meets it | Design that doesn't |
+|---|---|---|
+| "A failed branch must not cost the whole run" | Each result is stored when it's finished | Results live only in the orchestrator's conversation |
+| "Survives the loss of a host" | Plan, results and state are in external storage | State is in the process or on local disk |
+| "No duplicate effects after a restart" | One writer, a ledger, idempotent calls | Each subagent writes on its own |
+| "Finish in 10 minutes, with gaps if necessary" | A deadline per branch, and a marked gap in the report | Wait for all |
+
+Anthropic's Research team describes the same experience: agents are stateful, errors compound, and restarting from the beginning is expensive. They resume from the point of failure and combine the model's flexibility with fixed safeguards such as retries and checkpoints.
+
+### Where synthesis breaks
+
+| Failure | How it looks | Design change |
+|---|---|---|
+| **Silent gap** | Six of eight branches returned, and the report reads complete | Compare results with the plan in code. Pass the missing branches to the synthesis. |
+| **Averaged conflict** | Sources say 12% and 19%, and the report says "around 15%" | Require conflicts as a separate field |
+| **Lost source** | Correct sentence, no origin | Carry claim, source and date as a structure |
+| **Too much input** | The orchestrator gets 20 full reports and overlooks the first ones | Fixed result format with a size limit. Details stay in files. |
+| **False confirmation** | Three agents cite the same press release | Remove duplicates by origin before counting |
+| **Summary of a summary** | A limitation disappears on the way up | Pass key facts up unchanged. Avoid extra levels. |
+
+### Evaluate a design in five questions
+
+1. What does each subagent need to know, and does it get it?
+2. What runs in parallel, and is it independent?
+3. Which record shows a wrong decision tomorrow?
+4. What happens when branch 4 of 8 fails, times out or returns nothing?
+5. Who notices that the final result is incomplete?
+
+If the stated requirement is about recovery, an answer that improves the prompts of the subagents isn't enough. The reverse is also true.
+
+<Trap>
+"The orchestrator will notice if something is missing." It sees the text that came back. A subagent that reports "no relevant findings" after three timeouts looks finished. The status has to come from the tool layer, and code has to compare it with the plan.
+</Trap>
+
+<Trap>
+Restarting the whole run as the recovery plan. It repeats the cost, it can take a different path, and it repeats any side effect from the first attempt.
+</Trap>
+
+</Item>

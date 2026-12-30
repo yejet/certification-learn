@@ -1,0 +1,186 @@
+---
+id: D4.7
+domain: D4
+title: Model Version Migration
+summary: Given a retirement date and the regression results of a candidate model, whether you can judge if a migration is ready and choose to stay pinned, adapt prompts, renew the evaluation baseline or postpone, without running out of time.
+items:
+  - id: D4.7.1
+    title: Judge readiness from the deprecation timeline and regressions
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.7.2
+    title: Choose to pin, re-tune, re-baseline or defer
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.7.1">
+
+<Rules>
+- **The retirement date is a hard stop.** After it, requests to the model fail. There's no automatic move to the successor.
+- **Plan backward from the date** of your platform: rollout, rollback window, regression, prompt work.
+- **Check whose calendar applies.** Amazon Bedrock and the Google-managed offering on Google Cloud set their own dates.
+- **A pinned ID protects against change, not against retirement.**
+- **Changing the model ID is rarely enough.** New models can reject parameters, use other defaults and count tokens differently.
+- **Look at regressions by slice and by severity.** A better average with a new failure in a critical slice isn't ready.
+- **A lower score can come from the test.** Read transcripts before you blame the model.
+</Rules>
+
+### The lifecycle on the Claude API
+
+| State | Meaning |
+|---|---|
+| Active | Supported and recommended |
+| Legacy | No more updates; may be deprecated later |
+| Deprecated | Still works, has a retirement date and a recommended replacement, and is likely to be less reliable |
+| Retired | Requests fail |
+
+For publicly released models, Anthropic gives **at least 60 days** of notice before retirement, on the [deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) and by email to customers with active use on the Claude API. For active models the page shows a date "not sooner than", which is a lower limit and not a retirement date.
+
+### Whose dates?
+
+| Surface | Schedule |
+|---|---|
+| Claude API, Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed), Microsoft Foundry | Anthropic's dates |
+| Amazon Bedrock | AWS sets the dates; they're on the model card or lifecycle page |
+| Claude Models on Google Cloud (Google managed) | Google sets the dates |
+
+The same model can be retired on one surface and still deprecated on another. A company that runs on two surfaces needs two plans.
+
+**On the exam:** the guide speaks of the Anthropic API and Google Vertex AI. The docs now say Claude API and Claude Models on Google Cloud, with an Anthropic-managed and a Google-managed offering.
+
+<Outside source="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html">
+
+**Amazon Bedrock** uses the states Active, Legacy and End-of-Life. In the Legacy period new customers can't start, and existing customers **may lose access after 15 days without use**. A disaster recovery setup that calls the old model once a quarter can fail long before the official date. AWS also states that migration doesn't happen automatically.
+
+The notice differs too. For models launched on Bedrock from September 7, 2026, the Legacy period is 6 months or 45 days, as stated on the model card. For [earlier models](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html) it's at least 6 months, and the provider can raise the price in the last part of it. Claude Sonnet 4.5 shows the effect: it was [retired on Anthropic-operated platforms](https://platform.claude.com/docs/en/about-claude/model-deprecations) on November 30, 2026, and is still offered as a deprecated model on Bedrock.
+
+</Outside>
+
+<Outside source="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule">
+
+**Microsoft Foundry:** Anthropic's docs say that Foundry follows the Claude API schedule. On December 30, 2026, Microsoft's own table showed another date for at least one Claude model. Plan with the earlier of the two dates and ask the provider.
+
+</Outside>
+
+### Pinned IDs and aliases
+
+- Every model ID stands for a **fixed version**. From the Claude 4.6 generation on, IDs have no date, and they're still pinned: `claude-opus-4-8` doesn't move to a newer model.
+- The Claude 4.5 generation has dated IDs and, on the Claude API, shorter **aliases** that point to the latest dated snapshot. For production, use the dated ID.
+- Your own configuration can contain a moving pointer, for example a gateway route called "default-large". It behaves like an alias, whoever maintains it.
+- Weights are fixed, but the [serving infrastructure can change](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions), and with it small details of behavior. Keep the regression suite running for a pinned model too.
+
+### Build the calendar
+
+Retirement on 22 January, today is 23 November: 60 days. A careful team works backward:
+
+| Phase | Days before retirement |
+|---|---|
+| Inventory: which services, keys, regions, judges and batch jobs use the model? | 60–55 |
+| Run the suite on the candidate with unchanged prompts; fix requests that fail | 55–45 |
+| Re-tune prompts, repeat the comparison | 45–30 |
+| Shadow run, then a canary | 30–18 |
+| Full rollout, with the old model still available for a rollback | 18–10 |
+| Reserve | 10–0 |
+
+The rollback disappears on the retirement date. If the full rollout is on the last day, there's no way back. The same holds if an approval board meets once a month: put it into the calendar.
+
+Don't forget hidden users of the old model: an **LLM judge**, a fallback route, a notebook, a subagent definition. The Usage page in the Claude Console exports usage by API key and model.
+
+### Read the regression results
+
+| Slice | Traffic | Old | Candidate |
+|---|---|---|---|
+| Summaries | 60% | 91% | 96% |
+| Contract clauses | 30% | 93% | 95% |
+| Sanctions check | 10% | 99% | 91% |
+
+The weighted score rises from 92.4% to 95.2%. The migration still isn't ready, because the slice with the highest cost of an error lost 8 points. Next steps: check that the difference is real ([D4.4](../d4-4/)), read the failed cases, and classify them.
+
+| Finding in the failed cases | Meaning |
+|---|---|
+| The answer is correct but in another format or wording | The grader or the parser is too rigid |
+| It follows an old instruction too literally | Prompt written for the old model |
+| 400 error, empty text, cut-off output | Request settings: parameters, thinking blocks, `max_tokens` |
+| A real error, stable over several runs | A regression of the model on this task |
+
+<Trap>
+"The page says 'not sooner than' February, so the model retires in February." It's the earliest possible date. The binding date appears when the model is deprecated, with at least 60 days of notice.
+</Trap>
+
+</Item>
+
+<Item id="D4.7.2">
+
+<Rules>
+- **Pin** when there's time and nothing forces a change: stay on the current version on purpose, with an end date for that decision.
+- **Re-tune** when the candidate fails because of prompts or settings made for the old model.
+- **Re-baseline** when the behavior is acceptable but the reference, the threshold or the judge belongs to the old model.
+- **Defer** when a real regression in a critical slice remains and the calendar still has room. Name the condition and the next date.
+- **When the time is short, "defer" isn't an option.** Reduce the risk instead: route the weak slice to people or to another model.
+- **Never lower the bar to pass.** Re-baselining renews the measurement; it doesn't excuse a loss.
+- **Order: requests work → re-tune → re-baseline → roll out in steps.**
+</Rules>
+
+### Choose the response
+
+| Situation | Response | Why not the others |
+|---|---|---|
+| Model active, no announced retirement, candidate equal in quality and price | **Pin**, review at a fixed date | A migration costs work and brings nothing now |
+| 50 days left; new model ignores a format rule that the old one inferred | **Re-tune** | The rule can be stated; waiting doesn't teach it |
+| Candidate preferred by blind experts; exact-match references written by the old model mark it as wrong | **Re-baseline** | The prompt is fine; the reference is outdated |
+| Stable loss in a legal slice after two rounds of tuning; 7 months left on this platform | **Defer**, with a new test date or the next candidate | A rollout would accept a known harm without need |
+| Same loss, 3 weeks left | **Migrate with containment:** human review or another model for this slice | Deferring ends in failing requests |
+
+These four names come from the exam guide. The definitions are our reading of them, because the docs don't define them as a set.
+
+### Re-tune: what usually needs work
+
+- **Requests that now fail.** Depending on the pair of models: sampling parameters, thinking budgets, prefilled assistant turns or forced tool use. The migration guide of the target model lists them.
+- **Defaults.** The default effort can differ. Set it explicitly and test two or three levels.
+- **Instructions that compensated for the old model:** "Think step by step", "check twice". Newer models may follow them literally, which costs tokens and adds nothing.
+- **Limits.** Thinking counts toward `max_tokens`, and the same text can be more tokens with a newer tokenizer.
+- **Parsers.** Code that reads `content[0].text` breaks when a thinking block comes first.
+
+Change the model first with the old prompt and record the result. Then tune. Otherwise nobody knows which change had which effect.
+
+<Outside source="https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence">
+
+The cost guide suggests this order for an upgrade: check data retention requirements, work through the migration guide, audit the prompts against the new model, compare effort levels, and compare score **and** cost per completed task with the current model. Some newer models require 30-day data retention, so an organization with zero data retention may not be able to take the recommended replacement.
+
+</Outside>
+
+### Re-baseline: renew the measurement honestly
+
+Three parts of an evaluation age together with the model:
+
+1. **References** that were written or accepted from the old model's output. They reward imitation. Have experts judge both outputs blind, and accept every valid answer.
+2. **The judge.** If the judge model retires, its replacement gives other scores. Calibrate the new judge on the human-labeled set. Then grade **old and new** product outputs with it, because scores from two judges can't be compared.
+3. **Operating values:** normal ranges for tokens, latency, refusals and turns, and the alarms built on them.
+
+What stays: the success criterion from the business process ([D4.2](../d4-2/)). If the floor was 97% for sanction hits, it's still 97%.
+
+| Honest | Not honest |
+|---|---|
+| New references after a blind expert review, applied to both models | New references taken from the new model's output |
+| Document old and new values and the reason | Overwrite the old baseline |
+| The gate stays; the measuring error is gone | The gate falls from 97% to 92% "for the new generation" |
+
+### Roll out in steps
+
+1. **Shadow:** the candidate answers real input, and users still get the old answers.
+2. **Canary:** a small share of traffic, chosen by user or conversation, so that nobody changes model in the middle of a conversation.
+3. **Increase** in steps, with limits for quality, refusals, cost and p95 that trigger the return.
+4. **Keep the old configuration** (model ID, prompt, parameters, parser) as one versioned unit. A rollback of the model alone, with the new prompt, is a combination that nobody tested.
+
+Caches are separate for each model, so the first hours after a switch show more cache writes. That's expected and not a regression.
+
+<Trap>
+"Pin the current model to avoid the drift" as an answer to an announced retirement. Pinning is what you already do. It doesn't move the date.
+</Trap>
+
+<Trap>
+Taking the replacement that the page recommends and skipping the suite because "it's more capable". The recommendation is about the lifecycle. Whether it works with your prompts, tools and parsers is known only after your own tests.
+</Trap>
+
+</Item>

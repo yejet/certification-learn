@@ -1,0 +1,248 @@
+---
+id: D5.5
+domain: D5
+title: Architectural Controls for Compliance Obligations
+summary: Whether you can translate an obligation into the control that meets it, notice what that control doesn't cover, and name the evidence an auditor would accept.
+items:
+  - id: D5.5.1
+    title: Match residency and retention controls to the obligation
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.5.2
+    title: Apply PII redaction, audit logging and tenant isolation
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.5.3
+    title: Show the evidence that the obligation is met
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.5.1">
+
+<Rules>
+- **Residency is *where*. Retention is *how long*.** Zero data retention says nothing about the country, and a regional endpoint says nothing about storage time.
+- **Residency has two halves:** where inference runs, and where data rests. Check both against the wording of the obligation.
+- **Find the data processor first.** Your provider contract, retention terms and evidence come from the party that processes the data, which differs by surface.
+- **Zero data retention (ZDR) covers features, not projects.** One stateful feature in the design puts its data outside the arrangement, and in most cases nothing blocks the call.
+- **HIPAA readiness is an alternative to ZDR, not an addition**, and it covers another list of features.
+- **Some models carry their own retention rule.** Check the model as well as the feature.
+- **Legal and compliance decide what the law requires.** You translate their requirement into controls and state the gaps.
+</Rules>
+
+### Residency on the Claude API
+
+[Two independent settings](https://platform.claude.com/docs/en/manage-claude/data-residency):
+
+| | Inference geo | Workspace geo |
+|---|---|---|
+| Controls | Where the model runs | Where data rests, and where processing such as code execution happens |
+| Set | Per request (`inference_geo`), or as a workspace default | When the workspace is created; it can't be changed |
+| Values today | `"global"` (default) and `"us"` | `"us"` only |
+| Enforce | `allowed_inference_geos` on the workspace: another value gets a 400 error | Fixed |
+| Price | US-only costs 1.1 times the standard token price on Claude 4.6 and later | — |
+
+Consequences for a design:
+
+- **A default isn't a restriction.** `default_inference_geo` fills in a missing value, and a request can override it with any allowed geo. The allowlist is the control.
+- **The allowlist doesn't exist on every surface.** On Claude Models on Google Cloud (Anthropic managed), these workspace settings are read-only and allow every geo, so your own client or gateway has to send `inference_geo: "us"` with each request. On Microsoft Foundry, Amazon Bedrock and the Google-managed version the parameter doesn't apply: the deployment type, inference profile or endpoint decides. For Foundry deployments hosted on Azure, that's US Data Zone Standard, also at 1.1 times the price.
+- **An obligation to stay in the EU can't be met with these settings today.** That moves the decision to a surface with EU routing, such as a regional or EU inference profile on Amazon Bedrock or the EU multi-region endpoint on Google Cloud. D1.6 covers that choice and its cost in features.
+- **Regional isn't the same as "in the country".** A geography can span several countries. Compare the endpoint type with the exact words of the obligation.
+- **Your own components count too:** vector index, logs, observability vendor, MCP servers, backups.
+
+**On the exam:** the guide says Google Vertex AI. The docs now call it Claude Models on Google Cloud, with a Google-managed and an Anthropic-managed version, and Google's product is named Agent Platform.
+
+### Who processes the data
+
+| Surface | Data processor | Where to look for retention terms |
+|---|---|---|
+| Claude API, Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed), Claude in Microsoft Foundry | Anthropic | [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) |
+| Amazon Bedrock, Claude Models on Google Cloud (Google managed) | The cloud provider | The provider's documentation and contract |
+
+A ZDR agreement for your Claude Console organization doesn't carry over to calls that go through Foundry or Bedrock.
+
+### What zero data retention covers
+
+Under ZDR, Anthropic doesn't store prompts and responses at rest after the response is returned, except where the law or the fight against misuse requires it. Your account team enables it **per organization**; a new organization doesn't inherit it. On Foundry, it's enabled per Azure subscription.
+
+The docs now name two variants. When a page says just "ZDR", it means the first.
+
+| | Legacy ZDR | [Enterprise Frontier Safeguards](https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview) (EFS ZDR, beta) |
+|---|---|---|
+| Scope on the Claude API | The organization | A workspace, for every model in it |
+| Safety data | Not retained | Encrypted, in a bucket that **you** own; your team reviews flagged cases |
+| Covered Models (see below) | Only if your organization qualifies for the model | Yes, that's its purpose |
+| Health data | Follow your BAA | Not allowed: EFS isn't covered by a BAA |
+
+The docs list feature coverage for both variants together:
+
+| Works under ZDR | Not covered |
+|---|---|
+| Messages API, token counting | Batch processing |
+| Prompt caching | Files API |
+| Citations, inline PDFs | Code execution, programmatic tool calling |
+| Client-side tools such as bash, text editor, memory | Agent Skills through the API |
+| Structured outputs (the schema is cached for a time) | MCP connector |
+| Web search and fetch with dynamic filtering turned off | Managed Agents (self-hosted ones can be covered under Legacy ZDR) |
+
+<Outside source="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">
+
+- **Usually no error warns you.** The docs say not to rely on the API to block an ineligible feature. The request succeeds, and the data follows the feature's own retention policy. Batch data, for example, is kept for 29 days.
+- **Covered Models** need 30-day retention unless your organization qualifies to use them with ZDR. Today these are Claude Fable and Mythos 5, 5.1 and 5.2, and Claude Opus 5.6. Here the API does block: without the required retention, a request gets a 400 error (404 for Mythos). An organization with ZDR can turn on retention for one workspace, and the setting then covers every model in it.
+- **Flagged content** can be kept for up to 2 years under any arrangement.
+- **ZDR for Claude Code on Claude Enterprise** is a separate offering. Chat on claude.ai and Cowork aren't included.
+
+</Outside>
+
+### HIPAA readiness
+
+With a signed business associate agreement (BAA) and an organization that is enabled for it, covered features can process protected health information. Points that decide a design:
+
+- It applies to the **whole organization** and can't be turned off. Keep other workloads in a separate organization.
+- The feature list differs from ZDR. Web fetch is an example: eligible for ZDR, not for HIPAA. Batch, Files and code execution are in neither.
+- **Never put health data into a JSON schema**: property names, `enum` values and patterns are cached without the same protection.
+- **A request that succeeds isn't proof of coverage.** The API rejects some features that aren't eligible with a 400 error, but not all of them. The BAA and the implementation guide decide.
+
+<Trap>
+"Enable zero data retention" as the answer to a residency clause is the classic mismatch. So is the reverse: a US-only setting for a clause that says "must not be stored".
+</Trap>
+
+<Trap>
+A design can meet ZDR on day one and lose it in a cost review, when somebody moves the nightly job to the Batch API for the discount. Add the eligibility check to the change process, not only to the launch review.
+</Trap>
+
+</Item>
+
+<Item id="D5.5.2">
+
+<Rules>
+- **Redact before the data leaves your boundary**, and before each copy: prompt, tool result, log, trace, eval set, index.
+- **The best redaction is not sending the field.** Select columns in the tool, then redact what's left in free text.
+- **Use reversible tokens when the answer needs the person**, irreversible masking when it doesn't. The mapping stays outside the model's reach.
+- **An audit log answers who, what, when, for whom, on whose authority.** A debug trace doesn't.
+- **Audit logs and data minimization pull against each other.** Record references and hashes; keep content in a store with stricter access and a shorter life.
+- **Tenant isolation is enforced by code that takes the tenant from the verified identity**, never from the prompt.
+- **A workspace isolates resources on Anthropic's side.** Your index, sessions, memory and logs need their own separation.
+</Rules>
+
+### PII redaction
+
+| Technique | "Ana Ruiz, 14 May 1986, has diabetes" becomes | Use it when |
+|---|---|---|
+| Don't send | — | The task works without the field |
+| Mask | "[NAME], [DATE], has diabetes" | Statistics, classification |
+| Token | "PERSON_7, DATE_2, has diabetes" | The answer has to refer to the person; your code restores the names |
+| Generalize | "Woman, about 40, has diabetes" | The value matters, the exact one doesn't |
+
+- **Detection makes mistakes.** Combine patterns for structured values (IBAN, card, phone) with a model or service for names and free text. Measure recall by language and document type. A detector tested on English invoices says little about handwritten Spanish forms.
+- **Redaction can break the task.** Two people called [NAME] in one contract are no longer distinguishable. Consistent tokens solve that.
+- **Remaining text can identify someone.** "The only cardiologist in the village" has no name in it. Masked isn't the same as anonymous.
+- **We found no built-in PII redaction for the Messages API** in the public docs, so plan it as your own component. Asking Claude to remove names is possible as a prompt, but by then Claude has received them.
+
+### Audit logging
+
+Combine three sources, because none has everything:
+
+| Source | Contains | Missing |
+|---|---|---|
+| **Your application log** | User, tenant, purpose, request ID, model and prompt version, tool calls, approvals, result status | Only what you write |
+| **Compliance API, Activity Feed** | Who signed in, created a key, changed a setting in your Anthropic organization | Prompts and responses of API workloads |
+| **Cloud provider logs** (CloudTrail, Google Cloud audit logs) | API calls and identities on that cloud | The meaning of the call in your application |
+
+<Outside source="https://platform.claude.com/docs/en/manage-claude/compliance-faq">
+
+The Activity Feed keeps events for 6 years, but recording starts when the Compliance API is first enabled. Nothing is filled in for the time before, or for a period in which it was switched off. If a tender promises audit logs, enable it at the start of the project. For Claude Enterprise, separate endpoints also return chats, files and session transcripts; for API workloads they don't.
+
+</Outside>
+
+<Outside source="https://code.claude.com/docs/en/agent-sdk/observability">
+
+Telemetry from the Agent SDK has structure without content by default: durations, tool names, token counts. Variables such as `OTEL_LOG_USER_PROMPTS` add prompt text. Turning them on creates a second copy of personal data in your observability system, with that system's access rules and retention.
+
+</Outside>
+
+Make the log hard to change: append-only storage, writers that can't delete, separate administrators. A log that the agent's own service account can edit is weak evidence.
+
+### Tenant isolation
+
+| Layer | Isolate by | Typical hole |
+|---|---|---|
+| Identity | Tenant claim from the verified token | Tenant ID as a tool argument that the model fills in |
+| Retrieval | A separate index, or a mandatory filter added by your code | The filter is an instruction in the prompt |
+| Session and memory | Tenant in the key, checked on resume | A session ID that can be guessed or reused |
+| Execution | A sandbox per session or tenant | A shared container with a shared file system |
+| Credentials | A credential per tenant, held by the backend | One service account that sees all tenants |
+| Anthropic resources | A workspace, or an organization | All files and sessions in the default workspace |
+| Cache | See below | Assuming the same behavior on every platform |
+
+[Workspaces](https://platform.claude.com/docs/en/manage-claude/workspaces) scope keys, files, sessions, limits and costs. An organization can have 1,000 by default, so one per tenant fits dozens of large customers better than 40,000 small ones. For those, isolate in your application. On Google Cloud's Anthropic-managed version, IAM roles apply to all workspaces of a project, so workspaces there don't limit who gets in.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/prompt-caching#cache-storage-and-sharing">
+
+Caches are never shared between organizations. On the Claude API, Claude Platform on AWS and Microsoft Foundry, they're also separate per workspace. On Amazon Bedrock and the Google-managed version, only per organization. A cache hit never returns another tenant's text, because a request has to contain the same prefix to match.
+
+</Outside>
+
+<Trap>
+"Tell Claude to use only documents of the current tenant" is isolation by politeness. The other tenant's passages are already in the context, and one confusing question is enough. Filter before retrieval.
+</Trap>
+
+<Trap>
+"Log all prompts in full, for audit" can break the retention promise that the same architecture makes elsewhere. Check each log against the obligation that it's supposed to prove.
+</Trap>
+
+</Item>
+
+<Item id="D5.5.3">
+
+<Rules>
+- **A control without evidence is a claim.** For each obligation, name the artifact that you'd show, and who produces it.
+- **Three kinds of evidence, in combination:** configuration (it's set), operation (it worked over time), test (it stops the wrong case).
+- **Evidence has a scope.** A certificate covers the provider's system, not your application on top.
+- **Say what it doesn't prove.** That line keeps the design honest and prevents surprises in the audit.
+- **Collect it from the first day.** Logs and activity feeds can't be created backwards.
+- **A negative test is worth more than a screenshot:** the forbidden request, and the refusal it got.
+</Rules>
+
+### From obligation to evidence
+
+| Obligation, as compliance states it | Control set | Evidence | What it doesn't prove |
+|---|---|---|---|
+| Inference only in the US | `allowed_inference_geos: ["us"]` on the workspace; keys for this workload only there | Workspace settings; `usage.inference_geo` logged for each response; a test request with `"global"` that gets a 400 | Where your logs and index are |
+| No storage of customer text at the provider | ZDR for the organization; only eligible features and models | Contract; an inventory of features and models in use; a check in CI that blocks ineligible ones | Retention in your own systems and at tool vendors |
+| Customer can have data deleted | Deletion that reaches source, index, sessions, files, memory | Deletion job log; a search afterwards that finds nothing | Copies in backups before they expire |
+| Access to records can be traced | Append-only application log with user, purpose, record IDs | Sample: pick ten accesses and reconstruct them | That each access was justified |
+| Customers are separated | Tenant from the token, filter in code, credential per tenant | Automated tests that ask for tenant B's data as tenant A, in each release | Unknown paths that no test covers |
+| People decide on rejections | Approval gate bound to the arguments | Approval records with person, time and shown evidence; share of changed decisions | That reviewers thought about it |
+
+### Inherited evidence
+
+Reports such as SOC 2 or ISO 27001 from the [Trust Center](https://trust.anthropic.com) show that the provider's controls were audited. They answer one part of the questionnaire. The rest is yours: configuration, access, redaction, tenant separation, your vendors. Draw the line in the document, so that nobody reads a provider certificate as a statement about your application.
+
+### Assemble a control set
+
+A payments company has this clause: "Card-dispute texts are processed in the US, aren't stored by the AI vendor, and each access can be traced for five years."
+
+1. **Split the clause:** location, vendor storage, traceability.
+2. **Location:** a dedicated workspace with only `us` allowed. Evidence: the setting plus the logged `inference_geo`.
+3. **Vendor storage:** ZDR, no Batch or Files, a model that the organization may use under ZDR. Evidence: contract plus feature inventory.
+4. **Traceability:** own log with user, dispute ID, request ID and outcome, kept for five years **without** the text. Evidence: a reconstructed sample.
+5. **Remainder:** flagged content can be retained by the vendor. State it, and let compliance decide whether the clause allows that.
+
+Each part needs its own control. An option that offers one strong control for all three is wrong, however strong it is.
+
+<Outside source="https://platform.claude.com/docs/en/manage-claude/access-transparency">
+
+For eligible customers, Access Transparency records each view of retained content by Anthropic staff in the Activity Feed, with a reason code. That's evidence about people, not about automated safety systems, whose processing isn't logged there.
+
+</Outside>
+
+<Trap>
+"The provider is certified" answers a question about the provider. If the obligation is about who inside **your** company saw a record, only your own log helps.
+</Trap>
+
+<Trap>
+An architecture diagram and a policy document show intent. When the stem asks for the control set that **evidences** the obligation, choose the option that produces records during operation.
+</Trap>
+
+</Item>
