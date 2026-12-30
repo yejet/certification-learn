@@ -28,7 +28,7 @@ const Content = entry ? (await render(entry)).Content : null;
 const first = group.items[0];
 ---
 <Base title={`${group.id} ${group.title}`} current="review">
-  <div class="page skill-page" data-mode="full">
+  <div class="page skill-page" data-mode="full" data-reading={first.id} data-reached="false">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={base}>Review</a><Icon name="chevron" />
       <span>{domain.id} {domainShort[domain.id]} <span class="mono">{weightText(domain.weight)}</span></span>
@@ -103,6 +103,10 @@ const first = group.items[0];
   const sections = [...document.querySelectorAll<HTMLElement>('[data-item]')];
   const rail = document.querySelector<HTMLElement>('[data-rail]');
   let current = sections[0];
+  /** False while the reader is still above the first item, so "next" means that one. */
+  let reached = false;
+  /** Jumping to an item makes it current until the reader scrolls: short items never reach the reading line. */
+  let pinned = false;
 
   // ---- Study mode -------------------------------------------------------
   const hints: Record<string, string> = {
@@ -166,15 +170,23 @@ const first = group.items[0];
   // Following a link to an item (TOC, rail, review screen) opens it.
   function openFromHash() {
     const sec = sections.find((x) => '#' + x.id === location.hash);
-    if (sec && sec.dataset.collapsed === 'true') setFold(sec, false);
+    if (sec) openAndPin(sec);
+  }
+  function openAndPin(sec: HTMLElement) {
+    if (sec.dataset.collapsed === 'true') setFold(sec, false);
+    pinned = true;
+    setCurrent(sec);
   }
   window.addEventListener('hashchange', openFromHash);
   document.addEventListener('click', (e) => {
-    const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#i-"]');
-    const sec = link && sections.find((x) => '#' + x.id === link.getAttribute('href'));
-    if (sec && sec.dataset.collapsed === 'true') setFold(sec, false);
+    const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="#i-"]');
+    if (!link || link.pathname !== location.pathname || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const sec = sections.find((x) => '#' + x.id === link.hash);
+    if (!sec) return;
+    if (sec.dataset.collapsed === 'true') setFold(sec, false);
+    // After the browser has followed the link: becoming current changes where the bar's Next link points.
+    setTimeout(() => openAndPin(sec));
   });
-  openFromHash();
 
   // ---- State painting ---------------------------------------------------
   function paint() {
@@ -217,7 +229,7 @@ const first = group.items[0];
     rail.querySelector('[data-rail-act="known"]')!.setAttribute('aria-pressed', String(!!st?.known));
     const i = sections.indexOf(current);
     (rail.querySelector('[data-rail-prev]') as HTMLButtonElement).disabled = i <= 0;
-    (rail.querySelector('[data-rail-next]') as HTMLButtonElement).disabled = i >= sections.length - 1;
+    (rail.querySelector('[data-rail-next]') as HTMLButtonElement).disabled = reached && i >= sections.length - 1;
   }
 
   // ---- Actions ----------------------------------------------------------
@@ -232,7 +244,9 @@ const first = group.items[0];
   }
   rail?.querySelectorAll<HTMLButtonElement>('[data-rail-act]').forEach((b) => b.addEventListener('click', () => toggle(current.dataset.item!, b.dataset.railAct as 'flagged' | 'known')));
   function go(delta: number) {
-    const i = Math.min(Math.max(sections.indexOf(current) + delta, 0), sections.length - 1);
+    const i = Math.min(Math.max((reached ? sections.indexOf(current) : -1) + delta, 0), sections.length - 1);
+    pinned = true;
+    setCurrent(sections[i]);
     sections[i].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     history.replaceState(null, '', '#' + sections[i].id);
   }
@@ -259,21 +273,38 @@ const first = group.items[0];
     if ((dwell.get(id) ?? 0) >= 20000 && sawFoot.has(id) && !load().items[id]?.read) setItem(id, { read: true });
   }
   function setCurrent(sec: HTMLElement) {
-    if (sec === current) return;
+    if (sec === current && reached) return;
     const now = performance.now();
     const prevId = current.dataset.item!;
     dwell.set(prevId, (dwell.get(prevId) ?? 0) + (now - since));
     maybeRead(prevId);
     since = now;
     current = sec;
+    reached = true;
+    page.dataset.reading = sec.dataset.item!;
+    page.dataset.reached = 'true';
     paintRail();
     update((s) => { s.stop = { href: location.pathname + '#' + sec.id, label: sec.dataset.item!, at: Date.now() }; });
   }
+  /** Back above the first item: "next" is the first one again. */
+  function leaveItems() {
+    if (!reached) return;
+    setCurrent(sections[0]);
+    reached = false;
+    page.dataset.reached = 'false';
+    window.dispatchEvent(new CustomEvent('study:change')); // repaints the rail and the bar
+  }
   const curObs = new IntersectionObserver((entries) => {
+    if (pinned) return;
     const vis = entries.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement);
     if (vis.length) setCurrent(vis.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]);
+    else if (sections[0].getBoundingClientRect().top > innerHeight * 0.4) leaveItems();
   }, { rootMargin: '-30% 0px -60% 0px' });
   sections.forEach((s) => curObs.observe(s));
+  const unpin = (e: Event) => { if (!(e.target instanceof Element && e.target.closest('[data-rail]'))) pinned = false; };
+  for (const type of ['wheel', 'touchmove']) window.addEventListener(type, () => { pinned = false; }, { passive: true });
+  window.addEventListener('pointerdown', unpin);
+  window.addEventListener('keydown', (e) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) unpin(e); });
   const footObs = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) {
       const id = (e.target.closest('[data-item]') as HTMLElement).dataset.item!;
@@ -293,6 +324,7 @@ const first = group.items[0];
 
   onChange(paint);
   paint();
+  openFromHash();
 </script>
 
 <style>
