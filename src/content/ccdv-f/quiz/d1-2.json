@@ -1,0 +1,534 @@
+[
+  {
+    "id": "D1.2.1-q1",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "This agent runs without a person:\n\n```python\nserver = create_sdk_mcp_server(name=\"customer-tools\", tools=[find_customer])\n\noptions = ClaudeAgentOptions(\n    mcp_servers={\"crm\": server},\n    allowed_tools=[\"mcp__customer-tools__find_customer\"],\n    permission_mode=\"dontAsk\",\n)\n```\n\nClaude calls the tool, and each call is denied. What do you change?",
+    "options": [
+      {
+        "text": "Add the text `find_customer` to the `tools` option, next to the built-in tools",
+        "correct": false,
+        "why": "`tools` selects built-in tools. The custom tool already exists, because Claude calls it. What's missing is the approval."
+      },
+      {
+        "text": "Set `permission_mode` to `acceptEdits`, so that the calls of this server are accepted",
+        "correct": false,
+        "why": "This mode approves file edits and some file commands. It doesn't approve calls to an MCP tool."
+      },
+      {
+        "text": "Write `mcp__crm__find_customer` in `allowed_tools`, because the name uses the key",
+        "correct": true,
+        "why": "The middle part of the name is the key in `mcp_servers`, here `crm`. The current entry matches no tool, so `dontAsk` denies the call."
+      },
+      {
+        "text": "Give the server a `version`, because servers without one aren't approved in this mode",
+        "correct": false,
+        "why": "The version is information about the server. It has no influence on the permission check."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.1-q2",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "```python\noptions = ClaudeAgentOptions(\n    system_prompt=\"All amounts in CHF. All dates as YYYY-MM-DD.\",\n    setting_sources=[],\n    agents={\n        \"ledger-reader\": AgentDefinition(\n            description=\"Reads ledger exports and lists open items.\",\n            prompt=\"List the open items with amount and due date.\",\n            tools=[\"Read\", \"Grep\"],\n        )\n    },\n)\n```\n\nThe main agent follows the format. The lists from `ledger-reader` contain euros and American dates, and the main agent copies some of them. What is the right correction?",
+    "options": [
+      {
+        "text": "Put the two format rules in the `prompt` of `ledger-reader`.",
+        "correct": true,
+        "why": "The subagent's system prompt is its own `prompt`. The options' `system_prompt` applies only to the main agent."
+      },
+      {
+        "text": "Put the two format rules in the `description` of `ledger-reader`.",
+        "correct": false,
+        "why": "The description helps the main agent decide when to delegate. The subagent doesn't work from it."
+      },
+      {
+        "text": "Set `model=\"inherit\"`, so that `ledger-reader` works like the main agent.",
+        "correct": false,
+        "why": "This selects the same model. Instructions aren't inherited with it."
+      },
+      {
+        "text": "Remove `tools`, so that `ledger-reader` inherits the main agent's setup.",
+        "correct": false,
+        "why": "Without the list, it inherits more tools. It still doesn't receive the main agent's system prompt."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.1-q3",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "```python\nAgentDefinition(\n    description=\"Checks translations against the glossary.\",\n    prompt=\"Compare each term with glossary.csv.\",\n    disallowed_tools=[\"Bash\"],\n    max_turns=8,\n)\n```\n\nPython stops with `TypeError: ... got an unexpected keyword argument 'disallowed_tools'`. The limits must apply only to this subagent. What is the correction?",
+    "options": [
+      {
+        "text": "Move both arguments to `ClaudeAgentOptions`, where these names are valid.",
+        "correct": false,
+        "why": "The names are valid there, but the limits would then apply to the main agent as well."
+      },
+      {
+        "text": "Write `disallowedTools` and `maxTurns`, the names that this class uses.",
+        "correct": true,
+        "why": "In Python, the fields of `AgentDefinition` keep the camelCase names, although `ClaudeAgentOptions` uses snake_case."
+      },
+      {
+        "text": "Delete both arguments, and write the two limits as sentences in `prompt`.",
+        "correct": false,
+        "why": "The error disappears, but a sentence doesn't remove a tool or stop the subagent after eight turns."
+      },
+      {
+        "text": "Pass the definition as a dictionary with the same keys, so that no class checks them.",
+        "correct": false,
+        "why": "The Python SDK expects `AgentDefinition` objects and converts them itself, so a dictionary fails as well. The names would also still be wrong."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.1-q4",
+    "item": "D1.2.1",
+    "kind": "single",
+    "stem": "A Python service starts an agent in a cloned repository and doesn't set `setting_sources`. On a developer's laptop, the agent answers in Spanish and knows a skill that isn't in the repository. On the server, it doesn't. It should behave the same everywhere and still follow the repository's `CLAUDE.md`. Which setting do you choose?",
+    "options": [
+      {
+        "text": "`setting_sources=[]`",
+        "correct": false,
+        "why": "The laptop's personal settings no longer load, but the repository's `CLAUDE.md` doesn't load either."
+      },
+      {
+        "text": "`setting_sources=[\"user\", \"project\"]`",
+        "correct": false,
+        "why": "The source `user` is the one with the developer's personal instructions and skills, so the difference stays."
+      },
+      {
+        "text": "`setting_sources=[\"local\"]`",
+        "correct": false,
+        "why": "This loads personal files of the project folder that aren't shared, and it leaves out the shared `CLAUDE.md`."
+      },
+      {
+        "text": "`setting_sources=[\"project\"]`",
+        "correct": true,
+        "why": "Only the files of the repository are loaded. If the option is missing, the personal ones in the home folder load, too."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.1-q5",
+    "item": "D1.2.1",
+    "kind": "multi",
+    "stem": "A nightly job stores reports:\n\n```python\nasync def nightly(task, options):\n    async for message in query(prompt=task, options=options):\n        if isinstance(message, ResultMessage):\n            save_report(message.result)\n    notify(\"Report ready\")\n```\n\nOne stored \"report\" contains only the text of a failed API request. On another night, the turn limit was reached: `None` was stored, and then the job crashed inside the loop. Which two changes correct this?\n\nEach correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Save only if `subtype` is `\"success\"` and `is_error` is false.",
+        "correct": true,
+        "why": "A failed API request can end with the subtype `success` and `is_error` set. A reached limit has another subtype and no result."
+      },
+      {
+        "text": "Raise `max_turns`, so that `result` always contains a report.",
+        "correct": false,
+        "why": "A higher limit makes one of the two cases rarer. The job would still store the text of a failed request."
+      },
+      {
+        "text": "Save the text of the last assistant message instead of `result`.",
+        "correct": false,
+        "why": "After a stop at the limit, that text is an intermediate remark. The job would store it as a finished report."
+      },
+      {
+        "text": "Catch the exception that `query()` raises after an error result.",
+        "correct": true,
+        "why": "A single `query()` first yields the error result and then raises. Without `try`, the job ends before it can report the failure."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.2-q1",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "The tools in this loop don't depend on each other:\n\n```python\nmessages.append({\"role\": \"assistant\", \"content\": response.content})\nfor block in response.content:\n    if block.type == \"tool_use\":\n        messages.append({\n            \"role\": \"user\",\n            \"content\": [{\n                \"type\": \"tool_result\",\n                \"tool_use_id\": block.id,\n                \"content\": run(block),\n            }],\n        })\n```\n\nAt first, Claude asks for four tools at once. Later in the same conversation, it asks for one tool per turn, and the runs become slow. What do you change?",
+    "options": [
+      {
+        "text": "Append the assistant content again before each of the results.",
+        "correct": false,
+        "why": "This repeats the same `tool_use` blocks, and most of the copies would have calls without a result. The history becomes invalid."
+      },
+      {
+        "text": "Set `disable_parallel_tool_use` to `false` in each of the requests.",
+        "correct": false,
+        "why": "Parallel calls are allowed by default, and the first turns show them. The cause is what Claude sees in the history."
+      },
+      {
+        "text": "Raise `max_tokens`, so that four calls fit in one response.",
+        "correct": false,
+        "why": "Four calls did fit at the beginning. A cut response would also show the stop reason `max_tokens`."
+      },
+      {
+        "text": "Collect the results in a list, and append one user message with all of them.",
+        "correct": true,
+        "why": "The results of one turn belong in one user message. A history with separate messages teaches Claude to make single calls."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.2-q2",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "An agent has the server tool web search and two tools of your own. The loop runs `while response.stop_reason == \"tool_use\"`. For broad questions, users get half an answer. The log of the last response in such a run:\n\n```json\n{\n  \"stop_reason\": \"pause_turn\",\n  \"content\": [\n    {\"type\": \"text\", \"text\": \"I'll compare the regional figures.\"},\n    {\"type\": \"server_tool_use\", \"id\": \"srvtoolu_9\", \"name\": \"web_search\", \"input\": {\"query\": \"solar output 2026 by region\"}}\n  ]\n}\n```\n\nWhat must the loop do in this case?",
+    "options": [
+      {
+        "text": "Run the search itself, and send a `tool_result` for `srvtoolu_9`",
+        "correct": false,
+        "why": "A server tool runs at Anthropic. Your code doesn't build results for its calls."
+      },
+      {
+        "text": "Append this content as the assistant message, and call the API again with the same tools",
+        "correct": true,
+        "why": "`pause_turn` means that the work on the server isn't finished. The API continues when it receives the paused response back."
+      },
+      {
+        "text": "Append a user message with \"Please continue\", and call the API with a higher `max_tokens`",
+        "correct": false,
+        "why": "The response wasn't cut by the token limit, and a user message isn't needed. The paused content itself has to go back."
+      },
+      {
+        "text": "Repeat the last request unchanged, because the response is the result of a temporary error",
+        "correct": false,
+        "why": "It isn't an error. An unchanged request without the paused response starts the search from the beginning."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.2-q3",
+    "item": "D1.2.2",
+    "kind": "single",
+    "stem": "In your own loop, a person approves certain calls. One response contains two of them:\n\n- `toolu_1`: `read_contract`, needs no approval, was executed\n- `toolu_2`: `cancel_contract`, was rejected by the person\n\nWhat do you send next, after the unchanged assistant message?",
+    "options": [
+      {
+        "text": "One user message with a normal result for `toolu_1` and an error result for `toolu_2` that names the rejection",
+        "correct": true,
+        "why": "Each call needs a result in the next user message. With `is_error` and the reason, Claude knows that the contract still exists."
+      },
+      {
+        "text": "One user message with a result for `toolu_1`, and nothing for `toolu_2`, because that call was never executed",
+        "correct": false,
+        "why": "The API rejects a history in which a `tool_use` has no result. A call that wasn't executed needs one as well."
+      },
+      {
+        "text": "One user message that begins with the text \"Cancellation rejected\" and then contains the result for `toolu_1`",
+        "correct": false,
+        "why": "`toolu_2` still has no result, and text may not come before the results in this message."
+      },
+      {
+        "text": "One user message with the results of both calls, and `toolu_2` gets the text \"done\" to keep the history valid",
+        "correct": false,
+        "why": "The format is valid, but the content is false. Claude would tell the customer that the contract is canceled."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.2-q4",
+    "item": "D1.2.2",
+    "kind": "multi",
+    "stem": "A service uses the SDK's tool runner with functions of its own. New requirement: a manager must release each call of `sign_order`. The answer can take two days, and the service restarts every night. Which two changes do you make?\n\nEach correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Let the function `sign_order` wait in a loop until the manager has answered.",
+        "correct": false,
+        "why": "The waiting function is lost with the nightly restart, together with the message list in memory."
+      },
+      {
+        "text": "Store the message list with the open call, and load it when the answer arrives.",
+        "correct": true,
+        "why": "The API keeps no state for you. With the stored history, the run continues days later with the result of the decision."
+      },
+      {
+        "text": "Replace the runner with your own loop that stops before `sign_order` is executed.",
+        "correct": true,
+        "why": "Approval by a person is a documented reason to write the loop yourself. You decide between the request and the execution."
+      },
+      {
+        "text": "Add to the description of `sign_order` that Claude has to ask the manager first.",
+        "correct": false,
+        "why": "Then the model decides whether the release exists. A required approval needs a check in code."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q1",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "Claude Code works alone on tasks in a repository. Requirement: Claude may not finish its turn while `make test` fails. The result of the tests must decide, not a statement about them. Which hook do you configure?",
+    "options": [
+      {
+        "text": "A `Stop` hook of the type `prompt` that asks whether all the tests have passed",
+        "correct": false,
+        "why": "A model answers from the conversation. The requirement says that the test result decides, not a statement about it."
+      },
+      {
+        "text": "A `PostToolUse` hook for `Edit|Write` that runs `make test` after each change",
+        "correct": false,
+        "why": "Claude learns about failures after an edit, but nothing keeps it from finishing while they still exist."
+      },
+      {
+        "text": "A `SessionEnd` hook that runs `make test` and exits with 2 if a test fails",
+        "correct": false,
+        "why": "This event fires when the session is already ending, and it can't send Claude back to work."
+      },
+      {
+        "text": "A `Stop` hook that runs `make test` and exits with 2 if a test fails",
+        "correct": true,
+        "why": "The event fires when Claude wants to finish. The hook runs the tests itself, and exit 2 keeps Claude working with stderr as the reason. Claude Code ends the turn after several such returns without a tool call, so CI needs the same check."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q2",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "A `PreToolUse` command hook recognizes commands against the production database. It prints one JSON object on stdout and ends with exit code 0. In four versions of the script, the object is different. With which one does Claude Code deny the call and pass the reason on to Claude?",
+    "options": [
+      {
+        "text": "`{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"Use staging\"}}`",
+        "correct": true,
+        "why": "The decision for this event is in `hookSpecificOutput`, with the event name, the decision and the reason for Claude."
+      },
+      {
+        "text": "`{\"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"Use staging\", \"hookEventName\": \"PreToolUse\", \"continue\": true}`",
+        "correct": false,
+        "why": "The fields have the right names, but they're at the top level. There they don't count as a decision."
+      },
+      {
+        "text": "`{\"systemMessage\": \"Denied: use staging\", \"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"deny\"}}`",
+        "correct": false,
+        "why": "One text goes to the user and the other to Claude as context. Neither field is a decision, so the call runs."
+      },
+      {
+        "text": "`{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"updatedInput\": {\"deny\": true, \"reason\": \"Use staging\"}}}`",
+        "correct": false,
+        "why": "`updatedInput` replaces the arguments of the tool. That isn't a denial: the call continues with fields that the tool doesn't know."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q3",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "```python\nasync def check_limit(input_data, tool_use_id, context):\n    limit = await policy_service.get_limit()\n    if input_data[\"tool_input\"][\"amount\"] > limit:\n        return deny(\"Above the limit\")\n    return {}\n\nHookMatcher(matcher=\"mcp__bank__transfer\", hooks=[check_limit])\n```\n\nThe callback works in all the tests. During an outage of the policy service, `get_limit()` raised a `ConnectionError`, and 23 transfers went through without a check. A transfer without a check must not happen. What do you change?",
+    "options": [
+      {
+        "text": "Catch the exception in the callback, log it, and return `{}` for this call.",
+        "correct": false,
+        "why": "An empty object means \"no objection\". This makes the present behavior explicit: the transfers run without a check."
+      },
+      {
+        "text": "Move the callback to `PostToolUse`, where the service has more time to answer.",
+        "correct": false,
+        "why": "At that point, the transfer has already been made. The hook could only report it."
+      },
+      {
+        "text": "Catch the exception in the callback, and return a deny with the reason.",
+        "correct": true,
+        "why": "By default, an exception in a callback lets the action continue. Now a check that can't be made ends in a decision, and Claude reads why. Recent SDK versions also offer `on_failure=\"block\"` for errors that nobody catches."
+      },
+      {
+        "text": "Set a longer `timeout` in the `HookMatcher` of the callback.",
+        "correct": false,
+        "why": "The callback didn't run out of time. It raised an exception, and that lets the call pass however long the timeout is."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q4",
+    "item": "D1.2.3",
+    "kind": "single",
+    "stem": "Two `PreToolUse` hooks guard the tool `mcp__shop__order`. The first, `to_cents`, converts the amount from euros to cents with `updatedInput`. The second, `max_order`, denies amounts above 50,000 cents. The log for one order:\n\n```text\nto_cents    received amount=900    returned updatedInput amount=90000\nmax_order   received amount=900    returned {}\ntool ran with amount=90000\n```\n\nWhat is the right correction?",
+    "options": [
+      {
+        "text": "List `max_order` after `to_cents` in the array, so that it receives the converted amount.",
+        "correct": false,
+        "why": "The position doesn't create a sequence. Matching hooks run in parallel, and each one receives the original input."
+      },
+      {
+        "text": "Use one hook that converts the amount and then compares it with the limit.",
+        "correct": true,
+        "why": "The second step needs the result of the first. Only within one hook does your code control that order."
+      },
+      {
+        "text": "Let `max_order` return `\"allow\"` instead of `{}`, so that its decision is counted.",
+        "correct": false,
+        "why": "The hook compared 900 with the limit and found no problem. An explicit approval of the wrong number doesn't help."
+      },
+      {
+        "text": "Give `max_order` a longer timeout, so that `to_cents` can finish before it.",
+        "correct": false,
+        "why": "The timeout limits how long a hook may run. It doesn't delay its start or change its input."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.3-q5",
+    "item": "D1.2.3",
+    "kind": "multi",
+    "stem": "A team lists four requirements and chooses an event for each one. Which two choices satisfy the requirement?\n\nEach correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "\"Store the complete transcript before the history is summarized\": `PreCompact`",
+        "correct": true,
+        "why": "The event fires before the compaction, while the details still exist."
+      },
+      {
+        "text": "\"Prevent the deletion of a customer record\": `PostToolUse`",
+        "correct": false,
+        "why": "The record is already deleted when this event fires. Prevention needs `PreToolUse`."
+      },
+      {
+        "text": "\"A subagent continues until its report contains a source list\": `SubagentStop`",
+        "correct": true,
+        "why": "The event fires when the subagent wants to finish, and a block sends it back with the reason."
+      },
+      {
+        "text": "\"Reject a user message that contains a card number\": `PreToolUse`",
+        "correct": false,
+        "why": "By then, the message has reached Claude, and perhaps no tool is called at all. `UserPromptSubmit` can reject it."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q1",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "Generated files must not be edited. The script exits with 2 whenever it runs, and its test on the command line works:\n\n```json\n{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"src/generated/.*\",\n        \"hooks\": [\n          { \"type\": \"command\", \"command\": \"${CLAUDE_PROJECT_DIR}/.claude/hooks/deny.sh\" }\n        ]\n      }\n    ]\n  }\n}\n```\n\nClaude still edits files in `src/generated/`, and the debug log shows no run of the hook. What is the correction?",
+    "options": [
+      {
+        "text": "Match `Edit|Write`, and let the script check `tool_input.file_path` before it blocks.",
+        "correct": true,
+        "why": "For this event, the matcher is compared with the tool name. The path is in the input that the script receives."
+      },
+      {
+        "text": "Write the matcher as `src/generated/**`, because it's compared as a glob pattern.",
+        "correct": false,
+        "why": "The matcher isn't a glob, and it's still compared with a tool name such as `Edit`, never with a path."
+      },
+      {
+        "text": "Move the group to `PostToolUse`, where the path of the edited file is known.",
+        "correct": false,
+        "why": "The path is known in `PreToolUse`, too. After the tool has run, the edit can't be prevented."
+      },
+      {
+        "text": "Let the script print JSON with `permissionDecision` instead of the exit code 2.",
+        "correct": false,
+        "why": "Both forms can block. The log shows that the script never runs, so its output isn't the problem."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q2",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "An audit script should log each shell command and each call to the MCP server `billing`:\n\n```json\n{\n  \"hooks\": {\n    \"PreToolUse\": [\n      { \"matcher\": \"Bash\", \"hooks\": [{ \"type\": \"command\", \"command\": \"/opt/audit/log.sh\" }] },\n      { \"matcher\": \"mcp__billing\", \"hooks\": [{ \"type\": \"command\", \"command\": \"/opt/audit/log.sh\" }] }\n    ]\n  }\n}\n```\n\nThe log contains the shell commands, but no call to `mcp__billing__create_invoice`, although the trace shows many. What is the cause?",
+    "options": [
+      {
+        "text": "Both groups use the same script, so the second is dropped as a duplicate of the first.",
+        "correct": false,
+        "why": "Identical handlers are combined when several match the same event. A billing call doesn't match `Bash`, so there's nothing to combine."
+      },
+      {
+        "text": "Calls to MCP servers raise their own event, so a `PreToolUse` hook doesn't see them.",
+        "correct": false,
+        "why": "MCP tools raise `PreToolUse` and `PostToolUse` like the built-in tools."
+      },
+      {
+        "text": "Only the first group of an event is evaluated, so the second one has no effect.",
+        "correct": false,
+        "why": "All the groups of an event are evaluated, and every group that matches runs its hooks."
+      },
+      {
+        "text": "`mcp__billing` is compared as a complete tool name, and there's no tool with that name.",
+        "correct": true,
+        "why": "With only letters and underscores, the matcher is an exact name. `mcp__billing__.*` is a regular expression for all tools of the server."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q3",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "This `PreToolUse` script should protect the production cluster:\n\n```bash\n#!/bin/bash\ncommand=$(jq -r '.tool_input.command')\necho \"checking: $command\"\nif [[ \"$command\" == *\"--context prod\"* ]]; then\n  echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Production is read-only\"}}'\nfi\nexit 0\n```\n\nThe hook runs for each `Bash` call. For a command with `--context prod`, stdout contains both lines, and the command is executed. What do you change?",
+    "options": [
+      {
+        "text": "Let the script end with exit code 1 after it has printed the decision.",
+        "correct": false,
+        "why": "Exit code 1 is an error that doesn't block. The first line still makes the output unreadable as JSON."
+      },
+      {
+        "text": "Send the line `checking: ...` to stderr, so that stdout contains only the JSON.",
+        "correct": true,
+        "why": "Claude Code reads stdout as a decision only if it's one JSON object and nothing else. The extra line turns it into plain text."
+      },
+      {
+        "text": "Move `permissionDecision` to the top level of the object that's printed.",
+        "correct": false,
+        "why": "For this event, the field belongs in `hookSpecificOutput`, where it already is."
+      },
+      {
+        "text": "Print the decision before the line `checking: ...`, so that the JSON is read first.",
+        "correct": false,
+        "why": "The order doesn't matter. Text after the object also makes the output something other than one JSON object."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q4",
+    "item": "D1.2.4",
+    "kind": "single",
+    "stem": "An unattended agent uses the Agent SDK with `permission_mode=\"dontAsk\"` and `allowed_tools=[\"Read\", \"Edit\", \"Bash\"]`. A `PreToolUse` hook for `Edit|Write` denies changes to `config/prod.yaml`. The trace shows:\n\n```text\nEdit  config/prod.yaml                        denied by hook\nBash  sed -i 's/5/50/' config/prod.yaml       ok\n```\n\nThe agent needs the shell only for `make test`. Which change closes the gap most reliably?",
+    "options": [
+      {
+        "text": "Extend the matcher to `Edit|Write|Bash`, and compare `tool_input.file_path` as before.",
+        "correct": false,
+        "why": "The hook would run, but the input of `Bash` has a `command` and no `file_path`. The comparison finds nothing."
+      },
+      {
+        "text": "Add `Bash(sed *)` to `disallowed_tools`, so that this way of editing is denied.",
+        "correct": false,
+        "why": "The agent can write the file with `tee`, `python` or a redirection. A list of forbidden commands is never complete."
+      },
+      {
+        "text": "Replace `Bash` with `Bash(make test)` in `allowed_tools`, and keep the hook.",
+        "correct": true,
+        "why": "Only the command that's needed is approved. `dontAsk` denies other commands that would need an approval, such as this `sed -i`."
+      },
+      {
+        "text": "Add the reason to the hook's message, so that the agent doesn't look for another way.",
+        "correct": false,
+        "why": "A good reason helps the agent to understand the rule. It doesn't stop a command that's approved."
+      }
+    ]
+  },
+  {
+    "id": "D1.2.4-q5",
+    "item": "D1.2.4",
+    "kind": "multi",
+    "stem": "```python\noptions = ClaudeAgentOptions(\n    tools=[\"Read\", \"Grep\"],\n    mcp_servers={\"tickets\": ticket_server},\n    allowed_tools=[\"Read\", \"Grep\", \"mcp__tickets__create\"],\n    permission_mode=\"dontAsk\",\n    agents={\n        \"triage\": AgentDefinition(\n            description=\"Triage\",\n            prompt=\"Read the log folder. Return severity and component.\",\n            tools=[\"Read\", \"Grep\"],\n        )\n    },\n)\n```\n\nTickets are created, but the subagent `triage` never starts: Claude always reads the logs itself. A colleague makes one change, and it still doesn't start. Which two changes are needed together?\n\nEach correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "Add `mcp__tickets__create` to the list in `tools`.",
+        "correct": false,
+        "why": "`tools` selects built-in tools. The MCP tool already works, because tickets are created."
+      },
+      {
+        "text": "Add `Agent` to the list in `tools`.",
+        "correct": true,
+        "why": "Subagents are started with the `Agent` tool. The list contains only `Read` and `Grep`, so that tool doesn't exist here."
+      },
+      {
+        "text": "Set `permission_mode` to `bypassPermissions`.",
+        "correct": false,
+        "why": "The mode decides on calls to tools that exist. It doesn't add the missing tool, and it opens everything else."
+      },
+      {
+        "text": "Describe in `description` what `triage` does and when to use it.",
+        "correct": true,
+        "why": "Claude chooses a subagent by its description. The single word gives no reason to delegate the reading of logs."
+      }
+    ]
+  }
+]

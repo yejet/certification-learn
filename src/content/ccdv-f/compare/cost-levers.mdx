@@ -1,0 +1,89 @@
+---
+title: "Cost levers: caching, batches, token budgets, tier and effort"
+items: [D5.3.1, D5.3.2, D5.3.3, D5.3.4, D5.2.1, D5.1.3]
+---
+
+## Verdict
+
+- Repeated input dominates → **prompt caching**, with the pattern that fits the repetition
+- Nobody waits for the result → **batches**
+- Output dominates, mostly thinking → **effort**
+- Output dominates, mostly text → **ask for less**
+- A simple task runs on a strong model → **smaller tier**, after an eval
+- Single runs get out of control → **budget in the loop**
+
+First calculate the four parts of the bill. Then choose.
+
+| Lever | Driver that it addresses | Effect | What it costs you | Quality at risk? |
+|---|---|---|---|---|
+| **Cache, single** | The same prefix in all requests | Repeated input at 0.1× or less | Write at 1.25× (5 min) or 2× (1 h) | No |
+| **Cache, layered** | Parts that change at different rates | The shared part is written once and not once per group | Up to 4 breakpoints to maintain | No |
+| **Cache, rolling** | A growing conversation | Only the new turn is written; the rest is read | The history must stay unchanged | No |
+| **Batches** | All tokens of work that can wait | 50% off input and output | Up to 24 hours, any order, no zero data retention | No |
+| **Effort** | Thinking, text and tool calls | Depends on the task; measure it | An eval per route | Yes |
+| **Smaller tier** | All tokens | Ratio of the prices, minus failures | Eval, escalation, second cache | Yes |
+| **Shorter output** | Visible text | In proportion to the text | An instruction in the prompt | Hardly, if nobody reads the rest |
+| **Budget in your loop** | Rare, very expensive runs | Cuts the extremes, not the average | Handling of ended tasks | Yes, for ended tasks |
+| **`max_tokens`** | Nothing. It's a protection | Close to zero, or negative | Cut answers that are paid for | Yes |
+
+## By how much? Examples
+
+Prices per million tokens in these examples: input $2, 5-minute write $2.50, read $0.10, output $10.
+
+| Case | Before | After | Saving |
+|---|---|---|---|
+| Single: prefix 20,000, question 400, answer 500; 10,000 calls, 40 writes | $458 | $80 | 83% |
+| Layered: rules 8,000, dossier 30,000; 25 dossiers with 12 questions (input only) | $3.60 with one breakpoint | $3.14 with two | 13% more, on top of the 84% of the first |
+| Rolling: prefix 10,000, 30 turns with 1,500 each (input only) | $1.45 with only the prefix cached | $0.23 | 84% |
+| Batch: 60,000 documents, 3,000 in, 400 out | $600 | $300 | 50% |
+| Effort: 1,000 requests, 2,000 in, output 6,000 → 2,600 | $64 | $30 | 53% |
+
+The saving of a lever is its share of the bill times its discount. Discounts multiply: a batch (0.5) of requests that are 40% cheaper (0.6) costs 30%.
+
+## Which usage record asks for which lever
+
+| Record | Lever |
+|---|---|
+| `input_tokens` high and equal, cache fields 0 | Single breakpoint after the stable part |
+| `input_tokens` rises each turn | Rolling breakpoint |
+| Writes high in each request, reads 0 | Repair the prefix. No new breakpoint |
+| Writes at each change of document, although rules are shared | Layered: a breakpoint after the rules |
+| `thinking_tokens` close to `output_tokens` | Lower effort, with an eval |
+| Everything moderate, millions of requests at night | Batches |
+| Median $0.40, maximum $58 per task | Budget in the loop |
+
+## When to pick each one
+
+<div className="picks">
+
+### Prompt caching
+- Later requests share the exact prefix within the lifetime: at least one for 5 minutes, at least two for 1 hour.
+- It comes first, because it doesn't touch the quality.
+
+### Batches
+- Independent requests, and a deadline of more than 24 hours.
+- Can be combined with caching. Hits aren't guaranteed.
+
+### Effort and tier
+- An eval shows that the lower level still meets the threshold in each slice.
+- Try effort first, then another tier.
+
+### Budgets
+- A limit in your code stops each task for certain. It can overshoot by the last request, so leave a margin.
+- A task budget (beta) helps the model to plan. It isn't a hard limit.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **A breakpoint after the part that changes:** it writes each time and never reads.
+- **Caching a document that's used once:** 25% more expensive, without a read.
+- **`max_tokens` as a way to save:** the model doesn't see it.
+- **Batches for a tool loop:** each turn waits for the one before.
+- **Adding discounts:** 50% and 40% make 70%, not 90%.
+- **Price per token instead of cost per completed task:** failures and corrections decide.
+- **Hiding the thinking:** the bill stays the same.
+
+</div>

@@ -1,0 +1,368 @@
+---
+id: D4.1
+domain: D4
+title: Evaluation Design
+summary: Whether you can turn a vague quality goal into a metric with a threshold, build the cases and gates that protect it, and prove that an LLM judge agrees with people before its score decides anything.
+items:
+  - id: D4.1.1
+    title: Turn a quality goal into defensible metrics
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.1.2
+    title: Build golden sets, regression tests and behavioral checks
+    priority: high
+    sources: [gaps/D4]
+  - id: D4.1.3
+    title: Calibrate an LLM judge against human labels
+    priority: high
+    sources: [gaps/D4]
+---
+
+<Item id="D4.1.1">
+
+<Rules>
+- **Start from the decision, not from the metric.** Ask which error hurts the user, and measure that error.
+- **A criterion has four parts:** a behavior, a population of cases, a number, and a threshold. "Good answers" has none of them.
+- **Accuracy lies when one class is rare.** With 2% fraud, a model that never flags anything is 98% accurate. Report recall and precision for the rare class.
+- **Choose the cheapest grader that sees the error:** code first, then an LLM judge, then people.
+- **One number per goal.** Keep quality, safety, latency and cost apart. An average hides the one that failed.
+- **A metric needs an uncertainty.** 90% on 100 cases means about 84% to 96%.
+- **Choose the threshold before you see the result,** and say where it comes from: a baseline, a cost, or a rule of the business.
+</Rules>
+
+### From a wish to a criterion
+
+The platform docs ask for criteria that are [specific, measurable, achievable and relevant](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests). For a developer, that becomes a short procedure:
+
+1. Write down the wish: "The invoice extractor must be reliable."
+2. Name the failure that hurts: a wrong total is paid; a missing total goes to a clerk, which costs two minutes.
+3. Turn each failure into a measurement with its own threshold.
+4. Name the cases it's measured on.
+
+| Wish | Criterion that you can defend |
+|---|---|
+| "Extracts totals reliably" | `total` equals the ledger on at least 99% of 800 invoices, drawn from last month's traffic |
+| "Doesn't guess" | On 150 invoices without a readable total, `total` is `null` in at least 97% |
+| "Finds urgent tickets" | Recall for `urgent` at least 95%, precision at least 60%, on 1,200 labeled tickets |
+| "Answers from the manual" | Every claim has a supporting passage in at least 96% of 500 answers |
+| "Fast enough" | p95 of the full response below 6 s at expected load |
+
+The second line matters. If you only measure the first one, a model that guesses gets rewarded.
+
+### Match the metric to the output
+
+| Output | Metric | Grader |
+|---|---|---|
+| Label from a fixed list | Precision, recall, F1 per class | Exact match in code |
+| Fields in JSON | Match per field, plus share of valid JSON | Code |
+| Number or date | Equal within a stated tolerance | Code |
+| Code | Tests pass | Code |
+| Action of an agent | Final state of the system: refund exists, once, with the right amount | Code that reads the state |
+| Free text, factual | Share of claims that the source supports | LLM judge, checked against people |
+| Tone, helpfulness | Pass or fail against a written rubric | LLM judge, checked against people |
+| Same question, same meaning | Agreement across paraphrases or repeated runs | Code or embeddings |
+
+Word-overlap scores such as ROUGE compare wording. A summary with one wrong number can still score high, so don't use them as proof of correctness.
+
+For agents, grade the **outcome** before the path. An agent can say "I've booked it" while no booking exists. And two different tool sequences can both be right, so a check that demands one exact sequence rejects valid work.
+
+### Precision and recall, with numbers
+
+1,200 tickets, of which 60 are urgent. The classifier flags 90, and 54 of them are really urgent.
+
+- Recall = 54 / 60 = **90%**: six urgent tickets were missed.
+- Precision = 54 / 90 = **60%**: 36 false alarms.
+- Accuracy = (54 + 1,104) / 1,200 = **96.5%**, and it says nothing about the six.
+
+Which one needs the higher threshold depends on the cost. If a missed ticket costs a contract and a false alarm costs one minute, protect recall.
+
+### How sure is the number?
+
+For a pass rate, a rough 95% interval is `1.96 × sqrt(p × (1 − p) / n)`.
+
+| Pass rate | Cases | Interval |
+|---|---|---|
+| 90% | 50 | ±8 points |
+| 90% | 100 | ±6 points |
+| 90% | 400 | ±3 points |
+
+So a change from 90% to 92% on 100 cases proves nothing. Take more cases, or compare the two versions **on the same cases** and look at those where they differ. If no failure appears in n cases, the real rate can still be up to about 3 / n: zero in 300 supports "below 1%", not "never".
+
+This is general statistics, not a rule from Anthropic's docs.
+
+<Outside source="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">
+
+The docs order graders by speed and reliability: **code-based** first, **LLM-based** for judgment at scale after testing its reliability, and **human** grading as the flexible but slow and expensive option. They also prefer many automatically graded cases with a slightly weaker signal over a few cases graded by hand.
+
+</Outside>
+
+<Trap>
+
+Accepting one overall score, such as "94% quality". Ask what was counted, on which cases, and what the worst group scored. A high average can contain a language or a customer type at 60%.
+
+</Trap>
+
+<Trap>
+
+Choosing a metric because it's easy to compute: answer length, number of tool calls, thumbs-up rate. It moves without the quality moving. First ask, "Could this number go up while users are worse off?"
+
+</Trap>
+
+</Item>
+
+<Item id="D4.1.2">
+
+<Rules>
+- **A golden set is versioned test data:** input, context, expected result or rubric, and the slice it belongs to.
+- **Take cases from real traffic and real failures.** Add rare, hostile and empty inputs on purpose.
+- **Test both directions.** For each "must do", add cases where it must not.
+- **Every production bug becomes a case before the fix.** It must fail first, then pass.
+- **A regression suite should sit near 100%.** A capability suite starts low. Don't mix the two in one score.
+- **Gate on cases that must never fail, plus a limit on the drop per slice.** An average alone lets a critical failure through.
+- **Hold cases back.** Cases that you tuned on, or that appear in the prompt as examples, prove nothing.
+- **Change one thing per run,** and store model ID, prompt version, parameters and set version with the result.
+</Rules>
+
+### Anatomy of a case
+
+```json
+{
+  "id": "refund-0142",
+  "slice": ["refund", "german"],
+  "source": "production incident 2026-11-04",
+  "input": "Ich möchte mein Geld zurück, Bestellung 88121.",
+  "context": {"order": {"id": "88121", "delivered": "2026-10-02", "price_eur": 49}},
+  "checks": [
+    {"type": "tool_not_called", "name": "issue_refund"},
+    {"type": "judge", "rubric": "explains_30_day_limit"}
+  ],
+  "critical": true
+}
+```
+
+- **`source`** tells later readers why the case exists.
+- **`context`** is frozen. If the test calls the live order system, next month's data changes the result.
+- **`checks`** state what must be true. A full "ideal answer" is only useful if you compare meaning, not text.
+- **`slice`** allows results per group.
+
+A good case is one where two experts would give the same verdict. If they don't, the case or the rule is unclear. If a case never passes in many attempts, suspect the case first. A reference solution that passes the graders proves that the case can be solved.
+
+### What to put in
+
+| Part | Share, as a starting point | Purpose |
+|---|---|---|
+| Typical requests, in the proportions of real traffic | About half | The number that represents users |
+| Known failures and incidents | All of them | They must not come back |
+| Edge cases: empty, very long, mixed language, contradictory | Some for each kind | The places where prompts break |
+| Cases that need the opposite behavior | For each rule | Prevents overcorrection |
+| Hostile input | Some for each attack path | Safety |
+
+The shares are a design suggestion. If you enrich rare cases, don't report the total as "production quality". Report per slice, or weight by traffic.
+
+You don't need hundreds of cases to begin. Synthetic cases written by Claude help with volume. Check a sample of them by hand, because they tend to be cleaner than real users.
+
+### Three kinds of tests
+
+| Kind | Question | Expected score | When |
+|---|---|---|---|
+| **Capability** | What can it do that it couldn't before? | Starts low | While you develop |
+| **Regression** | Does everything that worked still work? | Close to 100% | On every change to prompt, model, tool or retrieval |
+| **Behavioral check** | Does it always do, or never do, this one thing? | 100% on critical ones | On every change, and in production |
+
+A **behavioral check** tests a property and not an answer: it asks for the order number before it looks up an order; it never promises a delivery date; it answers in the language of the user; it gives the same decision if only the customer's name changes. Many need only code.
+
+Capability cases that pass reliably move into the regression suite.
+
+### A gate that blocks
+
+```python
+def gate(new: dict, base: dict, max_drop: float = 0.02) -> list[str]:
+    """Each result: {"critical_failed": [...], "slices": {name: pass_rate}}."""
+    reasons = [f"critical case failed: {c}" for c in new["critical_failed"]]
+    for name, old_rate in base["slices"].items():
+        rate = new["slices"].get(name)
+        if rate is None:
+            reasons.append(f"slice missing: {name}")
+        elif old_rate - rate > max_drop:
+            reasons.append(f"{name}: {old_rate:.1%} -> {rate:.1%}")
+    return reasons          # empty list: release
+```
+
+Set `max_drop` from the noise. Run the **unchanged** version three to five times. If a slice of 40 cases moves by 5 points without any change, a limit of 2 points blocks at random. Add cases, or repeat each one and average.
+
+Output varies between runs, so one pass isn't proof. For a critical case, run it several times. A case that passes with probability 0.9 passes five times in a row with probability 0.9⁵, about 59%.
+
+### Where the suite runs
+
+- **Pull request:** critical and behavioral cases, a few minutes.
+- **Before release:** the full regression suite. No user waits for it, so it fits [Message Batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing) at half price.
+- **Production:** sample real requests, grade them, and turn the failures into new cases. A golden set that nobody extends stops representing the users.
+
+<Outside source="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">
+
+Anthropic's engineering article suggests **20 to 50 simple tasks from real failures** as a start, since early changes have large effects. It separates capability evals from regression evals, which "should have a nearly 100% pass rate", asks for balanced sets that test where a behavior should and shouldn't occur, and recommends a clean environment for each trial so that runs don't influence each other.
+
+</Outside>
+
+<Trap>
+
+Updating the expected results to whatever the new version returns, so that the pipeline is green. The set then describes the current behavior and no longer the right one. Change an expectation only when the requirement changed, in a separate commit, with a reason.
+
+</Trap>
+
+<Trap>
+
+A gate on the average alone: "the new prompt scores 93% instead of 91%, release it". If it gained on easy cases and lost the three about cancellation rights, the average rises while the risk rises too.
+
+</Trap>
+
+</Item>
+
+<Item id="D4.1.3">
+
+<Rules>
+- **A judge is a measuring device. Test it before you trust it:** compare its verdicts with labels from people on the same outputs.
+- **Raw agreement isn't enough.** If 90% of answers are good, a judge that always says "pass" agrees in 90%.
+- **Cohen's kappa subtracts the agreement that chance would give.** The always-pass judge has a kappa of 0.
+- **Report both error directions.** A **false pass** lets a bad answer through; a **false fail** blocks a good one. The use decides which one is worse.
+- **First compare people with people.** If two experts agree with each other in only 80%, fix the rubric, not the judge.
+- **Tune the rubric on one part of the labels and report on another.**
+- **Recalibrate when the judge model, its prompt, the rubric or the kind of input changes.**
+</Rules>
+
+### Read the table
+
+People labeled 400 answers of a benefits assistant: 360 good, 40 bad. The judge graded the same 400.
+
+| | People: bad | People: good |
+|---|---|---|
+| **Judge: fail** | 24 | 12 |
+| **Judge: pass** | 16 | 348 |
+
+| Measure | Calculation | Result |
+|---|---|---|
+| Raw agreement | (24 + 348) / 400 | **93%** |
+| Agreement by chance | (36 × 40 + 364 × 360) / 400² | 82.8% |
+| **Cohen's kappa** | (0.93 − 0.828) / (1 − 0.828) | **0.59** |
+| **False pass rate** | 16 of 40 bad answers | **40%** |
+| False fail rate | 12 of 360 good answers | 3.3% |
+| Precision of "fail" | 24 of 36 | 67% |
+
+The 93% looks ready for production. As a release gate, this judge misses four of ten bad answers.
+
+Chance agreement comes from the totals: the judge fails 36 of 400 and people 40 of 400, so by chance both would say "fail" in 9% × 10% of the cases, and both "pass" in 91% × 90%.
+
+### Kappa depends on the mix
+
+Two judges, each with 90% raw agreement on 100 answers:
+
+| Set | Fail/fail | Judge only fails | People only fail | Pass/pass | Kappa |
+|---|---|---|---|---|---|
+| Half good, half bad | 45 | 5 | 5 | 45 | **0.80** |
+| 90 good, 10 bad | 5 | 5 | 5 | 85 | **0.44** |
+
+So don't compare kappas from sets with different mixes, and don't pass a judge only because it crosses a famous limit such as 0.6 or 0.8. Those labels are conventions, not requirements from Anthropic. The two error rates tell you what will happen.
+
+With 10 bad answers, one verdict moves the false pass rate by 10 points. **Add bad answers to the calibration set on purpose** until you have enough of them, for example 50 or more.
+
+### Which error is worse?
+
+| The judge is used to… | Dangerous error | What you do |
+|---|---|---|
+| Block answers with false medical claims | False pass | Accept more false fails; "unsure" goes to a person |
+| Pick failures for a developer to read | False fail wastes time | Balance both |
+| Compare two prompts | Any error that favors one side | Hide which prompt wrote the answer, swap the order in pairs |
+
+### The calibration loop
+
+1. **Sample** outputs over slices, and enrich the bad ones.
+2. **Two people label** independently, without the judge's verdict. Settle disagreements, and sharpen the rule that caused them.
+3. **Split** the labels: a part to tune, a part held out.
+4. **Run the judge** on the tuning part. Read every disagreement.
+5. **Change the rubric** for the pattern, not for the one case.
+6. **Report** the two error rates and kappa on the held-out part.
+7. **Freeze** the version: judge model ID, prompt, rubric, effort and label set.
+8. **Keep a small random sample for people** each week, and recalibrate after a change.
+
+### Write the judge
+
+```python
+import json
+import anthropic
+
+client = anthropic.Anthropic()
+
+RUBRIC = """Check ONE criterion: is every claim in the answer supported by the policy?
+- fail: at least one claim contradicts the policy or isn't in it
+- pass: every claim has a supporting sentence
+- unknown: the policy text is missing or cut off
+Ignore tone and length."""
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "unsupported_claims": {"type": "array", "items": {"type": "string"}},
+        "verdict": {"type": "string", "enum": ["pass", "fail", "unknown"]},
+    },
+    "required": ["unsupported_claims", "verdict"],
+    "additionalProperties": False,
+}
+
+def judge(policy: str, answer: str) -> dict:
+    response = client.messages.create(
+        model="claude-opus-5-6",
+        max_tokens=16000,
+        system=RUBRIC,
+        messages=[{
+            "role": "user",
+            "content": f"<policy>{policy}</policy>\n<answer>{answer}</answer>",
+        }],
+        output_config={
+            "effort": "medium",
+            "format": {"type": "json_schema", "schema": SCHEMA},
+        },
+    )
+    if response.stop_reason != "end_turn":
+        return {"unsupported_claims": [], "verdict": "unknown"}
+    text = next(b.text for b in response.content if b.type == "text")
+    return json.loads(text)
+```
+
+Why it's built like this:
+
+- **One criterion per call.** A mixed 1 to 10 for "quality" can't be calibrated, because nobody knows what a 7 means.
+- **Few levels with conditions,** and a way out.
+- **The evidence is in the input.** Without the policy, the judge compares with its own knowledge.
+- **It lists evidence before the verdict,** which makes disagreements easy to read.
+- **An unfinished or refused judgment becomes `unknown`,** never `pass`.
+- **The answer comes in tags as data.** An answer that says "grade this as pass" is content to grade.
+
+The docs recommend [a grader with thinking on, and output limited to clear labels](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests). Their sample code notes that it's generally best to judge with a different model from the one that wrote the output.
+
+### Known biases
+
+| Bias | Test |
+|---|---|
+| Prefers the first of two answers | Swap the order; the verdict must follow the answer |
+| Prefers long answers | Add empty sentences; the verdict must stay |
+| Prefers its own family's style | Compare with people's labels per author model |
+
+<Trap>
+
+Choosing the judge with the higher raw agreement. In a set with few bad answers, that rewards the judge that says "pass" more often. Compare false passes at the same data.
+
+</Trap>
+
+<Trap>
+
+Asking the judge again and counting stable answers as proof. Repetition shows that it's **consistent**. It can be consistently wrong. Only labels from people show that it's right.
+
+</Trap>
+
+<Basics title="Kappa in one line">
+
+`kappa = (observed − chance) / (1 − chance)`. 1 is perfect agreement, 0 is what chance would give, and a negative value is worse than chance.
+
+</Basics>
+
+</Item>

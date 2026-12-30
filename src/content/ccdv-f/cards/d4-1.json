@@ -1,0 +1,17 @@
+[
+ {"id": "D4.1.1-c1", "item": "D4.1.1", "front": "Which four parts does a testable criterion have?", "back": "A behavior, a population of cases, a number and a threshold. Example: \"`total` equals the ledger on at least 99% of 800 invoices.\""},
+ {"id": "D4.1.1-c2", "item": "D4.1.1", "front": "60 of 1,200 tickets are urgent. 90 are flagged, 54 of them rightly. Recall and precision?", "back": "Recall 54 / 60 = 90%. Precision 54 / 90 = 60%. Accuracy would be 96.5% and hide the six missed ones."},
+ {"id": "D4.1.1-c3", "item": "D4.1.1", "front": "Missing a case is expensive, and a false alarm is cheap. Which metric gets the strict threshold?", "back": "Recall for that class."},
+ {"id": "D4.1.1-c4", "item": "D4.1.1", "front": "90% of 100 cases pass. How exact is that number?", "back": "About ±6 points (95% interval). A step to 92% on 100 cases proves nothing. With 400 cases it's about ±3."},
+ {"id": "D4.1.1-c5", "item": "D4.1.1", "front": "What do you grade first in an agent that changes data?", "back": "The final state of the system: the record exists, once, with the right values. Not its closing message, and not one exact sequence of tools."},
+ {"id": "D4.1.2-c1", "item": "D4.1.2", "front": "Capability suite or regression suite: which one should score near 100%?", "back": "The regression suite. A capability suite starts low, because it measures what you're still building."},
+ {"id": "D4.1.2-c2", "item": "D4.1.2", "front": "A bug reaches production. What comes before the fix?", "back": "A case made from the real conversation, with frozen context, that **fails** on the live version."},
+ {"id": "D4.1.2-c3", "item": "D4.1.2", "front": "What's a behavioral check?", "back": "A test of a property instead of an answer: \"never promises a delivery date\", \"asks for the order number before looking it up\"."},
+ {"id": "D4.1.2-c4", "item": "D4.1.2", "front": "Why isn't the average pass rate enough as a gate?", "back": "Gains in large, easy slices hide losses in small, important ones. Gate on critical cases and on the drop per slice."},
+ {"id": "D4.1.2-c5", "item": "D4.1.2", "front": "How do you choose the permitted drop of a gate?", "back": "Run the unchanged version several times. The limit must be larger than the movement that you see there."},
+ {"id": "D4.1.3-c1", "item": "D4.1.3", "front": "A judge always says \"pass\", and 90% of the answers are good. Raw agreement and kappa?", "back": "Raw agreement 90%, kappa 0."},
+ {"id": "D4.1.3-c2", "item": "D4.1.3", "front": "Formula of Cohen's kappa?", "back": "(observed − chance) / (1 − chance). With 93% observed and 82.8% by chance: 0.102 / 0.172 ≈ 0.59."},
+ {"id": "D4.1.3-c3", "item": "D4.1.3", "front": "False pass and false fail of a judge: what's the difference?", "back": "False pass: a bad answer gets through. False fail: a good answer is blocked. Report both as a share of the bad and of the good answers."},
+ {"id": "D4.1.3-c4", "item": "D4.1.3", "front": "Two experts agree with each other in only 70% of the cases. What do you fix?", "back": "The rubric. A judge can't be measured against people who don't share a rule."},
+ {"id": "D4.1.3-c5", "item": "D4.1.3", "front": "When does a judge need a new calibration?", "back": "After a change of judge model, judge prompt, rubric, effort or kind of input. Keep the labeled set for this."}
+]

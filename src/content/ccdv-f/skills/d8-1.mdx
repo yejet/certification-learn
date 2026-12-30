@@ -1,0 +1,423 @@
+---
+id: D8.1
+domain: D8
+title: Tool Design and Response Shaping
+summary: Write tools that Claude calls correctly, return results it can act on, and decide who runs and who approves each call.
+items:
+  - id: D8.1.1
+    title: Write the schema and the description that drive correct calls
+    priority: high
+    sources: [gaps/D8]
+  - id: D8.1.2
+    title: Shape results and errors for the model
+    priority: high
+    sources: [gaps/D8]
+  - id: D8.1.3
+    title: Choose the execution side and the approval pattern
+    priority: high
+    sources: [gaps/D8]
+  - id: D8.1.4
+    title: Assemble a tool set that performs
+    priority: high
+    sources: [gaps/D8]
+---
+
+<Item id="D8.1.1">
+
+<Rules>
+- **Claude sees the name, the description and the schema. Nothing else.** It never reads your function's code or your API docs.
+- **The description is the first thing to fix.** Say what the tool does, when to use it, when not to, and what each parameter means.
+- **Make a wrong call impossible to express.** Use `enum`, `required` and clear parameter names before you write a warning.
+- **`strict: true` guarantees the shape, not the sense.** The date has the right type. It can still be the wrong date.
+- **Examples help with nested or unusual input.** Put them in `input_examples`, and make each one valid.
+- **To make a call certain, don't count on a forced `tool_choice`.** The newest models reject it.
+</Rules>
+
+### What a definition contains
+
+```python
+create_booking = {
+    "name": "rooms_create_booking",
+    "description": (
+        "Books a meeting room for one time slot and returns the booking ID. "
+        "Use it only after rooms_search returned a free room and the user confirmed the slot. "
+        "Don't use it to change an existing booking: use rooms_update_booking. "
+        "Slots last 15 to 240 minutes. Recurring bookings aren't supported."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "room_id": {
+                "type": "string",
+                "description": "ID from rooms_search, for example 'BER-4-012'. Not the room's display name.",
+            },
+            "start": {
+                "type": "string",
+                "description": "Start time in ISO 8601 with offset, for example 2026-03-02T09:30:00+01:00.",
+            },
+            "duration_minutes": {"type": "integer", "enum": [15, 30, 45, 60, 90, 120, 240]},
+            "equipment": {
+                "type": "array",
+                "items": {"type": "string", "enum": ["projector", "whiteboard", "video"]},
+            },
+        },
+        "required": ["room_id", "start", "duration_minutes", "equipment"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+    "input_examples": [
+        {
+            "room_id": "BER-4-012",
+            "start": "2026-03-02T09:30:00+01:00",
+            "duration_minutes": 45,
+            "equipment": ["video"],
+        }
+    ],
+}
+```
+
+| Field | Purpose |
+|---|---|
+| `name` | Letters, digits, `_` and `-`, up to 128 characters. A prefix per service (`rooms_`, `github_`) avoids confusion |
+| `description` | When and how to use the tool. Aim for at least three or four sentences |
+| `input_schema` | JSON Schema of the arguments |
+| `strict` | The arguments follow the schema exactly |
+| `input_examples` | Valid sample inputs. They cost tokens in each request |
+| `cache_control` | A cache breakpoint |
+| `defer_loading` | The definition stays out of the context until tool search finds it |
+| `allowed_callers` | Whether Claude calls the tool directly or from code |
+
+The first three are the core. The rest are in [define tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) and the [tool reference](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-reference).
+
+### Diagnose a bad call
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Claude answers from memory and doesn't call | The description doesn't say when to use the tool | Add the trigger: "Use it whenever the user asks about …" |
+| Claude takes the wrong one of two tools | The descriptions overlap | State the border in both, or merge the tools |
+| A value has the wrong format | The format isn't visible | Describe it with an example, or use an `enum` |
+| Claude invents a value for a required field | It had no value and no way to say so | Make the field optional or nullable, and say "ask the user if it's missing" |
+| Extra or missing fields | The schema is only a hint | `strict: true` |
+
+The invented value deserves attention. A required field forces an answer. If the user didn't give the information, the schema itself produced the invention.
+
+### What strict mode does and doesn't do
+
+With `strict: true`, the API limits generation to your schema. Every object needs `additionalProperties: false`. Some JSON Schema features aren't supported, and the API returns a 400 for them: recursive schemas, `oneOf`, `minimum` and `maximum`, and others in the [schema rules](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules). `minLength` is accepted, but not enforced.
+
+So your code still checks two things: limits that the schema can't express, and whether the value makes sense. Also check `stop_reason`. If the response ended with `max_tokens`, the arguments can be incomplete, even in strict mode. Run the call only if the stop reason is `tool_use`. The newest models can also stop with `schema_enforcement_failed` in rare cases: discard that response and don't run its calls.
+
+### `tool_choice`
+
+| Value | Claude |
+|---|---|
+| `{"type": "auto"}` | Decides. This is the default when there are tools |
+| `{"type": "any"}` | Must call one of the tools |
+| `{"type": "tool", "name": "…"}` | Must call this tool |
+| `{"type": "none"}` | Can't call a tool |
+
+**On the exam:** older material uses `any` and `tool` to guarantee a call. In the [current docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools), these models return a 400 for both: Fable and Mythos 5.1 and 5.2, Opus 5.5 and 5.6, and Sonnet 5.5 and 5.6. Other models, for example Opus 5 and Haiku 5.5, accept them, also with adaptive thinking but not with manual extended thinking. So read which model a question names. The replacement depends on your goal:
+
+- **You need JSON, not an action:** structured outputs with `output_config.format`.
+- **You need the call:** `auto`, a clear instruction in the user message, and a check in your code that a `tool_use` block arrived.
+- **You need valid arguments:** `strict: true`.
+
+`disable_parallel_tool_use: true` is a field inside `tool_choice`. With `auto`, Claude then makes at most one call per response.
+
+<Trap>
+
+- **A longer system prompt to repair a vague tool.** The knowledge belongs in the description, which travels with the tool to every application.
+- **Lower temperature or a larger model for a wrong parameter format.** Neither tells Claude which format you expect.
+- **One tool per API endpoint.** Claude has to chain five calls. Design tools for tasks, not for endpoints.
+- **`strict` as business validation.** An order over the credit limit is perfectly valid JSON.
+
+</Trap>
+
+<Basics title="How a tool call works">
+
+You send a list of tool definitions with the request. If Claude wants one, the response contains a `tool_use` block with a name, an ID and arguments, and `stop_reason` is `tool_use`. Claude ran nothing. Your code runs the function and sends the output back in a `tool_result` block. Then Claude continues.
+
+</Basics>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use">
+
+A request can have up to 256 strict tools. A strict tool can't be called from code execution, and `input_examples` don't work with server tools. Don't put personal health data in a schema: names, descriptions and enum values aren't protected like message content.
+
+</Outside>
+
+</Item>
+
+<Item id="D8.1.2">
+
+<Rules>
+- **Return what the next step needs, and leave out the rest.** Every field stays in the context and costs tokens in each later request.
+- **An error is an instruction.** Say what failed, whether a retry helps, and what to do instead.
+- **Set `is_error: true` when the call failed.** Without it, Claude can read an error text as data.
+- **"No results" is a success.** "I couldn't search" is an error. Never return an empty list for both.
+- **Answer every `tool_use` block, all in one user message,** with the results before any text.
+- **Tool output is data from outside.** Text in a web page or an email can try to give orders.
+</Rules>
+
+### From the API's answer to the model's answer
+
+A logistics API returns 60 fields. The question was "where's my parcel?".
+
+```json
+{
+  "status": "delayed",
+  "expected_delivery": "2026-03-04",
+  "last_scan": "Leipzig hub, 2026-03-02 21:14",
+  "delay_reason": "weather",
+  "shipment_ref": "PX-20418",
+  "next_action": "No action needed. Offer a refund of shipping costs if it arrives after 2026-03-06."
+}
+```
+
+| Rule | Example |
+|---|---|
+| Names instead of codes | `"delayed"`, not `"status": 7` |
+| Keep an ID if a later call needs it | `shipment_ref` stays, an internal row key goes |
+| Filter and sort on the server | The 10 best matches, not 4,000 rows |
+| Say when something is cut | `"showing 20 of 312. Narrow with date_from"` |
+| Offer two levels of detail | A `detail` parameter with `"summary"` and `"full"` |
+
+The idea comes from the [tool design advice](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools): high-signal fields and stable, meaningful identifiers.
+
+### Errors that Claude can use
+
+```json
+{
+  "type": "tool_result",
+  "tool_use_id": "toolu_01Xk",
+  "is_error": true,
+  "content": "Pickup date 2026-03-01 is in the past. Today is 2026-03-02. Ask the user for a new date, then call again."
+}
+```
+
+| Kind | Tell Claude | Who retries |
+|---|---|---|
+| Temporary: timeout, 503 | "Try again once in 30 seconds" | Best your code, before Claude sees anything |
+| Bad input | Which field, which format, an example | Claude, with a corrected call |
+| Business rule | The rule and the alternative | Nobody: a repeat gives the same result |
+| Permission | What's missing and who can grant it | Nobody: escalate |
+| Unknown outcome of a write | "The payment may exist. Check with get_payment before you retry" | Claude, after the check |
+
+The last line prevents damage. After a timeout on a write, neither "failed" nor "done" is true.
+
+Don't return a stack trace. It's long, it can reveal secrets, and it contains no next step. Log it on your side with an ID.
+
+### The message format
+
+```python
+results = []
+for block in response.content:
+    if block.type == "tool_use":
+        text, failed = run_tool(block.name, block.input)
+        results.append({
+            "type": "tool_result",
+            "tool_use_id": block.id,
+            "content": text,
+            "is_error": failed,
+        })
+
+messages.append({"role": "assistant", "content": response.content})
+messages.append({"role": "user", "content": results})
+```
+
+Three mistakes appear again and again:
+
+- **A missing result.** If Claude made three calls and you ran two, the next request fails with a 400. A call that you skipped also needs a result, for example "Not executed: the user cancelled".
+- **One user message per result.** It works, but it teaches Claude to stop making parallel calls.
+- **Text before the results.** In the content list, all `tool_result` blocks come first.
+
+`content` can be a string or a list with text, image, document and search result blocks. See [handle tool calls](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls).
+
+<Trap>
+
+- **`"content": "Error"` with `is_error: true`.** The flag is right and the text is useless. Claude guesses or repeats the call.
+- **`[]` when the database is down.** Claude tells the customer that there are no orders.
+- **The whole record "in case it's useful".** It dilutes attention and fills the context.
+- **Your own instructions in a tool result.** Claude treats results as less trusted and may report them as an injection. Instructions go in the system prompt.
+
+</Trap>
+
+<Basics title="Two levels of failure">
+
+A **protocol problem** is between your code and the API: a wrong ID, a missing result, an invalid message order. The API answers with a 400, and Claude never sees it. A **tool failure** is inside a correct exchange: the parcel doesn't exist. The API accepts it, and Claude reads it and reacts. Only the second one belongs in `is_error`.
+
+</Basics>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools">
+
+A job that takes minutes doesn't have to block the turn. Answer the call at once with a `tool_result` that has `"status": "running"`. Claude goes on with other work, and you send the real result later in a new `tool_result` with the same `tool_use_id`. A special wait tool lets Claude pause when it has nothing else to do. This works only for your own tools, not for server tools or the MCP connector.
+
+</Outside>
+
+</Item>
+
+<Item id="D8.1.3">
+
+<Rules>
+- **Ask who runs the code.** For a client tool, you do. For a server tool, Anthropic does.
+- **Private network, own credentials, local files? Client side.** A server tool can't reach them.
+- **Public web search or a sandbox for calculations? Server side.** You have nothing to operate.
+- **Never send a `tool_result` for a `server_tool_use` block.** Its result is already in the response.
+- **Put approval between the `tool_use` block and the execution.** That's the only place where nothing has happened yet.
+- **A prompt isn't an approval.** "Always ask first" is a request to the model. A check in code is a control.
+</Rules>
+
+### Three groups of tools
+
+| Group | Who wrote the schema | Who runs it | Examples |
+|---|---|---|---|
+| Your own client tools | You | You | `rooms_create_booking` |
+| Client tools with Anthropic's schema | Anthropic | **You** | bash, text editor, memory, computer use |
+| Server tools | Anthropic | Anthropic | web search, web fetch, code execution, tool search |
+
+The middle group causes most mistakes. You add `{"type": "bash_20250124", "name": "bash"}`, and Claude knows the tool from training. But the command arrives in your application, and you need the sandbox. See [how tool use works](https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works).
+
+Versions are part of the `type`. Copy the current one from the [tool reference](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-reference).
+
+### What the loop must handle
+
+| You receive | You do |
+|---|---|
+| `stop_reason: "tool_use"` | Run the client calls and return all results |
+| `server_tool_use` followed by its result block | Nothing: keep both in the history |
+| `stop_reason: "pause_turn"` | Send the assistant content back unchanged, with the same tools, so that Claude continues |
+| A client call and a server call without a result in the same response | Return only the `tool_result` blocks of the client calls; the server part finishes in the next response |
+
+Put an upper limit on every loop. [Server tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools) explains `pause_turn`.
+
+### Approval by risk
+
+| Risk | Pattern |
+|---|---|
+| Reading | Run it |
+| A change that's easy to undo | Run it, log it, offer undo |
+| Money, deletion, a message to outside | Stop and show a person the exact arguments |
+| Never allowed | Don't offer the tool, or deny it in code |
+
+```python
+NEEDS_APPROVAL = {"send_invoice", "delete_customer"}
+
+def execute(block):
+    if block.name in NEEDS_APPROVAL and not ask_person(block.name, block.input):
+        return {
+            "type": "tool_result",
+            "tool_use_id": block.id,
+            "is_error": True,
+            "content": "The reviewer rejected this call. Don't repeat it. Ask the user how to proceed.",
+        }
+    return {"type": "tool_result", "tool_use_id": block.id, "content": run(block.name, block.input)}
+```
+
+Two details matter. A rejected call still gets a `tool_result`. And the person approves **these** arguments: if Claude changes the amount, ask again.
+
+A good split makes approval cheap. With `draft_invoice` and `send_invoice`, only the second one waits.
+
+### Which loop you use
+
+| Loop | Approval |
+|---|---|
+| Manual loop with the Messages API | Anywhere you want: you own each step |
+| [Tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner) of the SDK | It runs calls automatically. The docs recommend the manual loop if a person must approve |
+| Agent SDK | Permission rules, hooks and the `can_use_tool` callback |
+| Claude Code | Permission rules, modes and hooks |
+
+<Trap>
+
+- **"The bash tool runs at Anthropic."** Only the schema is from Anthropic. The code execution tool is the one that runs there.
+- **A server tool for an internal wiki.** Web fetch reads public addresses. Write a client tool or an MCP server.
+- **A confirmation parameter, such as `confirmed: true`.** Claude fills it in. It proves nothing.
+- **Approval after the execution.** That's an audit log.
+
+</Trap>
+
+<Basics title="Client and server, seen from the API">
+
+"Client" means your application, the program that calls the Messages API, even if it runs on a server in your data center. "Server" means Anthropic's infrastructure. So a client tool can be a backend service. The question is only which side of the API call runs the code.
+
+</Basics>
+
+<Outside source="https://code.claude.com/docs/en/mcp">
+
+MCP tools can have annotations such as `readOnlyHint` and `destructiveHint`. They're hints for the client's interface, not enforcement, and only as trustworthy as the server. In Claude Code, a server author can also mark a tool so that it asks a person on every call, with `"anthropic/requiresUserInteraction": true` in the tool's `_meta`.
+
+</Outside>
+
+</Item>
+
+<Item id="D8.1.4">
+
+<Rules>
+- **A smaller set of clear tools beats a complete one.** Selection gets worse as similar tools pile up.
+- **Merge operations that belong together, separate those with different risk.** One `calendar_event` tool with an `action` is fine. Reading and deleting in one tool isn't.
+- **Dozens of tools, few used per request? Tool search.** Keep the three to five most used ones loaded.
+- **Many calls with large intermediate data? Programmatic tool calling.** Only the final result enters the context.
+- **Keep definitions stable and in the same order.** They come first in the prompt cache, so one change invalidates everything after them.
+- **Measure with realistic tasks:** right tool, right arguments, number of calls, tokens.
+</Rules>
+
+### Find the bottleneck first
+
+| You observe | The problem is | Use |
+|---|---|---|
+| 50,000 tokens of definitions before the first question | Definitions | [Tool search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) |
+| Claude picks the neighbor of the right tool | Overlap | Better descriptions, a merge, or fewer tools |
+| 40 results of 5,000 tokens each, and only a sum matters | Intermediate results | [Programmatic tool calling](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling) |
+| Three independent lookups take three round trips | Order | [Parallel calls](https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use) |
+| The same definitions are paid in full each time | Repetition | [Prompt caching](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-use-with-prompt-caching) |
+| Old results fill a long session | History | [Context editing](https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context) |
+
+### Tool search
+
+```python
+tools = [
+    {"type": "tool_search_tool_bm25_20251119", "name": "tool_search_tool_bm25"},
+    get_ticket,                                # always loaded
+    {**export_audit_log, "defer_loading": True},
+    {**rotate_api_key, "defer_loading": True},
+]
+```
+
+You still send every definition with every request. The API keeps the deferred ones out of Claude's context until a search finds them. At least one tool must stay loaded, normally the search tool itself: if every tool is deferred, the API returns a 400. Names and descriptions decide whether a search succeeds, so vague ones become invisible ones.
+
+The docs suggest tool search from about ten tools, or when definitions take many tokens. It adds a step, so a small set that's used in full gains nothing.
+
+### Programmatic tool calling
+
+Claude writes code that calls your tools inside the code execution container. The loop, the filter and the sum happen there. Your application still runs each call and returns the result, but to the code, not to Claude.
+
+It fits fan-out over many items, large results and filtering. It doesn't fit a few small calls, or a chain in which Claude must think about each result. Describe the **output** format of such a tool, because the code has to parse it. It isn't a security boundary: approval and permission checks stay in your application.
+
+### Parallel calls
+
+Claude can request several independent calls in one response. Run them at the same time and return all results together. If two calls depend on each other, or both change the same record, run them in order. The model proposes, and your code decides about the execution.
+
+### Caching
+
+The cache prefix goes in the order tools, system, messages. A breakpoint on the last tool covers all definitions. To add a rarely used tool, defer it: deferred definitions aren't in the prefix, so the cache survives. A tool with `defer_loading` can't have its own `cache_control`.
+
+<Trap>
+
+- **Tools added and removed for each request to save tokens.** Each change breaks the cache for tools, system and history.
+- **A mega-tool with 30 actions.** The list is shorter, but the choice is only hidden in a parameter, and the approval can't distinguish the actions.
+- **Tool search as a repair for bad descriptions.** It searches exactly those descriptions.
+- **A subagent for each tool.** Every handoff costs context. Split by task, not by tool.
+
+</Trap>
+
+<Basics title="What tools cost">
+
+Definitions are input tokens in every request, whether Claude uses them or not. A call costs output tokens. Its result is input in that turn and in all later turns, until you remove it. So a chatty tool in turn two is paid for again in turn twenty.
+
+</Basics>
+
+<Outside source="https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling">
+
+Tools from the MCP connector and strict tools can't be called from code. While a container waits for your result, a pending call expires after a few minutes, so slow tools need another pattern.
+
+</Outside>
+
+</Item>

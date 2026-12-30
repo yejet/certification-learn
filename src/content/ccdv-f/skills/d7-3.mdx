@@ -1,0 +1,280 @@
+---
+id: D7.3
+domain: D7
+title: API Key and Credential Handling
+summary: Whether you can keep Claude credentials off clients and out of code, give each environment the narrowest one, and replace or block it without downtime when it's old or leaked.
+items:
+  - id: D7.3.1
+    title: Keep keys on the server
+    priority: high
+    sources: [gaps/D7]
+  - id: D7.3.2
+    title: Scope keys by workspace and environment
+    priority: high
+    sources: [gaps/D7]
+  - id: D7.3.3
+    title: Rotate keys and monitor access
+    priority: high
+    sources: [gaps/D7]
+---
+
+<Item id="D7.3.1">
+
+<Rules>
+- **What's delivered to a client is public:** browser code, mobile app, desktop program, extension. Obfuscation only delays.
+- **The client talks to your backend, and the backend talks to Claude.** Only the backend has the key.
+- **The proxy needs its own rules:** login, limit per user, fixed model, fixed `max_tokens`, your system prompt.
+- **`dangerouslyAllowBrowser` only switches off a safety check.** The key is visible to every visitor.
+- **On the server, too, not in the code:** environment variable or secrets manager, never in Git, in images or in logs.
+- **Best is no long-lived key:** workloads with an identity of their own can exchange it for a short-lived token.
+- **A key in the prompt is a leaked key.** It's in the context, in logs and possibly in answers.
+</Rules>
+
+### Why the SDK refuses to run in a browser
+
+The TypeScript SDK throws an error when it finds a browser-like environment, unless you set `dangerouslyAllowBrowser: true`. This isn't a technical limit that you have to work around. Every visitor can open the network tab, copy the header and use your key for their own purposes, at your cost and with the rights of the key.
+
+The option makes the SDK send the header `anthropic-dangerous-direct-browser-access: true`, and then the API accepts the request. It protects nothing. The [SDK page](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript) says to call Claude from your own backend, even for an internal tool. It leaves one use: development in the browser on your own computer, with a key for one workspace without production data and with a short expiry.
+
+### The proxy
+
+```typescript
+import express from "express";
+import Anthropic from "@anthropic-ai/sdk";
+import { requireLogin, takeFromQuota } from "./accounts.js";
+
+const app = express();
+app.use(express.json({ limit: "20kb" }));
+
+const client = new Anthropic();
+
+app.post("/api/recipe-help", requireLogin, async (req, res) => {
+  const question = req.body?.question;
+  if (typeof question !== "string" || question.length === 0 || question.length > 2000) {
+    res.status(400).json({ error: "The question must have 1 to 2000 characters." });
+    return;
+  }
+  if (!(await takeFromQuota(res.locals.userId))) {
+    res.status(429).json({ error: "Daily limit reached." });
+    return;
+  }
+  const message = await client.messages.create({
+    model: "claude-opus-5-6",
+    max_tokens: 1024,
+    system: "You answer cooking questions for the users of a recipe app.",
+    messages: [{ role: "user", content: question }],
+  });
+  const text = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+  res.json({ text });
+});
+```
+
+`new Anthropic()` reads `ANTHROPIC_API_KEY` from the environment of the server. The browser sends a question, and not a complete Messages request.
+
+That difference decides if the proxy protects anything. An endpoint that passes on any body hides the key and still gives everybody free use of Claude: any model, any length, any system prompt.
+
+| Proxy checks | Prevents |
+|---|---|
+| Login and session | Use by strangers |
+| Quota per user | One user uses up the budget |
+| Model and `max_tokens` on the server | Expensive requests |
+| System prompt on the server | Your app as a general chatbot |
+| Length and type of the input | Huge requests |
+| Error text of its own | Internal details in the client |
+
+### Where the key may be
+
+| Place | Verdict |
+|---|---|
+| Secrets manager of the cloud, read at start | Good for production |
+| Environment variable of the server process | Usual. Everything in the process can read it, an agent with Bash too |
+| `.env` file on the developer's computer | Only with `.gitignore`, and with a development key |
+| Secret of the CI system | Acceptable. Federation is better |
+| Dockerfile, image layer, Terraform file | No. Stays in the history |
+| `NEXT_PUBLIC_…`, `VITE_…` variable | No. The build writes it into the browser code |
+| Prompt, tool description, `CLAUDE.md` | No |
+
+### Without a stored key
+
+With [workload identity federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation), your cloud or CI proves the identity of the job with a signed token. Anthropic exchanges it for a short-lived access token of a service account. There's nothing to store, to leak or to rotate. A leftover `ANTHROPIC_API_KEY` in the environment has priority, however, and is then used without an error.
+
+Claude on a cloud platform works with the credentials of that platform: Amazon Bedrock with AWS identities, Google Cloud with its service accounts, Microsoft Foundry with its own access. An Anthropic key isn't involved, and rights are managed in the IAM of the provider.
+
+<Trap>
+
+"The app is only for customers who are logged in, so the key can be in the app." Each of them has the key then, also after their account is closed.
+
+</Trap>
+
+<Trap>
+
+Encrypting the key in the mobile app. The app must decrypt it to use it, so the attacker has both parts.
+
+</Trap>
+
+<Outside source="https://platform.claude.com/docs/en/manage-claude/app-attest">
+
+For iOS and macOS apps, there's App Attest: Apple's device check confirms the unchanged app, and the app gets a short-lived credential without a backend of yours. It's a special case for Apple platforms. The general answer remains the backend.
+
+</Outside>
+
+</Item>
+
+<Item id="D7.3.2">
+
+<Rules>
+- **One key per use:** per application and environment. Then you can block, count and replace each one separately.
+- **Development, staging and production in separate workspaces,** each with its own keys and limits.
+- **An Admin API key manages the organization and can't call Claude.** It doesn't belong in an application.
+- **Limits per workspace** for spend and rate protect production against an error in a test.
+- **Workspaces also separate resources:** files, batches, skills and prompt caches.
+- **For shared services, take a service account,** and not a person's key. A personal key ends when the person leaves.
+- **Read the name of the environment from configuration,** and let the start fail if key and environment don't match.
+</Rules>
+
+### Two kinds of access
+
+| | Key for calling Claude | Admin API key |
+|---|---|---|
+| Can | Messages, files, batches | Members, workspaces, keys, usage reports |
+| Can't | Manage the organization, if its scope is one workspace | Send a message to Claude |
+| Reach | One workspace, or several if the key has the organization as its scope | Whole organization. A Console admin key can't be narrowed |
+| Starts with | `sk-ant-api…` | `sk-ant-admin…` |
+| Belongs in | The backend | An administration job, strictly protected |
+| Who creates it | Members with the right role | Admins of the organization |
+
+**On the exam:** the guide speaks of "workspace-scoped keys versus admin keys". The docs now call the first kind [*Developer API keys*](https://platform.claude.com/docs/en/manage-claude/api-keys) and divide them by owner:
+
+| Owner | Acts as | For |
+|---|---|---|
+| Personal | You | Your own experiments |
+| Service account | The service | Shared and unattended applications |
+| Workspace (legacy) | Nobody in particular | Older applications. Continues when people leave |
+
+What counts for the question remains the same: an application gets a credential for one workspace, never one for administration.
+
+### Environments
+
+| | Development | Staging | Production |
+|---|---|---|---|
+| Workspace | `shop-dev` | `shop-staging` | `shop-prod` |
+| Credential | Personal key or CLI login | Service account | Federation or service account |
+| Spend limit | Low | Medium | By plan, with an alarm |
+| Data | Artificial | Artificial or anonymized | Real |
+| Who has access | Developers | CI | Only the deployment |
+
+Three effects of the [separation](https://platform.claude.com/docs/en/manage-claude/workspaces) that show up in practice:
+
+- A loop in a developer's test reaches the limit of `shop-dev`. Production notices nothing.
+- A file that was uploaded in staging isn't found with the production key. This isn't an outage: files belong to a workspace.
+- The first requests after a move to another workspace write the cache anew.
+
+A workspace limit can't be higher than that of the organization, and the organization's limit applies to all workspaces together. So limit the small ones: whatever development uses up is missing in production.
+
+### Errors that point to the scope
+
+| Status | Probable cause |
+|---|---|
+| 401 `authentication_error` | Key wrong, expired, disabled or deleted. Also a direct browser call in an organization that blocks these |
+| 403 `permission_error` | Key valid, but its role or an IP rule doesn't permit this |
+| 404 for a file or batch that exists | Resource is in another workspace |
+| 400 that mentions the workspace | Key for the organization without the `anthropic-workspace-id` header |
+
+A new attempt doesn't help with any of them.
+
+<Trap>
+
+Using the Admin API key in the backend "because it can do everything". It can't call Claude. And if it leaks, the attacker manages members and keys.
+
+</Trap>
+
+<Trap>
+
+One key for all three environments, with a prefix in the logs to tell them apart. If it leaks from a developer's laptop, you have to stop production in order to block it.
+
+</Trap>
+
+<Trap>
+
+Archiving a workspace to "pause" it. Archiving can't be undone, and its keys end with it. For a pause, disable the key.
+
+</Trap>
+
+</Item>
+
+<Item id="D7.3.3">
+
+<Rules>
+- **Planned rotation: overlap.** Create new → distribute → check that the old one is unused → disable → delete.
+- **Leak: block first.** A short outage is cheaper than a stranger with your key.
+- **Deleting the commit isn't enough.** A key that was public is burned, even if only for a minute.
+- **Disable can be undone, delete can't.** Disable is the test before deleting.
+- **Give keys an expiry date.** What nobody rotates then ends by itself, so set a reminder too.
+- **Watch usage per key and workspace.** An unknown pattern often shows a leak before the bill does.
+- **Short-lived tokens make rotation unnecessary.**
+</Rules>
+
+### Planned rotation
+
+| Step | Check |
+|---|---|
+| 1. Create a new key with the same scope | Secret is shown only once: straight into the secrets manager |
+| 2. Distribute it to all users of the key | Every instance has started again or loaded it anew |
+| 3. Look at usage per key | Old key at zero, for at least one complete cycle (the monthly job, too) |
+| 4. Disable the old key | Nothing fails. If something does, enable it and find the forgotten job |
+| 5. Delete the old key | Note the date |
+
+If you disable the old key before step 2 is finished, running instances get a 401. A 401 isn't repeated by SDKs, and waiting doesn't cure it.
+
+So that this works, the key must come from one place. An application that reads the secret only at its start needs a restart. In Claude Code, `apiKeyHelper` can call a script that delivers the current key.
+
+Two facts about the [expiry](https://platform.claude.com/docs/en/manage-claude/api-keys): it's chosen when the key is created and can't be changed later. And an expired key can't be renewed, only replaced.
+
+### A leaked key
+
+The order for "a production key is in a public repository":
+
+1. **Disable the key now.** Not after the release, not after the clean-up.
+2. **Create a new one,** distribute it, restore the service.
+3. **Look at the usage** of the old key since the leak: models, amounts, times, workspace. Which files or batches could be reached with it?
+4. **Delete the old key.**
+5. **Clean up the repository** and check forks, CI logs, images. This is for order. It doesn't make the key safe again.
+6. **Close the gap:** secret scanning before each commit, `.env` in `.gitignore`, federation where possible.
+
+According to [Anthropic's support article](https://support.claude.com/en/articles/9767949-api-key-best-practices-keeping-your-keys-safe-and-secure), keys that GitHub finds in public repositories are deactivated automatically, and you're notified by email. Don't rely on it: a chat, a private repository or a screenshot isn't covered. And don't enable such a key again.
+
+### Monitor access
+
+| Question | Where |
+|---|---|
+| Which key uses how much? | Usage page in the Console, grouped by key; for your own dashboard the [Usage and Cost Analytics API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) (beta). The older [Usage and Cost API](https://platform.claude.com/docs/en/manage-claude/usage-cost-api) is legacy |
+| What does each environment cost? | Cost per workspace |
+| Which keys exist, and which are old? | Admin API lists name, status and date, never the secret |
+| Which user of our app caused it? | Only your own log: user ID, request ID, tokens |
+| Who created or changed keys? | Activity records of the organization, if your plan has them |
+
+The usage reports need an administrative credential. Give the job that collects them its own, and don't let it run in the application.
+
+**Signals that deserve an alarm:** a key that was quiet for weeks becomes active; a model that your code doesn't use; traffic at night in the development workspace; many 401 errors; twice the normal daily cost. Compare with the usual value of this key, and not with the total of the organization, in which a small leak disappears.
+
+Don't log the key itself. The name or the last characters are enough to recognize it. Look at error trackers as well: they like to store complete request headers.
+
+<Trap>
+
+Rotating every 90 days, but keeping the old keys active "just in case". The number of valid keys then grows with each rotation. A rotation is finished when the old key no longer works.
+
+</Trap>
+
+<Trap>
+
+Only a monthly spend limit as leak detection. It limits the damage, and at the same time the stranger uses up your limit and your own application stops.
+
+</Trap>
+
+<Outside source="https://platform.claude.com/docs/en/manage-claude/ip-allowlist">
+
+With IP allowlisting (beta), keys work only from your own addresses. A stolen key is then rejected elsewhere with a 403. It's an additional layer for servers with fixed addresses, and no reason to skip rotation.
+
+</Outside>
+
+</Item>

@@ -1,0 +1,366 @@
+[
+  {
+    "id": "D1.1.1-q1",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "You build a tool for a mortgage broker. For each application:\n\n1. Read the customer's documents. Their layout varies a lot.\n2. Fetch the credit report.\n3. Calculate the ratio of debt to income.\n4. Draft the offer letter.\n\nThe supervisor requires evidence that no offer can be drafted before the credit report was fetched. Which architecture fits?",
+    "options": [
+      {
+        "text": "An agent with a tool for each step and a hook that writes every call to an audit log",
+        "correct": false,
+        "why": "The log shows afterwards which order the agent chose. It doesn't make a wrong order impossible, and that's what the supervisor asks for."
+      },
+      {
+        "text": "A program that fixes the order and calls Claude to read the documents and to write the letter",
+        "correct": true,
+        "why": "The steps are known and the order must be guaranteed. Code guarantees it, and Claude still handles the varied documents and the text."
+      },
+      {
+        "text": "An agent whose system prompt numbers the four steps and forbids a different sequence",
+        "correct": false,
+        "why": "A numbered prompt makes the right order likely. The model still decides on each run, so there's no evidence that another order can't occur."
+      },
+      {
+        "text": "An orchestrator that starts one subagent for each step and collects the four results",
+        "correct": false,
+        "why": "The orchestrator is also a model that chooses what to start next. The order is as open as before, with more cost and more handoffs."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.1-q2",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "A payments company wants help with incidents. You study the last 40 of them:\n\n| Fact | Value |\n|---|---|\n| Data sources available | 9, all read-only |\n| Queries until the cause was found | 3 to 25 |\n| What decided the next query | The result of the last one |\n| Same path in two incidents | Never |\n| Who acts on the finding | The engineer on call |\n\nWhat do you build?",
+    "options": [
+      {
+        "text": "A chain that queries the nine sources one after another and passes on a growing summary",
+        "correct": false,
+        "why": "The order is fixed before the first result is known. In these incidents, each result decided what to look at next, often in the same source again."
+      },
+      {
+        "text": "A router that assigns the incident to a known type and runs the queries for that type",
+        "correct": false,
+        "why": "Routing needs stable categories with their own path. No two incidents shared a path, so there's nothing to route to."
+      },
+      {
+        "text": "A parallel step that queries all nine sources, followed by one call that explains the cause",
+        "correct": false,
+        "why": "Parallel queries can't use each other's results, and the table says that each query depended on the previous one."
+      },
+      {
+        "text": "An agent with query tools for the nine sources, a limit on its turns and a written finding",
+        "correct": true,
+        "why": "The path depends on the findings, errors are cheap because all access is read-only, and a person decides. That's the profile of an agent."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.1-q3",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "An energy supplier wants to handle disputed meter readings:\n\n- Finding the reason needs a different investigation in each case: photos, weather data, earlier letters, tenancy changes.\n- A correction of up to 80 euros is booked without a person. A wrong booking breaks an agreement with the regulator.\n- The rule for the correction is a formula with three inputs.\n\nWhich division of the work do you propose?",
+    "options": [
+      {
+        "text": "An agent investigates with read-only tools and returns the three inputs; code validates them, applies the formula and books",
+        "correct": true,
+        "why": "The open part gets an agent, and a mistake there costs only time. The part without tolerance for errors is fixed in code."
+      },
+      {
+        "text": "An agent investigates, applies the formula and books; a second agent reads each booking on the next day and reverses errors",
+        "correct": false,
+        "why": "A wrong booking has already broken the agreement before the second agent reads it. The check comes after the effect."
+      },
+      {
+        "text": "Code runs a fixed list of queries for each case; Claude reads the results, chooses the correction and books it with a tool",
+        "correct": false,
+        "why": "This is the wrong way round. The fixed list doesn't suit the varied investigation, and the model gets the step that must be exact."
+      },
+      {
+        "text": "An agent handles the whole case, and its system prompt contains the formula, the limit and three examples of bookings",
+        "correct": false,
+        "why": "Prompt and examples raise the share of correct bookings. The amount and the limit still depend on the model on every run."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.1-q4",
+    "item": "D1.1.1",
+    "kind": "single",
+    "stem": "One prompt handles three kinds of incoming paper at a hospital's purchasing office. After each change, you measure the share of correct extractions:\n\n| Prompt version | Invoices | Delivery notes | Complaints |\n|---|---|---|---|\n| v6 | 88% | 93% | 91% |\n| v7, better for invoices | 95% | 92% | 79% |\n| v8, better for complaints | 87% | 90% | 92% |\n\nA small classifier recognizes the kind of paper in 99.6% of the cases. What do you change?",
+    "options": [
+      {
+        "text": "Send each paper through the prompts v6, v7 and v8, and keep the value that most of them return.",
+        "correct": false,
+        "why": "A vote among three prompts with different weak points hides the conflict and triples the calls. For complaints, v7 still votes with its 79%."
+      },
+      {
+        "text": "Chain the three prompts, so that each one corrects the extraction of the one before it.",
+        "correct": false,
+        "why": "The steps don't build on each other. The invoice prompt would also \"correct\" complaints, which is the interference that you already measure."
+      },
+      {
+        "text": "Classify the paper first, and then call a prompt that was written for that kind only.",
+        "correct": true,
+        "why": "The kinds are distinct, the classifier is reliable, and an improvement for one kind harms another. Routing separates them."
+      },
+      {
+        "text": "Give an agent all the instructions as files, and let it read those that it considers useful.",
+        "correct": false,
+        "why": "The decision is a simple one with a reliable classifier. An agent adds turns, cost and a less certain choice."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.1-q5",
+    "item": "D1.1.1",
+    "kind": "multi",
+    "stem": "A product owner gives you four statements about a planned system for a museum's archive. Your colleague wants a workflow, and you argue for an agent. Which two statements support you?\n\nEach correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "\"How many catalogs we search depends on what the first ones say.\"",
+        "correct": true,
+        "why": "The path can't be written down before the run. That's the main reason to let the model choose the next step."
+      },
+      {
+        "text": "\"The finance office wants to know the cost of each run in advance.\"",
+        "correct": false,
+        "why": "A fixed number of calls has a predictable cost. An agent's number of turns varies, so this speaks for the workflow."
+      },
+      {
+        "text": "\"An auditor will test that the rights check comes before each export.\"",
+        "correct": false,
+        "why": "This is a guarantee about order. Code gives it, and an agent can only make it probable."
+      },
+      {
+        "text": "\"A search in the wrong catalog costs a few seconds and changes nothing.\"",
+        "correct": true,
+        "why": "High tolerance for wrong steps is what makes free exploration acceptable."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.2-q1",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "An orchestrator starts three subagents in parallel in the same working directory. Each one moves a different group of endpoints to a new framework, and each one must also register its endpoints in `src/routes.ts`. After the run, the three groups are migrated, but `src/routes.ts` contains only the last group. Each group takes about 40 minutes, and the run may not become much longer. How do you change the decomposition?",
+    "options": [
+      {
+        "text": "Give all three subagents the complete list of endpoints, so that each one knows what the others do.",
+        "correct": false,
+        "why": "Knowing about the others doesn't coordinate the writes. Three processes still replace the same file at different moments."
+      },
+      {
+        "text": "Each subagent returns the lines for its group, and the orchestrator edits `src/routes.ts` once.",
+        "correct": true,
+        "why": "The independent work stays parallel, and the shared file has one writer that sees all the entries."
+      },
+      {
+        "text": "Add an instruction to each brief to read `src/routes.ts` before writing to it.",
+        "correct": false,
+        "why": "A subagent can read the file, and another can write to it before the first one saves. The gap is smaller, but the loss stays possible."
+      },
+      {
+        "text": "Run the three subagents one after another, although their endpoints don't depend on each other.",
+        "correct": false,
+        "why": "This avoids the conflict, but three groups in sequence take about two hours instead of 40 minutes, because of one shared file."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.2-q2",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "You plan the work for the documentation of a release:\n\n| Task | Needs |\n|---|---|\n| T1 List the changed endpoints | Nothing |\n| T2 Write one page per endpoint | The list from T1 |\n| T3 Write the overview | All the pages from T2 |\n| T4 Check the licenses of new packages | Nothing |\n\nThe release waits for the result. Which schedule should the orchestrator use?",
+    "options": [
+      {
+        "text": "T1 and T2 together, one subagent for each page; then T3 and T4 together",
+        "correct": false,
+        "why": "T2 can't start with T1, because nobody knows the endpoints yet. The subagents would have to guess their subject."
+      },
+      {
+        "text": "T1, T2, T3 and T4 together, with four subagents that share the working directory",
+        "correct": false,
+        "why": "T2 and T3 depend on earlier results. A shared directory doesn't help if the files don't exist when they start."
+      },
+      {
+        "text": "T1, then T4, then T2 with one subagent for all the pages, then T3",
+        "correct": false,
+        "why": "The order is valid, but nothing runs in parallel. T4 and the separate pages could, and the release is waiting."
+      },
+      {
+        "text": "T1 and T4 together; then T2 with one subagent for each page; then T3",
+        "correct": true,
+        "why": "The tasks without inputs start at once, the pages are independent of each other, and the overview waits for all of them."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.2-q3",
+    "item": "D1.1.2",
+    "kind": "single",
+    "stem": "A team checks 900 configuration files with the same brief. For each file, a subagent returns a row with six fields. The final product is a table with all the rows, unchanged. Today, Claude starts 12 subagents at a time and copies their rows into its answer. After about 300 files, its context window is nearly full, and rows begin to disappear. Which change fits best?",
+    "options": [
+      {
+        "text": "Let a script start the agents and store the rows, because no step between them needs judgment.",
+        "correct": true,
+        "why": "The loop and the table are mechanical. When code holds the plan and the rows, no context window has to carry 900 results."
+      },
+      {
+        "text": "Let each subagent return one sentence instead of six fields, so that more results fit in the window.",
+        "correct": false,
+        "why": "The six fields are the product. This saves space by dropping the content that the team needs."
+      },
+      {
+        "text": "Raise the number of parallel subagents from 12 to 60, so that the run ends before the window is full.",
+        "correct": false,
+        "why": "The window fills with the results, not with time. The same 900 rows arrive, only faster."
+      },
+      {
+        "text": "Add a level of coordinators that each summarize 100 files and report the summary to the main agent.",
+        "correct": false,
+        "why": "The rows must arrive unchanged. A summary of 100 files loses the individual fields."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.2-q4",
+    "item": "D1.1.2",
+    "kind": "multi",
+    "stem": "A system finds and merges duplicate customer records. A merge can't be undone.\n\n| Subagent | Task | Tools |\n|---|---|---|\n| `finder` | Propose pairs | `query_db`, `merge_records` |\n| `checker` | Confirm each pair with the contracts | `query_db`, `read_contract` |\n| `merger` | Merge the confirmed pairs | `query_db`, `merge_records` |\n\nThe trace shows that `finder` merged 14 pairs before `checker` started. Which two changes make sure that an unconfirmed pair isn't merged?\n\nEach correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "State in the prompt of `finder` that merging is the task of another subagent.",
+        "correct": false,
+        "why": "The tool is still in its list, so the merge stays possible. A prompt lowers the frequency of an action that can't be undone."
+      },
+      {
+        "text": "Remove `merge_records` from the tools of `finder`.",
+        "correct": true,
+        "why": "Proposing pairs only needs queries. Without the tool, this subagent can't merge at all."
+      },
+      {
+        "text": "Let `merge_records` refuse a pair for which `checker` has stored no confirmation.",
+        "correct": true,
+        "why": "The rule is now in the code of the tool. It holds for `merger` too, for example if the orchestrator passes on the wrong list."
+      },
+      {
+        "text": "Start `checker` and `finder` at the same time, so that the confirmation arrives sooner.",
+        "correct": false,
+        "why": "The checker needs the proposed pairs as input. Starting it earlier doesn't take the merge away from the finder."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.3-q1",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "A logistics company runs an agent on Claude Managed Agents with a cloud environment. The agent now needs the stock level from an internal database.\n\n- The firewall allows only outgoing connections. There's no way in from the internet.\n- The team doesn't want to operate sandboxes.\n- The program that starts the sessions runs inside the company's network.\n\nHow does the agent get the stock level?",
+    "options": [
+      {
+        "text": "Set the environment's networking to `unrestricted`, and give the agent the address of the database.",
+        "correct": false,
+        "why": "This setting opens the way out of the sandbox. The company's firewall still refuses connections from outside."
+      },
+      {
+        "text": "Add the database host to `allowed_hosts`, and store the password in the system prompt.",
+        "correct": false,
+        "why": "The host can't be reached from outside, whatever the sandbox allows. A password in a prompt is also visible to the model."
+      },
+      {
+        "text": "Define a custom tool, and let the program inside the network answer its calls with the stock level.",
+        "correct": true,
+        "why": "Custom tools run in the client. The program receives the call as an event over its outgoing connection, queries the database and sends the result."
+      },
+      {
+        "text": "Change to a self-hosted sandbox, and let the agent query the database with shell commands.",
+        "correct": false,
+        "why": "This would reach the database, but the team would have to operate the sandbox, and it has ruled that out."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.3-q2",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "An engineering office wants an agent that runs simulations. Requirements:\n\n- The simulation program and its files must stay on the office's own servers.\n- Conversation history and tool results may be stored by Anthropic.\n- The team can keep one small worker process running, but it doesn't want to operate the agent loop or store the sessions itself.\n\nWhich option fits?",
+    "options": [
+      {
+        "text": "Claude Managed Agents with a cloud environment",
+        "correct": false,
+        "why": "The tools would run in a container at Anthropic, and the program and its files would have to leave the servers."
+      },
+      {
+        "text": "Claude Managed Agents with a self-hosted sandbox",
+        "correct": true,
+        "why": "The service runs the loop and stores the sessions, and the office's worker executes the commands on its own servers."
+      },
+      {
+        "text": "The Claude Agent SDK in a container on the servers",
+        "correct": false,
+        "why": "The program stays inside, and nobody has to write a loop. But the loop runs in the team's container and the transcripts are on its disk, so the team operates both."
+      },
+      {
+        "text": "The tool runner of the Python SDK on the servers",
+        "correct": false,
+        "why": "The loop runs in the team's own process, and it stores no sessions. The team would operate the first and build the second."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.3-q3",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "A service uses the Claude Agent SDK to analyze files that customers upload. One container serves all the customers, and each session gets its own folder under `/data`. The agent needs `Read` and `Bash`. In a test, the prompt \"compare with the other folders in /data\" returned another customer's file. Which change solves this most reliably?",
+    "options": [
+      {
+        "text": "Add a `PreToolUse` hook for `Read` that denies each path outside the customer's folder",
+        "correct": false,
+        "why": "`Bash` can read the same files with `cat` or a script, and this hook never sees those calls."
+      },
+      {
+        "text": "Set `setting_sources=[]`, so that each session starts without the configuration of the others",
+        "correct": false,
+        "why": "This controls which settings files are loaded. It doesn't limit which files the tools can open."
+      },
+      {
+        "text": "State in the system prompt which folder belongs to the customer, and forbid the other ones",
+        "correct": false,
+        "why": "The files stay readable, and the attack is itself a prompt. Text can't be the border between customers."
+      },
+      {
+        "text": "Run each customer's sessions in a container that has only that customer's folder",
+        "correct": true,
+        "why": "What isn't mounted can't be read by any tool. The SDK doesn't isolate tenants, so the container has to."
+      }
+    ]
+  },
+  {
+    "id": "D1.1.3-q4",
+    "item": "D1.1.3",
+    "kind": "single",
+    "stem": "You write a small service that answers one question about an order with two read-only Python functions of your own. Facts:\n\n- The image may contain Python packages, but no additional executable programs.\n- The provider may not store the conversations as sessions.\n- No approvals and no file access are needed.\n- You don't want to write the code for parallel results and error results yourself.\n\nWhat do you use?",
+    "options": [
+      {
+        "text": "The tool runner of the Anthropic SDK with both functions and an iteration limit",
+        "correct": true,
+        "why": "It's part of the Python package, runs the standard loop for your functions and builds the results, including those for errors."
+      },
+      {
+        "text": "The Claude Agent SDK with both functions as in-process tools and `tools=[]`",
+        "correct": false,
+        "why": "It would work functionally, but the SDK runs the Claude Code program as a separate process, and the image may not contain one."
+      },
+      {
+        "text": "Claude Managed Agents with both functions as custom tools of the agent",
+        "correct": false,
+        "why": "The service keeps the history of each session on the server, and the second requirement excludes that."
+      },
+      {
+        "text": "Your own Messages API loop that continues while the stop reason is `tool_use`",
+        "correct": false,
+        "why": "It meets the first three facts. But then you write the handling of parallel and failed calls, which you wanted to avoid."
+      }
+    ]
+  }
+]

@@ -1,0 +1,466 @@
+---
+id: D3.1
+domain: D3
+title: Claude Code Operation
+summary: Predict what Claude Code loads, allows and returns on each surface, from a configuration, a command line or a run's output.
+items:
+  - id: D3.1.1
+    title: Work across the CLI, desktop, IDE, web and mobile
+    priority: medium
+    sources: [gaps/D3]
+  - id: D3.1.2
+    title: Manage sessions and built-in commands
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.1.3
+    title: Apply the precedence of CLAUDE.md and settings.json
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.1.4
+    title: Choose a permission mode
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.1.5
+    title: Run headless and streaming modes
+    priority: high
+    sources: [gaps/D3]
+---
+
+<Item id="D3.1.1">
+
+<Rules>
+- **Ask where the session runs, not which window shows it.** CLI, desktop and IDE sessions run on your machine and read the same local files. A cloud session runs on a fresh clone.
+- **Only what's in the repository travels to a cloud session.** Your `~/.claude/` folder and `settings.local.json` stay behind.
+- **The phone is a remote, not a runtime.** It shows a cloud session, or a session on your computer through Remote Control.
+- **Scripts belong to the CLI.** `-p`, piping and output formats don't exist in the desktop app.
+- **Commit and push before you hand work to the cloud.** A cloud session normally clones the remote repository.
+</Rules>
+
+### What each surface is for
+
+| Surface | Runs on | Strong at | Doesn't have |
+|---|---|---|---|
+| **CLI** | Your machine | The full feature set, scripts, `-p` | A graphical diff |
+| **Desktop app** | Your machine (it can also start cloud sessions) | Visual diffs, app preview, parallel sessions | `--print`, `--output-format`, a per-session `--allowedTools` |
+| **VS Code extension** | Your machine | A chat panel next to the code, with selections and diffs | Some terminal-only commands and panels |
+| **JetBrains plugin** | Your machine: it runs the CLI in the IDE's terminal | The CLI, with the IDE's diff viewer | Its own chat engine |
+| **Web** | A cloud environment | Long tasks that go on after you close the browser; several repositories at once | Your personal configuration |
+| **Mobile app** | Nothing: it's a client | Starting, watching and answering sessions | Local-only commands such as `/resume` |
+
+The engine is the same everywhere. See [platforms](https://code.claude.com/docs/en/platforms).
+
+### What a cloud session receives
+
+A teammate's most common question is "it works on my laptop, why not on the web?". Compare each file with this list from [cloud environments](https://code.claude.com/docs/en/cloud-environments):
+
+| Reaches the cloud session | Stays on your machine |
+|---|---|
+| `CLAUDE.md` and `.claude/rules/` in the repository | `~/.claude/CLAUDE.md` |
+| `.claude/skills/`, `.claude/agents/`, `.claude/commands/` | Your personal skills, agents and commands |
+| Hooks and `deny`/`ask` rules in `.claude/settings.json`, if the session has only one repository | `~/.claude/settings.json` and `.claude/settings.local.json` |
+| Servers in the committed `.mcp.json` | MCP servers added at local or user scope |
+| Server-managed settings of the organization | A managed settings file or MDM policy on your device |
+
+So the fix is almost always the same: move the piece that the whole team needs into the repository. A secret doesn't go there. It goes in the environment's configuration.
+
+### Move a session
+
+| From → to | How |
+|---|---|
+| Terminal → desktop app | `/desktop` in the session |
+| Terminal → a new cloud session | `claude --cloud "task"` |
+| Cloud → terminal | `claude --teleport`, or `/teleport` in a session |
+| Local session → phone or browser | `claude remote-control`, or `/remote-control` in a session |
+
+Two of these are easy to confuse. **Teleport** moves a cloud session to your terminal: it needs the same repository, a clean working tree and the pushed branch. **Remote Control** moves nothing. The process stays on your computer, with your files and your MCP servers, and the phone sends messages to it. If the computer sleeps, the session waits.
+
+Remote Control and cloud sessions need a claude.ai sign-in. An API key isn't enough. See [Remote Control](https://code.claude.com/docs/en/remote-control) and [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web).
+
+<Trap>
+
+- **"I added the MCP server on my machine, so the web session has it."** `claude mcp add` writes to `~/.claude.json` by default. Use `--scope project` and commit `.mcp.json`.
+- **"The cloud session will see my uncommitted fix."** It normally clones the remote. Push the branch first. Only when `claude --cloud` uploads a local repository, for example one without a remote, do changes to tracked files travel too.
+- **"Mobile runs the code."** With Remote Control, your computer runs it. With a cloud session, the cloud environment does.
+- **Choosing the desktop app for a CI step.** It's interactive only.
+
+</Trap>
+
+<Basics title="Surface, session and engine">
+
+A **surface** is the place where you type: terminal, app, IDE, browser or phone. A **session** is one conversation with its files, permissions and history. The **engine** is the agent loop that calls Claude and runs tools. All surfaces use the same engine, but a session lives in exactly one place. That place decides which files and which configuration it can read.
+
+</Basics>
+
+<Outside source="https://code.claude.com/docs/en/desktop">
+
+The desktop app also reads MCP servers from `claude_desktop_config.json` in its Code tab. The standalone CLI doesn't. `claude mcp add-from-claude-desktop` copies them to the CLI on macOS and WSL.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.1.2">
+
+<Rules>
+- **`--continue` takes the latest session of this directory. `--resume` takes the one you name.**
+- **Branch before you try a second idea.** A fork copies the conversation, and the original stays as it was.
+- **A fork copies the conversation, not the files.** Two sessions in one folder still edit the same files. Use a worktree to separate them.
+- **`/clear` for a new task, `/compact` for the same task with less history.**
+- **`/rewind` undoes edits that Claude made with its file tools.** It isn't version control.
+- **Instructions that must survive compaction go in a file.** The project's root `CLAUDE.md` is read again from disk. A sentence in the chat can be lost.
+</Rules>
+
+### Pick the session operation
+
+| You want to | Use | What happens |
+|---|---|---|
+| Go on after closing the terminal | `claude -c` | Opens the most recent session of the current directory |
+| Return to a certain session | `claude -r <id or name>`, or `/resume` | Opens that session, or a picker |
+| Try another approach and keep the first | `/branch`, or `--fork-session` with `--resume` or `--continue` | A copy with a new session ID |
+| Send a side task to a copy that has the context | `/fork <task>` | The copy works in the background, and you stay where you are |
+| Undo the last edits or part of the talk | `/rewind`, or Esc twice on an empty prompt | You restore the code, the conversation or both |
+| Free space and keep going | `/compact <what to keep>` | A summary replaces the history |
+| Start something unrelated | `/clear` | An empty context; the old session can still be resumed |
+
+Sources: [sessions](https://code.claude.com/docs/en/sessions) and [checkpointing](https://code.claude.com/docs/en/checkpointing).
+
+Sessions belong to a project directory. That's why `claude -c` from another folder doesn't find the conversation you expect.
+
+### What resume brings back
+
+Resuming restores the messages, the model and, in the terminal, usually the permission mode. Options that you gave on the command line aren't part of the conversation, so pass them again: `--mcp-config`, `--add-dir`, `--settings`, `--plugin-dir`, `--allowedTools`. `bypassPermissions` isn't restored either.
+
+```bash
+# First run
+claude --add-dir ../shared --mcp-config ./ci-mcp.json -n checkout-fix
+
+# Later: the history returns, the two options don't
+claude -r checkout-fix --add-dir ../shared --mcp-config ./ci-mcp.json
+```
+
+If two terminals resume the same session without a fork, both write into one transcript and the messages mix. Give the second one `--fork-session`.
+
+### Limits of rewind
+
+Claude Code saves a checkpoint before it edits a file with its own tools. Three kinds of change aren't covered:
+
+- files that only a shell command changed, such as `rm`, `mv` or a code generator
+- most edits of subagents
+- changes you make in your editor
+
+Commit before a risky step. Rewind is for the last few minutes.
+
+### Built-in commands worth knowing
+
+| Question | Command |
+|---|---|
+| What fills my context? Which memory files are loaded? | `/context` |
+| Which settings files are active? | `/status` |
+| Which rules allow or block tools? | `/permissions` |
+| Which hooks are registered? | `/hooks` |
+| Is an MCP server connected or waiting for sign-in? | `/mcp` |
+| Edit memory files | `/memory` |
+| Create a first `CLAUDE.md` | `/init` |
+| Load plugin changes without a restart | `/reload-plugins` |
+| Is the installation healthy? | `/doctor`, or `claude doctor` in the shell |
+| How much did I use? | `/usage` (`/cost` is an alias) |
+
+The full list is in [commands](https://code.claude.com/docs/en/commands). Names change between versions, so type `/` to see what yours has.
+
+<Trap>
+
+- **`/clear` to save tokens in the middle of a task.** Claude loses the decisions too. Use `/compact` with a focus.
+- **`/compact` before an unrelated task.** The summary of the old task stays and costs attention. Use `/clear`.
+- **Fork to protect files.** Only the conversation is copied.
+- **Rewind after `rm -rf build/`.** The shell deleted it, so there's no checkpoint for it.
+
+</Trap>
+
+<Basics title="What compaction does to loaded instructions">
+
+When the context is almost full, Claude Code summarizes the conversation. The project's root `CLAUDE.md`, rules without `paths` and auto memory are then loaded again from disk. Nested `CLAUDE.md` files and rules with `paths` return the next time Claude works with a matching file. Skills that you used are added again up to a token limit, starting with the most recent. See the [context window](https://code.claude.com/docs/en/context-window).
+
+</Basics>
+
+<Outside source="https://code.claude.com/docs/en/commands">
+
+`/fork` changed its meaning: today it starts a background copy, and `/branch` is the one that moves you into the copy. `/agents` no longer opens an editor; you ask Claude to create a subagent, or write the file. `/pr-comments` and `/vim` were removed.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.1.3">
+
+<Rules>
+- **CLAUDE.md files add up. Settings override.** This one sentence answers most precedence questions.
+- **No CLAUDE.md wins over another.** All of them are in the context, and with a contradiction Claude may follow either one.
+- **For one value in settings, the most specific source wins, and managed settings beat everything.** The order is managed, command line, local, project, user.
+- **Lists such as `permissions.allow` join** across the files. A lower file can't remove an entry from a higher one.
+- **`deny` holds from any level.** An `allow` in another file doesn't lift it.
+- **CLAUDE.md is guidance.** If something must never happen, write a permission rule or a hook.
+</Rules>
+
+**On the exam:** the guide speaks of "CLAUDE.md hierarchy and precedence". In the [current docs](https://code.claude.com/docs/en/memory), the hierarchy is an order of loading: the general files come first, and the one closest to your working directory is read last. If a question asks which file is more specific, it's the closest one. If two files contradict each other, the correction is to remove the contradiction. Precedence in the strict sense exists only for settings.
+
+### CLAUDE.md: what loads, and when
+
+| File | For | Loads |
+|---|---|---|
+| Managed `CLAUDE.md` in the system folder | The organization | At start; can't be excluded |
+| `~/.claude/CLAUDE.md` | You, in all projects | At start |
+| `./CLAUDE.md` or `./.claude/CLAUDE.md` | The team | At start |
+| `./CLAUDE.local.md` | You, in this project; keep it out of git | At start |
+| `CLAUDE.md` in a parent folder | A monorepo | At start |
+| `CLAUDE.md` in a subfolder | One package | When Claude works with files there |
+| `.claude/rules/*.md` without `paths` | The team, one topic per file | At start |
+| `.claude/rules/*.md` with `paths` | Files that match a pattern | When Claude works with a matching file |
+
+Order goes from general to specific, so the closest file is read last. That's position, not power: nothing is replaced. Details are in [memory](https://code.claude.com/docs/en/memory).
+
+- **Imports:** `@docs/style.md` inserts a file. The path is relative to the file that contains the import, up to four levels deep. An import organizes text, but it saves no context: the content loads at start.
+- **Size:** aim for fewer than 200 lines per file. Move procedures to a Skill, and conventions of one file type to a rule with `paths`.
+- **Check:** `/context` lists the memory files that really loaded.
+
+### settings.json: one value, five places
+
+| Priority | Source | Shared? |
+|---|---|---|
+| 1 | Managed settings | By the administrator |
+| 2 | Command line, for example `--model` or `--settings` | One session |
+| 3 | `.claude/settings.local.json` | No, only you in this project |
+| 4 | `.claude/settings.json` | Yes, in git |
+| 5 | `~/.claude/settings.json` | No, only you in all projects |
+
+An example with both behaviors:
+
+```text
+~/.claude/settings.json
+{ "model": "opus", "permissions": { "allow": ["Bash(git status)"] } }
+
+.claude/settings.json
+{ "model": "sonnet", "permissions": { "allow": ["Bash(npm test)"], "deny": ["Read(./.env)"] } }
+
+.claude/settings.local.json
+{ "permissions": { "allow": ["Read(./.env)"] } }
+```
+
+- `model` is one value: the project file is higher than the user file, so the session uses `sonnet`.
+- `allow` is a list: `git status`, `npm test` and `Read(./.env)` are all in it.
+- Reading `.env` is still blocked, because `deny` is checked before `allow`. That the allow rule is in a "stronger" file doesn't matter.
+
+A settings file is strict JSON: a comment or a trailing comma breaks it. See [settings](https://code.claude.com/docs/en/settings).
+
+### Trust changes what a repository can grant
+
+A repository that you just cloned can restrict itself at once: its `deny` and `ask` rules apply. It can't give itself power: `allow` rules, extra directories and plugin marketplaces in the committed file wait until you trust the folder.
+
+<Trap>
+
+- **"The local CLAUDE.md overrides the project one."** Both are loaded. Remove the contradiction.
+- **"My allow rule is in a higher file, so it beats the deny."** Deny is evaluated first, in all scopes.
+- **"`@import` keeps the file out of the context until it's needed."** That's a rule with `paths`, a nested `CLAUDE.md` or a Skill.
+- **Permissions in `~/.claude.json`.** That file holds state and personal MCP servers. Settings live in `~/.claude/settings.json`.
+
+</Trap>
+
+<Basics title="Merge or override">
+
+**Override** means that one source wins and the others are ignored for that key. **Merge** means that all sources contribute. For settings, single values override and most lists merge. Hooks also merge: a hook in the project doesn't switch off yours. MCP servers with the same name override as a whole entry: local, then project, then user.
+
+</Basics>
+
+<Outside source="https://code.claude.com/docs/en/managed-settings">
+
+A managed `model` or `permissions.defaultMode` is a default that a developer can still change in the session. To lock it, administrators use other keys, such as `availableModels` with `enforceAvailableModels`, or `permissions.disableBypassPermissionsMode`. Also, if a machine has several managed sources, only the first one applies by default, starting with server-managed settings.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.1.4">
+
+<Rules>
+- **The mode decides about calls that no rule covers.** Rules come first: deny, then ask, then allow.
+- **A person is present: `default`, `acceptEdits`, `plan` or `auto`.** Nobody is present: `dontAsk` with an allow list.
+- **`bypassPermissions` only where damage is impossible,** such as a throwaway container without secrets.
+- **`plan` stops edits with the file tools, not every change.** Shell commands can still write.
+- **An allow list approves. It doesn't limit.** Unlisted tools go to the mode's decision.
+- **Block with `deny`, a hook or the sandbox,** never with a sentence in the prompt.
+</Rules>
+
+### The six modes
+
+| Mode | An uncovered call | Use it for |
+|---|---|---|
+| `default` | Asks you | Sensitive work, a new repository |
+| `acceptEdits` | File edits and simple file commands in the project run; other commands ask | Coding while you watch the diff |
+| `plan` | Claude explores and proposes; edits wait for your approval | A change that's expensive to undo |
+| `auto` | A classifier model decides | Long work with many harmless steps |
+| `dontAsk` | Denied | CI with a known set of calls |
+| `bypassPermissions` | Runs | An isolated container or VM |
+
+The interface shows `default` as **Manual**. See [permission modes](https://code.claude.com/docs/en/permission-modes).
+
+Shift+Tab changes the mode in a session. `--permission-mode` sets it at start, and `permissions.defaultMode` in settings gives the default. A committed project file can't start sessions in `auto` or `bypassPermissions`: those two values are ignored there.
+
+### How one call is decided
+
+1. A `PreToolUse` hook can block the call.
+2. **Deny** rules: a match blocks it, in every mode.
+3. **Ask** rules: a match asks you, even in `bypassPermissions`. If nobody can answer, the call is denied.
+4. **Allow** rules: a match runs it.
+5. The **mode** decides about the rest.
+
+The first match in that order wins. A more specific rule has no advantage: with `deny: ["Bash(git push *)"]`, the rule `allow: ["Bash(git push origin docs)"]` never applies.
+
+### Write rules that match
+
+```json
+{
+  "permissions": {
+    "allow": ["Bash(npm run *)", "Edit(/src/**)", "mcp__tracker__search_issues"],
+    "ask": ["Bash(git push *)"],
+    "deny": ["Read(./.env*)", "WebFetch"]
+  }
+}
+```
+
+- `Bash(ls *)` matches `ls -la` but not `lsof`: the space counts. `Bash(ls*)` matches both.
+- `npm run lint && curl …` is checked as two commands. Each part needs its own permission.
+- `Edit(…)` covers all file-editing tools. A `Write(…)` path rule matches nothing.
+- `/src/**` starts at the folder of the settings source. An absolute path needs two slashes: `//etc/hosts`.
+- A bare tool name in `deny` removes the tool from Claude's context. A rule with a pattern leaves the tool and blocks matching calls.
+
+A Bash pattern isn't a security boundary. `Bash(curl *)` in `deny` doesn't stop `/usr/bin/curl` or a script that opens a connection. Use the sandbox's network rules for that. See [permissions](https://code.claude.com/docs/en/permissions).
+
+<Trap>
+
+- **`acceptEdits` for an unattended job.** The first `npm install` needs an approval that nobody gives.
+- **`dontAsk` means "don't ask and run".** It means "don't ask and deny".
+- **`plan` as proof that nothing changed.** Use deny rules or a read-only sandbox.
+- **`auto` instead of a deny rule.** The classifier estimates risk. A rule is certain.
+
+</Trap>
+
+<Basics title="Why rules and modes are separate">
+
+Rules describe the calls that you already have an opinion about. The mode describes what to do with everything else. A good setup keeps the rules in the repository, where the team shares them, and lets each person choose the mode for the moment.
+
+</Basics>
+
+<Outside source="https://code.claude.com/docs/en/permission-modes">
+
+Recent versions start interactive terminal sessions in `auto` where it's available. `claude -p` and the Agent SDK still start in `default`, so an uncovered call is denied there. Don't build an answer on the starting mode: read which mode the question gives you.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.1.5">
+
+<Rules>
+- **`claude -p "…"` runs once, prints the answer and exits.** Use it in scripts, hooks and CI.
+- **`json` for one result, `stream-json` for progress, `--json-schema` for fields.**
+- **Read the result object, not only the exit code.** Check `is_error`, `subtype` and `permission_denials`.
+- **Nobody can answer a question.** Pre-approve what the job needs, and deny the rest.
+- **Limit every run:** `--max-turns`, `--max-budget-usd` and a timeout of the job itself.
+- **Print mode reads the repository's configuration without a trust dialog.** Be careful with branches from strangers.
+</Rules>
+
+**On the exam:** the guide says "headless mode". The docs now say non-interactive mode, or `claude -p`.
+
+### Choose input and output
+
+| Need | Flags |
+|---|---|
+| A text for a person or a log | `-p` (the format is `text`) |
+| The answer with session ID, cost and errors | `--output-format json` |
+| Data in a shape that a script can use | `--output-format json --json-schema '…'`, then read `structured_output` |
+| Events while Claude works | `--output-format stream-json --verbose` |
+| Text piece by piece | The same, with `--include-partial-messages` |
+| Several user messages in one process | `--input-format stream-json --output-format stream-json` |
+
+A typical review job:
+
+```bash
+git diff origin/main... | claude -p "Review this diff for missing authorization checks." \
+  --permission-mode dontAsk \
+  --allowedTools "Read" \
+  --max-turns 12 \
+  --output-format json > result.json
+
+jq -e '.is_error == false and .subtype == "success"' result.json > /dev/null \
+  || { echo "Review did not finish" >&2; exit 1; }
+jq -r '.result' result.json
+```
+
+The check matters because a run that hits a limit has no complete review. Without it, the script would publish an empty answer as "no problems". Test both fields: if an API error ends the run, such as a rate limit, `is_error` is `true` while `subtype` is still `"success"`.
+
+### Read a stream
+
+With `stream-json`, each line is one JSON object:
+
+| Line | Tells you |
+|---|---|
+| `type: "system"`, `subtype: "init"` | Model, tools, MCP servers and plugins, with their load errors |
+| `type: "assistant"` / `"user"` | Complete messages: Claude's blocks and the tool results |
+| `type: "stream_event"` | Partial text, only with `--include-partial-messages` |
+| `type: "system"`, `subtype: "api_retry"` | A failed request that will be repeated |
+| `type: "result"` | The end: answer, cost, turns, session ID |
+
+Parse line by line, and ignore types that you don't know. See [non-interactive mode](https://code.claude.com/docs/en/headless).
+
+```python
+import json
+import subprocess
+
+cmd = ["claude", "-p", "Summarize the open TODOs", "--output-format", "stream-json",
+       "--verbose", "--include-partial-messages"]
+with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as proc:
+    for line in proc.stdout:
+        event = json.loads(line)
+        if event["type"] == "stream_event":
+            delta = event["event"].get("delta", {})
+            if delta.get("type") == "text_delta":
+                print(delta["text"], end="", flush=True)
+        elif event["type"] == "result" and event["is_error"]:
+            raise SystemExit(f"\nRun failed: {event.get('result') or event['subtype']}")
+```
+
+### Three flags about tools
+
+| Flag | Effect |
+|---|---|
+| `--allowedTools` | Approves in advance. Other tools still exist |
+| `--tools` | Sets which **built-in** tools exist. MCP tools aren't affected |
+| `--disallowedTools` | Removes a tool, or blocks calls that match a pattern |
+
+### Make a run repeatable
+
+`--bare` skips hooks, skills, subagents, MCP servers, auto memory and `CLAUDE.md`, so the result doesn't depend on the machine. Settings files and their permission rules are still read. It needs an API key, not a claude.ai login. Pass what the job needs explicitly, with `--append-system-prompt`, `--mcp-config` or `--settings`. If a hook is your safety control, remember that `--bare` skips it as well.
+
+To continue a run, keep its `session_id` and call `claude -p --resume "$id" "next question"` from the same directory.
+
+<Trap>
+
+- **Exit code 0 as proof that the review is complete.** The code tells you how the process ended. The JSON tells you what the run achieved.
+- **`--json-schema` and then parsing `result`.** The validated object is in `structured_output`.
+- **`stream-json` without `--verbose`.** In print mode the two go together.
+- **`--append-system-prompt` or `--system-prompt`?** The first adds to Claude Code's prompt. The second replaces it, together with its coding behavior.
+
+</Trap>
+
+<Basics title="Print mode and the Agent SDK">
+
+`claude -p` and the Agent SDK use the same agent loop. The CLI fits a shell step: text goes in, text or JSON comes out. The SDK fits a program that needs callbacks, its own tools or an approval in its own interface. If your shell script begins to parse events and answer permission questions, move it to the SDK.
+
+</Basics>
+
+<Outside source="https://code.claude.com/docs/en/cli-reference">
+
+`--max-budget-usd` stops a run by estimated cost, so a run can end slightly above the limit. `--no-session-persistence` writes no transcript, and such a run can't be resumed. The docs also announce that `--bare` will become the default for `-p` in a later version. Until then, pass it yourself if you rely on it.
+
+</Outside>
+
+</Item>

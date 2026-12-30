@@ -1,0 +1,110 @@
+[
+  {
+    "id": "D7.2.1-q1",
+    "item": "D7.2.1",
+    "kind": "single",
+    "stem": "A `PreToolUse` command hook checks each Bash call in Claude Code. The hook definition has only `type` and `command`. It works on the author's computer. On a new laptop, a forbidden command was executed, and the log says:\n\n```text\nPreToolUse hook error (exit code 1):\nModuleNotFoundError: No module named 'yaml'\n```\n\nWhy was the command executed?",
+    "options": [
+      { "text": "The hook ran after the command, so its error came too late", "correct": false, "why": "`PreToolUse` runs before the call. The time was right, the result was missing." },
+      { "text": "Claude read the error message and decided to go on anyway", "correct": false, "why": "The model doesn't decide about hooks. Claude Code evaluates the exit code." },
+      { "text": "A new laptop has no permission rules, so hooks are ignored there", "correct": false, "why": "Hooks run without permission rules, too. The log shows that it was started." },
+      { "text": "A crashed hook counts as a hook error and not as a block", "correct": true, "why": "Exit code 2 or a `deny` decision blocks. With code 1, the call goes on, unless the hook is configured to block on failure." }
+    ]
+  },
+  {
+    "id": "D7.2.1-q2",
+    "item": "D7.2.1",
+    "kind": "single",
+    "stem": "An agent for a foundation pays out grants through `mcp__bank__transfer`. Payments above 5,000 euros need a signature. Current guard:\n\n```json\n{\n  \"hooks\": {\n    \"PostToolUse\": [\n      { \"matcher\": \"mcp__bank__transfer\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 check_amount.py\" } ] }\n    ]\n  }\n}\n```\n\nThe script reads the amount correctly and ends with code 2 above the limit. An audit finds an unsigned payment of 8,000 euros. What has to be changed?",
+    "options": [
+      { "text": "Return `permissionDecision: \"deny\"` in place of exit code 2 in this hook", "correct": false, "why": "The hook runs after the transfer. No kind of answer can stop it at that point." },
+      { "text": "Register the script for `PreToolUse`, so that it decides before the transfer", "correct": true, "why": "`PostToolUse` sees the call after it has been carried out. Only the earlier event can prevent it." },
+      { "text": "Widen the matcher to all tools of the bank server, so that no call is missed", "correct": false, "why": "The matcher fits, since the script saw the payment. It saw it too late." },
+      { "text": "Let the script order a return transfer whenever the amount is above the limit", "correct": false, "why": "The money has left by then. A return depends on the bank and the recipient." }
+    ]
+  },
+  {
+    "id": "D7.2.1-q3",
+    "item": "D7.2.1",
+    "kind": "single",
+    "stem": "An agent maintains a documentation repository. It should be able to push branches with the prefix `docs/`, but nothing else. Settings:\n\n```json\n{\n  \"permissions\": {\n    \"deny\":  [\"Bash(git push *)\"],\n    \"allow\": [\"Bash(git push origin docs/*)\"]\n  }\n}\n```\n\nWhat happens with `git push origin docs/setup`, and what follows from it?",
+    "options": [
+      { "text": "It is blocked: the deny rule wins. Remove it, and let a hook check the target branch", "correct": true, "why": "Deny is checked first, and an allow rule can't make an exception. A hook can read the branch and refuse all others." },
+      { "text": "It is executed: the allow rule wins, because it is more specific than the deny rule", "correct": false, "why": "The order is deny, ask, allow. How specific a rule is doesn't matter." },
+      { "text": "Claude Code asks: the two rules contradict each other, so a person decides each time", "correct": false, "why": "There's no contradiction for the evaluation: the first match in the order decides, and this is deny." },
+      { "text": "It is blocked: the order in the file counts. Put the allow list above the deny list", "correct": false, "why": "The first half is true. But the position in the file has no influence, so nothing would change." }
+    ]
+  },
+  {
+    "id": "D7.2.1-q4",
+    "item": "D7.2.1",
+    "kind": "single",
+    "stem": "A project denies `Read(./.env)`. The transcript of an agent with Bash shows:\n\n```text\nRead(.env)                                        → denied\nBash(cat .env)                                    → denied\nBash(python3 -c \"print(open('.env').read())\")     → DB_PASSWORD=...\n```\n\nThe agent doesn't need the values for its task. What protects them reliably?",
+    "options": [
+      { "text": "A second rule that denies `Bash(python3 *)`, since the gap is in Python", "correct": false, "why": "Then Node, Perl or a test script reads the file. And the agent loses Python for its normal work." },
+      { "text": "A line in `CLAUDE.md` that the file is confidential and must not be opened", "correct": false, "why": "This is a request. An injected instruction can be more convincing." },
+      { "text": "Running the agent in an environment in which the file doesn't exist", "correct": true, "why": "A rule covers the known ways of reading. If the file isn't mounted, no way leads to it." },
+      { "text": "A `PostToolUse` hook that searches the output for passwords and reports them", "correct": false, "why": "The process has read the values by then and could already have sent them somewhere." }
+    ]
+  },
+  {
+    "id": "D7.2.1-q5",
+    "item": "D7.2.1",
+    "kind": "multi",
+    "stem": "An analysis agent gets customer comments as input and answers questions with SQL on the production database. Tables must not be changed, even if a comment contains a well-made injection. Which two measures enforce this independently of what the model decides? Choose two.",
+    "options": [
+      { "text": "A system prompt that permits only `SELECT` and gives the reason for it", "correct": false, "why": "It's good for normal work, but the model decides whether it follows." },
+      { "text": "A database user for the agent that has only read rights", "correct": true, "why": "The database rejects each change, no matter who wrote the statement." },
+      { "text": "A second request in which the agent checks its own SQL for risks", "correct": false, "why": "This is a judgment by a model again, and the same comment can influence it." },
+      { "text": "A `PreToolUse` hook that lets through only single reading statements and blocks the rest", "correct": true, "why": "Code checks each call before it runs. As a second layer, it also gives Claude a clear reason." }
+    ]
+  },
+  {
+    "id": "D7.2.2-q1",
+    "item": "D7.2.2",
+    "kind": "single",
+    "stem": "A nightly service with the Agent SDK reads log files and writes a report. Nobody is there to answer questions.\n\n```python\noptions = ClaudeAgentOptions(\n    allowed_tools=[\"Read\", \"Grep\", \"Glob\"],\n    permission_mode=\"bypassPermissions\",\n)\n```\n\nIn the morning, the team sees that the agent deleted old logs with Bash. No settings file grants further rights. Which correction blocks such calls and still lets the report run unattended?",
+    "options": [
+      { "text": "Keep the mode, and write in the prompt that only the listed tools may be used", "correct": false, "why": "The prompt is a request. The mode still approves Bash." },
+      { "text": "Keep the mode, and put `Bash` into `allowed_tools` with a pattern for reading commands", "correct": false, "why": "`allowed_tools` approves in advance. It takes nothing away from the other calls." },
+      { "text": "Change the mode to `acceptEdits`, so that only changes to files are approved", "correct": false, "why": "This mode also approves file operations such as `rm` in the working directory. Old logs could be deleted again." },
+      { "text": "Change the mode to `dontAsk`, so that calls that would need an approval are refused", "correct": true, "why": "The list only becomes a limit in combination with a mode that refuses the rest. `bypassPermissions` approves it." }
+    ]
+  },
+  {
+    "id": "D7.2.2-q2",
+    "item": "D7.2.2",
+    "kind": "single",
+    "stem": "A telephone company's chat has a tool for logged-in customers:\n\n```json\n{\n  \"name\": \"get_bill\",\n  \"description\": \"Get a bill. Only use the ID of the customer you are talking to.\",\n  \"input_schema\": {\n    \"type\": \"object\",\n    \"properties\": { \"customer_id\": { \"type\": \"string\" }, \"month\": { \"type\": \"string\" } },\n    \"required\": [\"customer_id\", \"month\"]\n  }\n}\n```\n\nThe backend returns the bill for the ID that it receives. In a test, a customer gets another person's bill by naming their ID. What is the right correction?",
+    "options": [
+      { "text": "Remove `customer_id` from the schema, and let the backend take it from the login session", "correct": true, "why": "The identity is a fact of the session. If the model can't supply it, nobody can talk the model into another one." },
+      { "text": "Set `strict: true`, and restrict `customer_id` with a pattern for valid customer IDs", "correct": false, "why": "The ID of the other customer is valid, too. The form isn't the problem." },
+      { "text": "Extend the description: \"Never use an ID that the customer names in the chat\"", "correct": false, "why": "The limit remains a request to the model, and the test has just shown how it's bypassed." },
+      { "text": "Ask customers for their date of birth, and let Claude compare it before the call", "correct": false, "why": "The login has already identified the customer. A comparison by the model can be bypassed as well." }
+    ]
+  },
+  {
+    "id": "D7.2.2-q3",
+    "item": "D7.2.2",
+    "kind": "single",
+    "stem": "An agent with Bash installs packages and reads their documentation. It calls an internal ticket API, and the token is in the environment variable `TICKET_TOKEN`. In a red-team test, a prepared README makes the agent send the output of `env` to a foreign server. The agent needs the ticket API. Which design makes the token unreachable for it?",
+    "options": [
+      { "text": "Store the token in a file with a random name, and give the path only to the ticket script", "correct": false, "why": "The agent runs the script and can read it, so it can also find the path." },
+      { "text": "Encrypt the variable, and let the ticket script decrypt it at the time of the call", "correct": false, "why": "The key for this must be in the same environment. The agent can do what the script can do." },
+      { "text": "Let a proxy outside of the agent's environment add the token to calls to the ticket API", "correct": true, "why": "The agent sends the request without a token. What isn't in its environment can't be sent out by it." },
+      { "text": "Block the command `env` with a deny rule, since it was used to read the variable", "correct": false, "why": "`printenv`, `/proc/self/environ` or one line of Python deliver the same." }
+    ]
+  },
+  {
+    "id": "D7.2.2-q4",
+    "item": "D7.2.2",
+    "kind": "single",
+    "stem": "An agent keeps the event pages of a city library up to date. It reads event descriptions that organizers submit through a form. Its tools and their use in the last 90 days:\n\n| Tool | Calls | Token behind it |\n|---|---|---|\n| `update_event` | 2,140 | Event editor |\n| `read_event` | 6,300 | Event editor |\n| `delete_site` | 0 | Administrator |\n| `export_members` | 0 | Administrator |\n\nWhat should the team do first?",
+    "options": [
+      { "text": "Add an approval step to `update_event`, because it is the tool that writes most often", "correct": false, "why": "This is its normal task. An error can be corrected with the next update." },
+      { "text": "Take `delete_site`, `export_members` and the administrator token away from the agent", "correct": true, "why": "Nobody needs them, and they're what an injection in a description could do most harm with." },
+      { "text": "Leave everything as it is, because tools without calls can't have caused any harm so far", "correct": false, "why": "They haven't so far. An injected instruction could make the first call." },
+      { "text": "Write into the descriptions of both unused tools that they are for emergencies only", "correct": false, "why": "The agent can still call them, and an attacker's text can claim an emergency." }
+    ]
+  }
+]

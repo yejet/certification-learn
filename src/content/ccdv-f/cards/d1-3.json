@@ -1,0 +1,23 @@
+[
+  { "id": "D1.3.1-c1", "item": "D1.3.1", "front": "An agent stopped too early. What do you look at first?", "back": "The `stop_reason` of the last response. `tool_use`, `max_tokens` or `pause_turn` there means that the loop ended before the work did." },
+  { "id": "D1.3.1-c2", "item": "D1.3.1", "front": "The same call with the same input, again and again. Usual cause?", "back": "A tool result that's empty or unclear. Say what happened and what to try next." },
+  { "id": "D1.3.1-c3", "item": "D1.3.1", "front": "Claude ends with `end_turn`, but work is missing. How do you correct it?", "back": "With a check in code after the end. Send the missing points back as a user message, or use a `Stop` hook. Limit the rounds." },
+  { "id": "D1.3.1-c4", "item": "D1.3.1", "front": "What does a turn limit do, and what doesn't it do?", "back": "It limits the cost of a failure. It doesn't correct the cause, and a run that reached it is incomplete." },
+  { "id": "D1.3.1-c6", "item": "D1.3.1", "front": "An agent needs three rounds of tool calls and then answers. How many turns must `max_turns` allow?", "back": "Four: each response with tool calls counts, plus the final text. Several calls in one response are one turn." },
+  { "id": "D1.3.1-c5", "item": "D1.3.1", "front": "A Managed Agents session is idle with `requires_action`. Is it finished?", "back": "No. It waits for your client, for example for the result of a custom tool or a confirmation." },
+  { "id": "D1.3.2-c1", "item": "D1.3.2", "front": "Which symptom asks for a subagent?", "back": "A phase reads a lot, needs to return little, and its output pushes the goal or the rules out of focus." },
+  { "id": "D1.3.2-c2", "item": "D1.3.2", "front": "What does a subagent's own context window not separate?", "back": "The disk, the current git branch and the network. Use a worktree, a folder or a sandbox for that." },
+  { "id": "D1.3.2-c3", "item": "D1.3.2", "front": "Subagent or fork?", "back": "A subagent starts from zero with a brief. A fork starts with a copy of the conversation, so it isn't independent." },
+  { "id": "D1.3.2-c4", "item": "D1.3.2", "front": "The `Agent` tool returns the status `async_launched`. What do you know?", "back": "Only that the subagent has started in the background. The report comes later." },
+  { "id": "D1.3.2-c5", "item": "D1.3.2", "front": "When is isolation the wrong pattern?", "back": "When each step depends on the dialog and on earlier decisions. Keep that work in the main conversation." },
+  { "id": "D1.3.3-c1", "item": "D1.3.3", "front": "Session, memory or `CLAUDE.md`?", "back": "Session: continue the same conversation. Memory: facts for later tasks. `CLAUDE.md`: standing rules of a project." },
+  { "id": "D1.3.3-c2", "item": "D1.3.3", "front": "Who executes the commands of the memory tool?", "back": "Your application. You store the files, check the paths and separate the users." },
+  { "id": "D1.3.3-c3", "item": "D1.3.3", "front": "How do you stop a path such as `/memories/../../secret`?", "back": "Resolve the complete path and refuse it if it isn't below the memory folder. A check of the prefix isn't enough." },
+  { "id": "D1.3.3-c4", "item": "D1.3.3", "front": "An agent works on one task in a new container each night. What does it need?", "back": "A progress record on durable storage, updated after each unit of work and read at the start." },
+  { "id": "D1.3.3-c5", "item": "D1.3.3", "front": "What doesn't belong in memory?", "back": "Raw tool output, secrets, and changing facts that another system holds." },
+  { "id": "D1.3.4-c1", "item": "D1.3.4", "front": "The window is full of old file contents. Which pattern?", "back": "Clear old tool results. Compaction would also compress the decisions, which are small and useful." },
+  { "id": "D1.3.4-c2", "item": "D1.3.4", "front": "Does prompt caching help against a full window?", "back": "No. Cached tokens cost less, but they take the same space." },
+  { "id": "D1.3.4-c3", "item": "D1.3.4", "front": "A rule from the first prompt is gone after compaction. Where does it belong?", "back": "In `CLAUDE.md` or the system prompt, which are sent each time." },
+  { "id": "D1.3.4-c4", "item": "D1.3.4", "front": "Two defects of `messages = messages[-20:]`?", "back": "It can separate a `tool_result` from its `tool_use`, and it drops the task in the first message." },
+  { "id": "D1.3.4-c5", "item": "D1.3.4", "front": "Exact IDs have to survive a long run. How?", "back": "Write each one to a file when it's found, and read the file before you use them." }
+]

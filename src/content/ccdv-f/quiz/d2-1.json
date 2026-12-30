@@ -1,0 +1,814 @@
+[
+  {
+    "id": "D2.1.1-q1",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "A recipe assistant runs this code after each call:\n\n```python\nreply = response.content[0].text\nhistory.append({\"role\": \"assistant\", \"content\": reply})\n```\n\nIt worked for weeks. After a move to a model that thinks by default, the first line raises an `AttributeError`. The assistant will also get tools next month. Which change repairs the crash and is right for the following turns too?",
+    "options": [
+      {
+        "text": "Read `response.content[-1].text` for the display, and append that text to the history as the assistant turn.",
+        "correct": false,
+        "why": "The last block can be a `tool_use`, which has no text. And a text-only history loses the thinking and tool blocks."
+      },
+      {
+        "text": "Join the blocks of type `text` for the display, and append the whole `response.content` list to the history.",
+        "correct": true,
+        "why": "Selecting by type doesn't depend on the position, and the complete list keeps the blocks that later requests need."
+      },
+      {
+        "text": "Remove the first block when its type is `thinking`, then store and display the remaining list as before.",
+        "correct": false,
+        "why": "The next request then lacks the thinking block, and the code breaks again as soon as a tool call appears."
+      },
+      {
+        "text": "Wrap the line in `try`/`except`, and repeat the request until the first block of the answer is a text block.",
+        "correct": false,
+        "why": "The response is correct as it is. Repeating it costs money and normally gives the same order of blocks."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.1-q2",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "A service calls the Messages API over plain HTTP, without an SDK. A pull request changes only the header `anthropic-version`, from `2023-06-01` to `2026-10-21`. In staging, each call now fails:\n\n```text\n400 invalid_request_error   request keys: model, max_tokens, temperature, system, messages\n```\n\nThe service has always sent `\"temperature\": 1.0`, the former default. What is the right correction?",
+    "options": [
+      {
+        "text": "Delete `temperature` from the request, and describe the style that you want in the prompt.",
+        "correct": true,
+        "why": "This API version removed the sampling parameters. Any value is rejected, also the former default."
+      },
+      {
+        "text": "Set `temperature` to `0.0`, since the new version accepts only deterministic sampling for its models.",
+        "correct": false,
+        "why": "The parameter itself is gone, so another value fails in the same way."
+      },
+      {
+        "text": "Move `temperature` into `output_config`, where the new version collects the settings for the output.",
+        "correct": false,
+        "why": "`output_config` has effort and format. No sampling parameter was moved there."
+      },
+      {
+        "text": "Retry with backoff, because the servers need some time until they know the new version header.",
+        "correct": false,
+        "why": "A 400 describes the request. The same request fails at each attempt."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.1-q3",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "A support app uses a model that accepts `system` messages inside the conversation. When a customer upgrades, the app adds such a message. This request returns a 400:\n\n| # | role | content |\n|---|---|---|\n| 0 | user | \"Can I export my data?\" |\n| 1 | assistant | `tool_use` toolu_7 |\n| 2 | system | \"The customer is now on the Pro plan.\" |\n| 3 | user | `tool_result` for toolu_7 |\n\nWhat do you change?",
+    "options": [
+      {
+        "text": "Merge the sentence into the content of the `tool_result`, so that the message list has only two roles.",
+        "correct": false,
+        "why": "It would be accepted, but the statement of the operator would then count as data from a tool."
+      },
+      {
+        "text": "Send the sentence as an assistant message at index 2, because an assistant turn may follow another one.",
+        "correct": false,
+        "why": "Something still stands between the tool call and its result, and Claude would seem to have said it."
+      },
+      {
+        "text": "Repeat the `tool_use` block in message 3 in front of its result, so that both are found side by side.",
+        "correct": false,
+        "why": "A `tool_use` block isn't allowed in a user message."
+      },
+      {
+        "text": "Put the `system` message after message 3, so that the result directly follows the tool call.",
+        "correct": true,
+        "why": "The result must come in the next message after the call, and a `system` message may follow a user turn with results."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.1-q4",
+    "item": "D2.1.1",
+    "kind": "single",
+    "stem": "A translation service marks its system prompt with `\"cache_control\": {\"type\": \"ephemeral\"}`. The prompt has 640 tokens and never changes; there are no tools. The model in use caches prefixes from 1,024 tokens. Ten calls within one minute all report:\n\n```json\n{\"input_tokens\": 702, \"cache_creation_input_tokens\": 0, \"cache_read_input_tokens\": 0, \"output_tokens\": 180}\n```\n\nHow do you explain the record?",
+    "options": [
+      {
+        "text": "The calls follow each other too quickly, so that no entry is ready when the next request arrives.",
+        "correct": false,
+        "why": "Then at least the first call would show a write in `cache_creation_input_tokens`."
+      },
+      {
+        "text": "The marker belongs on the user message; on a system block the API accepts it but doesn't use it.",
+        "correct": false,
+        "why": "System blocks are a normal place for a marker."
+      },
+      {
+        "text": "The prefix is below the minimum length, so the API processes it without caching and without an error.",
+        "correct": true,
+        "why": "Prefixes that are too short are silently not cached. Both cache fields then stay at 0."
+      },
+      {
+        "text": "The entry was written by an earlier process, and reads by other processes aren't shown in `usage`.",
+        "correct": false,
+        "why": "A read is always reported in `cache_read_input_tokens`, regardless of who wrote the entry."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.1-q5",
+    "item": "D2.1.1",
+    "kind": "multi",
+    "stem": "A legal research tool rebuilds its history from a database and sends it with `anthropic-version: 2026-10-21`. The API answers with a 400. The history looks like this:\n\n| # | role | blocks |\n|---|---|---|\n| 0 | user | `document` (PDF) with citations enabled, `text` |\n| 1 | assistant | `text` with `citations` |\n| 2 | user | `text` copied from message 1 with its `citations` list, then `text` \"Is this still valid?\" |\n| 3 | assistant | `document` (PDF of a judgment), `text` |\n| 4 | user | `text` |\n\nWhich changes are necessary? Choose two.",
+    "options": [
+      {
+        "text": "In message 2, send the quoted passage as plain text without the `citations` list.",
+        "correct": true,
+        "why": "In this version, a user text block with non-empty citations is rejected."
+      },
+      {
+        "text": "In message 3, take the `document` out of the assistant turn and put it in a user turn.",
+        "correct": true,
+        "why": "In this version, a document may not stand directly in an assistant message."
+      },
+      {
+        "text": "In message 1, remove the `citations` from the assistant text before you send it back.",
+        "correct": false,
+        "why": "Citations in assistant text are valid. That's where the API creates them."
+      },
+      {
+        "text": "In message 0, place the `text` in front of the `document`, as the order is checked.",
+        "correct": false,
+        "why": "The order isn't checked here, and documents before the question are the recommended order."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q1",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "A travel planner lets Claude call `get_train`, `get_hotel` and `get_weather` in one turn. The handler code:\n\n```python\nfor block in tool_calls:\n    try:\n        results.append(as_result(block.id, run(block)))\n    except ServiceDown:\n        log.warning(\"skipped %s\", block.name)\nmessages.append({\"role\": \"user\", \"content\": results})\n```\n\nWhen the weather service is down, the next request returns a 400. What is the best correction?",
+    "options": [
+      {
+        "text": "In the `except` branch, remove the call to `get_weather` from the stored assistant message, so that the counts agree.",
+        "correct": false,
+        "why": "This changes what Claude said. Claude doesn't learn that the weather is missing, and an edited turn can be rejected."
+      },
+      {
+        "text": "In the `except` branch, wait and call the service again until it answers, since the turn needs all three of the values.",
+        "correct": false,
+        "why": "An outage can last for hours. The conversation would hang instead of going on with two results."
+      },
+      {
+        "text": "Set `disable_parallel_tool_use`, so that a failed service affects only a turn that contains one single tool call.",
+        "correct": false,
+        "why": "The single failed call would still have no result, so the 400 remains."
+      },
+      {
+        "text": "In the `except` branch, append a `tool_result` for this id with `is_error` set to true and a short explanation.",
+        "correct": true,
+        "why": "Each call needs a result. Claude can then plan with the train and the hotel and mention the missing weather."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q2",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "A warehouse bot sends this message after two tool calls:\n\n```json\n{\n  \"role\": \"user\",\n  \"content\": [\n    {\"type\": \"text\", \"text\": \"Results as of 14:05:\"},\n    {\"type\": \"tool_result\", \"tool_use_id\": \"toolu_1\", \"content\": \"38 units\"},\n    {\"type\": \"tool_result\", \"tool_use_id\": \"toolu_2\", \"content\": \"aisle 12\"}\n  ]\n}\n```\n\nThe API reports that `tool_use` ids have no `tool_result` immediately after them. Both ids are correct. What is the defect?",
+    "options": [
+      {
+        "text": "The text stands before the results. The `tool_result` blocks must be the first blocks of the message.",
+        "correct": true,
+        "why": "The results have to come first. The time can go into the content of a result."
+      },
+      {
+        "text": "The two results share one message. Each `tool_result` needs a user message of its own after the call.",
+        "correct": false,
+        "why": "It's the other way round: all results of a turn belong in one user message."
+      },
+      {
+        "text": "The results are plain strings. The `content` of a `tool_result` must be a list of typed content blocks.",
+        "correct": false,
+        "why": "A string is a valid content for a result."
+      },
+      {
+        "text": "The field `is_error` is missing. Without it, the API can't assign the results to their two tool calls.",
+        "correct": false,
+        "why": "The field is optional, and the assignment uses `tool_use_id`."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q3",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "A market analyst app offers Anthropic's web search and its own tool `save_note`. One response has `stop_reason: \"tool_use\"` and these blocks:\n\n1. `server_tool_use` id `srvtoolu_5`, web search\n2. `web_search_tool_result` for `srvtoolu_5`\n3. `tool_use` id `toolu_8`, `save_note`\n\nThe app looks for all ids and sends back one `tool_result` for `srvtoolu_5` and one for `toolu_8`. The API rejects the request. What should the next user message contain?",
+    "options": [
+      {
+        "text": "A `web_search_tool_result` for `srvtoolu_5`, copied from the response, and a `tool_result` for `toolu_8`.",
+        "correct": false,
+        "why": "The search result already stands in the assistant turn that you send back. It isn't sent by the user a second time."
+      },
+      {
+        "text": "Only the `tool_result` for `toolu_8`, after the complete assistant turn with its three blocks.",
+        "correct": true,
+        "why": "The web search ran at Anthropic and already has its result. Only the client tool waits for your answer."
+      },
+      {
+        "text": "Only the text \"continue\", because a turn with a server tool is continued by the API on its own.",
+        "correct": false,
+        "why": "`save_note` is your tool. Without its result the turn can't go on."
+      },
+      {
+        "text": "Both results as before, but in two user messages, so that server and client tools stay separate.",
+        "correct": false,
+        "why": "A `tool_result` for a server tool is wrong in any message."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q4",
+    "item": "D2.1.2",
+    "kind": "single",
+    "stem": "To save tokens, a coding tutor sends only `history[-12:]`. Most requests work. About one in six fails with a 400 that names a `tool_result` without a matching `tool_use`. All failing requests start with a user message that contains results. What do you change?",
+    "options": [
+      {
+        "text": "Raise the window from 12 to 20 messages, so that the tool calls of the last rounds are always included.",
+        "correct": false,
+        "why": "The cut can fall between a call and its result at any length. Only the position moves."
+      },
+      {
+        "text": "Convert old results into user text, so that the API no longer checks if a call belongs to them.",
+        "correct": false,
+        "why": "It hides the check, and tool data turns into words of the user."
+      },
+      {
+        "text": "Cut only between complete rounds, so that a call and its results are kept or dropped together.",
+        "correct": true,
+        "why": "The pair is one unit. If the cut falls in front of a normal user message, no result stands alone."
+      },
+      {
+        "text": "Repeat the request with backoff, since five of six requests of the same kind are accepted.",
+        "correct": false,
+        "why": "The failing list is invalid each time. The rate depends on where the cut falls."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.2-q5",
+    "item": "D2.1.2",
+    "kind": "multi",
+    "stem": "Review of a home-made tool loop:\n\n```python\nresp = client.messages.create(model=M, max_tokens=2000, tools=TOOLS, messages=msgs)\nwhile resp.stop_reason == \"tool_use\":\n    msgs.append({\"role\": \"assistant\", \"content\": text_of(resp)})\n    msgs.append({\"role\": \"user\", \"content\": [result(b) for b in calls_of(resp)]})\n    resp = client.messages.create(model=M, max_tokens=2000, messages=msgs)\n```\n\n`text_of` returns only the text. `result` builds a correct `tool_result` block. Which two defects must be repaired? Choose two.",
+    "options": [
+      {
+        "text": "The results of all calls share one user message, although each call needs its own message.",
+        "correct": false,
+        "why": "One message with all results is exactly the required form."
+      },
+      {
+        "text": "The assistant turn is stored as text, so the `tool_use` blocks are missing from the history.",
+        "correct": true,
+        "why": "The results then refer to calls that don't exist in the request. Append `resp.content`."
+      },
+      {
+        "text": "The loop checks `stop_reason`, although only the text shows if Claude wants another tool.",
+        "correct": false,
+        "why": "The stop reason is the reliable signal. Text such as \"I'll look it up\" isn't."
+      },
+      {
+        "text": "The second call leaves out `tools`, although every request must define the tools again.",
+        "correct": true,
+        "why": "The API keeps nothing between requests, so the definitions are part of each one."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q1",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "An app for damage reports sends private photos as base64, 8 MB each after the encoding, and adds four photos per turn. It keeps the whole conversation in `messages`. The request limit of the endpoint is 128 MB. The first turns work; then every request fails with 413 `request_too_large`, although the last message contains only text. Which change removes the cause?",
+    "options": [
+      {
+        "text": "Send the photos as `image` blocks with `image/webp` as media type, which the API stores in compressed form.",
+        "correct": false,
+        "why": "The media type only describes the data. A wrong label compresses nothing and leads to a 400."
+      },
+      {
+        "text": "Catch the 413 and send the request again after a wait, with exponential backoff and at most five attempts.",
+        "correct": false,
+        "why": "The body has the same size at every attempt."
+      },
+      {
+        "text": "Leave out `max_tokens`, so that the space reserved for the answer is available for the images as well.",
+        "correct": false,
+        "why": "The field is required, and it has nothing to do with the size of the body."
+      },
+      {
+        "text": "Upload each photo through the Files API, and refer to it by `file_id` in this and all the later turns.",
+        "correct": true,
+        "why": "The history is sent each time, so the base64 data adds up. An id adds only a few bytes per photo."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q2",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "Claude reads the title block of scanned building plans. The scans have 7,000 × 5,000 px; the model scales images down to 2,576 px on the long side. The large room names are right, but the tiny revision number in the lower right corner is often wrong. The corner measures about 900 × 600 px. What helps most?",
+    "options": [
+      {
+        "text": "Cut out the corner in full resolution, and send it as an additional image with its own label.",
+        "correct": true,
+        "why": "The section is below the limit, so it isn't scaled down, and the small characters keep their pixels."
+      },
+      {
+        "text": "Scan the plans again with 14,000 × 10,000 px, so that more pixels remain after the scaling.",
+        "correct": false,
+        "why": "The result is scaled to the same 2,576 px, and the image would exceed the maximum dimensions."
+      },
+      {
+        "text": "Send the same scan three times in one request, and take the number that Claude reads most often.",
+        "correct": false,
+        "why": "All three copies lose the same detail, and each one costs tokens."
+      },
+      {
+        "text": "Put the plan into a PDF, because its pages are transferred to the model in original resolution.",
+        "correct": false,
+        "why": "PDF pages are converted into images too, and a scan contains no text that could be extracted."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q3",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "Users of a plant app upload pictures. The server sets `media_type` from the file extension. For 4% of the uploads, the API returns a 400 saying that the data isn't of the declared type. All those files are called `….png` and open normally in a browser; they come from one phone app that saves JPEG data under this name. What do you change?",
+    "options": [
+      {
+        "text": "Declare `application/octet-stream` for all uploads, so that the API determines the format of the picture.",
+        "correct": false,
+        "why": "Only the types of the four supported formats are accepted for images."
+      },
+      {
+        "text": "Send the pictures of this phone app in a `document` block, which accepts several formats at once.",
+        "correct": false,
+        "why": "The `document` block is for PDF and plain text, not for photos."
+      },
+      {
+        "text": "Determine the type from the first bytes of the file, and set `media_type` to the detected format.",
+        "correct": true,
+        "why": "The API compares the declaration with the real data. The extension is only a name."
+      },
+      {
+        "text": "Remove the extension from the file name before encoding, so that it can't contradict the content.",
+        "correct": false,
+        "why": "The API doesn't receive the file name in a base64 source. The declared type stays wrong."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.3-q4",
+    "item": "D2.1.3",
+    "kind": "single",
+    "stem": "A request with one PDF fails because it exceeds the context window. Data:\n\n- 250 pages; the limit is 600 pages\n- per page about 2,600 tokens of text and 1,500 tokens for the page image\n- window of the model: 1,000,000 tokens\n- the contract has no tables, drawings or signatures that matter; the question concerns its wording across all chapters\n\nWhich change solves this with one request?",
+    "options": [
+      {
+        "text": "Upload the PDF through the Files API, and refer to its id, so that the pages aren't part of the request.",
+        "correct": false,
+        "why": "The body gets smaller, but Claude still reads each page. The number of tokens is the same."
+      },
+      {
+        "text": "Extract the text on your side, and send it as a plain text `document` without the page images.",
+        "correct": true,
+        "why": "250 × 2,600 = 650,000 tokens fit. The images, which carry no information here, are gone."
+      },
+      {
+        "text": "Split the PDF into five files of 50 pages, and send them as five `document` blocks in the same request.",
+        "correct": false,
+        "why": "The sum stays at about 1,025,000 tokens. The page limit wasn't the problem."
+      },
+      {
+        "text": "Reduce `max_tokens` to 1,000, so that the short answer leaves enough space for the 250 pages.",
+        "correct": false,
+        "why": "The input alone is already larger than the window."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q1",
+    "item": "D2.1.4",
+    "kind": "single",
+    "stem": "A tax helper uses `max_tokens: 800` and `thinking: {\"type\": \"adaptive\"}`. Easy questions are answered. For hard ones the user sees nothing. A log entry of such a case:\n\n```json\n{\n  \"content\": [{\"type\": \"thinking\", \"thinking\": \"\", \"signature\": \"EqQB…\"}],\n  \"stop_reason\": \"max_tokens\",\n  \"usage\": {\"input_tokens\": 1240, \"output_tokens\": 800}\n}\n```\n\nWhat is the cause, and what do you do?",
+    "options": [
+      {
+        "text": "The signature shows that the content was blocked. Rephrase the question before you send it again.",
+        "correct": false,
+        "why": "A signature belongs to each thinking block. A refusal would have the stop reason `refusal`."
+      },
+      {
+        "text": "The empty thinking text shows a transmission error. Repeat the identical request once or twice.",
+        "correct": false,
+        "why": "The text of the thinking can be omitted by design. The same limit would be reached again."
+      },
+      {
+        "text": "The input is too long for this model. Shorten the 1,240 tokens, so that an answer fits in the window.",
+        "correct": false,
+        "why": "1,240 tokens are little for any window, and a full window has its own stop reason."
+      },
+      {
+        "text": "The thinking used up the whole output limit. Raise `max_tokens`, so that thinking and answer both fit.",
+        "correct": true,
+        "why": "Thinking counts in `max_tokens`. All 800 tokens were spent before the first word of the answer."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q2",
+    "item": "D2.1.4",
+    "kind": "single",
+    "stem": "A compliance tool must show users the exact source passages for each statement about a contract, using the citations feature. It must also write the result as JSON with a fixed schema into a database. The team sets citations on the document **and** `output_config.format` in one request and gets a 400. Which design meets both requirements?",
+    "options": [
+      {
+        "text": "Two requests: one with citations for the display, and one with the JSON schema that structures its result.",
+        "correct": true,
+        "why": "The two features can't be combined in one request. Separated, each one keeps its guarantee."
+      },
+      {
+        "text": "One request with the schema, in which a field `quote` takes the role of the citations feature.",
+        "correct": false,
+        "why": "The model writes such a quote itself. The guarantee that the passage exists in the document is lost."
+      },
+      {
+        "text": "One request with citations, and an assistant message that begins with `{`, so that JSON is produced.",
+        "correct": false,
+        "why": "Current models reject prefilling, and there'd be no guarantee for the schema."
+      },
+      {
+        "text": "One request with both, but with `strict: true` in the schema, which permits additional citation fields.",
+        "correct": false,
+        "why": "`strict` belongs to tool definitions. It doesn't lift the incompatibility."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q3",
+    "item": "D2.1.4",
+    "kind": "single",
+    "stem": "An agent with tools builds the assistant turn for its history like this:\n\n```python\nKEEP = {\"text\", \"thinking\", \"tool_use\"}\nturn = [b for b in response.content if b.type in KEEP]\n```\n\nIn production, a small share of the follow-up requests is rejected with a 400 about the thinking of the last assistant message. In all these cases, the original response contained a `redacted_thinking` block. What do you change?",
+    "options": [
+      {
+        "text": "Drop the `thinking` blocks as well, so that only visible content is stored and sent.",
+        "correct": false,
+        "why": "Claude then loses its reasoning in the middle of the tool turn, and the turn stays altered."
+      },
+      {
+        "text": "Turn the `redacted_thinking` block into a text block, so that its data stays available to Claude.",
+        "correct": false,
+        "why": "Its content is encrypted. As text it's useless, and the turn is changed again."
+      },
+      {
+        "text": "Append `response.content` without a filter, so that all blocks go back in their original order.",
+        "correct": true,
+        "why": "Thinking blocks of both types must return unchanged. A list of allowed types also fails for each new type."
+      },
+      {
+        "text": "Switch thinking off for the follow-up request, so that the API no longer checks the earlier blocks.",
+        "correct": false,
+        "why": "The setting should stay the same during a tool turn, and several models don't accept switching it off."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q4",
+    "item": "D2.1.4",
+    "kind": "single",
+    "stem": "A team changes only the model ID, from a 4.5 model to a much newer one. The request contains:\n\n```json\n{\"max_tokens\": 16000, \"thinking\": {\"type\": \"enabled\", \"budget_tokens\": 8000}}\n```\n\nThe answer is a 400: this type of thinking isn't supported by the model. The tasks are difficult, and the team wants to keep control of cost and depth. What is the right request for the new model?",
+    "options": [
+      {
+        "text": "Keep `enabled`, and lower `budget_tokens` until the value lies within the range that the new model accepts.",
+        "correct": false,
+        "why": "The type is rejected, not the number."
+      },
+      {
+        "text": "Use `{\"type\": \"adaptive\"}`, and control the depth through `effort` in `output_config`.",
+        "correct": true,
+        "why": "Newer models decide themselves how much they think. Effort is the control for depth and cost."
+      },
+      {
+        "text": "Remove `thinking`, and ask in the prompt for reasoning in tags that your code cuts out of the answer.",
+        "correct": false,
+        "why": "It rebuilds by hand what the model offers, and it puts the reasoning into the visible answer."
+      },
+      {
+        "text": "Keep the request, and add a beta header, since the older type of thinking now counts as experimental.",
+        "correct": false,
+        "why": "No header brings the removed type back for these models."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.4-q5",
+    "item": "D2.1.4",
+    "kind": "multi",
+    "stem": "The API rejects a request because of this schema in `output_config.format`:\n\n```json\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"status\": {\"type\": \"string\", \"enum\": [\"paid\", \"open\", \"unknown\"]},\n    \"due_date\": {\"type\": [\"string\", \"null\"]},\n    \"total\": {\"type\": \"number\", \"minimum\": 0}\n  },\n  \"required\": [\"status\", \"due_date\", \"total\"]\n}\n```\n\nWhich two changes make it valid? Choose two.",
+    "options": [
+      {
+        "text": "Remove `null` from `due_date`, because a required field can't be nullable.",
+        "correct": false,
+        "why": "Required and nullable is allowed, and it's the usual way to say \"not found\"."
+      },
+      {
+        "text": "Add `\"additionalProperties\": false` to the object that describes the invoice.",
+        "correct": true,
+        "why": "Each object in the schema needs this line."
+      },
+      {
+        "text": "Remove `minimum` from `total`, and check the value in your own code instead.",
+        "correct": true,
+        "why": "Numeric limits aren't supported in the schema. The rule belongs in the code after parsing."
+      },
+      {
+        "text": "Replace the `enum` in `status` by a description that lists the three values.",
+        "correct": false,
+        "why": "Enums are supported, and they are stronger than a description."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q1",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "A research assistant uses only Anthropic's web search. For broad questions, users receive a text that breaks off after \"Next I'll compare the figures for\". The log of these cases:\n\n```text\nstop_reason=pause_turn  output_tokens=2210 / max_tokens=16000  blocks: text, server_tool_use, result, … , text\n```\n\nWhat does the app have to do when it sees this response?",
+    "options": [
+      {
+        "text": "Append the assistant content, add a user message \"Please continue\", and send the request without tools.",
+        "correct": false,
+        "why": "A new user message interrupts the paused turn, and without tools Claude can't finish the search."
+      },
+      {
+        "text": "Discard the response, and send the original question again with a considerably higher `max_tokens`.",
+        "correct": false,
+        "why": "Only 2,210 of 16,000 tokens were used. The searches would be paid for twice."
+      },
+      {
+        "text": "Append the assistant content unchanged, and send the request again with the same tools and nothing else.",
+        "correct": true,
+        "why": "`pause_turn` means that the loop of the server tools has paused. Claude continues from this point."
+      },
+      {
+        "text": "Execute the search queries from the `server_tool_use` blocks, and send back their results.",
+        "correct": false,
+        "why": "Server tools run at Anthropic, and their results already stand in the response."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q2",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "An accounting agent proposes transfers with the tool `create_transfer`, which needs `iban`, `amount` and `reference`. One response:\n\n```json\n{\n  \"stop_reason\": \"max_tokens\",\n  \"content\": [\n    {\"type\": \"text\", \"text\": \"I'll prepare the transfer.\"},\n    {\"type\": \"tool_use\", \"id\": \"toolu_3\", \"name\": \"create_transfer\", \"input\": {\"iban\": \"DE89…\", \"amount\": 12}}\n  ]\n}\n```\n\nThe invoice says 1,250.00. How should the code react?",
+    "options": [
+      {
+        "text": "Don't execute the call. Repeat the request with a higher `max_tokens`, so that the input is complete.",
+        "correct": true,
+        "why": "The limit cut the response inside the tool input. Also the amount may be only the first digits."
+      },
+      {
+        "text": "Execute the call, but fill in the missing `reference` from the invoice data that the app already has.",
+        "correct": false,
+        "why": "The amount is damaged as well. Not only the visibly missing field is unreliable."
+      },
+      {
+        "text": "Return a `tool_result` with `is_error`, which says that the field `reference` is missing from the input.",
+        "correct": false,
+        "why": "Claude didn't forget the field. With the same limit, the next attempt is cut off as well."
+      },
+      {
+        "text": "Append the response, and ask Claude in a user message to continue the input after the amount.",
+        "correct": false,
+        "why": "A cut tool call can't be continued, and the call would have no result in the next message."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q3",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "A job translates patents and writes the text to a file whenever the HTTP status is 200. One file contains only two of ten paragraphs. The log of this call:\n\n```json\n{\"status\": 200, \"max_tokens\": 8000, \"output_tokens\": 410,\n \"stop_reason\": \"refusal\", \"stop_details\": {\"type\": \"refusal\", \"category\": \"bio\"}}\n```\n\nHow should the job treat such a response?",
+    "options": [
+      {
+        "text": "Keep the two paragraphs, and ask in a new user message for a translation of the eight that are missing.",
+        "correct": false,
+        "why": "After a refusal, partial output is to be discarded. Asking the same model to go on meets the same decision."
+      },
+      {
+        "text": "Repeat the request with a higher `max_tokens`, because the text broke off before it reached its end.",
+        "correct": false,
+        "why": "410 of 8,000 tokens were used. A limit that was reached shows the stop reason `max_tokens`."
+      },
+      {
+        "text": "Store the file as finished, but mark it as short, since a status of 200 confirms a complete response.",
+        "correct": false,
+        "why": "The status says that the request was processed. Only the stop reason says how the text ended."
+      },
+      {
+        "text": "Discard the partial text, and route the patent to a permitted fallback model or to a human translator.",
+        "correct": true,
+        "why": "A refusal can end a response partway, with status 200. The fragment isn't a result, so the document needs another path."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q4",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "A writing tool sends long manuscripts to a model with a window of 200,000 tokens. One answer ends in the middle of a paragraph:\n\n```json\n{\"stop_reason\": \"model_context_window_exceeded\", \"usage\": {\"input_tokens\": 188400, \"output_tokens\": 11600}}\n```\n\nThe request had `max_tokens: 32000`. A colleague wants to raise it to 64,000. What do you answer?",
+    "options": [
+      {
+        "text": "Right, and thinking should be turned off too, as it doesn't count toward the limit that was reached.",
+        "correct": false,
+        "why": "Thinking is output and fills the window like any other text. And the limit of 32,000 wasn't reached."
+      },
+      {
+        "text": "It has no effect, because the window is full. Send less input, or work through the manuscript in parts.",
+        "correct": true,
+        "why": "188,400 + 11,600 = 200,000. Only a smaller input, or a larger window, leaves room for more output."
+      },
+      {
+        "text": "Right, because the answer stopped at 11,600 tokens, and the reserved output has to be larger than that.",
+        "correct": false,
+        "why": "11,600 is far below 32,000. The output limit played no role."
+      },
+      {
+        "text": "It isn't necessary. Repeat the same request, because the length of an answer varies between two calls.",
+        "correct": false,
+        "why": "The input leaves only 11,600 tokens each time. A complete long answer can't fit."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.5-q5",
+    "item": "D2.1.5",
+    "kind": "single",
+    "stem": "A documentation generator sets `stop_sequences: [\"##\"]`, because an old prompt used this mark at the end. With the new prompt, Claude writes Markdown. Many pages now consist only of an introduction:\n\n```json\n{\"stop_reason\": \"stop_sequence\", \"stop_sequence\": \"##\", \"usage\": {\"output_tokens\": 94}}\n```\n\nWhich correction fits the cause?",
+    "options": [
+      {
+        "text": "Append the introduction as an assistant turn, and let Claude continue until `end_turn` is returned.",
+        "correct": false,
+        "why": "Each following heading stops the output again, so a page would need many calls."
+      },
+      {
+        "text": "Raise `max_tokens`, so that the pages have enough space for all sections after the introduction.",
+        "correct": false,
+        "why": "The output ended after 94 tokens because of the sequence, not because of the limit."
+      },
+      {
+        "text": "Remove the stop sequence, or choose a mark that can't occur in the Markdown of a page.",
+        "correct": true,
+        "why": "`##` is the beginning of a heading of the second level. The first one ends the output."
+      },
+      {
+        "text": "Treat `stop_sequence` like an error, and send the request again with a short pause in between.",
+        "correct": false,
+        "why": "The API does what the request asks for. The repetition stops at the same place."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q1",
+    "item": "D2.1.6",
+    "kind": "multi",
+    "stem": "A publisher has four jobs. Nothing prohibits storing data at the provider. Which two belong in the Message Batches API? Choose two.\n\n| Job | Description |\n|---|---|\n| P | Tag 60,000 archive articles; the new search goes live next week |\n| Q | Suggest a headline while the editor is typing |\n| R | An agent that checks a claim in up to 12 steps with the publisher's own tools |\n| S | Score 3,000 test answers each night; the report is read at 9 a.m. the day after next |",
+    "options": [
+      {
+        "text": "P, because the articles are independent of each other, and the deadline is days away.",
+        "correct": true,
+        "why": "Large, independent and not urgent: half the price, and separate rate limits."
+      },
+      {
+        "text": "Q, because many small requests are combined, which shortens the wait for each editor.",
+        "correct": false,
+        "why": "A batch can take up to 24 hours. It never makes a single request faster."
+      },
+      {
+        "text": "R, because the 12 steps can be submitted as 12 entries that are processed in order.",
+        "correct": false,
+        "why": "Entries are independent. Each step needs the tool result of the one before."
+      },
+      {
+        "text": "S, because the scores don't depend on each other, and more than a day is available.",
+        "correct": true,
+        "why": "Nobody waits, and even the full window of 24 hours ends before the report is read."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q2",
+    "item": "D2.1.6",
+    "kind": "single",
+    "stem": "A developer submits 5,000 requests as a batch. The creation succeeds. After 40 minutes the status is `ended`, with `errored: 5000`. Each entry has the same `invalid_request_error`: a tool definition lacks a required field. The code that builds the entries is used only for this job. How can the team find such a defect in seconds next time?",
+    "options": [
+      {
+        "text": "Send the `params` of one entry to the Messages API before the whole batch is submitted.",
+        "correct": true,
+        "why": "The parameters of a batch are checked only during processing. A live call shows the same error at once."
+      },
+      {
+        "text": "Read `request_counts` immediately after the creation, since invalid entries are counted there first.",
+        "correct": false,
+        "why": "The entries aren't checked at creation. The counts are filled in as processing goes on."
+      },
+      {
+        "text": "Split the job into 50 batches with 100 entries each, so that the first one ends sooner.",
+        "correct": false,
+        "why": "Processing time isn't guaranteed even for small batches, and all 50 would contain the defect."
+      },
+      {
+        "text": "Set a `custom_id` with the name of the tool, so that the API can reject the entry when it's submitted.",
+        "correct": false,
+        "why": "The id serves to match the results. The API doesn't interpret it."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q3",
+    "item": "D2.1.6",
+    "kind": "single",
+    "stem": "A hospital group wants to summarize 20,000 reports over a weekend. Its contract demands zero data retention at the model provider for all patient data; the Messages API is covered by the agreement. The project manager suggests a batch because of the 50% discount. What do you recommend?",
+    "options": [
+      {
+        "text": "The batch, if the job deletes the results directly after the download, so that nothing remains stored.",
+        "correct": false,
+        "why": "Inputs and outputs are stored until then. Deleting later isn't the same as no retention."
+      },
+      {
+        "text": "The batch, but with the reports uploaded through the Files API, so that the entries contain only ids.",
+        "correct": false,
+        "why": "The Files API stores the reports too, and it isn't covered by such an agreement either."
+      },
+      {
+        "text": "The Messages API with streaming, since only streamed answers are exempt from storage at the provider.",
+        "correct": false,
+        "why": "Streaming is a form of delivery. It doesn't decide what is stored."
+      },
+      {
+        "text": "The Messages API with a queue that keeps the calls below the rate limit during the weekend.",
+        "correct": true,
+        "why": "Batches have to store data and aren't eligible. A queue does the work in time, without the discount."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q4",
+    "item": "D2.1.6",
+    "kind": "single",
+    "stem": "A batch with 8,000 product descriptions has ended: `succeeded: 8000`, all others 0. The import job writes each text into the shop. A day later, about 600 descriptions are found that stop in the middle of a sentence; all of them belong to products with long data sheets. What was missing in the import job?",
+    "options": [
+      {
+        "text": "A check of `processing_status`, as the job started while some of the entries were still being generated.",
+        "correct": false,
+        "why": "The batch had ended, and results are available only then."
+      },
+      {
+        "text": "A check of the `stop_reason` of each message, and a second run with more `max_tokens` for the cut ones.",
+        "correct": true,
+        "why": "`succeeded` says only that a message exists. A text that was cut at the limit is one as well."
+      },
+      {
+        "text": "A comparison of the `custom_id`, because descriptions were assigned to products in the wrong order.",
+        "correct": false,
+        "why": "Then complete texts would stand at the wrong products. Here the texts are cut off."
+      },
+      {
+        "text": "A retry for `expired` entries, since the long data sheets didn't finish within the 24 hours.",
+        "correct": false,
+        "why": "No entry expired, and an expired entry has no text at all."
+      }
+    ]
+  },
+  {
+    "id": "D2.1.6-q5",
+    "item": "D2.1.6",
+    "kind": "single",
+    "stem": "All 12,000 entries of a batch begin with the same system prompt of 18,000 tokens, marked with `cache_control` and the default lifetime of five minutes. The batch runs for 50 minutes. Of the prefix tokens, only 35% are read from the cache; the others are written again and again. Which change is most likely to raise the share?",
+    "options": [
+      {
+        "text": "Put the marker on the last user message of each entry, so that a longer part of it can be cached.",
+        "correct": false,
+        "why": "The user text differs in each entry. Then each entry writes a prefix that nobody reads."
+      },
+      {
+        "text": "Set four markers in the system prompt, so that each entry has four chances to find the prefix.",
+        "correct": false,
+        "why": "The prefix is identical in all entries. More markers don't make an entry live longer."
+      },
+      {
+        "text": "Use the lifetime of one hour for the marker, so that entries processed later still find the prefix.",
+        "correct": true,
+        "why": "In a batch, matching entries can run many minutes apart. The longer lifetime bridges these gaps."
+      },
+      {
+        "text": "Sort the entries by length, so that the API processes them in this order and one after the other.",
+        "correct": false,
+        "why": "The order of processing isn't guaranteed, and entries run at the same time."
+      }
+    ]
+  }
+]

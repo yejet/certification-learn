@@ -1,0 +1,17 @@
+[
+ {"id": "D4.2.1-c1", "item": "D4.2.1", "front": "How do you prove a hallucination in a trace?", "back": "Look for the claim's source in the messages and tool results. No source: hallucination. A wrong source: data defect, and the model was faithful to it."},
+ {"id": "D4.2.1-c2", "item": "D4.2.1", "front": "\"I'll book that for you now.\" with `end_turn` and no `tool_use`. Which mode?", "back": "Under-acting: it announced the action and ended its turn."},
+ {"id": "D4.2.1-c3", "item": "D4.2.1", "front": "Two kinds of refusal: how do they differ in the response?", "back": "Classifier: `stop_reason: \"refusal\"`, with `stop_details`. In the model's own words: ordinary text with `end_turn` and no field that marks it."},
+ {"id": "D4.2.1-c4", "item": "D4.2.1", "front": "A trace shows five symptoms. Where do you begin?", "back": "At the first wrong step. Later ones are often consequences."},
+ {"id": "D4.2.1-c5", "item": "D4.2.1", "front": "Same question, different answers. What do you compare first?", "back": "The complete request bodies, for example by hash. Different: look for the difference in your code. Equal: variation, often because a rule leaves the case open."},
+ {"id": "D4.2.2-c1", "item": "D4.2.2", "front": "The raw response is right and the screen is wrong. Integration or model?", "back": "Integration: parser, stream handler, storage or display."},
+ {"id": "D4.2.2-c2", "item": "D4.2.2", "front": "Empty answer, `stop_reason: \"max_tokens\"`, `thinking_tokens` close to `output_tokens`. Cause?", "back": "Thinking used up `max_tokens`. Raise the limit or lower the effort."},
+ {"id": "D4.2.2-c3", "item": "D4.2.2", "front": "Why is `response.content[0].text` a defect?", "back": "The first block can be `thinking` or `tool_use`. Select blocks by `type`."},
+ {"id": "D4.2.2-c4", "item": "D4.2.2", "front": "You replay the logged request ten times: always right. Production was wrong. Where's the fault?", "back": "Probably in your code after the response, or the production request wasn't the one you replayed."},
+ {"id": "D4.2.2-c5", "item": "D4.2.2", "front": "Empty response with `end_turn` right after a tool result. Typical cause in your code?", "back": "Text added after the `tool_result` blocks in the same user message. Send only the tool results."},
+ {"id": "D4.2.3-c1", "item": "D4.2.3", "front": "Which failures does a plain retry fix?", "back": "Transient errors and random variation. Not truncation, refusal, a missing history or wrong data."},
+ {"id": "D4.2.3-c2", "item": "D4.2.3", "front": "`stop_reason: \"max_tokens\"` and the last block is `tool_use`. What do you do?", "back": "Don't run it: the arguments may be incomplete. Send the request again with a higher `max_tokens`."},
+ {"id": "D4.2.3-c3", "item": "D4.2.3", "front": "A request gets `stop_reason: \"refusal\"`. Why doesn't backoff help?", "back": "The content is the cause, not load. The same model usually declines it again. Use a fallback model, or change or remove the declined content."},
+ {"id": "D4.2.3-c4", "item": "D4.2.3", "front": "A tool times out and returns `[]`. What should it return?", "back": "A `tool_result` with `is_error: true` and a text that says what failed. `[]` means \"there's nothing\"."},
+ {"id": "D4.2.3-c5", "item": "D4.2.3", "front": "Why change only one thing per fix?", "back": "Otherwise you don't know which change worked, and you may keep paying for the useless one."}
+]

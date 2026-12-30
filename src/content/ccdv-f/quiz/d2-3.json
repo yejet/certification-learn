@@ -1,0 +1,394 @@
+[
+  {
+    "id": "D2.3.1-q1",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "A developer starts `claude` without flags in the root of a repository. No managed settings exist, and `ANTHROPIC_MODEL` isn't set.\n\n| Place | Value |\n|---|---|\n| `~/.claude/settings.json` | `\"model\": \"haiku\"` |\n| `.claude/settings.json` | `\"model\": \"claude-sonnet-5-6\"` |\n| `.claude/settings.local.json` | `\"model\": \"claude-opus-5-6\"` |\n| Shell | `ANTHROPIC_DEFAULT_MODEL=claude-opus-5-5` |\n\nWhich model does a new session use?",
+    "options": [
+      {
+        "text": "`claude-sonnet-5-6`, because the committed file of the project applies to everyone who works in it.",
+        "correct": false,
+        "why": "Everyone gets it as a default, but the project-local file has a higher level."
+      },
+      {
+        "text": "`claude-opus-5-5`, because a variable from the shell is stronger than each of the settings files.",
+        "correct": false,
+        "why": "That's true for `ANTHROPIC_MODEL`. The `DEFAULT` variable applies only if no file sets a model."
+      },
+      {
+        "text": "`claude-opus-5-6`, because the project-local file stands above the shared file and the user file.",
+        "correct": true,
+        "why": "The order is managed, command line, local, shared project, user. A single value is taken from the highest level."
+      },
+      {
+        "text": "`haiku`, because the personal file of the user is read last and replaces the values before it.",
+        "correct": false,
+        "why": "The user file is the lowest level. The order of reading isn't what decides."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.1-q2",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "A repository has this structure:\n\n```text\nshop/CLAUDE.md               \"Use pnpm\"\nshop/.claude/settings.json   hook: run the linter after each edit\nshop/api/\n```\n\nA developer starts Claude Code in `shop/api/`. Claude uses pnpm, but the linter never runs. `/status` doesn't list shared project settings. There's no error. What is the reason?",
+    "options": [
+      {
+        "text": "`CLAUDE.md` is also loaded from parent directories, but the shared settings file only from the start directory.",
+        "correct": true,
+        "why": "Starting in `shop/` repairs it, or a settings file in `shop/api/.claude/`."
+      },
+      {
+        "text": "Hooks have to be registered in `CLAUDE.md`; a hook in a settings file is only a suggestion for the developer.",
+        "correct": false,
+        "why": "It's the reverse. Hooks belong in settings files, and `CLAUDE.md` contains only text for Claude."
+      },
+      {
+        "text": "The hook contradicts the rule about pnpm, and in a conflict the content of `CLAUDE.md` replaces the settings.",
+        "correct": false,
+        "why": "Both are separate mechanisms. Text in `CLAUDE.md` can't switch off a hook."
+      },
+      {
+        "text": "Settings in parent directories are loaded only when Claude reads a file there, as with nested instructions.",
+        "correct": false,
+        "why": "Loading on demand exists for `CLAUDE.md` in subdirectories, not for the settings of a parent directory."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.1-q3",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "Your plugin `month-end` calls a tool from the plugin `ledger-sync`. Its manifest contains `\"dependencies\": [\"ledger-sync\"]`. Yesterday, `ledger-sync` 3.0.0 renamed the tool, and `month-end` is broken for all users who updated. The repository of `ledger-sync` has tags such as `ledger-sync--v2.3.0`, `--v2.4.1` and `--v3.0.0`. You need at least 2.3.0 and want to receive further compatible releases. Which entry do you publish?",
+    "options": [
+      {
+        "text": "`{\"name\": \"ledger-sync\", \"version\": \">=2.3.0\"}`",
+        "correct": false,
+        "why": "This range also accepts 3.0.0, the release that renamed the tool."
+      },
+      {
+        "text": "`{\"name\": \"ledger-sync\", \"version\": \"=2.3.0\"}`",
+        "correct": false,
+        "why": "It fixes one version. Compatible releases such as 2.4.1 would never arrive."
+      },
+      {
+        "text": "`{\"name\": \"ledger-sync--v2.3.0\", \"version\": \"2\"}`",
+        "correct": false,
+        "why": "The tag isn't the name of the plugin. No plugin with this name exists in the marketplace."
+      },
+      {
+        "text": "`{\"name\": \"ledger-sync\", \"version\": \"^2.3.0\"}`",
+        "correct": true,
+        "why": "It accepts 2.3.0 and everything after it below 3.0.0, and it's resolved with the tags."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.1-q4",
+    "item": "D2.3.1",
+    "kind": "single",
+    "stem": "The committed `.claude/settings.json`:\n\n```json\n{\"model\": \"claude-opus-5-6\", \"permissions\": {\"deny\": [\"Bash(git push *)\"]}}\n```\n\nA developer adds `.claude/settings.local.json`:\n\n```json\n{\"model\": \"claude-haiku-5-5\", \"permissions\": {\"allow\": [\"Bash(git push origin docs-preview)\"]}}\n```\n\nNo other settings exist. What applies in the developer's next session?",
+    "options": [
+      {
+        "text": "Haiku is used, and the push to `docs-preview` runs, because the local file stands above the shared one.",
+        "correct": false,
+        "why": "The higher level decides single values such as `model`. Lists of permission rules are combined."
+      },
+      {
+        "text": "Haiku is used, but the push stays blocked, because the `deny` rule of the shared file still applies.",
+        "correct": true,
+        "why": "The local file wins for the single value `model`. The rule lists are combined, and `deny` is evaluated first."
+      },
+      {
+        "text": "Opus is used, and the push stays blocked, because a committed file can't be changed by a local one.",
+        "correct": false,
+        "why": "The local level stands above the shared one, so its `model` wins. Only managed settings can't be overridden."
+      },
+      {
+        "text": "Opus is used, but the push runs, because the longer pattern is more specific than the one with `*`.",
+        "correct": false,
+        "why": "The order is deny, ask, allow. How specific a rule is doesn't change it, and the local `model` wins."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.1-q5",
+    "item": "D2.3.1",
+    "kind": "multi",
+    "stem": "A developer starts Claude Code in `store/web/`. These files exist:\n\n- `store/CLAUDE.md`\n- `store/web/CLAUDE.local.md`\n- `store/web/checkout/CLAUDE.md`\n- `store/mobile/CLAUDE.md`\n\nNo exclusions are configured. Which files are in the context at the start, before Claude has opened a file? Choose two.",
+    "options": [
+      {
+        "text": "`store/CLAUDE.md`, a file in a directory above the start directory",
+        "correct": true,
+        "why": "Files above the working directory are loaded at the start."
+      },
+      {
+        "text": "`store/web/checkout/CLAUDE.md`, a file below the start directory",
+        "correct": false,
+        "why": "It's added only when Claude reads or edits something in `checkout/`."
+      },
+      {
+        "text": "`store/mobile/CLAUDE.md`, a file in a directory beside the start directory",
+        "correct": false,
+        "why": "Sibling directories aren't on the path from the top to the start directory."
+      },
+      {
+        "text": "`store/web/CLAUDE.local.md`, a personal file in the start directory",
+        "correct": true,
+        "why": "It's loaded like `CLAUDE.md` and is placed after it."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.2-q1",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "An auditor demands: \"No model may change without a commit in our repository.\" You check four places. Which one violates the rule?",
+    "options": [
+      {
+        "text": "A backend service that calls the Messages API with `model=\"claude-opus-5-6\"`, without a date",
+        "correct": false,
+        "why": "From 4.6 on, an ID without a date is a fixed version. The missing date doesn't make it an alias."
+      },
+      {
+        "text": "A nightly script that calls the Messages API with `model=\"claude-haiku-4-5-20251001\"`",
+        "correct": false,
+        "why": "The date names one snapshot. It can be retired, but it isn't exchanged."
+      },
+      {
+        "text": "A review workflow that starts Claude Code with `claude -p … --model sonnet` on each pull request",
+        "correct": true,
+        "why": "The names `opus`, `sonnet` and `haiku` in Claude Code move to newer versions over time."
+      },
+      {
+        "text": "A dev container with `ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5` in its committed file",
+        "correct": false,
+        "why": "The variable fixes what `opus` means there, and its value is in the repository."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.2-q2",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "A customer complains about a loan explanation from three weeks ago. The team can't say how it came about: the prompt is a row in a database that product managers overwrite when they need to, and the log contains only the time and the answer. Which measure makes such cases traceable from now on?",
+    "options": [
+      {
+        "text": "Log the complete answer and the user's question twice, in the application and in the database, for five years.",
+        "correct": false,
+        "why": "The text of the prompt and the model would still be unknown. More copies don't explain an answer."
+      },
+      {
+        "text": "Ask Claude to add a short reason to each answer, which says which instructions it has followed in this case.",
+        "correct": false,
+        "why": "Such a report is generated text. It isn't evidence of the prompt that was really sent."
+      },
+      {
+        "text": "Allow changes to the prompt only at the beginning of a month, and write an e-mail to the team each time.",
+        "correct": false,
+        "why": "The overwritten versions are still lost, and the log can't be matched with one of them."
+      },
+      {
+        "text": "Keep prompts as unchangeable versions in the repository, and log version, model ID and request id per answer.",
+        "correct": true,
+        "why": "With these three facts, the team can find the exact text and model behind each answer."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.2-q3",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "An import job hasn't been changed for a year. Since midnight each call fails:\n\n```text\n404 not_found_error   POST /v1/messages\n```\n\nOther services with the same API key and the same endpoint work; they use a newer model. What is the most probable cause, and what is the right reaction?",
+    "options": [
+      {
+        "text": "The job's model was retired. Test the recommended successor with your cases, and release its ID.",
+        "correct": true,
+        "why": "After the retirement date, requests with the old ID fail with a 404. A successor needs a test first."
+      },
+      {
+        "text": "The key has lost its access to this model. Create a new key with extended rights for the job.",
+        "correct": false,
+        "why": "Missing rights give a 403, and an invalid key gives a 401."
+      },
+      {
+        "text": "The model is overloaded at the moment. Let the job repeat its calls with backoff during the day.",
+        "correct": false,
+        "why": "Overload gives a 529. A 404 for a retired model doesn't go away."
+      },
+      {
+        "text": "The address of the endpoint has changed. Look for the new path in the API reference for the job.",
+        "correct": false,
+        "why": "The other services use the same endpoint successfully."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.2-q4",
+    "item": "D2.3.2",
+    "kind": "single",
+    "stem": "On Monday, a team released a new model together with prompt v8, which had been adapted to it. On Tuesday complaints rise. The on-call engineer sets the model ID back to the old one. The complaints get worse, although the old model worked well with prompt v7 until Sunday. What should the procedure for a rollback look like?",
+    "options": [
+      {
+        "text": "First the prompt goes back, and after 24 hours of observation the model follows, so that the effects stay separate.",
+        "correct": false,
+        "why": "For a day, v7 would run with the new model, again a pair that nobody tested."
+      },
+      {
+        "text": "Prompt, model and schema carry one release number, and a rollback restores this tested combination as a whole.",
+        "correct": true,
+        "why": "The old model with v8 was never evaluated. The unit that worked was the old model with v7."
+      },
+      {
+        "text": "The rollback concerns only the model, but each prompt is written so generally that it works with every model.",
+        "correct": false,
+        "why": "Such a prompt gives up quality, and its effect on each model would still have to be tested."
+      },
+      {
+        "text": "There's no rollback for models. The team corrects v8 on the same day until the number of complaints falls.",
+        "correct": false,
+        "why": "The old model still exists, so the state from Sunday can be restored in minutes."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.3-q1",
+    "item": "D2.3.3",
+    "kind": "single",
+    "stem": "A review job in CI runs `claude -p` and follows the rules in the repository's `CLAUDE.md`. To make it faster and independent of the runner's configuration, a developer adds `--bare`. The job is faster, but the comments no longer respect the team's rules. The advantages of `--bare` should remain. What do you change?",
+    "options": [
+      {
+        "text": "Copy `CLAUDE.md` to `~/.claude/CLAUDE.md` on the runner, since bare mode still reads the personal files.",
+        "correct": false,
+        "why": "Bare mode skips the search for `CLAUDE.md` in general, also in the home directory."
+      },
+      {
+        "text": "Add a hook in `.claude/settings.json` that prints the rules when the session of the review job starts.",
+        "correct": false,
+        "why": "Hooks don't run in bare mode."
+      },
+      {
+        "text": "Raise `--max-turns`, so that Claude has enough steps to look for the rules in the repository by itself.",
+        "correct": false,
+        "why": "Without a hint, Claude doesn't know that it should look for them. It would remain a matter of luck."
+      },
+      {
+        "text": "Pass the rules explicitly to the run, for example as a file with `--append-system-prompt-file`.",
+        "correct": true,
+        "why": "In bare mode, context is given by flags. The rules stay in the repository, and the job stays reproducible."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.3-q2",
+    "item": "D2.3.3",
+    "kind": "single",
+    "stem": "A team commits `\"allow\": [\"Bash(npm run e2e)\"]` to `.claude/settings.json`. On the laptops, Claude now starts the tests without a question. In CI, on a fresh runner for each job, `claude -p` denies the same command, and stderr says that the workspace hasn't been trusted. How do you give the job this permission?",
+    "options": [
+      {
+        "text": "Move the rule to `~/.claude/settings.json` on your laptop, since user rules don't depend on trust.",
+        "correct": false,
+        "why": "Your home directory doesn't exist on the runner."
+      },
+      {
+        "text": "Repeat the run in the same job, because the first one has marked the directory as trusted by then.",
+        "correct": false,
+        "why": "A `-p` run shows no trust dialog and doesn't confirm anything for the next run."
+      },
+      {
+        "text": "Name the command in the job itself, with `--allowedTools \"Bash(npm run e2e)\"` in the call.",
+        "correct": true,
+        "why": "Allow rules from the repository need trust in the folder. A flag comes from the person who defines the job."
+      },
+      {
+        "text": "Write in `CLAUDE.md` that the end-to-end tests are permitted in all environments of the project.",
+        "correct": false,
+        "why": "`CLAUDE.md` informs Claude. It doesn't grant a permission."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.3-q3",
+    "item": "D2.3.3",
+    "kind": "single",
+    "stem": "A pipeline posts the review as a comment with this step: `claude -p \"$PROMPT\" --output-format json | jq -r .result`. On one pull request, the comment is \"API Error: 429 …\". The output was:\n\n```json\n{\"type\": \"result\", \"subtype\": \"success\", \"is_error\": true, \"result\": \"API Error: 429 …\"}\n```\n\nWhich change prevents such comments?",
+    "options": [
+      {
+        "text": "Check `is_error` before `result` is used, and let the step fail or repeat it if the value is true.",
+        "correct": true,
+        "why": "`result` can contain the text of an error, and `is_error` distinguishes it from an answer."
+      },
+      {
+        "text": "Check that `subtype` is `\"success\"`, because this field says whether Claude has delivered an answer.",
+        "correct": false,
+        "why": "The output shows `\"success\"` together with an error, so the check lets it pass."
+      },
+      {
+        "text": "Change to `--output-format text`, because errors don't appear in the output in this format.",
+        "correct": false,
+        "why": "Some errors are printed as the result there too, and the field for the check is missing."
+      },
+      {
+        "text": "Filter comments that begin with \"API Error\", and post an empty comment in place of them.",
+        "correct": false,
+        "why": "It depends on the wording. And an empty comment looks like a review without findings."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.3-q4",
+    "item": "D2.3.3",
+    "kind": "multi",
+    "stem": "A developer begins to use cloud sessions of Claude Code, hosted by Anthropic, with one repository per session. On the laptop everything is configured. Which two parts of the configuration also have an effect in the cloud session? Choose two.",
+    "options": [
+      {
+        "text": "The model choice in the file `~/.claude/settings.json` on the laptop",
+        "correct": false,
+        "why": "The home directory isn't part of the clone."
+      },
+      {
+        "text": "The project's rules in the `CLAUDE.md` that is committed to the repository",
+        "correct": true,
+        "why": "The session works with a fresh clone, and the file is part of it."
+      },
+      {
+        "text": "The personal rules in the ignored file `.claude/settings.local.json`",
+        "correct": false,
+        "why": "Git ignores the file, so the clone doesn't contain it."
+      },
+      {
+        "text": "The `deny` rules in the `.claude/settings.json` that is committed to the repository",
+        "correct": true,
+        "why": "The shared settings come with the clone. Rules that forbid something apply without a trust step."
+      }
+    ]
+  },
+  {
+    "id": "D2.3.3-q5",
+    "item": "D2.3.3",
+    "kind": "single",
+    "stem": "A nightly job checks licenses with a skill from a plugin. For five nights it has been green, and the reports have been very short. The first line of its `stream-json` output shows:\n\n```json\n{\"type\": \"system\", \"subtype\": \"init\", \"plugins\": [],\n \"plugin_errors\": [{\"plugin\": \"license-check\", \"message\": \"dependency version not satisfied: …\"}]}\n```\n\nThe versions are being repaired now. What do you change in the job, so that the next case is noticed in the first night?",
+    "options": [
+      {
+        "text": "Start the job twice per night, and compare the length of the two reports before one of them is stored.",
+        "correct": false,
+        "why": "Both runs would lack the plugin, and both reports would be equally short."
+      },
+      {
+        "text": "Let the job fail if `plugin_errors` isn't empty, or if the expected plugin is missing from the `plugins` list.",
+        "correct": true,
+        "why": "A plugin that doesn't load is skipped, and the run ends normally. The first event is the place to check."
+      },
+      {
+        "text": "Let the job fail if the exit code isn't 0, because a plugin that is missing leads to an error at the end.",
+        "correct": false,
+        "why": "The job was green for five nights, although the plugin was missing."
+      },
+      {
+        "text": "Remove the version range of the dependency, so that each version is accepted and the plugin always loads.",
+        "correct": false,
+        "why": "An incompatible version would then break the plugin at a later point, and again nobody would notice."
+      }
+    ]
+  }
+]

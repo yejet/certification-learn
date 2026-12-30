@@ -1,0 +1,62 @@
+---
+title: "MCP transports: stdio, Streamable HTTP, in-process and the old SSE"
+items: [D8.2.2, D8.2.3, D8.2.1]
+---
+
+## Verdict
+
+- One user, local files, no network → **stdio**
+- Several users or applications, one deployment → **Streamable HTTP**
+- The Messages API should call the server itself → **Streamable HTTP with a public address**
+- A tool inside an Agent SDK program → **in-process server**
+- An existing server that only speaks HTTP with SSE → keep it running, and **move it to Streamable HTTP**
+
+| | stdio | Streamable HTTP | In-process (Agent SDK) | HTTP with SSE |
+|---|---|---|---|---|
+| Status | Current | Current | A feature of the Agent SDK, not an MCP transport | **Deprecated** |
+| Who starts it | The client, as a child process | You, as a service | Your program | You, as a service |
+| Users | One | Many | The program itself | Many |
+| Messages travel through | stdin and stdout | POST requests to one endpoint, answered with JSON or a stream | Function calls | Two endpoints |
+| Credentials | The environment of the process | OAuth token or header in each request | Those of the program | Token or header |
+| Local files | Yes | Only those of the server | Yes | Only those of the server |
+| Update | On each machine | Once | With the program | Once |
+| MCP connector of the Messages API | No | Yes, if public | No | Still accepted |
+| Claude Code | Yes | Yes | No | Yes, deprecated |
+| Typical failure | Something else writes to stdout | Wrong path, `Host` or `Origin` rejected, token for another audience | The program ends, and so does the server | Clients drop the support |
+
+| Version of the protocol | Consequence for HTTP |
+|---|---|
+| Up to 2025-11-25 | `initialize` first. A server may use sessions, and then an instance has to know the session |
+| 2026-07-28 | No handshake and no sessions. Any instance can answer any request |
+
+State on 30 December 2026, from the [transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) in the specification, its [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [MCP in Claude Code](https://code.claude.com/docs/en/mcp) and the [MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector). The guide says "stdio or HTTP". Read HTTP as Streamable HTTP.
+
+## When to pick each transport
+
+<div className="picks">
+
+### stdio
+- Tools for a developer's own machine: working copy, local database, offline work. Credentials stay with the user.
+
+### Streamable HTTP
+- A shared system, central updates, rights per user, logs in one place.
+
+### In-process
+- Your Agent SDK program needs its own functions as tools, and nobody else does.
+
+### HTTP with SSE
+- Only until the migration of an existing server is finished.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **SSE because results should stream:** Streamable HTTP can answer with a stream too.
+- **stdio for 80 people:** 80 installations, 80 sets of credentials and several versions.
+- **HTTP for the uncommitted files on a laptop:** a central server doesn't see them.
+- **A valid signature as a complete token check:** the token must also be issued for this server.
+- **State in the memory of one instance:** the next request may go to another. Return a handle and store the state in a shared place.
+
+</div>

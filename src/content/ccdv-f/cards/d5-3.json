@@ -1,0 +1,21 @@
+[
+ {"id": "D5.3.1-c1", "item": "D5.3.1", "front": "How do you find the cost driver in usage data?", "back": "Multiply each of the four kinds by its price: uncached input, cache writes, cache reads, output. The largest product is the driver, not the largest token count."},
+ {"id": "D5.3.1-c2", "item": "D5.3.1", "front": "Cache writes in each request, reads at 0, traffic is dense. Diagnosis?", "back": "Something in the prefix changes each time, for example a time or the order of the tools."},
+ {"id": "D5.3.1-c3", "item": "D5.3.1", "front": "Output is the driver. What do you check before asking for shorter answers?", "back": "`output_tokens_details.thinking_tokens`. Mostly thinking: test a lower effort. Mostly text: ask for less."},
+ {"id": "D5.3.1-c4", "item": "D5.3.1", "front": "`input_tokens` rises with each turn of an agent, and the cache fields are 0. Lever?", "back": "A rolling breakpoint. The history is sent again and paid in full each turn."},
+ {"id": "D5.3.2-c1", "item": "D5.3.2", "front": "Single, layered, rolling: when does each one fit?", "back": "Single: one stable prefix for all. Layered: parts that change at different rates, a breakpoint after each. Rolling: a growing conversation, a breakpoint on the newest block."},
+ {"id": "D5.3.2-c2", "item": "D5.3.2", "front": "On which block does the breakpoint belong?", "back": "On the last block that's identical in all requests that should share the entry. Not on the question."},
+ {"id": "D5.3.2-c3", "item": "D5.3.2", "front": "How far back does the API search from a breakpoint?", "back": "At most 20 positions, counting the breakpoint itself. If one turn adds more, set a second breakpoint near the last write."},
+ {"id": "D5.3.2-c4", "item": "D5.3.2", "front": "How many breakpoints may a request have? What do they cost?", "back": "Four. The markers are free; you pay for writes and reads. Automatic caching uses one of the four."},
+ {"id": "D5.3.2-c5", "item": "D5.3.2", "front": "`cache_control` is set, and both cache fields are 0. Likely reason?", "back": "The prefix is below the model's minimum length. There's no error."},
+ {"id": "D5.3.2-c6", "item": "D5.3.2", "front": "One request uses the 5-minute and the 1-hour lifetime. Which comes first?", "back": "The 1-hour one."},
+ {"id": "D5.3.3-c1", "item": "D5.3.3", "front": "Message Batches: discount and time?", "back": "50% off all token kinds. Most finish within an hour, but plan with up to 24 hours. Requests that aren't done by then expire, unbilled."},
+ {"id": "D5.3.3-c2", "item": "D5.3.3", "front": "Does lowering `max_tokens` save money?", "back": "Hardly. The model doesn't see the limit. Long answers are cut, still billed, and often repeated. Ask for less, or lower the effort."},
+ {"id": "D5.3.3-c3", "item": "D5.3.3", "front": "How do you guarantee a maximum cost for one agent task in your own loop?", "back": "Add up the cost from `usage` after each response, and end the loop in code. `max_tokens` limits only one response."},
+ {"id": "D5.3.3-c4", "item": "D5.3.3", "front": "What's a task budget?", "back": "A beta setting that tells the model how many tokens a whole agent loop should use. It's a hint, not a hard cap."},
+ {"id": "D5.3.3-c5", "item": "D5.3.3", "front": "How do you match batch results with their requests?", "back": "By `custom_id`. The order isn't guaranteed. Check `stop_reason` in succeeded results too."},
+ {"id": "D5.3.4-c1", "item": "D5.3.4", "front": "Reads cost 90% less, and the repeated input is 20% of the bill. Largest possible saving?", "back": "0.9 × 20% = 18%, minus the extra cost of the writes."},
+ {"id": "D5.3.4-c2", "item": "D5.3.4", "front": "Break-even of the two cache lifetimes?", "back": "5 minutes (write 1.25×): from the first read. 1 hour (write 2×): from the second read."},
+ {"id": "D5.3.4-c3", "item": "D5.3.4", "front": "A batch saves 50%, and a shorter format saves 15% of the rest. Together?", "back": "0.5 × 0.85 = 42.5% of the cost remains, so 57.5% saved. Multiply what remains; don't add the discounts."},
+ {"id": "D5.3.4-c4", "item": "D5.3.4", "front": "What belongs in a savings forecast?", "back": "The driver and its share, the lever, the assumptions (volume, hit rate, prices), the quality check, and the date of the check after the release."}
+]

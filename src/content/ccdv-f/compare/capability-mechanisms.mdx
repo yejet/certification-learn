@@ -1,0 +1,59 @@
+---
+title: "Giving Claude a capability: built-in tool, server tool, custom tool, Skill, MCP server"
+items: [D8.3.1, D8.1.3, D8.2.3]
+---
+
+## Verdict
+
+- Public web pages, or a calculation in a sandbox → **server tool**
+- Files and shell in Claude Code or the Agent SDK → **built-in tool**
+- One application calls its own function → **custom tool**
+- Several applications need it, or another team owns it → **MCP server**
+- Claude has access but doesn't know the procedure → **Skill**
+- Access and procedure are both missing → **MCP server or custom tool, plus a Skill**
+
+| | Built-in tool (Claude Code, Agent SDK) | Server tool (Messages API) | Custom tool | Skill | MCP server |
+|---|---|---|---|---|---|
+| Lives in | The Claude Code program | Anthropic's servers | Your application | A folder, or an upload to the API | Its own process or service |
+| Runs on | The machine of the session | Anthropic's servers | Your infrastructure | Wherever the session has file system and shell; on the API, in a container | The machine of the user, or the operator's service |
+| Maintained by | Anthropic | Anthropic | The application's team | The owners of the procedure | The owners of the system |
+| Claude finds it through | Definitions that are always there | The `type` in your `tools` list | The definition in each request | Name and description, then the file | The server's list, which the client fetches |
+| Claude calls it with | `tool_use`, handled by the program | `server_tool_use`; the result is in the response | `tool_use`; your code returns a `tool_result` | Reading `SKILL.md` | A tool call that the client sends on |
+| Reaches a private network | Yes, from your machine | No | Yes | On the API, no | Yes, if the server is in it |
+| Second consumer | Already served | Already served | Copies the code | Copies or installs the folder | Connects |
+| Main cost | None to build | Usage of the tool | Definition in each request | Upkeep of a text, one copy per surface | Operation, login, updates |
+
+State on 30 December 2026, from [how tool use works](https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works), [Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview), the [MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector) and [Claude Code's tools](https://code.claude.com/docs/en/tools-reference). There's also a mixed group: for bash, text editor and memory in the Messages API, Anthropic supplies the schema, and your application runs the calls.
+
+## When to pick each mechanism
+
+<div className="picks">
+
+### Built-in tool
+- The session works on files, code or commands. Limit it with permission rules instead of writing your own.
+
+### Server tool
+- The data is public or in the request, and you don't want to operate anything.
+
+### Custom tool
+- One consumer, a function in the same codebase, or an approval step that your application must control.
+
+### Skill
+- House style, checklists, multi-step procedures. The owner may be a team that doesn't program.
+
+### MCP server
+- A shared system with several clients, its own release cycle and its own rights.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **An MCP server because it's the standard:** without a second consumer or another owner, it's only more to operate.
+- **A Skill as a connection:** it brings instructions and scripts, not a login or a network.
+- **A server tool for the intranet:** Anthropic's servers can't reach it.
+- **"MCP tools cost no context":** their definitions count like all others, unless tool search defers them.
+- **The bash tool of the API as a server tool:** your application runs the command.
+
+</div>

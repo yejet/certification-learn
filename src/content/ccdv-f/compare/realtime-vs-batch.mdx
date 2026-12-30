@@ -1,0 +1,75 @@
+---
+title: "Realtime or batch: Messages API, streaming and Message Batches"
+items: [D2.1.6, D2.4.3]
+---
+
+## Verdict
+
+- A person watches the answer → **Messages API with streaming**
+- A program needs a short answer now → **Messages API without streaming**
+- A program needs a long answer now → **streaming, and use only the final message**
+- Many independent items, a day of time → **Message Batches**
+- Many items, a deadline of a few hours → **Messages API with a queue**
+- Zero data retention → **no batch**
+
+## Comparison
+
+| | Without streaming | Streaming | Message Batches |
+|---|---|---|---|
+| Result | In seconds to minutes | First words in seconds | Mostly within 1 hour, at the latest after 24 hours, or `expired` |
+| Price | Normal | Normal | 50% |
+| Rate limits | Shared | Shared | Separate |
+| Size | One request | One request | 100,000 requests or 256 MB |
+| Tool loop with your tools | Yes | Yes | One response per entry; no loop |
+| Server tools | Yes | Yes | Yes; `pause_turn` is possible |
+| Invalid parameters | Error at once | Error at once | Only in the result of the entry |
+| Errors | HTTP status | HTTP status or `error` event | Result type per entry |
+| Long answers | The SDK refuses very high `max_tokens` | Suitable | Suitable |
+| Order of results | – | – | Arbitrary; use `custom_id` |
+| Prompt cache | Good | Good | Best effort; the 1-hour lifetime helps |
+| Zero data retention | Possible with an agreement | Possible with an agreement | Not eligible |
+| Platforms | All | All | Not on every cloud platform |
+
+Checked on 2026-12-30 against [batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing) and [streaming](https://platform.claude.com/docs/en/build-with-claude/streaming).
+
+## Results of a batch
+
+| Type | Billed | Reaction |
+|---|---|---|
+| `succeeded` | Yes | Check the `stop_reason`; the text can be cut off |
+| `errored`, `invalid_request_error` | No | Correct it, then send it again |
+| `errored`, server error | No | Send it again |
+| `expired` | No | Send it again, perhaps in smaller batches |
+| `canceled` | No | Send it again if you still need it |
+
+## When to pick each one
+
+<div className="picks">
+
+### Streaming
+- Chat, editors, assistants. Also long documents for a program, because data keeps flowing on the connection.
+
+### Without streaming
+- Classification, routing, short extraction inside a request of your own service. The code is the simplest.
+
+### Message Batches
+- Archives, nightly evaluations, mass texts, relabeling. The process can deal with single entries that are missing.
+
+### Queue in front of the Messages API
+- Large jobs with a deadline below 24 hours, with a step-by-step tool loop, or with data that must not be stored.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **"Large, therefore batch":** the deadline and the independence of the items decide, not the number.
+- **"Usually one hour" as a promise:** plan with 24 hours.
+- **`ended` as success:** it only says that nothing is running any more. Count the result types.
+- **Assignment by position:** results come in any order.
+- **An agent as a batch:** each step needs the result of the previous one.
+- **Streaming to make the total time shorter:** only the first words come earlier.
+- **Repeating the whole batch:** send only the failed entries again.
+
+</div>

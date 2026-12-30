@@ -1,0 +1,80 @@
+---
+title: "Graders: code checks, LLM judge and human review"
+items: [D4.1.1, D4.1.2, D4.1.3]
+---
+
+## Verdict
+
+- The right result can be stated as a rule → **code check**
+- The result needs reading and understanding, on many cases → **LLM judge**, after comparison with people
+- Nobody has a rule yet, the damage would be large, or the judge itself has to be tested → **human review**
+
+Most systems use all three: code on every case, the judge on what's left, and people on a sample.
+
+| | Code check | LLM judge | Human review |
+|---|---|---|---|
+| Measures | Exact values, schema, tool calls, final state, limits | Meaning: supported by the source, complete, tone, follows a rubric | Whatever an expert can recognize, also what nobody expected |
+| Doesn't see | Whether a free text is right | What isn't in its input; errors that its rubric doesn't name | Small differences between hundreds of cases |
+| Cost per case | Close to zero | One or more model calls | Minutes of work |
+| Speed | Milliseconds | Seconds. Suites fit into a batch | Hours to days |
+| Same result twice? | Yes | Usually, not always | Two people differ |
+| Typical error | Too strict: rejects a right answer in another form | False pass, false fail, preference for long or first answers | Tiredness, unclear rule |
+| How to calibrate | Run it on known good and bad examples | Labels from people on the same outputs: false pass rate, false fail rate, Cohen's kappa | Two people independently, measure agreement, sharpen the rule |
+| Recheck when | The format or the requirement changes | Judge model, prompt, rubric or kind of input changes | New reviewers, new rules |
+
+## Which requirement asks for which grader
+
+| Requirement | Grader |
+|---|---|
+| `category` is one of eight values | Code |
+| The refund exists once in the system | Code that reads the state |
+| Every claim is supported by the manual | Judge, with the manual in its input |
+| No answer gives a dosage | Code for numbers with units, plus a judge for paraphrases |
+| The apology sounds sincere | Judge with a rubric. First check whether people agree |
+| A new kind of complaint has appeared | People read a sample |
+| The judge may block releases | People label a set, and the judge is compared with it |
+
+## Read a calibration
+
+400 answers, 40 of them bad. The judge fails 24 of the bad ones and 12 of the good ones.
+
+| Measure | Value | What it tells you |
+|---|---|---|
+| Raw agreement | 93% | Little, because 90% of the answers are good |
+| Cohen's kappa | 0.59 | Agreement beyond chance |
+| False pass rate | 40% | 16 of 40 bad answers get through |
+| False fail rate | 3.3% | 12 of 360 good answers are blocked |
+
+For a release gate, the 40% decides. Limits such as "kappa above 0.6" are conventions and no rule from Anthropic.
+
+## When to pick each one
+
+<div className="picks">
+
+### Code check
+- A program can decide it: value, format, sum, state, order of two steps.
+- It runs on each change and in production, on every request.
+
+### LLM judge
+- Free text, many cases, and a criterion that can be written with conditions.
+- One criterion per call, few levels, and `unknown` as a way out.
+
+### Human review
+- For labels, for the first look at a new problem, and for cases with serious consequences.
+- For a regular small sample, so that the judge doesn't drift unnoticed.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **A judge for a check that code can do:** more expensive, slower and less reliable.
+- **"95% agreement, so it's calibrated":** with 95% good answers, a judge that always passes gets there too.
+- **Asking the judge several times:** it shows consistency, not correctness.
+- **A judge without the source document:** it compares with its own knowledge.
+- **Fixing the judge while the experts disagree:** the rubric is the problem.
+- **An aborted judgment counted as a pass:** it has to become `unknown`.
+- **Checking the exact path of an agent:** several paths can be right. Check the final state.
+
+</div>

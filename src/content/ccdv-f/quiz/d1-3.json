@@ -1,0 +1,450 @@
+[
+  {
+    "id": "D1.3.1-q1",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "Your client reads the event stream of a hosted agent session and leaves the loop at the first `session.status_idle`. Runs that use your custom tool end without an answer:\n\n```text\nagent.message            \"I'll look up the tariff.\"\nagent.custom_tool_use    id=evt_7  name=get_tariff\nsession.status_idle      stop_reason.type=requires_action  event_ids=[evt_7]\n```\n\nIn a run without the tool, the last event is `session.status_idle` with `stop_reason.type=end_turn`. What do you correct?",
+    "options": [
+      {
+        "text": "Open a new session with the same question whenever the last message contains no answer.",
+        "correct": false,
+        "why": "The new session asks for the same tool and becomes idle at the same point. The open call is still not answered."
+      },
+      {
+        "text": "Wait longer before you leave the loop, because the session continues after a pause.",
+        "correct": false,
+        "why": "The session waits for your client. Without the result of the tool, no time is long enough."
+      },
+      {
+        "text": "Answer the open call on `requires_action`, and leave the loop only when none is open.",
+        "correct": true,
+        "why": "Idle means that the session isn't working at the moment. The stop reason says whether it needs something from you or has stopped for another reason, such as `end_turn` or a reached budget."
+      },
+      {
+        "text": "Leave the loop at the first `agent.message`, because that event contains the answer.",
+        "correct": false,
+        "why": "The first message here is an announcement. The client would stop even earlier."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.1-q2",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "Trace of a support agent:\n\n```text\n4  tool_use     find_parcel {\"phone\": \"0151 2345\"}\n   tool_result  \"\"\n5  tool_use     find_parcel {\"phone\": \"0151 2345\"}\n   tool_result  \"\"\n6  tool_use     find_parcel {\"phone\": \"0151 2345\"}\n   tool_result  \"\"\n```\n\nThe database has no parcel for this number. The tool also accepts an email address or a postcode. The customer should get an answer in as many cases as possible. What do you change first?",
+    "options": [
+      {
+        "text": "End the run after the third identical call, and pass the customer to a person.",
+        "correct": false,
+        "why": "This stops the repetition, and as a second protection it's useful. But the customer gets no answer, although other searches are possible."
+      },
+      {
+        "text": "Return \"No parcel for this number. Search by email or postcode.\" instead of the empty text.",
+        "correct": true,
+        "why": "The empty result doesn't say whether the search failed or found nothing. With a clear result, Claude knows that the same call is useless and what else to try."
+      },
+      {
+        "text": "Return `is_error: true` with the text \"Temporary problem\" when nothing was found.",
+        "correct": false,
+        "why": "The search worked. A result that reports a temporary problem invites the agent to make the same call again."
+      },
+      {
+        "text": "Add to the system prompt that a tool may be called only once in each conversation.",
+        "correct": false,
+        "why": "The agent then can't search by email or postcode either, because that's the same tool. The unclear result stays."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.1-q3",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "An agent for currency quotes reaches its limit of 25 turns. Local time is two hours ahead of UTC. An extract:\n\n```text\nget_quote      error: rate from 09:02 is 121 minutes old, call refresh_rate\nrefresh_rate   ok, rate 1.0841, time 09:03 (UTC)\nget_quote      error: rate from 09:03 is 120 minutes old, call refresh_rate\nrefresh_rate   ok, rate 1.0841, time 09:04 (UTC)\n```\n\nWhich change removes the cause?",
+    "options": [
+      {
+        "text": "Let `get_quote` compare both times in UTC, so that it accepts a new rate.",
+        "correct": true,
+        "why": "Each rate is at most a minute old, but the tool subtracts UTC from local time. Each refresh looks two hours old, so the two tools send Claude back and forth."
+      },
+      {
+        "text": "Raise the limit to 60 turns, so that the rate has time to become current.",
+        "correct": false,
+        "why": "The difference stays at two hours in each round. More turns repeat the same pair of calls."
+      },
+      {
+        "text": "Tell Claude in the system prompt to call `refresh_rate` only once per quote.",
+        "correct": false,
+        "why": "The loop ends, but there's still no quote. `get_quote` refuses each rate, whatever Claude does."
+      },
+      {
+        "text": "Remove the hint \"call refresh_rate\" from the error, so that Claude stops earlier.",
+        "correct": false,
+        "why": "Claude does what a correct hint asks for. Without it, the wrong comparison still rejects a current rate."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.1-q4",
+    "item": "D1.3.1",
+    "kind": "single",
+    "stem": "In your own Messages API loop, an agent has to migrate 14 handlers. It ends with `stop_reason: \"end_turn\"` after nine and writes: \"The others follow the same pattern.\" The loop is correct, and there's plenty of room in the window. The script `list_old_handlers.py` prints the handlers that aren't migrated yet. How do you make sure that the work is completed?",
+    "options": [
+      {
+        "text": "Continue the loop until the text of the response contains the number 14.",
+        "correct": false,
+        "why": "The text can mention 14 at any time, for example in the plan. It proves nothing about the files."
+      },
+      {
+        "text": "Treat `end_turn` like `tool_use`, and send an empty `tool_result` to Claude.",
+        "correct": false,
+        "why": "There's no `tool_use` that this result could answer. The API rejects such a message."
+      },
+      {
+        "text": "Raise `max_tokens`, so that all 14 handlers fit in one response.",
+        "correct": false,
+        "why": "The response wasn't cut; Claude decided to finish. The stop reason would be `max_tokens` otherwise."
+      },
+      {
+        "text": "Run the script after `end_turn`, and send the printed names back to Claude.",
+        "correct": true,
+        "why": "A check in code defines \"done\", and a new user message gives Claude the exact rest of the work. Limit the number of rounds, too."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.2-q1",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "An agent prepares releases in one conversation. Tokens that each phase adds to the window:\n\n| Phase | Added | Used later |\n|---|---|---|\n| Agree on scope and rules with the user | 6,000 | All of it |\n| Read 70 build logs to find one flaky test | 148,000 | The name of the test and three lines |\n| Write the release notes | 5,000 | All of it |\n\nIn the last phase, the agent ignores rules from the first one. Which pattern corrects this?",
+    "options": [
+      {
+        "text": "Prompt caching for the first phase, so that the rules are read from the cache in each turn",
+        "correct": false,
+        "why": "Caching lowers the price of the repeated part. The 148,000 tokens of logs stay in the window next to the rules."
+      },
+      {
+        "text": "A subagent for the first phase that agrees on the rules and returns a summary of them",
+        "correct": false,
+        "why": "This isolates the wrong phase. The rules are needed later, and the dialog with the user belongs in the main conversation."
+      },
+      {
+        "text": "A subagent for the second phase that reads the logs and returns the test with the evidence",
+        "correct": true,
+        "why": "The phase reads a lot and needs to return little. In its own window, the logs never reach the main conversation."
+      },
+      {
+        "text": "Separate subagents for all three phases, each with the complete conversation in its brief",
+        "correct": false,
+        "why": "Each brief would carry the logs along, and the small phases gain nothing from isolation."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.2-q2",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "Two subagents work at the same time in one repository on the same machine. The trace:\n\n```text\n10:02  hotfix   git checkout release/4.1\n10:03  feature  npm test          118 passed\n10:04  hotfix   edits src/tax.ts\n10:05  feature  npm test          31 failed, module src/export.ts not found\n10:06  feature  starts to rewrite src/export.ts\n```\n\n`src/export.ts` exists only on the branch of `feature`. What is the diagnosis?",
+    "options": [
+      {
+        "text": "They share the working directory; give each subagent its own git worktree.",
+        "correct": true,
+        "why": "A separate context window doesn't separate the files. The checkout of one subagent changes the branch under the other one."
+      },
+      {
+        "text": "They share the context window; start each subagent as a new, separate session.",
+        "correct": false,
+        "why": "Each subagent already has its own window. Two sessions in the same folder would have the same conflict."
+      },
+      {
+        "text": "`feature` has an incomplete brief; add the list of its modules to the prompt.",
+        "correct": false,
+        "why": "The brief can't help if the file disappears from the disk because of another branch."
+      },
+      {
+        "text": "`feature` has too many tools; remove `Bash`, so that it can't start the tests.",
+        "correct": false,
+        "why": "The test run only shows the problem. Without tests, `feature` would continue on the wrong branch without noticing."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.2-q3",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "Your application waits for the result of the `Agent` tool and then writes \"The audit found no problems\" if the result lists none. The result that it read:\n\n```json\n{\n  \"status\": \"async_launched\",\n  \"agentId\": \"a41f\",\n  \"description\": \"Audit the access rules\"\n}\n```\n\nFour minutes later, the same run contains a report from the subagent with five problems. What is wrong?",
+    "options": [
+      {
+        "text": "The subagent was started twice, and the application read the first, empty report.",
+        "correct": false,
+        "why": "There's one start and one report. The first message isn't a report at all."
+      },
+      {
+        "text": "The subagent's definition has no output format, so its report wasn't recognized.",
+        "correct": false,
+        "why": "A format helps with reading a report. Here, the application decided before any report existed."
+      },
+      {
+        "text": "The subagent stopped at its turn limit and was continued later by the main agent.",
+        "correct": false,
+        "why": "Such a stop would be marked as partial output. The status here says only that the subagent was launched."
+      },
+      {
+        "text": "The application treated the confirmation of the start as the finished report.",
+        "correct": true,
+        "why": "The subagent runs in the background, and its first result only confirms the launch. The application must wait for the completed report."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.2-q4",
+    "item": "D1.3.2",
+    "kind": "single",
+    "stem": "A user revises a 30-page brochure in a dialog. After each remark, the main agent starts a new subagent `tone-editor` with a one-line brief. For seven remarks, the trace shows seven starts, and each one reads the complete brochure again. The user complains: \"It keeps bringing back wording that I rejected earlier.\" What do you recommend?",
+    "options": [
+      {
+        "text": "Start `tone-editor` seven times in parallel, and let the main agent combine the versions.",
+        "correct": false,
+        "why": "The remarks come one after another and build on each other. Parallel editors know even less about earlier decisions."
+      },
+      {
+        "text": "Let the main agent edit the text itself, because each remark builds on earlier decisions.",
+        "correct": true,
+        "why": "Close dialog with shared context belongs in the main conversation. There the rejected wording is known, and the brochure is read once."
+      },
+      {
+        "text": "Give `tone-editor` a larger model, so that it recognizes which wording was rejected.",
+        "correct": false,
+        "why": "The rejection isn't in its context. No model can recognize what it never received."
+      },
+      {
+        "text": "Write in the `description` that `tone-editor` has to respect the user's earlier decisions.",
+        "correct": false,
+        "why": "The description decides when it's started. It doesn't bring the earlier decisions into its window."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.3-q1",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "You implement the memory tool from Anthropic in your own service:\n\n```python\nROOT = \"/srv/agent/memories\"\n\ndef view(path: str) -> str:\n    if not path.startswith(\"/memories/\"):\n        raise ValueError(\"invalid path\")\n    return open(ROOT + path.removeprefix(\"/memories\")).read()\n```\n\nA security test calls it with `/memories/../../../etc/app.env`, and the file is returned. What is the correct protection?",
+    "options": [
+      {
+        "text": "Remove the text `../` from the path once, before the file is opened.",
+        "correct": false,
+        "why": "The path `....//` becomes `../` after one replacement. Removing text is easy to get around."
+      },
+      {
+        "text": "Tell Claude in the system prompt to use only paths below `/memories`.",
+        "correct": false,
+        "why": "Claude may follow it, but text that it reads can push it to another path. Your handler executes the call and has to check it."
+      },
+      {
+        "text": "Resolve the complete path, and refuse it if the result isn't below `ROOT`.",
+        "correct": true,
+        "why": "After it's resolved, the path shows where it really leads. Your code executes the memory commands, so this check is your task."
+      },
+      {
+        "text": "Return the content with `is_error: true` if the path contains two dots.",
+        "correct": false,
+        "why": "The flag marks a result as an error, but the content of the file still reaches the model."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.3-q2",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "A travel portal's assistant uses the memory tool. The handler stores everything in one folder for the whole service. A customer who never mentioned an allergy reads in the chat: \"As usual, I've left out hotels without a nut-free kitchen.\" How do you correct the design?",
+    "options": [
+      {
+        "text": "The handler uses a separate root folder for each signed-in customer, chosen by the server.",
+        "correct": true,
+        "why": "Your code knows who is signed in. If it selects the folder, no command from Claude can reach another customer's memory."
+      },
+      {
+        "text": "Claude creates a folder with the customer's name, and the prompt says to read only that one.",
+        "correct": false,
+        "why": "The other folders are still readable, names can be equal, and the model decides about the separation."
+      },
+      {
+        "text": "The handler deletes the folder at the end of each chat, so that nothing is left over.",
+        "correct": false,
+        "why": "This removes the leak together with the purpose. Two chats at the same time would still share the folder."
+      },
+      {
+        "text": "Claude writes the customer's name above each entry and ignores the entries of others.",
+        "correct": false,
+        "why": "The entries of all customers still enter the context. Ignoring them is a request, not a separation."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.3-q3",
+    "item": "D1.3.3",
+    "kind": "single",
+    "stem": "An agent migrates 400 database tables over several nights. Each night, a new container starts, and at 5:00 it's stopped without warning. Every table takes a few minutes and doesn't depend on the others. Each night, the agent begins with the first table again. What do you add?",
+    "options": [
+      {
+        "text": "The option `continue_conversation=True`, so that the last session is continued",
+        "correct": false,
+        "why": "The option looks for the last session on the local disk. The new container has none."
+      },
+      {
+        "text": "An instruction to write a summary of the night's work at the end of the run",
+        "correct": false,
+        "why": "The container is stopped without warning, so the end of the run, and with it the summary, isn't reached."
+      },
+      {
+        "text": "The list of the 400 tables in `CLAUDE.md`, so that each session knows the plan",
+        "correct": false,
+        "why": "The agent then knows what there is to do, but not what has been done. It starts with the first table again."
+      },
+      {
+        "text": "A progress file on durable storage that's updated after each table and read first",
+        "correct": true,
+        "why": "The state is outside the container and never older than one table. The next run needs only this list, not the old conversation."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.3-q4",
+    "item": "D1.3.3",
+    "kind": "multi",
+    "stem": "At the end of a session with a wholesale customer, an agent wants to write four entries to the customer's memory. The next session may be weeks away, and the agent has a tool for the order system. Which two entries belong there?\n\nEach correct answer presents part of the solution. Choose two.",
+    "options": [
+      {
+        "text": "\"Order 5521 is in transit and arrives on Thursday.\"",
+        "correct": false,
+        "why": "This is true today and wrong in a few weeks. The order system has the current status."
+      },
+      {
+        "text": "\"Wants substitutes only after asking; corrected us on 3 May.\"",
+        "correct": true,
+        "why": "A correction by the customer stays valid, and no other system records it."
+      },
+      {
+        "text": "\"Search result for cable drums: 48 rows with price and stock.\"",
+        "correct": false,
+        "why": "Raw tool output is large and soon out of date. The search can be repeated when it's needed."
+      },
+      {
+        "text": "\"Decided: deliveries go to the depot in Gent, not to the head office.\"",
+        "correct": true,
+        "why": "A lasting decision that the next session would otherwise have to ask for again."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.4-q1",
+    "item": "D1.3.4",
+    "kind": "single",
+    "stem": "To save tokens, a colleague adds this line before each request in your own loop:\n\n```python\nmessages = messages[-20:]\n```\n\nLong runs now fail from time to time with a 400 error: a `tool_result` refers to a `tool_use_id` that isn't in the previous message. In other long runs, the agent no longer knows its task. Which correction solves both problems?",
+    "options": [
+      {
+        "text": "Keep the last 40 messages, so that the cut happens later in the conversation.",
+        "correct": false,
+        "why": "The cut comes later, but it can still separate a pair, and it still removes the task."
+      },
+      {
+        "text": "Delete each `tool_result` whose `tool_use` was cut, and leave the rest of the list as it is.",
+        "correct": false,
+        "why": "This removes the 400 error. The first message with the task is still missing."
+      },
+      {
+        "text": "Add the text of the task to the system prompt, and keep the line as it is.",
+        "correct": false,
+        "why": "The agent knows its task again, but the line still separates calls from their results."
+      },
+      {
+        "text": "Keep the first user message, and remove older calls only together with their results.",
+        "correct": true,
+        "why": "The task stays in the history, and each `tool_result` still follows the message with its `tool_use`."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.4-q2",
+    "item": "D1.3.4",
+    "kind": "single",
+    "stem": "The first prompt to an agent built with the Claude Agent SDK contains the rule \"Never change files in `legacy/`\". For two hours, the agent follows it. Then the stream shows a `compact_boundary` message, and ten minutes later the agent edits `legacy/rates.py`. The rule applies to all work in this repository. What do you do?",
+    "options": [
+      {
+        "text": "Write the rule in the project's `CLAUDE.md`, and load the project settings.",
+        "correct": true,
+        "why": "The first prompt is part of the history and can be lost in a summary. `CLAUDE.md` is added again with each request."
+      },
+      {
+        "text": "Add a `PreCompact` hook that stores the complete transcript in a file.",
+        "correct": false,
+        "why": "The archive is useful for a later investigation. The agent continues with the summary and doesn't see the file."
+      },
+      {
+        "text": "Resume the session with its ID, so that the first prompt is loaded again.",
+        "correct": false,
+        "why": "Resuming continues the session in its present state, with the summary in place of the old messages."
+      },
+      {
+        "text": "Write the rule twice in the first prompt, at the beginning and at the end.",
+        "correct": false,
+        "why": "Both copies are in the same old message. A summary can drop them together."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.4-q3",
+    "item": "D1.3.4",
+    "kind": "single",
+    "stem": "An agent on a model with a window of 200,000 tokens fails because the context is too long. The usage of the last successful request:\n\n```json\n{\n  \"cache_read_input_tokens\": 188400,\n  \"cache_creation_input_tokens\": 6900,\n  \"input_tokens\": 1200,\n  \"output_tokens\": 2100\n}\n```\n\nA colleague says: \"We send only 1,200 tokens, so the window can't be the problem.\" What do you answer?",
+    "options": [
+      {
+        "text": "The window is full because the cache keeps old versions of the prompt; turn caching off.",
+        "correct": false,
+        "why": "The cache stores the parts of your own request. Without caching, the same history is sent at a higher price."
+      },
+      {
+        "text": "The cached tokens are part of the window; the history itself has to become smaller.",
+        "correct": true,
+        "why": "The three input values together are 196,500 tokens. Caching changes their price and speed, not the space that they take."
+      },
+      {
+        "text": "The output tokens are the problem; a lower `max_tokens` makes room for the history.",
+        "correct": false,
+        "why": "The output is 2,100 tokens. The history takes nearly the whole window and keeps growing."
+      },
+      {
+        "text": "The usage is only an estimate; repeat the request, and measure the tokens again.",
+        "correct": false,
+        "why": "The figures explain the error completely. A repeated request has the same length."
+      }
+    ]
+  },
+  {
+    "id": "D1.3.4-q4",
+    "item": "D1.3.4",
+    "kind": "single",
+    "stem": "An agent collects delayed shipments for several hours and books a refund for each one at the end. The history is compacted twice. Before the first compaction, the agent notes shipment `ZX-40917-B`. At the end, it tries to refund `ZX-4097-B`, and 6 of 31 shipments are missing. Which change removes the cause?",
+    "options": [
+      {
+        "text": "Let the refund tool look for the most similar number when a shipment doesn't exist.",
+        "correct": false,
+        "why": "The most similar number can belong to another customer. The six missing shipments stay missing."
+      },
+      {
+        "text": "Compact more often, so that each summary covers fewer shipments and stays exact.",
+        "correct": false,
+        "why": "Each additional summary is another chance to lose a value. The IDs still exist only in the conversation."
+      },
+      {
+        "text": "Append each shipment to a file when it's found, and read the file before the refunds.",
+        "correct": true,
+        "why": "Exact values don't belong only in a history that gets summarized. The file stays complete, however often the conversation is compacted."
+      },
+      {
+        "text": "Ask the agent before the refunds to check its list against its notes in the conversation.",
+        "correct": false,
+        "why": "The notes in the conversation are the summary with the errors. The check compares the list with itself."
+      }
+    ]
+  }
+]

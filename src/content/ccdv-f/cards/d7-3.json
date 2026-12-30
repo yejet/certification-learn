@@ -1,0 +1,18 @@
+[
+  { "id": "D7.3.1-c1", "item": "D7.3.1", "front": "What does `dangerouslyAllowBrowser: true` do?", "back": "It switches off the SDK's check and permits calls from the browser. It doesn't protect the key: every visitor can read it." },
+  { "id": "D7.3.1-c2", "item": "D7.3.1", "front": "What does a proxy need besides the key?", "back": "Login, quota per user, input checks, and model, `max_tokens` and system prompt set on the server." },
+  { "id": "D7.3.1-c3", "item": "D7.3.1", "front": "Why is `VITE_…` or `NEXT_PUBLIC_…` wrong for a key?", "back": "The build writes these variables into the browser code. The key is then public." },
+  { "id": "D7.3.1-c4", "item": "D7.3.1", "front": "What does workload identity federation replace?", "back": "The stored API key. The workload exchanges a signed token of its platform for a short-lived access token." },
+  { "id": "D7.3.1-c5", "item": "D7.3.1", "front": "Federation is configured, but calls still run under the old key. Why?", "back": "`ANTHROPIC_API_KEY` is still in the environment and has priority. Remove it, check, and delete the key." },
+  { "id": "D7.3.1-c6", "item": "D7.3.1", "front": "Which credentials does Claude on Amazon Bedrock use?", "back": "Those of AWS. Access is managed in the provider's IAM and not with an Anthropic key." },
+  { "id": "D7.3.2-c1", "item": "D7.3.2", "front": "Can an Admin API key send messages to Claude?", "back": "No. It manages members, workspaces, keys and reports. Applications get a key for one workspace." },
+  { "id": "D7.3.2-c2", "item": "D7.3.2", "front": "What does a separate workspace per environment bring?", "back": "Its own keys, spend and rate limits, and separate files, batches, skills and caches." },
+  { "id": "D7.3.2-c3", "item": "D7.3.2", "front": "A `file_id` from staging gives a 404 in production. Why?", "back": "Files belong to their workspace. Upload the file again in production." },
+  { "id": "D7.3.2-c4", "item": "D7.3.2", "front": "Personal key or service account for a nightly job?", "back": "Service account. A personal key ends when the person leaves the organization." },
+  { "id": "D7.3.2-c5", "item": "D7.3.2", "front": "How do you pause a workspace?", "back": "Disable its keys. Archiving the workspace can't be undone." },
+  { "id": "D7.3.3-c1", "item": "D7.3.3", "front": "Order of a planned rotation?", "back": "Create new → distribute → old key at zero usage → disable → delete." },
+  { "id": "D7.3.3-c2", "item": "D7.3.3", "front": "Order after a leak?", "back": "Disable first. Then new key, check usage since the leak, delete the old key, clean up the repository, close the gap." },
+  { "id": "D7.3.3-c3", "item": "D7.3.3", "front": "Disable or delete a key: what's the difference?", "back": "Disable can be undone, so it's the test. Delete is final." },
+  { "id": "D7.3.3-c4", "item": "D7.3.3", "front": "Which signals point to misuse of a key?", "back": "A quiet key becomes active, a model that you don't use, unusual hours, a multiple of its normal usage. Look per key, not at the total." },
+  { "id": "D7.3.3-c5", "item": "D7.3.3", "front": "Can you extend or change the expiry of an API key?", "back": "No. It's chosen when the key is created. After it, create a new key." }
+]

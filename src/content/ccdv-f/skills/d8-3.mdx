@@ -1,0 +1,97 @@
+---
+id: D8.3
+domain: D8
+title: Capability Mechanism Selection
+summary: Justify a built-in tool, a custom tool, a Skill or an MCP server from three facts - where it lives, who maintains it, and how Claude finds and calls it.
+items:
+  - id: D8.3.1
+    title: Choose built-in tools, custom tools, Skills or MCP servers
+    priority: high
+    sources: [gaps/D8]
+---
+
+<Item id="D8.3.1">
+
+<Rules>
+- **First ask: does Claude lack access or knowledge?** Access needs a tool. Knowledge of a procedure needs a Skill.
+- **Does a built-in tool already do it? Use it.** Somebody else maintains it.
+- **One application, your own function: a custom tool.** It's the shortest path, with no extra process.
+- **Several applications, or another team as the owner: an MCP server.** One implementation, one place for updates.
+- **A Skill needs somewhere to run.** Its scripts need a file system and code execution, and on the API they have no network.
+- **The mechanisms combine.** An MCP server gives access to the CRM, and a Skill explains how your team uses it.
+</Rules>
+
+### The three questions of the guide
+
+| | Built-in tool | Custom tool | Skill | MCP server |
+|---|---|---|---|---|
+| **Where it lives** | In Claude Code, or on Anthropic's servers | In your application's code | In a folder: repository, home, plugin, or uploaded to the API | In its own process or service |
+| **Who maintains it** | Anthropic | Your application's team | The people who own the procedure; it's text | The team that owns the system |
+| **How Claude finds it** | It's there, or you name its `type` | Its definition is in each request | Name and description are always loaded, the body only on use | The client asks the server for its list |
+| **How it's called** | A tool call | A `tool_use` block that your code answers | Claude reads `SKILL.md` | A tool call that the client sends to the server |
+| **Reusable by others** | Yes | By copying code | By copying or installing the folder | By connecting to it |
+
+### Decide step by step
+
+1. **Is it knowledge or access?** "Write the report the way finance wants it" is knowledge: a **Skill**. "Read the numbers from the ledger" is access: a tool.
+2. **Is there a built-in tool?** Web search, web fetch, code execution, file and shell tools. Use it if its limits fit: a public page yes, your intranet no.
+3. **Who else needs it?** Only this application: a **custom tool**. A second application, Claude Code, or another department: an **MCP server**.
+4. **Does a server exist already?** Many products have an official one. Check who operates it, which rights it asks for, and which tools you really need.
+5. **What does each request cost?** Tool definitions are in the context all the time. A Skill costs its short description. For many tools, add [tool search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool).
+
+### Work through some cases
+
+| Requirement | Choice | The fact that decides |
+|---|---|---|
+| A chat answers questions about today's exchange rates from public sites | Web search | Public, current, nothing to build |
+| One service calculates a discount with its own pricing function | Custom tool | One consumer, the code is in the same process |
+| Three products and Claude Code need the warehouse stock | MCP server | Several clients, owned by the logistics team |
+| Offers must follow a layout with 14 rules that sales changes often | Skill | A procedure, owned by people who write text |
+| A calculation over an uploaded CSV | Code execution | A sandbox is enough, no own system involved |
+| Incidents must be read from the tool and written up in the house style | MCP server and Skill | Access and procedure |
+
+A justification names the fact that decides **and** the reason against the nearest alternative. "MCP, because it's the standard" isn't one. "MCP, because three applications need it and the logistics team wants to deploy changes alone; a custom tool would mean three copies" is one.
+
+### Where the borders are
+
+**Custom tool or MCP server.** To Claude they look the same: a name, a description, a schema. The difference is in your organization: the number of consumers and who deploys. Start with a custom tool if there's one consumer, and keep the function separate from the tool definition. Then it's easy to put a server around it later.
+
+**Skill or tool.** A [Skill](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) can contain a script, so it can do things. But it uses the tools and rights that the environment already has. On the API, a Skill runs in the code execution container, which has no network access: it can't call your CRM.
+
+**Skill or system prompt.** What every request needs goes in the system prompt. What one request in twenty needs goes in a Skill, which loads only then.
+
+**A Skill must be present where Claude runs.** A Skill in a repository or on claude.ai doesn't exist for your API application. [Upload it to the API](https://platform.claude.com/docs/en/build-with-claude/skills-guide) and name its `skill_id` in the request's `container`. Plan who updates each copy. There's one exception: Claude Code can [load the Skills of your claude.ai account](https://code.claude.com/docs/en/skills#skills-synced-from-claude-ai) if you sign in with it.
+
+### Built-in tools in two places
+
+"Built-in" means different things:
+
+| Place | Examples | Who runs them |
+|---|---|---|
+| Claude Code and the Agent SDK | `Read`, `Edit`, `Bash`, `Grep`, `WebFetch` | Your machine or your container |
+| Messages API, server tools | Web search, web fetch, code execution | Anthropic |
+| Messages API, Anthropic's schema | bash, text editor, memory | **Your application** |
+
+<Trap>
+
+- **An MCP server for one function of one application.** You add a process, a deployment and a login, and nobody else uses it.
+- **A Skill to connect to a system.** It explains and orders steps. It doesn't bring a login or a network.
+- **The same custom tool in four repositories.** After the first change, there are four versions.
+- **A custom `search_web` or `run_python`** although a built-in tool meets the requirement. The same goes for an MCP server that only wraps the shell or the file search of Claude Code.
+- **A choice by context cost alone.** First access or knowledge, then the owner, then the cost.
+
+</Trap>
+
+<Basics title="Four mechanisms in one picture">
+
+Imagine a new colleague. **Built-in tools** are the laptop that everyone receives. **Custom tools** are a key that you cut for one door. An **MCP server** is the reception desk of another department: anyone with permission can ask there. A **Skill** is the handbook on the shelf: the colleague knows its title and opens it when a task needs it.
+
+</Basics>
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/skills-guide">
+
+On the Messages API, Skills are listed in the `container` parameter, together with the code execution tool. Anthropic also offers finished Skills for PowerPoint, Excel, Word and PDF files. A Skill can contain code, so check one from a stranger like any other program before you install it.
+
+</Outside>
+
+</Item>

@@ -1,0 +1,408 @@
+---
+id: D8.2
+domain: D8
+title: MCP Server Development and Integration
+summary: Build an MCP server with the right primitives, put it on the right transport, protect it, and connect it to Claude.
+items:
+  - id: D8.2.1
+    title: Build a server with tools, resources and prompts
+    priority: high
+    sources: [gaps/D8]
+  - id: D8.2.2
+    title: Choose the transport and deploy the server
+    priority: high
+    sources: [gaps/D8]
+  - id: D8.2.3
+    title: Authenticate and connect it to Claude
+    priority: high
+    sources: [gaps/D8]
+---
+
+<Item id="D8.2.1">
+
+<Rules>
+- **Ask who decides to use it.** The model: a tool. The application: a resource. The user: a prompt.
+- **An action or a query with parameters is a tool.** Data with an address that an application attaches is a resource.
+- **Don't count on the model to fetch a resource.** The application decides that. Claude Code has a tool for it, other clients don't. If the model must reach the data during its work, offer a tool.
+- **The docstring and the type hints are the interface.** The SDK turns them into the description and the schema.
+- **An expected failure is a tool error,** so the model can react. A protocol error is for a malformed request.
+- **Keep no conversation state in the server's memory.** Return an ID and accept it as an argument in the next call.
+</Rules>
+
+### The three primitives
+
+| | Tool | Resource | Prompt |
+|---|---|---|---|
+| Who starts it | The model | The application | The user |
+| What it is | A function with a schema | Content with a URI | A message template with arguments |
+| Side effects | Possible | None | None |
+| In Claude Code | `mcp__server__tool` | `@server:uri` in your message | `/mcp__server__prompt` |
+| Example | `create_incident` | `runbook://checkout` | `postmortem(incident_id)` |
+
+The same information can be offered twice. A runbook can be a resource, so that a person attaches it, and also reachable by a `search_runbooks` tool, so that Claude finds it. The [server concepts](https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts) explain the division.
+
+### A server in Python
+
+```python
+from typing import Annotated, Literal
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, Field
+
+mcp = MCPServer("incidents", version="1.0.0")
+
+INCIDENTS = {"INC-1042": {"service": "checkout", "status": "open"}}
+
+
+class Incident(BaseModel):
+    incident_id: str
+    service: str
+    status: Literal["open", "resolved"]
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def get_incident(
+    incident_id: Annotated[str, Field(description="Incident ID, for example INC-1042")],
+) -> Incident:
+    """Return the service and the status of one incident.
+
+    Use it when the user names an incident ID. To find incidents by service, use search_incidents.
+    """
+    record = INCIDENTS.get(incident_id)
+    if record is None:
+        raise ToolError(f"No incident {incident_id}. Check the ID, or call search_incidents.")
+    return Incident(incident_id=incident_id, **record)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
+def search_incidents(service: str) -> list[str]:
+    """Return the IDs of all incidents of a service, such as 'checkout'."""
+    return [key for key, value in INCIDENTS.items() if value["service"] == service]
+
+
+@mcp.resource("runbook://{service}")
+def runbook(service: str) -> str:
+    """The runbook of a service in Markdown."""
+    return f"# Runbook for {service}\n\n1. Check the error rate."
+
+
+@mcp.prompt()
+def postmortem(incident_id: str) -> str:
+    """Draft a postmortem for an incident."""
+    return f"Read incident {incident_id} and draft a postmortem with timeline, cause and actions."
+
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+What the SDK derives from it:
+
+- the tool's name from the function, the description from the docstring, and the input schema from the type hints
+- an output schema from the return type, so the result has text for the model and `structuredContent` for programs
+- an error result with your text from `ToolError`. Another exception gives only a general message, so that no internal details leak
+
+**On the exam:** older material imports `FastMCP`. In version 2 of the Python SDK the class is `MCPServer`. The decorators are the same idea. See [build a server](https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server).
+
+In TypeScript, you register the same tool with a Zod schema:
+
+```typescript
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import * as z from "zod/v4";
+
+function buildServer(): McpServer {
+  const server = new McpServer({ name: "incidents", version: "1.0.0" });
+  server.registerTool(
+    "get_incident",
+    {
+      description: "Return the status of one incident. Use it when the user names an incident ID.",
+      inputSchema: z.object({ incident_id: z.string().describe("For example INC-1042") }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ incident_id }) => ({
+      content: [{ type: "text", text: `${incident_id}: open` }],
+    }),
+  );
+  return server;
+}
+
+serveStdio(buildServer);
+```
+
+### Two kinds of error
+
+| Situation | Answer |
+|---|---|
+| The incident doesn't exist, the date is invalid, the backend is down | A normal result with `isError: true` and a helpful text |
+| The tool name is unknown, the request is malformed | A JSON-RPC error |
+
+The first kind reaches the model. The second kind is for the client program, and the model may never see it. See [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) in the specification.
+
+<Trap>
+
+- **A resource for something that Claude must look up by itself.** Many clients show resources only to the user.
+- **A resource that changes data.** Reading must be free of side effects. An action is a tool.
+- **`print("started")` in a stdio server.** Standard output carries the protocol. Log to stderr.
+- **One tool per REST endpoint, generated automatically.** It works, and Claude gets forty similar tools. Design for tasks.
+
+</Trap>
+
+<Basics title="Host, client, server">
+
+The **host** is the application with the model, for example Claude Code. For each server it creates a **client**, a component that speaks the protocol. The **server** offers tools, resources and prompts. The server doesn't know the model, and the model doesn't know the protocol: it only sees tool definitions. That's why one server works with many applications.
+
+</Basics>
+
+<Outside source="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation">
+
+A server can ask the user for missing data during a call. This is **elicitation**. A form is for ordinary fields. For a password, a key or a payment, the server must send the user to a URL, so that the secret never passes through the client. The older features sampling, roots and logging are deprecated in the current version.
+
+</Outside>
+
+</Item>
+
+<Item id="D8.2.2">
+
+<Rules>
+- **One user, on the same machine: stdio.** The client starts the server as a child process.
+- **Several users, or a service in the network: Streamable HTTP.** You run it, and clients connect to a URL.
+- **HTTP with SSE as a separate transport is deprecated.** Don't choose it for a new server.
+- **On stdio, only protocol messages go to standard output.** One log line breaks the connection.
+- **Any copy of an HTTP server should be able to answer any request.** Put state in a database.
+- **A local HTTP server listens on `127.0.0.1` and checks `Origin`.** Otherwise a web page could reach it.
+</Rules>
+
+### Compare the two
+
+| | stdio | Streamable HTTP |
+|---|---|---|
+| Who starts the process | The client, once per connection | You, as a service |
+| Users | One | Many |
+| Where the credentials are | Environment variables on the user's machine | A token in each request |
+| Access to local files | Yes | Only the server's own |
+| An update | Every user installs it | You deploy once |
+| Latency | No network | Network |
+| Usable by the Messages API's MCP connector | No | Yes, if it's public |
+
+**On the exam:** the guide says "stdio or HTTP". HTTP means [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http): one endpoint, usually `/mcp`, that receives POST requests and answers with JSON or with an event stream.
+
+### Switch the transport
+
+The tools don't change, only the last line:
+
+```python
+# Local: Claude Code starts the process
+mcp.run()
+
+# Remote: a service on one endpoint
+mcp.run(transport="streamable-http", host="0.0.0.0", port=8000, stateless_http=True)
+```
+
+For a real deployment, get an ASGI application with `mcp.streamable_http_app()` and put it behind your web server, with TLS and a health check. By default this application accepts only local names in the `Host` header. Pass `transport_security` with your public host name, or real clients are rejected.
+
+### Stateless since version 2026-07-28
+
+The protocol changed this year. It's the most frequent difference between older material and the docs:
+
+| | Up to 2025-11-25 | 2026-07-28 |
+|---|---|---|
+| Start | `initialize` handshake | None. Each request carries the version and the client's capabilities |
+| Session | Optional `Mcp-Session-Id` header | No sessions |
+| Discovery | In the handshake | `server/discover` |
+| The server asks the client | A request from the server | The server answers "input required", and the client repeats the call with the answer |
+
+The consequence for a deployment is simple: with the new version, any instance can answer any request behind an ordinary load balancer. If two calls belong together, the first one returns a handle such as `draft_id`, and the second one passes it. The server checks on **each** call that this user may use this handle. See the [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+
+A server should serve older clients too. The SDKs handle both.
+
+### Test before you connect a model
+
+```bash
+npx @modelcontextprotocol/inspector --cli python server.py --method tools/list
+```
+
+The [Inspector](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector) shows what a client sees. If the tool works there and fails in Claude, look at the description or the client's configuration. If it fails there too, the problem is in the server.
+
+| Symptom | Look at |
+|---|---|
+| The server connects and drops at once on stdio | Something writes to standard output |
+| `command not found`, only from the application | The path: use an absolute one, because the application has another environment |
+| It works with one instance and fails with three | State in memory |
+| Every request rejected with a complaint about the host or the origin | The allowed host names and origins |
+| 404 | The path of the endpoint, for example a missing `/mcp` |
+
+<Trap>
+
+- **stdio for a team of 80 because it's simple.** Now 80 machines hold credentials and an old version.
+- **HTTP for a tool that reads the developer's working copy.** The server in the data center doesn't have those files.
+- **Sticky sessions as the solution for lost state.** They hide the problem until an instance restarts. Move the state out.
+- **SSE because it streams.** Streamable HTTP can stream too.
+
+</Trap>
+
+<Basics title="Transport and protocol">
+
+The **protocol** defines the messages: list the tools, call a tool. The **transport** defines how the messages travel: through the pipes of a process, or through HTTP. The messages are the same JSON-RPC in both cases. So you can develop with stdio and deploy with HTTP without a change to your tools.
+
+</Basics>
+
+<Outside source="https://code.claude.com/docs/en/mcp">
+
+Claude Code limits the size of an MCP result. By default it warns above 10,000 tokens. A result above 25,000 tokens is saved to a file, and Claude gets the path. Users can change the limit with `MAX_MCP_OUTPUT_TOKENS`. As the author, return less: filter, use pages, and say how to get more.
+
+</Outside>
+
+</Item>
+
+<Item id="D8.2.3">
+
+<Rules>
+- **stdio takes credentials from the environment. HTTP uses OAuth or a header.**
+- **Check on every request that the token was issued for your server.** A valid token for another service isn't valid for you.
+- **Never pass the client's token on to another API.** Get a separate one for the backend.
+- **Ask for few scopes.** Reading first, writing when it's needed.
+- **No secret in a committed file.** Use `${VAR}` in `.mcp.json`.
+- **The MCP connector is for public servers and tools only.** For stdio, a private network, resources or prompts, use your own MCP client.
+</Rules>
+
+### The OAuth flow
+
+Authorization is optional in MCP and concerns HTTP servers. If you use it, your server is a **resource server**. It checks tokens, and doesn't issue them.
+
+1. The client calls without a token. The server answers `401` with a `WWW-Authenticate` header that names its metadata document.
+2. The client reads this document and finds the authorization server.
+3. The user signs in there. The client uses PKCE and names your server in the `resource` parameter.
+4. The client repeats the request with `Authorization: Bearer …`, and does so in every later request.
+5. The server checks signature, expiry, scopes, and that the token was issued **for this server**.
+
+A missing or invalid token gives `401`. A valid token without the needed scope gives `403`. See [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+
+In Python, you supply the check, and the SDK does the rest:
+
+```python
+from mcp.server import MCPServer
+from mcp.server.auth.provider import AccessToken, TokenVerifier
+from mcp.server.auth.settings import AuthSettings
+
+
+class CompanyTokenVerifier(TokenVerifier):
+    async def verify_token(self, token: str) -> AccessToken | None:
+        claims = await decode_and_check_signature(token)  # your identity provider's library
+        if claims is None:
+            return None
+        return AccessToken(
+            token=token,
+            client_id=claims["client_id"],
+            scopes=claims["scope"].split(),
+            expires_at=claims["exp"],
+            resource=claims["aud"],
+            subject=claims["sub"],  # the user, for your check of each record
+        )
+
+
+mcp = MCPServer(
+    "incidents",
+    token_verifier=CompanyTokenVerifier(),
+    auth=AuthSettings(
+        issuer_url="https://login.example.com",
+        resource_server_url="https://mcp.example.com/mcp",
+        required_scopes=["incidents:read"],
+        validate_token_resource=True,
+    ),
+)
+```
+
+### Why passing the token on is forbidden
+
+Your server receives a token and calls the ticket API with the same token. It works in a test. In production, the ticket API can't tell your server from the user, its logs are wrong, and a token stolen elsewhere opens your server as well. The specification forbids it. Exchange the token for one that's meant for the backend, or use the server's own credentials together with your own check of the user's rights.
+
+### Connect it to Claude
+
+| Where | How | Reaches |
+|---|---|---|
+| Claude Code | `claude mcp add`, or `.mcp.json` | stdio and HTTP; tools, resources, prompts |
+| Agent SDK | `mcp_servers` in the options | stdio, HTTP and in-process tools |
+| Messages API, connector | `mcp_servers` plus an `mcp_toolset` | Public HTTP servers; **tools only** |
+| Messages API, own client | The MCP SDK plus the helpers in `anthropic.lib.tools.mcp` | Everything, and you run the loop |
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http --scope project incidents https://mcp.example.com/mcp
+claude mcp add --transport stdio --env DB_URL="$DB_URL" localdb -- python /opt/tools/db_server.py
+```
+
+```json
+{
+  "mcpServers": {
+    "incidents": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${INCIDENTS_TOKEN}" }
+    }
+  }
+}
+```
+
+The default scope is `local`: only you, in this project. `project` writes to `.mcp.json` for the team, and `user` covers all your projects. With OAuth, leave out the header and sign in with `/mcp`.
+
+**Messages API:** the connector needs two parts. Each server in `mcp_servers` needs exactly one toolset that names it.
+
+```python
+response = client.beta.messages.create(
+    model=MODEL,
+    max_tokens=2000,
+    betas=["mcp-client-2025-11-20"],
+    messages=[{"role": "user", "content": "Which incidents are open for checkout?"}],
+    mcp_servers=[
+        {
+            "type": "url",
+            "name": "incidents",
+            "url": "https://mcp.example.com/mcp",
+            "authorization_token": access_token,
+        }
+    ],
+    tools=[
+        {
+            "type": "mcp_toolset",
+            "mcp_server_name": "incidents",
+            "default_config": {"enabled": False},
+            "configs": {
+                "get_incident": {"enabled": True},
+                "search_incidents": {"enabled": True},
+            },
+        }
+    ],
+)
+```
+
+`default_config` switches everything off, and `configs` allows two tools. That's safer than a list of forbidden tools, because a tool that the server adds later stays off. The API calls the server, so you get `mcp_tool_use` and `mcp_tool_result` blocks and return nothing for them. Your application runs the OAuth flow and refreshes the token.
+
+The connector is in beta, and each request needs one beta header. The [connector page](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector) lists three: `mcp-client-2025-11-20` is the basic one, `mcp-client-2026-09-15` can pin a server's tool list, and `mcp-client-2026-11-21` can also return images. Send only one of them.
+
+<Trap>
+
+- **`mcp_servers` without a toolset.** The request is invalid.
+- **The connector for `http://10.0.3.7/mcp`.** Anthropic's servers can't reach a private address.
+- **"The signature is valid, so the token is fine."** Check the audience too.
+- **A session ID as proof of identity.** It's a label. Check the token in each request.
+- **One token with all scopes for all tools.** One leak opens everything.
+
+</Trap>
+
+<Basics title="Authentication and authorization">
+
+**Authentication** answers "who is this?". **Authorization** answers "may this person do that?". An OAuth token helps with both, but only if you check it completely. Even then, your tool must check the record: a user with the scope `incidents:read` may still have no right to see the incidents of another department.
+
+</Basics>
+
+<Outside source="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration">
+
+A client must be known to the authorization server. The preferred ways are registration in advance and a Client ID Metadata Document, a URL that describes the client. Dynamic Client Registration, which older material recommends, is deprecated.
+
+</Outside>
+
+</Item>

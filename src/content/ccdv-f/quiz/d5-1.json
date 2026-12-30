@@ -1,0 +1,338 @@
+[
+ {
+  "id": "D5.1.1-q1",
+  "item": "D5.1.1",
+  "kind": "single",
+  "stem": "A genealogy app sends long family archives to a model with a context window of 1M tokens. One response:\n\n```json\n{\"stop_reason\": \"model_context_window_exceeded\",\n \"usage\": {\"input_tokens\": 1200,\n   \"cache_read_input_tokens\": 985000,\n   \"cache_creation_input_tokens\": 0,\n   \"output_tokens\": 13800}}\n```\n\nThe request had `max_tokens: 40000`. The story breaks off in the middle. Which change solves it?",
+  "options": [
+   {
+    "text": "Raise `max_tokens`, since the story needs more than the 13,800 tokens that it received.",
+    "correct": false,
+    "why": "The limit was 40,000 and wasn't reached. The window was full."
+   },
+   {
+    "text": "Send fewer archive pages, for example only those that mention the person in question.",
+    "correct": true,
+    "why": "986,200 tokens of input leave about 13,800 for the answer. Only less input makes room."
+   },
+   {
+    "text": "Cache the remaining 1,200 tokens too, so that the input no longer takes up the window.",
+    "correct": false,
+    "why": "Cached tokens occupy the window like any others. 985,000 of them do so here."
+   },
+   {
+    "text": "Repeat the request, because the window is shared with other requests at busy times.",
+    "correct": false,
+    "why": "The window belongs to each request. The same input fills it again."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.1-q2",
+  "item": "D5.1.1",
+  "kind": "single",
+  "stem": "A monitoring script warns if a prompt exceeds 150,000 tokens. It compares this value with `usage.input_tokens`. It has never warned, although conversations with an archaeology agent get slow and imprecise. A typical record:\n\n```json\n{\"input_tokens\": 640, \"cache_read_input_tokens\": 231000,\n \"cache_creation_input_tokens\": 5200, \"output_tokens\": 1900}\n```\n\nWhat's wrong with the script?",
+  "options": [
+   {
+    "text": "It should also add `output_tokens`, which belong to the prompt of the same request.",
+    "correct": false,
+    "why": "640 + 1,900 still triggers no warning. The output isn't part of this request's prompt."
+   },
+   {
+    "text": "It should read the token count from the counting endpoint, as `usage` is only an estimate.",
+    "correct": false,
+    "why": "It's the other way around: the endpoint estimates, and `usage` reports what was processed."
+   },
+   {
+    "text": "It should compare characters, because tokens that come from the cache can't be measured.",
+    "correct": false,
+    "why": "They are measured, in `cache_read_input_tokens`."
+   },
+   {
+    "text": "It should add the cache reads and the cache writes; this prompt has 236,840 tokens.",
+    "correct": true,
+    "why": "`input_tokens` counts only what comes after the last cache breakpoint: 640 + 231,000 + 5,200 = 236,840."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.1-q3",
+  "item": "D5.1.1",
+  "kind": "single",
+  "stem": "A subtitle service splits scripts into parts of at most 180,000 tokens, because its old model had a window of 200,000. The sizes were measured with the token counting endpoint and the old model's ID. The service moves to a newer model whose tokenizer, according to the docs, produces about 30% more tokens for the same text. The new model's window is 1M, but the team keeps a cost limit of 180,000 tokens per part. What's necessary?",
+  "options": [
+   {
+    "text": "Measure the parts again with the new model's ID, and choose the new split by these token counts.",
+    "correct": true,
+    "why": "The same part can have about 234,000 tokens in the new model. Only a count with that model shows the size."
+   },
+   {
+    "text": "Keep the parts as they are, because a token is the same unit of text in each Claude model.",
+    "correct": false,
+    "why": "The stem says that the tokenizers differ. The text is equal, and the number of tokens isn't."
+   },
+   {
+    "text": "Lower `max_tokens` by 30%, so that the input and the output add up to the same total as before.",
+    "correct": false,
+    "why": "`max_tokens` limits the output. The parts of the input remain above the limit."
+   },
+   {
+    "text": "Turn on prompt caching for the parts, because cached parts don't count toward a token limit of the team.",
+    "correct": false,
+    "why": "Caching changes the price of repeated input, not the number of tokens in a part."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.1-q4",
+  "item": "D5.1.1",
+  "kind": "single",
+  "stem": "An agent that catalogs film negatives has 16,000 tokens of system prompt and tools. Each step adds about 8,000 tokens: a tool call, its result and a short text. The full history is sent each time. At which size is the input of step 50, and what does that mean for the design?",
+  "options": [
+   {
+    "text": "About 24,000 tokens: each request contains the fixed part and the step before it, so nothing has to be done.",
+    "correct": false,
+    "why": "The full history is sent, so all 49 earlier steps are in the request."
+   },
+   {
+    "text": "About 66,000 tokens: the fixed part counts once, and older steps shrink to their short text in the history.",
+    "correct": false,
+    "why": "Nothing shrinks by itself. Tool calls and results stay until your code or a context feature removes them."
+   },
+   {
+    "text": "About 408,000 tokens: old tool results should be cleared or summarized well before the window is full.",
+    "correct": true,
+    "why": "16,000 + 49 × 8,000 = 408,000. Accuracy falls and the cost of each step rises long before 1M."
+   },
+   {
+    "text": "About 408,000 tokens: that's fine up to the size of the window, since quality depends only on whether it fits.",
+    "correct": false,
+    "why": "The number is right. But the docs describe that accuracy declines as the context grows."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.2-q1",
+  "item": "D5.1.2",
+  "kind": "single",
+  "stem": "A stamp dealer's service was updated to the API version `2026-10-21`. This version has removed the request parameter `temperature`, so all requests now fail with a 400. The code sets `temperature: 0`, \"so that the condition of a stamp gets the same label every time\". The labels are `mint`, `used` and `damaged`. What's the best correction?",
+  "options": [
+   {
+    "text": "Replace `temperature: 0` with `top_p: 0.1`, which narrows the choice down to the most probable tokens in much the same way.",
+    "correct": false,
+    "why": "This version rejects `top_p` and `top_k` as well."
+   },
+   {
+    "text": "Remove `temperature`, limit the field to the three labels with a schema, and define the borderline cases in the prompt.",
+    "correct": true,
+    "why": "The schema fixes the allowed values, and the rules remove the doubt that causes different labels."
+   },
+   {
+    "text": "Remove `temperature`, and set `max_tokens` to 1, so that the model has no room for anything except the label.",
+    "correct": false,
+    "why": "One token can cut a label, and it doesn't influence which one is chosen."
+   },
+   {
+    "text": "Set `temperature` to 1, because the new version only accepts the default value of the parameter.",
+    "correct": false,
+    "why": "The parameter itself was removed. The value doesn't matter."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.2-q2",
+  "item": "D5.1.2",
+  "kind": "single",
+  "stem": "A colleague examines a legacy service that still runs an older model with `temperature: 0` and says, \"With 0, the model can't hallucinate. It always takes the most probable token.\" The service was asked for the founding year of a small choir. The documents in the request don't mention it. In five runs, it answered \"1974\" five times. The right year is 1981. What does this show?",
+  "options": [
+   {
+    "text": "The five equal answers show that 1974 is probably right, and that the reference value has to be checked.",
+    "correct": false,
+    "why": "Equal answers show stability. The stem gives the right year, and the documents contain none."
+   },
+   {
+    "text": "The value 0 wasn't applied, because the model would otherwise have answered that the year is unknown.",
+    "correct": false,
+    "why": "The most probable continuation can be a wrong year. Temperature 0 doesn't favor \"unknown\"."
+   },
+   {
+    "text": "The model needs a higher temperature, so that it finds the right year in at least one of the five runs.",
+    "correct": false,
+    "why": "More variety gives other guesses. Without a source, nobody knows which one is right."
+   },
+   {
+    "text": "Low temperature makes a guess repeatable, not true; the request lacks the source and a rule for a missing year.",
+    "correct": true,
+    "why": "The most probable token without evidence is still a guess. A source or \"not in the documents\" solves it."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.2-q3",
+  "item": "D5.1.2",
+  "kind": "single",
+  "stem": "A city archive must be able to prove later which description its assistant gave a visitor. The plan: \"We store the question. If there's a dispute, we send it again to the same pinned model ID and read the answer.\" What do you say about the plan?",
+  "options": [
+   {
+    "text": "It's not proof: a second run can differ. Store the answer with model ID, prompt version and input.",
+    "correct": true,
+    "why": "Generation samples, so a repetition is a new answer. Only the stored one is what the visitor saw."
+   },
+   {
+    "text": "It works: a pinned model ID has fixed weights, and fixed weights give the same text for the same question.",
+    "correct": false,
+    "why": "The weights are fixed, and the tokens are still drawn from probabilities."
+   },
+   {
+    "text": "It works if the archive uses the highest effort level, because the model then reaches the same conclusion.",
+    "correct": false,
+    "why": "Effort influences how thoroughly it works. It doesn't make the text repeatable."
+   },
+   {
+    "text": "It's not proof: the model learns from each question, so the later answer is based on additional knowledge.",
+    "correct": false,
+    "why": "The model doesn't learn from requests. The difference comes from sampling and from changed input."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.2-q4",
+  "item": "D5.1.2",
+  "kind": "multi",
+  "stem": "A test of a wine shop's assistant compares the complete answer with a stored text. It fails in 7 of 10 runs, though a sommelier judges all ten answers as right. The answers name the same wine, the same price and the same year in different words. The team wants a test that fails only when something is wrong. Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Store all ten answers, and let the test pass if a new answer is identical to one of them.",
+    "correct": false,
+    "why": "The eleventh wording fails again. The test still compares wording."
+   },
+   {
+    "text": "Compare wine, price and year as fields with the expected values.",
+    "correct": true,
+    "why": "These facts decide whether the answer is right, and code can check them exactly."
+   },
+   {
+    "text": "Set `temperature` to 0 in the test, so that the model returns the stored text.",
+    "correct": false,
+    "why": "Current versions reject the parameter, and it never guaranteed equal text."
+   },
+   {
+    "text": "Check the free text with a rubric for its meaning, for example \"recommends no other wine\".",
+    "correct": true,
+    "why": "What can't be compared as a field is judged by its meaning, and different wording is allowed."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.3-q1",
+  "item": "D5.1.3",
+  "kind": "single",
+  "stem": "A request to Claude Opus 5.6 from a bridge inspection tool:\n\n```json\n{\"model\": \"claude-opus-5-6\", \"max_tokens\": 32000,\n \"thinking\": {\"type\": \"enabled\", \"budget_tokens\": 24000},\n \"messages\": [{\"role\": \"user\", \"content\": \"Assess the crack pattern...\"}]}\n```\n\nThe API returns a 400: `\"thinking.type.enabled\" is not supported for this model`. The tool needs thorough analysis. What do you send?",
+  "options": [
+   {
+    "text": "`thinking: {\"type\": \"enabled\"}` without `budget_tokens`, so that the model selects the budget.",
+    "correct": false,
+    "why": "The type `enabled` is what the error rejects."
+   },
+   {
+    "text": "`thinking: {\"type\": \"adaptive\", \"budget_tokens\": 24000}`, so that the budget is the upper limit.",
+    "correct": false,
+    "why": "Adaptive thinking takes no budget. Effort is the control."
+   },
+   {
+    "text": "`thinking: {\"type\": \"adaptive\"}` and `output_config: {\"effort\": \"high\"}`, tested against other levels.",
+    "correct": true,
+    "why": "The model decides how much it thinks, and effort steers how thorough it is. No budget maps to a level, so test it."
+   },
+   {
+    "text": "`thinking: {\"type\": \"disabled\"}` and a prompt that asks for a detailed step-by-step analysis.",
+    "correct": false,
+    "why": "This model doesn't accept `disabled`, and the tool needs more thinking, not less."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.3-q2",
+  "item": "D5.1.3",
+  "kind": "single",
+  "stem": "An assistant for amateur astronomers sorts questions into five topics. Eval on 1,500 questions; the requirement is at least 96% in total and at least 93% in each topic, at the lowest cost:\n\n| Effort | Total | Weakest topic | Cost per 1,000 | p95 |\n|---|---|---|---|---|\n| `low` | 96.4% | 88% | $1.10 | 1.2 s |\n| `medium` | 97.1% | 94% | $1.90 | 2.0 s |\n| `high` | 97.3% | 95% | $4.60 | 4.8 s |\n\nWhich level do you choose?",
+  "options": [
+   {
+    "text": "`low`, because it reaches the total of 96% at the lowest cost and answers fastest.",
+    "correct": false,
+    "why": "Its weakest topic is at 88%, below the required 93%."
+   },
+   {
+    "text": "`high`, because it has the best value in both quality columns of the table.",
+    "correct": false,
+    "why": "`medium` already meets both limits. `high` costs 2.4 times as much for the same task."
+   },
+   {
+    "text": "`low` for the first answer, and `high` for the questions that were sorted wrongly.",
+    "correct": false,
+    "why": "In production, nothing tells you which questions were sorted wrongly."
+   },
+   {
+    "text": "`medium`, because it's the cheapest level that meets both limits.",
+    "correct": true,
+    "why": "97.1% and 94% meet the requirement, and `low` fails in one topic."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.3-q3",
+  "item": "D5.1.3",
+  "kind": "single",
+  "stem": "To save cost, a route-planning agent for cyclists was changed from effort `high` to `low`. Cost fell by 55%. Since then, 9% of the plans use closed roads. The traces show that `check_closures` is offered but no longer called in these cases. With `high`, it was called each time. Prompt, tools and model are unchanged. How do you explain this?",
+  "options": [
+   {
+    "text": "Lower effort also reduces tool calls, so the agent skips checks that it still made at the higher level.",
+    "correct": true,
+    "why": "Effort affects all output, tool calls included. Raise the level, or enforce this check in code."
+   },
+   {
+    "text": "Lower effort shortens the context, so the definition of `check_closures` is no longer in the request.",
+    "correct": false,
+    "why": "Effort doesn't change the input. The trace shows that the tool is offered."
+   },
+   {
+    "text": "Lower effort works like a small `max_tokens`, so the turn is cut off before the call.",
+    "correct": false,
+    "why": "Effort is a signal to the model, not a limit. A cut turn would report `max_tokens`."
+   },
+   {
+    "text": "Lower effort raises the randomness, so the agent picks the wrong tool in some of the runs.",
+    "correct": false,
+    "why": "Effort isn't a sampling parameter. The agent doesn't pick another tool; it leaves out this one."
+   }
+  ]
+ },
+ {
+  "id": "D5.1.3-q4",
+  "item": "D5.1.3",
+  "kind": "multi",
+  "stem": "A glossary tool for marine biologists ran on an older model **without** thinking, with `max_tokens: 600`. The team changed only the model ID, to a model that always thinks. Now:\n\n- 12% of the responses end with `max_tokens`, some of them without visible text.\n- `thinking_tokens` averages 380 per response.\n- The definitions that do arrive are better than before.\n\nThe team wants complete answers and moderate cost. Each correct answer presents part of the solution. Choose two.",
+  "options": [
+   {
+    "text": "Raise `max_tokens`, so that thinking and the definition both have room.",
+    "correct": true,
+    "why": "The limit covers thinking and text together. 600 was measured for text alone."
+   },
+   {
+    "text": "Hide the thinking with `display: \"omitted\"`, so that it no longer counts toward the limit.",
+    "correct": false,
+    "why": "Hiding it changes what you see. It's still generated, billed and counted."
+   },
+   {
+    "text": "Test a lower effort level on the glossary's eval set.",
+    "correct": true,
+    "why": "Effort is the control for how much the model thinks. The eval shows whether the quality holds."
+   },
+   {
+    "text": "Set `budget_tokens` to 200, so that the definition always keeps 400 tokens.",
+    "correct": false,
+    "why": "Models that always think reject a fixed thinking budget."
+   }
+  ]
+ }
+]

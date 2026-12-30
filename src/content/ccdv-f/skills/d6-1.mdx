@@ -1,0 +1,291 @@
+---
+id: D6.1
+domain: D6
+title: Context Management for Long-Running Sessions
+summary: Whether you can tell from usage figures and transcripts why a long session got worse, and pick the technique that repairs that cause, from pruning tool output to compaction, subagents, memory or a new session.
+items:
+  - id: D6.1.1
+    title: Recognize context bloat and drift
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.1.2
+    title: Choose compaction, tool-output pruning or subagent isolation
+    priority: high
+    sources: [gaps/D6]
+  - id: D6.1.3
+    title: Decide when to start a fresh session
+    priority: medium
+    sources: [gaps/D6]
+---
+
+<Item id="D6.1.1">
+
+<Rules>
+- **Bloat is about size, drift is about behavior.** Bloat: the context fills with tokens that no longer help. Drift: the agent moves away from its goal or its rules.
+- **The API is stateless.** Your code sends the whole history on every request, so each tool result is paid for and read again on every later turn.
+- **Real input = `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`.** Looking only at `input_tokens` hides the growth when caching is on.
+- **Caching changes the price, not the size.** Cached tokens still occupy the window.
+- **More room isn't better attention.** Recall gets worse as the token count grows, long before the window is full.
+- **Find which part grows** (tool results, thinking, documents, chat, tool definitions) before you choose a technique.
+- **Drift can happen in a short context too:** a contradiction, a lost instruction or a stale file explains it better than size.
+</Rules>
+
+### What sits in the window
+
+Everything in the request counts: the system prompt, tool definitions, every message with its tool results, images and documents. The output of the current turn counts as well, thinking included. The docs call the loss of accuracy in long inputs [context rot](https://platform.claude.com/docs/en/build-with-claude/context-windows), and it's the reason why a 1M-token window doesn't end the topic.
+
+### Read the growth in usage data
+
+A migration agent logs its usage. The team says "the prompt is small, it's only 900 tokens of input":
+
+| Turn | `input_tokens` | `cache_creation_input_tokens` | `cache_read_input_tokens` | Real input |
+|---|---|---|---|---|
+| 5 | 850 | 6,200 | 21,000 | 28,050 |
+| 20 | 910 | 7,100 | 118,000 | 126,010 |
+| 40 | 880 | 6,900 | 254,000 | 261,780 |
+
+The first column is what comes after the last cache breakpoint. The real input grew by about 6,700 tokens per turn. If the user writes 50 words per turn, the rest comes from somewhere else: here, a test runner that prints its complete log.
+
+To split the total into parts, count them with the [token counting endpoint](https://platform.claude.com/docs/en/build-with-claude/token-counting): once with the tools, once without, once without the old tool results. In Claude Code, `/context` shows the breakdown.
+
+### Symptoms and probable cause
+
+| What you see in the transcript | Probable cause | First thing to check |
+|---|---|---|
+| Input rises steadily, most of it `tool_result` blocks | Bloat by tool output | Size of the results, and how many are still used |
+| Input is already high at turn 1 | Tool definitions, a long system prompt, preloaded documents | Count the request without tools |
+| The agent opens the same file again and again | It can't find or no longer has what it read | Was the result cleared or summarized? |
+| It quotes a value that changed an hour ago | Two versions of the same data in the context | Old tool results next to new ones |
+| A rule from the start stops applying after a summary | Lost instruction | Was the rule only in the conversation? |
+| It repeats an approach that the user rejected twice | The failed attempts are in the history and act as examples | A new session with the lesson written down |
+| Each turn adds side work, and the goal disappears | Goal drift | Is there a written goal or task list that it rereads? |
+
+### Overflow isn't the first symptom
+
+Quality falls first. The hard limits come later, and they look different:
+
+- **The input alone is larger than the window:** 400 `invalid_request_error`, "prompt is too long". Nothing was generated.
+- **The input fits, but the output reaches the end of the window:** 200 with `stop_reason: "model_context_window_exceeded"` on current models. Treat the answer as cut off.
+- **`stop_reason: "max_tokens"`** is another limit: your own output cap. It says nothing about a full window.
+
+Set your alarm on real input per turn, well below the window, and not on the error.
+
+<Trap>
+
+"The model has a 1M window and we use 260,000 tokens, so context can't be the problem." The window tells you what fits. An instruction from turn 1 now competes with 250,000 tokens of logs.
+
+</Trap>
+
+<Trap>
+
+Prompt caching as a cure for bloat. It makes each turn cheaper and leaves the model with exactly the same noise.
+
+</Trap>
+
+<Basics title="Why cost grows faster than the number of turns">
+
+If each turn adds 5,000 tokens and the history is sent again each time, turn 40 sends 200,000. The sum over 40 turns is about 4.1 million input tokens, although only 200,000 tokens are new. Caching lowers the price of the repeated part.
+
+</Basics>
+
+</Item>
+
+<Item id="D6.1.2">
+
+<Rules>
+- **Match the technique to the part that grows:** old tool output → **clear it**; long dialog with decisions → **compact**; a side task with much reading → **subagent**; facts that must survive everything → **memory or a file**.
+- **Clearing removes, compaction rewrites.** Clearing keeps the rest word for word. Compaction keeps the thread and loses exact detail.
+- **Clear only what can be fetched again.** If a result can't be repeated, exclude it or save it first.
+- **State again after compaction** every rule that lived only in the conversation. It was summarized too.
+- **A subagent helps when its report is small** compared with what it reads. It returns the final report, not its transcript.
+- **Prevent before you clean.** Fewer fields, a limit and a filter in the tool keep the result small on every turn.
+- **Clearing and compacting change the prefix,** so the prompt cache is rewritten from that point. Do it rarely and in large steps.
+</Rules>
+
+### The decision
+
+| The window is full of | Technique | What you keep | What you lose |
+|---|---|---|---|
+| Old file contents, logs, search results | Tool-result clearing | The dialog, all calls, the latest results | Old outputs, replaced by a placeholder |
+| Forty turns of discussion | Compaction | Goal, decisions, open points, in a summary | Exact wording, numbers that nobody listed |
+| Reading 60 files to answer one question | Subagent | The conclusion | The path to it |
+| Schemas of 50 tools | Tool search | A search tool and the tools it finds | One extra step per new tool |
+| Chains of small calls | Programmatic tool calling | The final output of a script | Intermediate results in the context |
+| Work that goes on tomorrow | Memory tool or a progress file | What was written down | Everything else |
+
+For pressure that comes from tools, [manage tool context](https://platform.claude.com/docs/en/agents-and-tools/tool-use/manage-tool-context) compares four approaches: tool search, programmatic tool calling, prompt caching and context editing. Caching is the one that saves cost and not space.
+
+### Prune tool output
+
+Begin in the tool itself. A test runner that returns "212 passed, 3 failed" and the three stack traces does more than any later cleaning.
+
+For the rest, the API can clear old results before the prompt reaches Claude, while your code keeps the full history. This is [context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing), a beta:
+
+```python
+response = client.beta.messages.create(
+    model="claude-opus-5-6",
+    max_tokens=16000,
+    betas=["context-management-2025-06-27"],
+    messages=messages,
+    tools=tools,
+    context_management={
+        "edits": [
+            {
+                "type": "clear_tool_uses_20250919",
+                "trigger": {"type": "input_tokens", "value": 60000},
+                "keep": {"type": "tool_uses", "value": 4},
+                "clear_at_least": {"type": "input_tokens", "value": 20000},
+                "exclude_tools": ["get_approval"],
+            }
+        ]
+    },
+)
+```
+
+| Parameter | What it decides |
+|---|---|
+| `trigger` | When clearing starts, in `input_tokens` or `tool_uses` |
+| `keep` | How many of the latest tool uses stay |
+| `clear_at_least` | Minimum gain. If it can't be reached, nothing is cleared and the cache stays intact |
+| `exclude_tools` | Tools whose results are never cleared |
+| `clear_tool_inputs` | Also clear the arguments of the calls. Off by default |
+
+The response lists what happened in `context_management.applied_edits`. A second strategy, `clear_thinking_20251015`, does the same for thinking blocks and must come first in the list if you use both.
+
+### Compact the conversation
+
+Compaction replaces older turns with a summary. The [docs](https://platform.claude.com/docs/en/build-with-claude/compaction) describe two server-side forms, both beta, and your own summarizer as the third option:
+
+| | On demand | At a token threshold |
+|---|---|---|
+| Who starts it | Your code, with a separate request | The API, when input reaches `trigger` |
+| Request | `compaction={"type": "summarize"}` | `context_management` edit `compact_20260112` |
+| Beta header | `compact-2026-09-04`, also on every later request that carries the block | `compact-2026-01-12` |
+| Trigger | Your decision | 150,000 input tokens by default, 50,000 at least |
+| What you send next | The `compaction` block **first**, without the messages it replaces | The response appended as usual. The API ignores what's before the block |
+| Keep the last turns word for word | Leave them out of the compaction request and put them after the block | `pause_after_compaction`, then add them again |
+
+The docs recommend on demand wherever it's available. In code:
+
+```python
+summary = client.beta.messages.create(
+    model="claude-opus-5-6",
+    max_tokens=16000,
+    betas=["compact-2026-09-04"],
+    system=SYSTEM,
+    messages=history,
+    compaction={"type": "summarize"},
+)
+if summary.stop_reason == "compaction":
+    history = [{"role": "assistant", "content": summary.content}]
+```
+
+Points that cause defects:
+
+- **Check `stop_reason` before the swap.** Without a summary, the answer is still a 200, with empty `content`. Keep the full history and try later.
+- **Give the summary room.** `max_tokens` covers the summary and any thinking before it. For Claude Opus 5.6, the docs ask for at least 16,000.
+- **Compact before the window is full.** The conversation still has to fit into the request that summarizes it.
+- **Your own `instructions` replace the default prompt completely.** Name what must survive: identifiers, amounts, decisions, the open request.
+- **Images and documents in the summarized part are gone.** Send again what a later turn needs.
+- **Mid-conversation system messages are summarized as well.** Repeat a rule that still applies. The top-level `system` field isn't affected.
+
+### Isolate work in a subagent
+
+A subagent has its own context window. It reads 60 files and returns 400 words; the main context grows by 400 words. This fits exploration, log analysis and independent checks.
+
+It doesn't fit when the main agent needs the raw material for its next step, or when each step depends on the last one. Then you pay for a second context and transport details through a narrow report. Say in the task what the report must contain: findings, file and line, what wasn't checked.
+
+### Keep facts outside the window
+
+Exact values don't survive rewriting reliably. Write them to a place that no cleaning touches: a progress file, a database record that your code adds to each turn, or the [memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool). The docs suggest combining both: compaction keeps the active context small, and memory keeps what must survive the summary.
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking">
+
+**Editing the history yourself has a side effect.** On models with preserved thinking, a thinking block is tied to everything before it. If your code deletes or shortens earlier messages, later thinking blocks no longer match, and the request can get a 400 error. The server-side features avoid this. If you must edit in place, for example to remove a secret, also remove the thinking blocks after that point.
+
+</Outside>
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/context-editing">
+
+**Legacy, may still appear on the exam:** the SDK tool runners had a client-side `compaction_control` option. It's deprecated in TypeScript and Ruby, and the Python SDK removed it in v1.0. Server-side compaction replaces it.
+
+</Outside>
+
+<Trap>
+
+Compaction for a context full of log files. The summary call reads every log line and also rewrites the decisions that you wanted to keep. Clearing removes the logs and leaves the dialog as it is.
+
+</Trap>
+
+<Trap>
+
+Clearing with `keep: 3` when a result from long ago still counts, such as an approval or a price quote. Exclude that tool, or save the fact in your own state.
+
+</Trap>
+
+</Item>
+
+<Item id="D6.1.3">
+
+<Rules>
+- **Start fresh when the history hurts more than it helps:** another task, failed attempts, outdated facts, or a check that needs an independent view.
+- **Continue when the value is in the conversation** and isn't written anywhere yet: decisions, preferences, a half-finished negotiation.
+- **Write the handoff first, then clear.** Goal, state, decisions with reasons, open points, how to verify.
+- **After two failed corrections of the same mistake,** a new session with a better prompt beats a third correction.
+- **A new session with files to read can be better than a summary,** if the state is on disk: code, tests, git log, progress notes.
+- **If untrusted content has misled the agent,** don't summarize that history. A summary can carry the injected instruction along.
+</Rules>
+
+### Criteria you can write down
+
+"When it feels slow" isn't a criterion. These are:
+
+| Signal | Decision |
+|---|---|
+| The next task shares no files and no decisions with the last one | Fresh |
+| Same correction given twice, same mistake again | Fresh, with the lesson in the first prompt |
+| The data that the session read has changed since then | Fresh, or read it again explicitly |
+| The agent should review its own work | Fresh context, without the reasoning that produced it |
+| A phase ended and its result is in a file | Fresh, starting from the file |
+| Long, but coherent, and the reasons are only in the chat | Compact with a focus |
+| The last few turns went wrong, the rest is good | Go back to the point before the error |
+| Heavy side question in the middle of the work | Subagent, and the session continues |
+
+In Claude Code, these are `/clear`, `/compact` with instructions, `/rewind` and subagents. The [best practices](https://code.claude.com/docs/en/best-practices) recommend `/clear` between unrelated tasks and after two failed corrections. In your own app, the same decision is a new `messages` list.
+
+### What a handoff contains
+
+```markdown
+# Handoff: billing export
+Goal: CSV export matches the ledger to the cent for all 2026 invoices.
+Done: parser, rounding (half-even, agreed with Finance on Dec 14).
+Open: 3 of 212 tests fail, all with credit notes. See tests/credit_test.py.
+Rejected: rounding per line. It creates differences of up to 4 cents.
+Verify: `make check`, then compare totals with ledger_2026.json.
+```
+
+The line "Rejected" is the one that people forget. Without it, the new session tries the same dead end. Keep numbers and names exact, because nobody can ask the old session later.
+
+The [prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) adds a practical point: tell the new session how to begin, for example "read progress.txt, tests.json and the git log, then run the integration test". Current models find state on disk well, so a clean window plus files can beat a compacted one.
+
+### What Claude Code keeps after compaction
+
+<Outside source="https://code.claude.com/docs/en/context-window">
+
+The project-root `CLAUDE.md`, rules without a path filter and auto memory are read from disk again. Rules with `paths:` and the `CLAUDE.md` of a subfolder come back only when matching files are read again. An instruction that you typed in the chat exists only in the summary, if it's there at all. A rule that must always hold belongs in a file, and if it can't be broken, in a hook.
+
+</Outside>
+
+<Trap>
+
+Resuming last week's session "because it knows the project". It knows last week's files. If the code changed, old tool results contradict the disk, and the agent may trust the old version.
+
+</Trap>
+
+<Trap>
+
+A new session for each message. Then the agent rediscovers the project every time, and decisions get lost. Fresh sessions are cheap only if the state is written down.
+
+</Trap>
+
+</Item>

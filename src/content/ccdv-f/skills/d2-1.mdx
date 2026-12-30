@@ -1,0 +1,568 @@
+---
+id: D2.1
+domain: D2
+title: Messages API Mechanics
+summary: Whether you can write a valid Messages request, close a tool round trip, send images and PDFs, combine thinking with structured output, act on every stop reason, and decide between a live call and a batch.
+items:
+  - id: D2.1.1
+    title: Structure messages, roles and content blocks
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.1.2
+    title: Run the tool use round trip
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.1.3
+    title: Send images and documents
+    priority: medium
+    sources: [gaps/D2]
+  - id: D2.1.4
+    title: Use thinking and structured output in a request
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.1.5
+    title: React to each stop reason
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.1.6
+    title: Choose realtime or batch processing
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.1.1">
+
+<Rules>
+- **The API keeps no conversation.** Each request carries the whole history that Claude should know.
+- **Two everyday roles:** `user` and `assistant`. Tool results travel in a `user` message; there is no `tool` role.
+- **The system prompt is a top-level field,** `system`, not the first message of the list.
+- **`content` is a string or a list of blocks when you send it, and always a list when you receive it.** Select blocks by `type`, never by position.
+- **Send assistant turns back as they came.** Append `response.content`, not only its text.
+- **`max_tokens` is required** and limits this response, thinking included.
+- **Order decides the cache:** `tools`, then `system`, then `messages`. Stable content goes first.
+</Rules>
+
+### A complete request
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()          # reads ANTHROPIC_API_KEY
+
+history = [{"role": "user", "content": "Which plan includes SSO?"}]
+
+response = client.messages.create(
+    model="claude-opus-5-6",
+    max_tokens=2000,
+    system="You answer questions about the Fernway billing portal.",
+    messages=history,
+)
+
+history.append({"role": "assistant", "content": response.content})
+answer = "".join(b.text for b in response.content if b.type == "text")
+```
+
+Three details cause most of the first bugs:
+
+- `response.content[0].text` works until thinking or a tool call puts another block first. Filter by `type`.
+- If you store only `answer`, the next request lacks the `thinking` and `tool_use` blocks that the API expects to see again.
+- If you forget the `append`, Claude doesn't remember its own answer. The API doesn't complain, because the request is valid.
+
+### What may go where
+
+| Block | In a `user` message | In an `assistant` message |
+|---|---|---|
+| `text` | Yes | Yes |
+| `image`, `document` | Yes | No, not directly |
+| `tool_result` | Yes, first in the message | No |
+| `tool_use` | No | Yes |
+| `thinking`, `redacted_thinking` | No | Yes, unchanged |
+
+The version `2026-10-21` made this stricter: a `document` block directly in an `assistant` message returns a 400, and so does a `user` text block that carries non-empty `citations`. That happens when an app copies an earlier assistant answer, citations included, into a new user turn. Take only the text.
+
+### System content
+
+`system` takes a string or a list of text blocks. The list form lets you mark a cache point.
+
+Some models also accept a `system` **message** in the middle of the conversation, for example to say that the user has just been upgraded. It must follow a user turn (a tool-result message counts) or an assistant turn that ends in a server tool result, and it must either be the last message or be followed by an assistant turn. In any other position the API returns a 400. It has the authority of the operator and it doesn't disturb the cached prefix. Check [the page of the feature](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) for your model.
+
+Never copy text from users, web pages or tools into `system`. It would then speak with your authority.
+
+### Prefilling
+
+Older code ends `messages` with a started assistant message, such as an opening brace, to force JSON. Claude 4.6 and later models reject that: the conversation must end with a user message. Use structured output (D2.1.4) or an instruction.
+
+### Cache part of a request
+
+```python
+response = client.messages.create(
+    model="claude-opus-5-6",
+    max_tokens=1000,
+    system=[
+        {
+            "type": "text",
+            "text": HANDBOOK,                          # long and identical in each call
+            "cache_control": {"type": "ephemeral"},
+        }
+    ],
+    messages=[{"role": "user", "content": question}],
+)
+print(response.usage.cache_creation_input_tokens, response.usage.cache_read_input_tokens)
+```
+
+- The cached part is **everything up to the marker**, tools included. One different character before it means a new write.
+- A request can hold up to four markers. The default lifetime is five minutes, renewed on each use; `"ttl": "1h"` is available.
+- A prefix below the model's minimum length isn't cached, and there is **no error**. Both cache fields are simply 0.
+- `input_tokens` counts only what comes after the last marker. Total input = `cache_read_input_tokens` + `cache_creation_input_tokens` + `input_tokens`.
+- A new `tools` list breaks everything after it. A different `tool_choice` breaks only the messages part.
+
+What to cache, and for how long, is a cost question and belongs to D5. Source: [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
+
+### The version header
+
+Each raw HTTP request needs `anthropic-version`. An SDK sets it for you, so **you change the API version by upgrading the SDK's major version**: Python `anthropic` 2.x and TypeScript `@anthropic-ai/sdk` 1.x speak `2026-10-21`; earlier majors speak `2023-06-01`. Beta features need a second header, `anthropic-beta`.
+
+| Change in `2026-10-21` | Symptom after the upgrade |
+|---|---|
+| `temperature`, `top_p`, `top_k` were removed | 400 on every model, even with default values. In the Python SDK, the method no longer has these parameters, so you get a `TypeError` before anything is sent |
+| `document` directly in an assistant turn | 400 |
+| Non-empty `citations` on user text | 400 |
+| SDKs send the key as `Authorization: Bearer` instead of `X-Api-Key` | A proxy that reads the old header finds no key |
+
+The API still promises not to break existing fields inside a version, but it may add new ones, new enum values and new event types. Code must tolerate values it doesn't know. Source: [API versions](https://platform.claude.com/docs/en/api/versioning).
+
+<Trap>
+
+Repairing "Claude forgot what I said" with a larger `max_tokens` or another model. Look at the request body first. If the earlier turns aren't in `messages`, no model can know them.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.1.2">
+
+<Rules>
+- **Claude asks, your code executes.** A `tool_use` block is a request with an `id`, a `name` and an `input` object.
+- **Every `tool_use` needs exactly one `tool_result`** with the same id, in the very next message.
+- **All results of one turn go in one `user` message,** and they come before any text.
+- **A failed or refused call also gets a result,** with `"is_error": true` and a useful explanation.
+- **Send the assistant message back complete,** including its thinking blocks.
+- **Send `tools` in every request of the loop.** The API didn't keep them.
+- **Loop on `stop_reason`,** and put a limit on the number of rounds.
+</Rules>
+
+### The loop
+
+```python
+def run(client, tools, handlers, messages, max_rounds=10):
+    for _ in range(max_rounds):
+        response = client.messages.create(
+            model="claude-opus-5-6", max_tokens=4000, tools=tools, messages=messages
+        )
+        messages.append({"role": "assistant", "content": response.content})
+        if response.stop_reason != "tool_use":
+            return response                       # the caller checks the stop reason
+
+        results = []
+        for block in response.content:
+            if block.type != "tool_use":
+                continue
+            try:
+                output, failed = handlers[block.name](**block.input), False
+            except Exception as exc:
+                output, failed = f"{type(exc).__name__}: {exc}", True
+            results.append({
+                "type": "tool_result",
+                "tool_use_id": block.id,
+                "content": str(output),
+                "is_error": failed,
+            })
+        messages.append({"role": "user", "content": results})
+    raise RuntimeError("tool loop reached its limit")
+```
+
+In production, replace the raw exception text by a message that Claude can act on: what was wrong and what a valid value looks like. Stack traces can also leak internals. The SDKs contain a [tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner) that does this loop for you.
+
+### Pairing errors
+
+One assistant turn can contain several `tool_use` blocks. Claude expects the results of all of them together.
+
+| What the code sends | Result |
+|---|---|
+| Results for two of three calls | 400: a `tool_use` id has no `tool_result` |
+| Text first, then the results | 400 with the same message |
+| One `user` message per result | It breaks the pairing or teaches Claude to stop making parallel calls |
+| History cut between `tool_use` and `tool_result` | 400. Trim whole rounds, never half of one |
+| Results first, then a text such as "Continue" | Valid, but it can lead to an empty `end_turn`. Send only the results |
+
+If the user cancels a call, or your policy forbids it, still answer it: `"content": "The user declined this action.", "is_error": true`.
+
+### What a result may contain
+
+`content` is a string or a list with `text`, `image`, `document` or `search_result` blocks. It can be empty. Text from outside belongs **here**, not in `system` and not in a user text block, because Claude treats tool results as data from a tool.
+
+### Steer the choice of a tool
+
+| `tool_choice` | Meaning |
+|---|---|
+| `{"type": "auto"}` | Claude decides. Default when there are tools |
+| `{"type": "any"}` | Some tool must be used |
+| `{"type": "tool", "name": "…"}` | This tool must be used |
+| `{"type": "none"}` | No tool, although they are defined |
+
+`"disable_parallel_tool_use": true` inside `tool_choice` limits a turn to one call at most. Several of the newest models **don't accept `any` and `tool`** and answer with a 400. For guaranteed JSON use structured output; to make a tool likely, say so in the prompt. Check [forcing tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) for your model.
+
+### Server tools are different
+
+Web search and other server tools run at Anthropic. The response already contains the `server_tool_use` block and its result, and you don't send a `tool_result`. A response can mix both kinds: answer only the client tools.
+
+In such a mix, a `server_tool_use` block may still have no result, because the server tool waits for yours. Append the response unchanged. Then send one user message that contains only the `tool_result` blocks of the client tools, with the same `tools`; text after the results leads to a 400. The API then runs the waiting tool. Source: [handling stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons).
+
+<Basics title="Strict tools">
+
+`"strict": true` in a tool definition makes the `input` follow your schema: types, required fields, allowed values. It says nothing about truth. An order number with the right format can still be invented, so validate it in your handler.
+
+</Basics>
+
+<Trap>
+
+Leaving out the result of a tool that failed "because there is no result". The next request returns a 400, and the conversation stays broken until the missing pair is added. An error is a result.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.1.3">
+
+<Rules>
+- **Images use an `image` block; PDFs and plain text use a `document` block.**
+- **Three sources:** `base64`, `url`, or `file` with an id from the Files API.
+- **Files before the question.** Label several images ("Image 1:") so that the text can refer to them.
+- **`media_type` must match the real bytes,** not the file extension.
+- **Every image in the history counts again** in each request, in tokens and in size.
+- **A PDF page costs text and an image.** A dense PDF can fill the window before it reaches the page limit.
+- **Cloud platforms accept less.** Check source types and size limits per platform.
+</Rules>
+
+### The two blocks
+
+```python
+import base64
+from pathlib import Path
+
+pdf = base64.standard_b64encode(Path("lease.pdf").read_bytes()).decode()
+
+content = [
+    {"type": "text", "text": "Image 1: the damaged door"},
+    {"type": "image", "source": {"type": "url", "url": "https://example.com/door.jpg"}},
+    {
+        "type": "document",
+        "source": {"type": "base64", "media_type": "application/pdf", "data": pdf},
+    },
+    {"type": "text", "text": "Does the lease make the tenant pay for this damage?"},
+]
+```
+
+The base64 string goes in without the `data:image/png;base64,` prefix that browsers add, and without line breaks.
+
+### Choose the source
+
+| Source | Good for | Watch |
+|---|---|---|
+| `base64` | One-time private files; works on every platform | It makes the body about a third larger than the file, in each turn |
+| `url` | Public or signed links | The API must reach it. An organization can turn URL sources off; not available on Amazon Bedrock and Google managed |
+| `file` | The same file in many requests or turns | Upload first; not on every platform (D2.4.4) |
+
+A chat with 15 photos in base64 sends all 15 again with each question. It works in the test with one photo and fails with a 413 in real use. A `file_id` keeps the body small. It **doesn't** reduce the tokens: Claude still reads the picture.
+
+### Limits to know
+
+Checked on 2026-12-30 for the Claude API; see [vision](https://platform.claude.com/docs/en/build-with-claude/vision) and [PDF support](https://platform.claude.com/docs/en/build-with-claude/pdf-support).
+
+| | Limit |
+|---|---|
+| Image formats | JPEG, PNG, GIF, WebP; only the first frame of an animation |
+| Images per request | 600, or 100 for models with a 200k window |
+| Size of an image | 8,000 × 8,000 px and 10 MB in base64 |
+| More than 20 images | A stricter limit on dimensions applies to each one. Earlier turns count |
+| PDF pages per request | 600, or 100 when the window is under 1M |
+| PDF protection | No password, no encryption |
+| Request body | 128 MB on the Claude API; 20 to 32 MB on the cloud platforms |
+
+The numbers change. The lesson that stays is: there are **several independent limits** (body size, number, dimensions, tokens), and a file can pass one and fail another.
+
+### Tokens and quality
+
+An image costs one visual token per patch of 28 × 28 pixels: `ceil(w / 28) × ceil(h / 28)`. 1,120 × 840 px makes 40 × 30 = 1,200 tokens. Images above the model's resolution limit are scaled down first, so a huge scan isn't sharper for Claude than one at the limit. If small print is unreadable, **crop the region** and send it as its own image.
+
+For a PDF, each page is sent as extracted text plus a picture of the page. That's why Claude can read a chart in it, and also why 200 pages cost far more than their text. If you only need the text, extract it yourself and send a `text/plain` document.
+
+Claude doesn't receive the metadata of an image, so place, date or camera must be in your text.
+
+<Trap>
+
+Sending a `.docx` or `.xlsx` in a `document` block with a changed `media_type`. The API reads the bytes and rejects them. Convert to PDF or text, or give the file to the code execution tool (D2.4.4).
+
+</Trap>
+
+</Item>
+
+<Item id="D2.1.4">
+
+<Rules>
+- **`thinking: {"type": "adaptive"}`** lets Claude decide how much to think. On many current models it's already on by default.
+- **Thinking counts in `max_tokens`** and is billed as output, even if you don't see its text.
+- **In a tool loop, return every thinking block unchanged,** in the same order, empty ones and `redacted_thinking` included.
+- **`output_config.format` constrains the text answer;** `strict: true` on a tool constrains the tool input.
+- **A schema guarantees the form, not the truth.** Give the model a way to say "not found".
+- **Parse only after a normal end.** `max_tokens` or `refusal` can leave you with invalid or missing JSON.
+- **Not together:** structured output doesn't combine with citations or prefilling.
+</Rules>
+
+### Thinking in the request
+
+```python
+response = client.messages.create(
+    model="claude-opus-5-6",
+    max_tokens=16000,
+    thinking={"type": "adaptive", "display": "summarized"},
+    output_config={"effort": "medium"},
+    messages=[{"role": "user", "content": "Find the race condition in this diff: …"}],
+)
+```
+
+| Model generation | What to know |
+|---|---|
+| Newest models (Claude 5 family) | On by default; several reject `disabled` |
+| 4.7 and later | Reject `{"type": "enabled", "budget_tokens": …}` |
+| 4.5 and earlier | Don't know `adaptive`; use `enabled` with a budget |
+
+So the same request can be right for one model and a 400 for the next. The depth is controlled with `output_config.effort`, not with a token budget. See [thinking](https://platform.claude.com/docs/en/build-with-claude/thinking).
+
+**On the exam:** older material says "extended thinking" with `budget_tokens`. The current mechanism is adaptive thinking with effort.
+
+Two effects surprise developers:
+
+- **A small `max_tokens` can be used up by thinking.** The answer is cut off or missing, with `stop_reason: "max_tokens"`. Leave room for both.
+- **An empty `thinking` text isn't an error.** Recent models omit the text by default (`display: "omitted"`) and still send a `signature`. The block must go back as it is.
+
+### Thinking in a tool loop
+
+A thinking block has a signature that the API checks. In the round trip:
+
+- Return the assistant message complete. If you edit, reorder or drop **some** of the blocks, you get a 400.
+- If you drop **all** of them, the request can pass on some models, but Claude loses its reasoning between the calls.
+- Don't change the `thinking` setting in the middle of a turn.
+- On the newest models a thinking block is also bound to what came before it. If you rebuild `system` or `tools`, or edit an old message, the API can answer that the block belongs to a different conversation. Add at the end; don't rewrite the past.
+
+### Structured output
+
+```python
+from pydantic import BaseModel
+
+class Shipment(BaseModel):
+    tracking_number: str | None      # null when the mail doesn't contain one
+    carrier: str
+    damaged: bool
+
+result = client.messages.parse(
+    model="claude-opus-5-6",
+    max_tokens=2000,
+    messages=[{"role": "user", "content": email_text}],
+    output_format=Shipment,
+)
+if result.stop_reason == "end_turn":
+    shipment = result.parsed_output
+```
+
+Without the helper, the raw parameter is:
+
+```json
+{
+  "output_config": {
+    "format": {
+      "type": "json_schema",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tracking_number": {"type": ["string", "null"]},
+          "carrier": {"type": "string"},
+          "damaged": {"type": "boolean"}
+        },
+        "required": ["tracking_number", "carrier", "damaged"],
+        "additionalProperties": false
+      }
+    }
+  }
+}
+```
+
+Rules for the schema: each object needs `"additionalProperties": false`; recursion, `oneOf` and numeric limits such as `minimum` aren't supported; maps with free keys become a list of key and value pairs. Business rules, for example "the total is positive", stay in your code. See [schema rules](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules).
+
+| Need | Use |
+|---|---|
+| The final answer as JSON | `output_config.format` |
+| Correct arguments for a tool | `strict: true` on the tool |
+| Quotes with their source | Citations. Not together with `output_config.format` |
+
+An older top-level parameter `output_format` in the HTTP API is deprecated. The Python helper `parse(output_format=…)` is a different thing and current: it builds `output_config.format` for you.
+
+<Trap>
+
+Making every field required and not nullable "so that nothing is missing". The schema then forces Claude to write something, and a mail without a tracking number gets an invented one. Required **and** nullable is the usual answer.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.1.5">
+
+<Rules>
+- **A stop reason belongs to a successful response (HTTP 200).** Errors are 4xx, 5xx, or an error event.
+- **Only `end_turn` and an expected `stop_sequence` mean "done".**
+- **`max_tokens`: the answer is incomplete.** Continue it or repeat it with more room. Never parse it as complete.
+- **`tool_use`: run the tools and return the results.**
+- **`pause_turn`: send the assistant content back unchanged,** without a new user message.
+- **`refusal`: don't repeat the same request to the same model.**
+- **Have a default branch.** New values can appear, and "unknown" must not mean "success".
+</Rules>
+
+### The table
+
+| `stop_reason` | What happened | What the code does |
+|---|---|---|
+| `end_turn` | Claude finished | Use the answer |
+| `stop_sequence` | One of your `stop_sequences` appeared; the field `stop_sequence` says which one | Use the answer, if you expected this sequence |
+| `max_tokens` | Your limit was reached | Continue in a new request, or repeat with a higher limit |
+| `tool_use` | Claude waits for client tools | Execute, return all `tool_result` blocks |
+| `pause_turn` | The loop of server tools reached its limit of iterations | Append the assistant content, send again with the same tools; limit the number of repeats |
+| `refusal` | Claude or a safety classifier declined | Show a suitable message, or route to another model; discard partial output |
+| `model_context_window_exceeded` | The window is full | The answer is cut off. Shorten the history before you go on |
+| `schema_enforcement_failed` | Rare: the output didn't follow the schema (newest models) | Discard it, run no tools, send again |
+
+A beta feature adds `server_timeout`. Source: [handling stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons).
+
+### Code with a safe default
+
+```python
+def finish(response):
+    match response.stop_reason:
+        case "end_turn" | "stop_sequence":
+            return "done"
+        case "tool_use":
+            return "run_tools"
+        case "pause_turn":
+            return "resend_unchanged"
+        case "max_tokens" | "model_context_window_exceeded":
+            return "incomplete"
+        case "refusal":
+            return "declined"
+        case other:
+            raise RuntimeError(f"unhandled stop_reason: {other}")
+```
+
+### Details per case
+
+**`max_tokens`.** Prose can be continued: append the partial answer as an assistant turn, then a user message such as "Continue exactly where you stopped". If the last block is an unfinished `tool_use`, its input isn't reliable. Repeat the request with a higher limit instead of executing it. The same is true for cut-off JSON.
+
+**`pause_turn`.** It isn't an error and not a question to the user. Claude was in the middle of its searches. If you add "please continue" as a user message, you interrupt that turn. If the response contains a container id, send it too.
+
+**`refusal`.** Usage dashboards that count HTTP errors don't see refusals, so log them separately. `stop_details` can contain a category and an explanation. Backoff doesn't help: the same model normally declines the same content again.
+
+**An empty `end_turn`.** Sometimes the response after a tool result has no text. A frequent cause is a text block that was added after the `tool_result` blocks. Send only the results. If it still happens, add a new user message that asks Claude to continue. Sending the identical request again usually brings the same result.
+
+### Two different limits
+
+| | `max_tokens` | `model_context_window_exceeded` |
+|---|---|---|
+| Set by | You, per request | The model |
+| Full because of | A long answer or much thinking | Input plus output |
+| Cure | A higher limit, or continue | Less history, smaller documents |
+
+<Trap>
+
+`if response.stop_reason == "tool_use": … else: return text`. The `else` branch treats truncation, pause and refusal as a finished answer. The user sees half a contract summary, and no error appears in any log.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.1.6">
+
+<Rules>
+- **Ask first: is somebody waiting?** If yes, use the Messages API, usually with streaming.
+- **Batch is for independent work that can wait up to 24 hours.** Most batches finish within an hour, but nobody promises that.
+- **50% price, separate rate limits.** It's the first option for large offline jobs.
+- **One entry, one response.** Your client tools don't loop inside a batch.
+- **Match results by `custom_id`.** Their order is arbitrary.
+- **`ended` doesn't mean "all succeeded".** Read the result type of each entry.
+- **Test one entry on the Messages API first.** A batch checks `params` only while it runs.
+</Rules>
+
+### Decide by the requirement
+
+| Requirement | Choice |
+|---|---|
+| A user looks at the screen | Realtime, streaming |
+| The next step of a tool loop depends on this one | Realtime |
+| A webhook must be answered in 20 seconds | Realtime, short answer |
+| 40,000 product texts by tomorrow evening | Batch |
+| Nightly evaluation suite | Batch |
+| Result needed within 3 hours, contractually | Realtime with a queue and a rate limit. The batch window is longer than the deadline |
+| Data under zero data retention | Realtime. Batches aren't covered |
+
+Two hidden points: latency for one item doesn't improve if you put it in a batch of one; and "large" alone isn't a reason, because a large job with a short deadline is still a realtime job.
+
+### Create and collect
+
+```python
+batch = client.messages.batches.create(
+    requests=[
+        {
+            "custom_id": f"sku-{p['sku']}",
+            "params": {
+                "model": "claude-sonnet-5-6",
+                "max_tokens": 1500,
+                "messages": [{"role": "user", "content": p["prompt"]}],
+            },
+        }
+        for p in products
+    ]
+)
+
+# later, once client.messages.batches.retrieve(batch.id).processing_status == "ended"
+for entry in client.messages.batches.results(batch.id):
+    match entry.result.type:
+        case "succeeded":
+            save(entry.custom_id, entry.result.message)   # check its stop_reason too
+        case "errored":
+            triage(entry.custom_id, entry.result.error)
+        case "expired" | "canceled":
+            resubmit(entry.custom_id)
+```
+
+| Result type | Meaning | Billed | Next step |
+|---|---|---|---|
+| `succeeded` | A message exists. It may still be cut off or a refusal | Yes | Check `stop_reason` |
+| `errored` | Invalid request, or a server error | No | Correct an `invalid_request_error`; send others again |
+| `expired` | 24 hours passed before it ran | No | Send again |
+| `canceled` | You cancelled the batch in time | No | Send again if needed |
+
+Resubmit **only the failed entries**, not the whole batch.
+
+### Limits and exclusions
+
+- Up to 100,000 requests or 256 MB per batch. Results can be downloaded for 29 days after creation.
+- `custom_id`: unique in the batch, 1 to 64 letters, digits, `-` or `_`. An e-mail address isn't valid.
+- `stream`, for example, isn't supported inside `params`. Vision, tools, system prompts and caching are.
+- Cache hits are best effort, because entries run at the same time. A common prefix with the one-hour lifetime improves the chance.
+- A submitted batch can't be edited, only cancelled.
+- Batches exist on the Claude API and Anthropic-operated offers on AWS and Google Cloud, not on every platform. Check the [batch page](https://platform.claude.com/docs/en/build-with-claude/batch-processing).
+
+<Trap>
+
+Joining results with inputs by line number. It works in a test with three entries, and later 40,000 descriptions are attached to the wrong products. No error is raised.
+
+</Trap>
+
+</Item>

@@ -1,0 +1,382 @@
+---
+id: D3.2
+domain: D3
+title: Claude Code Customization and Extension
+summary: Match a team's workflow to the right extension, write the file correctly, and ship it so that updates reach everyone.
+items:
+  - id: D3.2.1
+    title: Match a workflow to a Skill, plugin, rule, hook, subagent or command
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.2.2
+    title: Author the extension
+    priority: high
+    sources: [gaps/D3]
+  - id: D3.2.3
+    title: Package and distribute it
+    priority: medium
+    sources: [gaps/D3]
+---
+
+<Item id="D3.2.1">
+
+<Rules>
+- **Must it happen every time, without exception? Hook.** Everything else depends on Claude's judgment.
+- **A procedure or reference that's needed sometimes? Skill.** Only its description costs context until it's used.
+- **A convention for certain files? Rule with `paths`.** A convention for all files goes in `CLAUDE.md`.
+- **A side job that reads a lot and returns a little? Subagent.** Its own context keeps the noise away.
+- **A second repository needs it? Plugin.** A plugin is the package, not another kind of behavior.
+- **Access to an outside system? MCP server.** A Skill can explain how to use it, but doesn't connect.
+</Rules>
+
+**On the exam:** the guide lists "slash command" as a mechanism of its own. In the current docs, custom commands are part of [Skills](https://code.claude.com/docs/en/skills). A file in `.claude/commands/` still works, and both give you `/name`. For new work, write a Skill.
+
+### Start from the symptom
+
+| What the team says | Mechanism |
+|---|---|
+| "We paste the same twelve steps for each release" | Skill |
+| "It should run only when I type it" | Skill with `disable-model-invocation: true` |
+| "Claude forgets to format one file in ten" | Hook on `PostToolUse` |
+| "Nobody may edit the generated folder" | `deny` rule, or a `PreToolUse` hook if the condition needs code |
+| "Our SQL files have their own naming" | Rule with `paths: ["**/*.sql"]` |
+| "The log analysis fills the conversation" | Subagent |
+| "Three teams copy our `.claude` folder by hand" | Plugin |
+| "Claude should read the ticket" | MCP server |
+
+The [feature overview](https://code.claude.com/docs/en/features-overview) has the same decision from Anthropic's side.
+
+### Compare who starts it and what it costs
+
+| Mechanism | Started by | Context cost | Guaranteed? |
+|---|---|---|---|
+| `CLAUDE.md`, rule without `paths` | Session start | Full text in each request | No |
+| Rule with `paths` | Work with a matching file | Full text from then on | It loads for sure; Claude may still not follow it |
+| Skill | Claude, from the description, or you with `/name` | Description always, body after use | No |
+| Subagent | Claude, or you by name | Its description, and the result it returns | No |
+| Hook | An event | None, unless it returns text | **Yes, it runs** |
+
+### Combine them
+
+Real workflows often need two or three. A database migration process could use:
+
+- a **Skill** with the steps and the template
+- a **rule** for `migrations/**` with the naming convention
+- a **hook** that blocks a change to a migration that's already released
+- a **plugin** that delivers all three to the other repositories
+
+If you have to pick one for a question, look for the word that decides: "always" and "must" point to a hook, "when needed" to a Skill, "in these files" to a rule, "other teams" to a plugin.
+
+<Trap>
+
+- **A Skill or a line in `CLAUDE.md` for a hard requirement.** Both are instructions that Claude can miss.
+- **A hook for a task that needs judgment.** A script can check a format. It can't decide whether an error message is helpful.
+- **A subagent for a convention.** It isolates work. The main conversation still doesn't know the convention.
+- **A plugin for one repository.** Commit the files in `.claude/`. The plugin adds a name prefix, a version and an installation step.
+
+</Trap>
+
+<Basics title="Six words, one line each">
+
+**Rule:** instructions that load by location. **Skill:** instructions that load by need. **Command:** a Skill that you start by name. **Subagent:** a separate worker with its own context. **Hook:** code that runs on an event. **Plugin:** a folder that carries all of these.
+
+</Basics>
+
+</Item>
+
+<Item id="D3.2.2">
+
+<Rules>
+- **The description is the trigger.** Say what the Skill does and when to use it, with the words that people type.
+- **`allowed-tools` approves tools. It doesn't limit them.** To limit, use `disallowed-tools` or permission rules.
+- **Side effects? Set `disable-model-invocation: true`,** so that only a person starts it.
+- **`context: fork` needs a complete task.** The subagent doesn't see your conversation.
+- **A hook blocks with exit code 2.** Exit code 1 is a script failure, and the action goes on.
+- **Write paths with the placeholders:** `${CLAUDE_PROJECT_DIR}`, `${CLAUDE_SKILL_DIR}`, `${CLAUDE_PLUGIN_ROOT}`.
+</Rules>
+
+### A Skill
+
+The folder `.claude/skills/release-notes/` holds `SKILL.md` and any supporting files:
+
+```markdown
+---
+name: release-notes
+description: Drafts release notes from merged pull requests. Use when the user asks for release notes, a changelog entry or a summary of a version.
+argument-hint: "[from-tag] [to-tag]"
+disable-model-invocation: true
+allowed-tools: Bash(git log *) Read
+---
+
+## Commits
+!`git log --oneline $0..$1`
+
+## Task
+1. Group the commits as Added, Changed and Fixed.
+2. Follow the format in [template.md](template.md).
+3. Write the draft to `CHANGELOG.draft.md` and stop. Don't publish.
+```
+
+- `$ARGUMENTS` is the whole text after the command. `$0` and `$1` are the first and second words. In a shell line, use the numbered form, so that extra words don't end up in the command.
+- The line that starts with `!` runs a shell command **before** Claude sees the text. Claude gets the output.
+- Keep the body short. Put long references in separate files and say when to read them.
+
+| Field | Effect |
+|---|---|
+| `disable-model-invocation: true` | Only you can start it. Its description isn't in the context |
+| `user-invocable: false` | Only Claude can use it: background knowledge, not a command |
+| `allowed-tools` | These calls don't ask while the Skill's turn runs |
+| `disallowed-tools` | These tools are blocked for the rest of that turn |
+| `context: fork`, with `agent` | The Skill runs in a new subagent, and the text is its prompt |
+| `paths` | Claude loads it on its own only for matching files |
+
+If two Skills have the same name, an organization's Skill wins over a personal one, and a personal one wins over the project's. A Skill of a plugin has a prefix, so it never collides.
+
+### A rule
+
+```markdown
+---
+paths:
+  - "db/**/*.sql"
+  - "migrations/**"
+---
+
+- Table names are plural and in snake_case.
+- Every migration has a comment with the rollback step.
+```
+
+`paths` is the only field that Claude Code reads there. Without it, the rule loads in every session.
+
+### A subagent
+
+```markdown
+---
+name: log-analyst
+description: Finds the first error in long build or server logs. Use for any log above 200 lines.
+tools: Read, Grep, Bash
+model: haiku
+---
+
+Find the first error, not the last one. Return the file, the line number,
+the error text and one sentence about the likely cause. Return nothing else.
+```
+
+`name` and `description` are required. If you leave out `tools`, the subagent inherits all tools that subagents can use. State what to return: the result is the only part that reaches the main conversation. See [subagents](https://code.claude.com/docs/en/sub-agents).
+
+### A hook
+
+Settings connect an event, a matcher and a command:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/protect_generated.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+```python
+# .claude/hooks/protect_generated.py
+import json
+import sys
+
+try:
+    path = json.load(sys.stdin)["tool_input"]["file_path"]
+except (ValueError, KeyError):
+    print("Blocked: can't read the hook input", file=sys.stderr)
+    sys.exit(2)
+
+if "/generated/" in path:
+    print("Files in generated/ come from the schema. Edit schema.yaml and run make gen.", file=sys.stderr)
+    sys.exit(2)
+```
+
+| Result | On `PreToolUse` |
+|---|---|
+| Exit 0, no output | No opinion: the normal permission flow continues |
+| Exit 0 with JSON, `permissionDecision` inside `hookSpecificOutput` | `allow`, `deny`, `ask` or `defer` |
+| Exit 2 | Blocked. Claude reads stderr as the reason |
+| Any other code, without valid JSON | An error notice, and **the call goes on** |
+
+A useful reason tells Claude what to do instead. An `allow` from a hook doesn't lift a `deny` rule. In versions since 2.1.295, `"onFailure": "block"` in the hook's entry also stops the call when the script itself fails or times out.
+
+Choose the event by the moment you need:
+
+| Event | Runs | Fits |
+|---|---|---|
+| `PreToolUse` | Before each matching call | Preventing something |
+| `PostToolUse` | After each matching call | Quick work on one file, such as formatting. It can complain, but it can't prevent |
+| `Stop` | When Claude finishes its answer | One slow check for all changes. Exit code 2 sends Claude back to work |
+
+A `Stop` hook that blocks every time would keep Claude busy without end. Its input has the field `stop_hook_active`: let the script exit with 0 if it's `true`. See the [hooks reference](https://code.claude.com/docs/en/hooks).
+
+<Trap>
+
+- **`sys.exit(1)` to block.** The edit goes through. Use 2.
+- **`allowed-tools: Read` to make a Skill read-only.** Edits are still possible, after a question or by a rule.
+- **"Helps with documents" as a description.** Claude can't tell when to use it.
+- **A list of guidelines with `context: fork`.** The subagent gets rules without a task and returns nothing useful.
+
+</Trap>
+
+<Basics title="Why Claude ignores a Skill">
+
+Check three things. Does the description contain the words that the user typed? Is the frontmatter valid YAML? A broken one loads without its fields. Is the folder in the right place, with the file named `SKILL.md`? If Claude starts it too often, narrow the description or switch off invocation by the model.
+
+</Basics>
+
+<Outside source="https://code.claude.com/docs/en/skills">
+
+Most frontmatter fields belong to Claude Code. A Skill that you upload to claude.ai or through the Skills API accepts only `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`, and rejects others. There, `name` and `description` are required. In Claude Code, all fields are optional.
+
+</Outside>
+
+</Item>
+
+<Item id="D3.2.3">
+
+<Rules>
+- **One repository: commit `.claude/`. Several: a plugin in a marketplace.**
+- **Only `plugin.json` goes in `.claude-plugin/`.** Skills, agents and hooks sit at the plugin's root.
+- **A fixed `version` freezes users.** Change it with each release, or leave it out so that each commit counts as a version.
+- **Set the version in one place.** If `plugin.json` and the marketplace entry disagree, `plugin.json` wins.
+- **Paths in hooks and servers use `${CLAUDE_PLUGIN_ROOT}`.** The plugin is copied to a cache, so project paths break.
+- **Validate and test before you publish:** `claude plugin validate`, then `--plugin-dir`.
+</Rules>
+
+### The layout
+
+```text
+db-toolkit/
+├── .claude-plugin/
+│   └── plugin.json
+├── skills/
+│   └── new-migration/
+│       └── SKILL.md
+├── agents/
+│   └── query-reviewer.md
+├── hooks/
+│   └── hooks.json
+├── scripts/
+│   └── check_migration.py
+└── .mcp.json
+```
+
+```json
+{
+  "name": "db-toolkit",
+  "description": "Migration workflow, query review and safety hook",
+  "version": "1.4.0",
+  "author": { "name": "Data Platform" }
+}
+```
+
+`name` is the only required key. It becomes the prefix: the Skill above is `/db-toolkit:new-migration`, and the agent is `db-toolkit:query-reviewer`. See the [manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference).
+
+The hook file has the same structure as in settings, including the outer `hooks` key:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/check_migration.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+A plugin's hooks run in every session where the plugin is enabled, not only while one of its Skills runs. If a check belongs to one Skill, declare the hook in that Skill's frontmatter.
+
+Two things don't travel as you may expect. A `CLAUDE.md` at the root of a plugin isn't loaded: put the text in a Skill. And an agent in a plugin ignores `hooks`, `mcpServers` and `permissionMode` in its frontmatter.
+
+### The marketplace
+
+A marketplace is a repository with `.claude-plugin/marketplace.json`:
+
+```json
+{
+  "name": "data-platform",
+  "owner": { "name": "Data Platform" },
+  "plugins": [
+    {
+      "name": "db-toolkit",
+      "source": "./plugins/db-toolkit",
+      "description": "Migration workflow and query review"
+    }
+  ]
+}
+```
+
+`name`, `owner` and `plugins` are required. A relative `source` starts at the marketplace's root, the folder that contains `.claude-plugin/`. A plugin in another repository uses an object, for example `{"source": "github", "repo": "acme/db-toolkit", "ref": "stable"}`.
+
+```bash
+claude plugin validate ./plugins/db-toolkit
+claude --plugin-dir ./plugins/db-toolkit          # try it in one session
+
+claude plugin marketplace add acme/claude-plugins  # what a user does, once
+claude plugin install db-toolkit@data-platform
+```
+
+### Why an update doesn't arrive
+
+Claude Code compares version strings, not files. Go through this list:
+
+| Check | Fix |
+|---|---|
+| Did `version` in `plugin.json` change? | Raise it with each release, or remove it from both files |
+| Does the marketplace update on its own? | Off by default for most of them. Users turn it on, or run `claude plugin update` |
+| Is a session still running with the old copy? | `/reload-plugins` |
+| Does the entry point to a fixed `ref` or `sha`? | Move it |
+
+Without a `version`, a plugin from git uses the commit as its version, so every push is an update. That's convenient for an internal tool. A fixed version is better if other teams need stable releases. See [versions and updates](https://code.claude.com/docs/en/plugins/loading#versions-and-updates).
+
+### Reach
+
+| Audience | Way |
+|---|---|
+| You, in all projects | `~/.claude/skills/`, `~/.claude/agents/` |
+| Everyone in one repository | Commit `.claude/` |
+| Contributors of one repository, with a plugin | `extraKnownMarketplaces` and `enabledPlugins` in the committed settings; they trust the folder and install |
+| The whole company | The same two keys in managed settings |
+| Everyone | Submit it to Anthropic's directory |
+
+<Trap>
+
+- **`skills/` inside `.claude-plugin/`.** The plugin installs, and no Skill appears.
+- **"I pushed the fix, so users have it."** Not while the version string is the same.
+- **`./scripts/check.py` in a hook's `command`.** It resolves in the session's current directory, not in the plugin. It's different for component paths in `plugin.json`, such as `"skills": "./extra/"`: they start with `./` and are relative to the plugin's root.
+- **A token in the plugin's `.mcp.json`.** Everyone who installs it can read it. Use an environment variable or the plugin's user configuration.
+
+</Trap>
+
+<Basics title="Plugin and marketplace">
+
+A **plugin** is the content: a folder with Skills, agents, hooks and servers. A **marketplace** is a list that says where each plugin lives. Users add the marketplace once and then install plugins from it by `plugin@marketplace`. For a single trial you need no marketplace: `--plugin-dir` loads a folder.
+
+</Basics>
+
+<Outside source="https://code.claude.com/docs/en/plugins/host-marketplace">
+
+A plugin's `name` is its identity in everyone's settings. If you must change it, add a `renames` entry to `marketplace.json`, so existing users move to the new name. To change only the label, use `displayName`. For a stable and an early channel, publish two marketplaces that point to different refs.
+
+</Outside>
+
+</Item>

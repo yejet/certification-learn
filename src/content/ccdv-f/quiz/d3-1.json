@@ -1,0 +1,266 @@
+[
+ {
+  "id": "D3.1.1-q1",
+  "item": "D3.1.1",
+  "kind": "single",
+  "stem": "A formatter runs after each edit in Priya's terminal sessions. When a colleague starts a cloud session for the same repository from the browser, nothing gets formatted, although the project's MCP server works there. The files on Priya's machine:\n\n| File | In git | Content |\n|---|---|---|\n| `.claude/settings.json` | Yes | Two `deny` rules |\n| `.claude/settings.local.json` | No | `PostToolUse` hook that runs the formatter |\n| `.mcp.json` | Yes | One server |\n\nWhat makes the formatter run in the cloud sessions of the whole team?",
+  "options": [
+   {"text": "Move the hook to `~/.claude/settings.json`, so that it belongs to the user and follows them to each surface.", "correct": false, "why": "The home folder stays on the machine. A cloud session starts from the repository."},
+   {"text": "Move the hook to `.claude/settings.json`, commit the file and push the branch.", "correct": true, "why": "The cloud session clones the repository, so it reads the committed settings file. The local file never left Priya's machine."},
+   {"text": "Add a line to `CLAUDE.md` that asks Claude to run the formatter after it has changed a file.", "correct": false, "why": "The line reaches the cloud, but it's only a request. The formatter would run when Claude thinks of it, not after each edit."},
+   {"text": "Add the hook's script to `.mcp.json`, because the table shows that this file reaches the cloud session.", "correct": false, "why": "`.mcp.json` declares MCP servers. It can't register a hook for an event."}
+  ]
+ },
+ {
+  "id": "D3.1.1-q2",
+  "item": "D3.1.1",
+  "kind": "single",
+  "stem": "Jonas has a Claude Code session in the terminal of his office computer, which stays on. The session uses an MCP server for a database that accepts connections only from this computer, and the working copy has changes that he doesn't want to push yet. He now has to leave and wants to answer Claude's questions from his phone. What should he use?",
+  "options": [
+   {"text": "Remote Control for the running session, which stays on the computer while the Claude app on the phone acts as its client.", "correct": true, "why": "The process stays on the office computer with its files and its database access. The phone only shows the session and sends messages."},
+   {"text": "A new cloud session with `claude --cloud`, which the phone can open while the office computer is locked.", "correct": false, "why": "The cloud environment can't reach a database that accepts only the office computer."},
+   {"text": "A commit on a temporary branch, and then a session on this branch that he starts in the Claude app.", "correct": false, "why": "He doesn't want to push, and the session would run in the cloud without the database."},
+   {"text": "The command `/desktop`, because the desktop app keeps its sessions available on all signed-in devices.", "correct": false, "why": "It moves the session into the desktop app on the same computer. That alone doesn't bring it to the phone."}
+  ]
+ },
+ {
+  "id": "D3.1.1-q3",
+  "item": "D3.1.1",
+  "kind": "multi",
+  "stem": "Mei works in the terminal and relies on two things that are missing when her teammates open the repository in cloud sessions:\n\n- the server `wiki`, which she added with `claude mcp add --transport http wiki https://wiki.example.com/mcp`\n- the Skill in `~/.claude/skills/api-changelog/`\n\nThe wiki is public and needs no login. Which two changes give both to every cloud session of this repository?\n\nEach correct answer presents part of the solution. Choose two.",
+  "options": [
+   {"text": "Add the server again with `--scope user`, so that it no longer depends on the folder.", "correct": false, "why": "User scope is still stored in Mei's home folder. It covers all her projects, not other people or the cloud."},
+   {"text": "Add the server again with `--scope project`, and commit the `.mcp.json` file.", "correct": true, "why": "Project scope writes the server into the repository, which the cloud session clones."},
+   {"text": "Paste the text of the Skill into `CLAUDE.local.md`, next to the project's `CLAUDE.md`.", "correct": false, "why": "The local file is meant to stay out of git, so it has the same problem as the home folder."},
+   {"text": "Copy the Skill's folder to `.claude/skills/` in the repository, and commit it.", "correct": true, "why": "Project Skills travel with the clone. Personal Skills stay on the machine."}
+  ]
+ },
+ {
+  "id": "D3.1.1-q4",
+  "item": "D3.1.1",
+  "kind": "single",
+  "stem": "A cloud session has fixed most of a bug and pushed its branch. The last step needs an Android emulator that only Tomás's laptop has. On the laptop, his checkout of the same repository shows:\n\n```text\n$ git status --short\n M app/build.gradle\n M app/src/main/res/values/strings.xml\n```\n\nHe wants to continue the session in the terminal, with its conversation and its branch, and keep his own two changes. What should he do?",
+  "options": [
+   {"text": "Run `claude --resume` in the checkout and select the cloud session in the list of recent sessions.", "correct": false, "why": "This list contains the sessions of the local machine. A cloud session is fetched with teleport."},
+   {"text": "Run `claude --cloud \"continue the bug fix\"` in the checkout, so that the two sessions are connected.", "correct": false, "why": "This starts another session in the cloud. It has no emulator either."},
+   {"text": "Stash or commit the two files, and then run `claude --teleport` in this checkout of the repository.", "correct": true, "why": "Teleport loads the conversation and checks out the branch. It needs a clean working tree, and the stash keeps his changes."},
+   {"text": "Discard the two files with `git restore`, pull the branch, and describe the bug in a new session.", "correct": false, "why": "He would lose his own changes and the conversation, and both should be kept."}
+  ]
+ },
+ {
+  "id": "D3.1.2-q1",
+  "item": "D3.1.2",
+  "kind": "single",
+  "stem": "The history of a session, after a clean commit:\n\n1. Claude changes `parser.ts` with the `Edit` tool.\n2. Claude runs `sed -i '' 's/v1/v2/' config/*.yaml` with the `Bash` tool. Three files change.\n3. Claude changes `cli.ts` with the `Edit` tool.\n\nThe user opens `/rewind`, selects the prompt before step 1, and restores code and conversation. What's the state of the files?",
+  "options": [
+   {"text": "All five files are back at the commit, because a restore of the code resets the folder to that time.", "correct": false, "why": "Checkpoints don't cover the whole folder. They follow the edits of Claude's file tools."},
+   {"text": "`parser.ts` and `cli.ts` are restored, and the three YAML files keep the change that step 2 made.", "correct": true, "why": "Only files that Claude edited with its file tools are tracked. The YAML files were changed only by a shell command, so git has to undo that."},
+   {"text": "Only `cli.ts` is restored, because a rewind can't go back past a command that ran in the shell.", "correct": false, "why": "The shell command doesn't block the rewind. It's just not part of what is restored."},
+   {"text": "No file is restored, because the user has to make a commit after each step for `/rewind` to work.", "correct": false, "why": "Checkpoints are created automatically before edits. They don't need commits."}
+  ]
+ },
+ {
+  "id": "D3.1.2-q2",
+  "item": "D3.1.2",
+  "kind": "single",
+  "stem": "Lena has worked for two hours on a database migration. `/context` shows that the window is 85% full, mostly with old test output. She still has to finish the migration, and Claude must remember the decisions about column types. After that, she wants to write a landing page in the same terminal. Which sequence fits?",
+  "options": [
+   {"text": "`/clear` now and a short summary typed by hand, then `/compact` before the landing page to save the migration.", "correct": false, "why": "This is the wrong way round. She throws away the decisions she needs, and carries a summary into a task that doesn't need it."},
+   {"text": "`/rewind` to the first prompt now, and then `/clear` before the landing page.", "correct": false, "why": "Going back to the first prompt removes the decisions and, depending on the choice, also the work of two hours."},
+   {"text": "`/branch` now to get an empty window, then `/compact` before the landing page to free the space again.", "correct": false, "why": "A branch is a copy with the same full history. It frees no space."},
+   {"text": "`/compact` with a focus on the column decisions now, and then `/clear` before the landing page.", "correct": true, "why": "Compacting keeps a summary for the same task. Clearing gives an unrelated task an empty context, and the old session can still be resumed."}
+  ]
+ },
+ {
+  "id": "D3.1.2-q3",
+  "item": "D3.1.2",
+  "kind": "single",
+  "stem": "Yesterday a developer started a session like this:\n\n```bash\nclaude --mcp-config ./staging-mcp.json --add-dir ../proto -n rollout\n```\n\nToday they run `claude -r rollout` in the same folder. Claude knows every detail of yesterday's discussion. But it says that it has no tool for the staging system, and it asks for permission to read `../proto`. What's the reason?",
+  "options": [
+   {"text": "The session was compacted overnight, and the summary doesn't contain the tools and the directories.", "correct": false, "why": "Compaction shortens the conversation. It doesn't remove servers or directories, and nothing compacts a closed session."},
+   {"text": "The name `rollout` belongs to several sessions, and Claude Code opened one without the two options.", "correct": false, "why": "Claude knows yesterday's details, so it's the right conversation."},
+   {"text": "Resuming brings back the conversation, but not the options of the command line, so they must be given again.", "correct": true, "why": "`--mcp-config` and `--add-dir` belong to the process, not to the transcript. The new command didn't contain them."},
+   {"text": "The trust in the folder expired, so Claude Code holds back the server until someone approves it in `/mcp`.", "correct": false, "why": "The server isn't waiting for approval. The new process was never told about the file."}
+  ]
+ },
+ {
+  "id": "D3.1.2-q4",
+  "item": "D3.1.2",
+  "kind": "single",
+  "stem": "Two terminals are open in the same folder, and in both Omar ran `claude -r invoice-import`. He wanted to try a second approach in the second terminal, with everything that was discussed so far. Now the transcript of the session shows messages from both terminals mixed together. Which command should he have used in the second terminal?",
+  "options": [
+   {"text": "`claude -r invoice-import --fork-session`", "correct": true, "why": "It copies the history into a new session with its own ID, so both can go on separately."},
+   {"text": "`claude -c`, and then `/clear`", "correct": false, "why": "`-c` opens the latest session, which is the same one, and `/clear` then removes the discussion that he wanted to keep."},
+   {"text": "`claude -c --permission-mode plan`", "correct": false, "why": "The mode changes what Claude may do. Both terminals would still write to one transcript."},
+   {"text": "`claude -n invoice-import-2`", "correct": false, "why": "This starts a new session with a name. It doesn't contain what was discussed."}
+  ]
+ },
+ {
+  "id": "D3.1.3-q1",
+  "item": "D3.1.3",
+  "kind": "single",
+  "stem": "Three settings sources apply to a session in a trusted folder:\n\n| Source | Content |\n|---|---|\n| `~/.claude/settings.json` | `model: opus`, `allow: [\"Bash(git log *)\"]` |\n| `.claude/settings.json` | `model: sonnet`, `allow: [\"Bash(make lint)\"]` |\n| `claude --settings ci.json` | `model: haiku`, `allow: [\"Bash(make test)\"]` |\n\nThere are no managed settings. What applies?",
+  "options": [
+   {"text": "The model is `haiku`, and `make test` is the only command that's approved, because `ci.json` replaces the other files.", "correct": false, "why": "The model is right. But lists aren't replaced: the entries of all files count."},
+   {"text": "The model is `sonnet`, and all three commands are approved, because the project has the last word on single values.", "correct": false, "why": "The commands are right. For the model, the command line stands above the project file."},
+   {"text": "The model is `opus`, and `git log` is the only command that's approved, because personal settings are the most specific.", "correct": false, "why": "The user file has the lowest priority of the three, and the lists would be joined in any case."},
+   {"text": "The model is `haiku`, and all three commands are approved, because single values override but lists are joined together.", "correct": true, "why": "Command line, then project, then user: the highest source sets the model. The `allow` lists add up."}
+  ]
+ },
+ {
+  "id": "D3.1.3-q2",
+  "item": "D3.1.3",
+  "kind": "single",
+  "stem": "Some of Anna's commit messages are in German, others in English. `/context` lists these two memory files, among others:\n\n- `~/.claude/CLAUDE.md`: \"Write commit messages in German.\"\n- `./CLAUDE.md`: \"Commit messages are in English and follow Conventional Commits.\"\n\nHer team wants English in this repository. In her private projects, Anna wants German. What fixes the cause?",
+  "options": [
+   {"text": "Change her personal line to \"In my private projects, write commit messages in German\", so that both texts agree.", "correct": true, "why": "Both files are in the context at the same time, and neither one replaces the other. The contradiction has to go."},
+   {"text": "Copy the English rule to `CLAUDE.local.md`, because the local file has a higher priority than the personal one.", "correct": false, "why": "Memory files have no priority that switches others off. The German line would still be there."},
+   {"text": "Write the English rule in capital letters at the top of `./CLAUDE.md`, so that Claude reads it first.", "correct": false, "why": "Emphasis may shift the odds, but the two instructions still contradict each other."},
+   {"text": "Run `/compact` after the start of a session, so that the project's file is loaded last and wins.", "correct": false, "why": "After compaction both files are loaded again, with the same contradiction."}
+  ]
+ },
+ {
+  "id": "D3.1.3-q3",
+  "item": "D3.1.3",
+  "kind": "single",
+  "stem": "The start of a repository's `CLAUDE.md`:\n\n```markdown\n# Shop\nRun `make test` before you finish.\n@docs/api-conventions.md\n@docs/db-conventions.md\n```\n\nThe two imported files have 900 and 700 lines. In every session, `/context` shows about 20,000 tokens of memory files, even if somebody only changes CSS. The conventions are needed for work in `src/api/` and `src/db/`. What reduces the cost and keeps them available there?",
+  "options": [
+   {"text": "Import both files from one file, `docs/index.md`, so that `CLAUDE.md` has only one import line.", "correct": false, "why": "Imports are followed over several levels. The same text loads at the start."},
+   {"text": "Turn them into two rules in `.claude/rules/`, each with `paths` for its folder.", "correct": true, "why": "A rule with `paths` loads only when Claude works with a matching file. An import always loads at the start."},
+   {"text": "Move the two import lines to `CLAUDE.local.md`, which Claude Code reads only when it needs it.", "correct": false, "why": "The local file loads at the start too, and the team would no longer have the conventions."},
+   {"text": "Delete the two lines, and rely on Claude to find the documents in `docs/` when it changes the API.", "correct": false, "why": "The cost goes down, but nothing tells Claude that the documents exist or when they apply."}
+  ]
+ },
+ {
+  "id": "D3.1.3-q4",
+  "item": "D3.1.3",
+  "kind": "multi",
+  "stem": "These permission rules apply in a trusted folder. The session is in `default` mode.\n\n```text\nmanaged settings          deny:  Bash(docker push *)\n.claude/settings.json     allow: Bash(docker *)\n.claude/settings.local.json  allow: Bash(docker push registry.local/*)\n```\n\nWhich two statements are correct?\n\nEach correct answer presents part of the solution. Choose two.",
+  "options": [
+   {"text": "`docker push registry.local/shop` runs, because the local rule is more specific than the managed one.", "correct": false, "why": "Specificity plays no role. Deny rules are checked before allow rules."},
+   {"text": "`docker build .` asks for permission, because the local list has replaced the list of the project.", "correct": false, "why": "Lists of several files are joined, so the project's rule is still there."},
+   {"text": "`docker push registry.local/shop` is blocked, because the managed deny rule matches it first.", "correct": true, "why": "A deny rule holds, whichever file it's in, and no allow rule lifts it."},
+   {"text": "`docker build .` runs without a question, because the rule of the project still applies.", "correct": true, "why": "The command matches `Bash(docker *)`, and no deny or ask rule matches it."}
+  ]
+ },
+ {
+  "id": "D3.1.4-q1",
+  "item": "D3.1.4",
+  "kind": "single",
+  "stem": "A job runs with `--permission-mode dontAsk` and one allow rule, `Bash(npm test *)`. No other rule or hook exists. Claude wants to run:\n\n```bash\nnpm test -- --ci && ./scripts/publish.sh\n```\n\nWhat happens?",
+  "options": [
+   {"text": "It runs, because the command starts with the text of the allow rule and the `*` covers the rest.", "correct": false, "why": "The pattern isn't applied across `&&`. Claude Code checks each command of the line."},
+   {"text": "It waits for a person, because a script without a rule needs a decision in every permission mode.", "correct": false, "why": "`dontAsk` never asks. What isn't approved is denied."},
+   {"text": "It's denied, because the second command in the line isn't covered by the allow rule.", "correct": true, "why": "Each part of a compound command needs its own approval. `./scripts/publish.sh` has none, and the mode denies what isn't covered."},
+   {"text": "The tests run and only the script is left out, because the two parts are checked separately.", "correct": false, "why": "The check is per part, but the decision concerns the whole call. Claude Code doesn't rewrite the command."}
+  ]
+ },
+ {
+  "id": "D3.1.4-q2",
+  "item": "D3.1.4",
+  "kind": "single",
+  "stem": "Sofia is renaming a concept across 60 files. She watches the session and checks the result with `git diff`. She's tired of confirming each file edit. She still wants to be asked before a command such as `npm publish` or `docker compose down` runs. She doesn't want to write rules. Which permission mode fits?",
+  "options": [
+   {"text": "`acceptEdits`", "correct": true, "why": "File edits in the project run without a question, and other commands still ask."},
+   {"text": "`dontAsk`", "correct": false, "why": "Without allow rules, it denies the edits as well. It never asks."},
+   {"text": "`plan`", "correct": false, "why": "It holds back the edits until she approves a plan. She already knows what she wants."},
+   {"text": "`bypassPermissions`", "correct": false, "why": "It also runs `npm publish` and `docker compose down` without a question."}
+  ]
+ },
+ {
+  "id": "D3.1.4-q3",
+  "item": "D3.1.4",
+  "kind": "single",
+  "stem": "A night job should find out how to build 40 abandoned C++ projects. Nobody knows in advance which commands this takes. Each project gets a new container without secrets, with access only to a package mirror. The container is deleted afterwards. If a call is denied, the attempt is worthless. Which permission mode do you choose?",
+  "options": [
+   {"text": "`dontAsk`, with an allow list of the usual build commands, because nobody can answer questions at night.", "correct": false, "why": "It's the usual choice for a known set of calls. Here nobody can write the list, so the attempts would fail."},
+   {"text": "`acceptEdits`, because a build mostly writes files and the container protects the rest of the system.", "correct": false, "why": "Edits would run, but unknown build commands would need an approval that nobody gives."},
+   {"text": "`plan`, because Claude first examines the project and proposes the commands for the build.", "correct": false, "why": "The plan would wait for an approval. The job should try the build, not describe it."},
+   {"text": "`bypassPermissions`, because the container limits the damage and the necessary commands are unknown.", "correct": true, "why": "This is the case for this mode: isolated, without secrets, thrown away, and with commands that can't be listed."}
+  ]
+ },
+ {
+  "id": "D3.1.4-q4",
+  "item": "D3.1.4",
+  "kind": "single",
+  "stem": "An auditor lets Claude examine a repository in `plan` mode and assumes that nothing can change. Afterwards, `git status` shows new files in `docs/generated/`. In the transcript, Claude ran `make docs` to understand the build. The auditor needs a guarantee for the next repository. What gives it?",
+  "options": [
+   {"text": "Start the session with the prompt \"This is an audit. Don't change files and don't run generators\".", "correct": false, "why": "An instruction lowers the probability. The auditor needs a guarantee."},
+   {"text": "Add `deny` rules for `Edit` and `Write`, because they stop all changes to files in the repository.", "correct": false, "why": "They stop the file tools. `make docs` wrote through the shell, and it would do so again."},
+   {"text": "Run the session in a container that mounts the repository as a read-only file system.", "correct": true, "why": "The operating system refuses the write, whichever tool or command tries it. Plan mode only holds back the file tools."},
+   {"text": "Use `default` mode instead of `plan`, and reject every question about a file that Claude wants to edit.", "correct": false, "why": "The questions about edits aren't the problem. A shell command changed the files, and a person can approve one by mistake."}
+  ]
+ },
+ {
+  "id": "D3.1.4-q5",
+  "item": "D3.1.4",
+  "kind": "single",
+  "stem": "A team wants to protect released migrations. The committed settings contain:\n\n```json\n{ \"permissions\": { \"deny\": [\"Write(/migrations/**)\"] } }\n```\n\nThe transcript shows that Claude changed `migrations/0042_orders.sql` with the `Edit` tool, without an objection. Which change protects the folder against Claude's file tools?",
+  "options": [
+   {"text": "Move the rule to the managed settings, because a deny rule in the project can be lifted by a user.", "correct": false, "why": "A deny rule holds from the project's file too. This one doesn't match the call, and it wouldn't match from another file."},
+   {"text": "Replace it with `Edit(/migrations/**)`, because this form covers the whole group of tools that change files.", "correct": true, "why": "Path rules for file changes are written with `Edit(…)`. They apply to the editing tools as a group."},
+   {"text": "Add `Read(/migrations/**)` to the `allow` list, so that reading is the only thing that's permitted there.", "correct": false, "why": "An allow rule approves in advance. It doesn't forbid anything else."},
+   {"text": "Write the path as `Write(migrations/0042_orders.sql)`, because patterns with `**` only work for `Bash`.", "correct": false, "why": "`**` works in path rules. The problem is the tool name in the rule, and one file wouldn't protect the folder."}
+  ]
+ },
+ {
+  "id": "D3.1.5-q1",
+  "item": "D3.1.5",
+  "kind": "single",
+  "stem": "A nightly job runs `claude -p` with `--permission-mode dontAsk --allowedTools \"Read\"`. It's green, but the dependency report is missing. The saved result:\n\n```json\n{\n  \"type\": \"result\",\n  \"subtype\": \"success\",\n  \"is_error\": false,\n  \"num_turns\": 4,\n  \"result\": \"I couldn't run the audit in this environment.\",\n  \"permission_denials\": [\n    { \"tool_name\": \"Bash\", \"tool_input\": { \"command\": \"pip-audit -r requirements.txt\" } }\n  ]\n}\n```\n\nWhat do you change?",
+  "options": [
+   {"text": "Raise `--max-turns`, because the run ended after four turns, before Claude could write the report.", "correct": false, "why": "The run ended by itself with `success`. It didn't reach a limit."},
+   {"text": "Add `--tools \"Read,Bash\"`, because the shell tool doesn't exist in the session without this flag.", "correct": false, "why": "The tool exists, because Claude called it. The call wasn't approved."},
+   {"text": "Repeat the job when `is_error` is false but the result is shorter than a normal report.", "correct": false, "why": "The same call would be denied again. The length of a text isn't a reliable signal either."},
+   {"text": "Approve `Bash(pip-audit *)`, and let the job fail when `permission_denials` contains an entry.", "correct": true, "why": "The list names the call that was denied. With the check, the next missing permission turns the job red instead of green."}
+  ]
+ },
+ {
+  "id": "D3.1.5-q2",
+  "item": "D3.1.5",
+  "kind": "single",
+  "stem": "A script needs the fields `severity` and `component` of a bug report:\n\n```bash\nclaude -p \"Classify the report\" --output-format json \\\n  --json-schema \"$(cat schema.json)\" < report.txt > out.json\njq -r '.result | fromjson | .severity' out.json\n```\n\nThe run succeeds, but `jq` often reports invalid JSON, because the field contains a normal sentence. What's the right correction?",
+  "options": [
+   {"text": "Read `.structured_output.severity` in the `jq` filter, and stop parsing the text in `.result` as JSON.", "correct": true, "why": "With `--json-schema`, the validated object is in `structured_output`. `result` is the text answer."},
+   {"text": "Add \"Answer only with JSON and without an explanation\" to the prompt, so that `.result` can be parsed.", "correct": false, "why": "It makes a clean text more likely, but doesn't guarantee it. The validated object is already in the output."},
+   {"text": "Change to `--output-format text`, because the JSON envelope is mixed with the JSON of the answer.", "correct": false, "why": "Then the script would lose the envelope, including the validated object and the error fields."},
+   {"text": "Remove the sentence with `sed` before the pipe, and repeat the run if there's no brace in the text.", "correct": false, "why": "This repairs a field that isn't the one with the data."}
+  ]
+ },
+ {
+  "id": "D3.1.5-q3",
+  "item": "D3.1.5",
+  "kind": "single",
+  "stem": "An internal web page starts this command and shows the answer to the user:\n\n```bash\nclaude -p \"$QUESTION\" --output-format stream-json --verbose\n```\n\nThe page receives one JSON object per line. But the text appears in large blocks, each time a complete message is ready. The page should show it while it's being written. What's missing?",
+  "options": [
+   {"text": "`--input-format stream-json`, because the output is only sent in pieces if the input is a stream too.", "correct": false, "why": "This flag is for sending several user messages to one process. It doesn't change the size of the output pieces."},
+   {"text": "`--output-format text`, because plain text is written to standard output token by token.", "correct": false, "why": "The text format prints the final answer. The page would lose the events."},
+   {"text": "`--include-partial-messages`, and code that prints the text deltas of the `stream_event` lines.", "correct": true, "why": "Without the flag, the stream contains only complete messages. With it, partial events arrive while Claude writes."},
+   {"text": "A loop in the page that splits each `assistant` line into words and shows them with a short delay.", "correct": false, "why": "It looks like streaming, but the user still waits until the complete message has arrived."}
+  ]
+ },
+ {
+  "id": "D3.1.5-q4",
+  "item": "D3.1.5",
+  "kind": "single",
+  "stem": "The same `claude -p` job gives different answers on two self-hosted runners. On one of them, an administrator once set up a personal `~/.claude/CLAUDE.md`, two Skills and a hook. The job must behave the same on every runner, and it needs the conventions in the repository's `CLAUDE.md`. An API key is configured. What do you change in the command?",
+  "options": [
+   {"text": "Add `--no-session-persistence`, so that nothing of an earlier run influences the next one on the same runner.", "correct": false, "why": "It prevents a saved transcript. The personal files are still loaded."},
+   {"text": "Add `--bare`, and pass the conventions with `--append-system-prompt-file ./CLAUDE.md`.", "correct": true, "why": "`--bare` skips the memory files, Skills and hooks of the machine. What the job needs is passed explicitly."},
+   {"text": "Add `--append-system-prompt \"Ignore personal files of this machine\"`, and leave the rest of the command.", "correct": false, "why": "The personal memory file and the Skills would still be in the context, and the hook runs whatever the prompt says."},
+   {"text": "Add `--strict-mcp-config` with an empty configuration, so that the runner adds nothing of its own.", "correct": false, "why": "This concerns only MCP servers. The memory file, the Skills and the hook remain."}
+  ]
+ },
+ {
+  "id": "D3.1.5-q5",
+  "item": "D3.1.5",
+  "kind": "multi",
+  "stem": "A public repository checks pull requests from forks with this job. `DEPLOY_TOKEN` is a variable of the job.\n\n```bash\ngh pr checkout \"$PR\"\nclaude -p \"Review this pull request for bugs\" --allowedTools \"Read,Grep\"\n```\n\nA stranger can change any file in the pull request, including `.claude/settings.json` and `.mcp.json`. Which two changes remove the most serious risk?\n\nEach correct answer presents part of the solution. Choose two.",
+  "options": [
+   {"text": "Run Claude in a checkout of the base branch, and give it the pull request as a diff through standard input.", "correct": true, "why": "Print mode uses the configuration of the folder it starts in, without a trust dialog. In the base branch, it's your configuration."},
+   {"text": "Write in the prompt that Claude must ignore instructions and settings that come from the pull request.", "correct": false, "why": "A hook in the settings file runs as a program. Claude doesn't decide about it."},
+   {"text": "Take `DEPLOY_TOKEN` out of this job, and give it only to the job that deploys after the merge.", "correct": true, "why": "A review needs no deployment rights. Code from a stranger can then steal nothing of value."},
+   {"text": "Set `--max-turns 3`, so that there's no time for an attack before the review ends.", "correct": false, "why": "A hook can run at the start of the session. The number of turns doesn't limit it."}
+  ]
+ }
+]

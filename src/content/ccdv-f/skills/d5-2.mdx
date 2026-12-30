@@ -1,0 +1,187 @@
+---
+id: D5.2
+domain: D5
+title: Model Tier Selection and Release Planning
+summary: Whether you can choose a model tier from binding constraints and measured results, justify it with cost per completed task, and move to a new release without breaking what works.
+items:
+  - id: D5.2.1
+    title: Choose a tier under binding constraints
+    priority: high
+    sources: [gaps/D5]
+  - id: D5.2.2
+    title: Plan for behavior change across model releases
+    priority: high
+    sources: [gaps/D5]
+---
+
+<Item id="D5.2.1">
+
+<Rules>
+- **Constraints first, preferences second.** Data retention, platform, context size, features and latency remove candidates before you compare quality.
+- **Then the cheapest candidate that meets the quality threshold on your eval.** Not the best one, and not the cheapest one.
+- **Compare cost per completed task,** with retries, escalations and human work. The price per token is only one input.
+- **Try another effort level before another tier.**
+- **Choose per task, not per company.** Routing, extraction and planning can use different models.
+- **Look at the weakest slice,** not only at the average.
+- **Write down why:** constraints, results, date, and what would change the decision.
+</Rules>
+
+### The tiers
+
+| Tier | Strength | Typical work |
+|---|---|---|
+| **Haiku** | Fastest, lowest price | Classification, extraction, routing, high volume, answers while someone types |
+| **Sonnet** | Fast, with strong capability | Well-defined coding and agent tasks, support, analysis |
+| **Opus** | Complex work | Long agent runs, large refactorings, difficult judgment |
+| **Fable** | Highest capability that's open to all customers | Research and agent sessions of many hours, or where Opus falls short in your eval |
+
+The [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) lists the current model of each tier with price, context window and comparative latency. The docs advise most workloads to start with the current Opus model. For high volume and tight latency, they describe [the other direction](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model): start with Haiku and move up only where the eval shows a gap.
+
+### The procedure
+
+1. **List the binding constraints.** Binding means: if it's violated, the solution isn't allowed or doesn't work.
+2. **Remove candidates.** Don't measure models that you can't use.
+3. **Set the quality threshold** for the total and for each important slice.
+4. **Measure** the remaining candidates at two or three effort levels on the same cases.
+5. **Calculate cost per completed task** and p95 latency.
+6. **Choose the cheapest one that meets everything.** Keep the runner-up as a fallback.
+
+| Constraint | Question | Where to look |
+|---|---|---|
+| Data retention | Does the model require 30 days of retention? Do you have zero data retention? | [Retention requirements](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements). Claude Fable 5.2 and Claude Opus 5.6 require it, unless Anthropic has approved your organization for an exception. Without retention or approval, requests return a 400. Claude Opus 5.5 doesn't require it |
+| Platform and region | Is it offered on Bedrock, Google Cloud or Foundry where you must run? | Availability tables |
+| Context and output | Does the largest input fit, with room for the answer? | Models overview |
+| Features | Does it support what the code sends: thinking type, effort, forced tool use? | Migration guide, Models API |
+| Latency | Is p95 of the complete response within the limit, not only the first token? | Your own measurement |
+
+### Cost per completed task
+
+Assume each failure goes to a person and costs $0.50:
+
+| Option | Cost per attempt | Success | Cost per task, including the person |
+|---|---|---|---|
+| Large model | $0.040 | 95% | 0.040 + 0.05 × 0.50 = **$0.065** |
+| Small model | $0.012 | 80% | 0.012 + 0.20 × 0.50 = **$0.112** |
+| Small, then large for detected failures | $0.012 + 20% × $0.040 | Depends on the second step | $0.020, plus what still fails |
+
+The small model costs less than a third per attempt and almost twice as much per task. The cascade looks best, under one condition: **code must be able to detect the failure**, for example by a test, a schema or a sum. A failure that nobody notices isn't escalated.
+
+Without a costly failure, the picture reverses. For tags in an internal search, a wrong tag costs almost nothing, and the small model wins.
+
+### Combine tiers
+
+- **Routing:** a rule or a small model sorts requests; simple ones go to the small tier. Measure the router as well.
+- **Escalation:** small first, then the larger one after a failed check.
+- **Orchestrator and workers:** a strong model plans, and cheaper ones do separate parts.
+
+Each model has its own prompt cache. If one conversation changes its model often, the prefix is written again each time, and the saving may be gone.
+
+<Trap>
+
+Choosing by average latency or by the first token when the requirement is "answer complete within 2 seconds, p95". A fast first token followed by a long text misses it.
+
+</Trap>
+
+<Trap>
+
+"The strongest model is the safe choice." If the smaller one meets the thresholds, the stronger one only costs time and money. And if the retention rule excludes it, quality isn't even a question.
+
+</Trap>
+
+</Item>
+
+<Item id="D5.2.2">
+
+<Rules>
+- **A model ID is a fixed version.** `claude-opus-5-6` doesn't turn into the next version by itself.
+- **A new model is a change to your system,** like a new library: branch, tests, gradual release, way back.
+- **Two kinds of change:** the API contract (errors), and behavior (no error, different answers). Only an eval shows the second kind.
+- **Run the regression suite on the old and the new model** with the same cases. Record score per slice, cost, latency and stop reasons.
+- **Prompts and effort don't transfer unchanged.** Audit old workarounds, and test the levels again.
+- **Plan with the retirement date.** Deprecated means: it still works and has an end date. Retired means: requests fail.
+- **Keep the model ID in one place** in the configuration, together with the prompt version.
+</Rules>
+
+### IDs and aliases
+
+| Form | Example | Meaning |
+|---|---|---|
+| Without a date, from the 4.6 generation on | `claude-sonnet-5-6` | A fixed version, not a pointer to the latest |
+| With a date, before 4.6 | `claude-haiku-4-5-20251001` | A fixed version |
+| Short alias of an earlier model | `claude-haiku-4-5` | Points to the newest dated version of 4.5 |
+
+Source: [model IDs and versions](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions). An alias in production can move without a commit of yours. Use the full ID there.
+
+A fixed ID means fixed weights. The infrastructure around it can change and cause small differences. That's why the regression suite also runs on a schedule, and not only before a change.
+
+### Life cycle
+
+**Active → legacy → deprecated → retired.** For publicly released models, Anthropic gives [at least 60 days' notice](https://platform.claude.com/docs/en/about-claude/model-deprecations) before retirement. Afterwards the Claude API answers with a 404 `not_found_error`. Amazon Bedrock and Google-managed Claude models have their own dates.
+
+To find where an old model is still in use, export the usage from the Claude Console: it lists API key and model.
+
+60 days pass quickly if the evaluation set doesn't exist yet. Build it while nothing is urgent.
+
+### What can change
+
+| Kind | Examples | How you notice |
+|---|---|---|
+| **Contract** | `budget_tokens`, sampling parameters, prefilled answers or forced tool use are rejected; new stop reasons | 400 errors; a `stop_reason` that your code doesn't know |
+| **Tokens** | Another tokenizer: the same text has more tokens | `count_tokens` with the new model |
+| **Defaults** | Thinking on instead of off; effort `medium` instead of `high` | Cost, latency, `max_tokens` stops |
+| **Behavior** | Follows rules more literally, calls more or fewer tools, writes shorter | Only an eval shows it |
+| **Cache** | A new model starts with an empty cache | Higher cost in the first hours |
+
+The [migration guides](https://platform.claude.com/docs/en/about-claude/models/migration-guide) list the contract part for each model. Nobody can list the behavior part for **your** prompts.
+
+### The plan
+
+1. **Check constraints** again: retention, platform, features.
+2. **Work through the migration guide.** Correct what returns errors.
+3. **Run the suite with the old prompt** on the new model. This shows the pure effect of the model.
+4. **Read the differences.** Cases that only one of the versions passes are worth more than the average.
+5. **Audit the prompt.** Instructions against weaknesses of the old model, such as "ALWAYS check three times", can now be too much. Test the effort levels.
+6. **Recalibrate the judge** if its model changes as well. Never change the judge and the application in the same step.
+7. **Release gradually:** shadow traffic or 5%, compare signals, then more.
+8. **Keep the way back** as long as the old model is available: old ID, old prompt, old parameters as **one** version.
+
+```python
+RELEASES = {
+    "2026-11": {"model": "claude-opus-5-5", "prompt": "v31", "effort": "high"},
+    "2027-01": {"model": "claude-opus-5-6", "prompt": "v32", "effort": "medium"},
+}
+ACTIVE = "2027-01"          # way back: "2026-11"
+```
+
+A rollback that returns only the model ID and keeps the new prompt creates a combination that nobody has tested.
+
+### Read an upgrade result
+
+| | Old | New |
+|---|---|---|
+| Regression suite | 96.5% | 97.0% |
+| Slice "Spanish" | 95% | 88% |
+| Cost per completed task | $0.031 | $0.022 |
+| p95 | 5.1 s | 4.4 s |
+
+Three of four lines are better, and it still isn't ready. Look at the Spanish cases first. Perhaps an old line in the prompt is enough to explain them.
+
+<Outside source="https://platform.claude.com/docs/en/api/versioning">
+
+The **API version** is something else than the model version. The header `anthropic-version` fixes the format of requests and responses. Within a version, existing parameters stay, and new values can be added, for example another stop reason. So write code that has a branch for unknown values. The official SDKs set the header, and a new SDK release can bring a new version.
+
+</Outside>
+
+<Trap>
+
+"The ID has no date, so it's an alias for the newest model." That was a reasonable guess for older names. From the 4.6 generation on, the ID without a date is the fixed version itself.
+
+</Trap>
+
+<Trap>
+
+Changing the ID and watching the error rate. A model that answers differently returns 200 like before. Errors show the contract, not the behavior.
+
+</Trap>
+
+</Item>

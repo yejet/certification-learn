@@ -1,0 +1,77 @@
+---
+title: "Full documents in context or retrieval"
+items: [D6.4.1, D6.4.2, D6.4.3]
+---
+
+## Verdict
+
+- **Small, stable, often used → the full set with prompt caching.** The simplest design that can't miss a passage.
+- **Large, often changed, or a few facts per question → retrieval.**
+- **Changes by the minute or per user → a tool call.** Neither prompt nor index is fresh enough.
+- **Both can be combined:** a stable core in the prompt, the archive in the search.
+
+## Side by side
+
+| | Full set in context | Retrieval | Live tool |
+|---|---|---|---|
+| **Corpus size** | Must fit, with room for the answer | No upper limit | Doesn't matter |
+| **Cost per question** | All tokens; much less on a cache hit | A few passages | One more turn |
+| **Fixed cost** | None | Index, updates, evaluation | An API of the source system |
+| **Freshness** | At each new prompt | At each index update | Now |
+| **Questions across everything** | Good | Weak | Weak |
+| **Different rights per user** | Difficult: one prompt per group | Filter at the search | Check in the source system |
+| **Typical error** | Passage overlooked | Passage not found | System not available |
+
+## The cost question
+
+Units per question, for a set of 100,000 tokens and passages of 5,000. The assumed factors are 1 for normal input, 1.25 for a cache write and 0.1 for a cache read:
+
+| Traffic | Full set with caching | Retrieval |
+|---|---|---|
+| Every few seconds | About 10,000 | 5,000 plus index |
+| Every few hours | About 125,000 | 5,000 plus index |
+
+With much traffic, the difference is small enough to pay for the simpler design. With little traffic, caching costs more than it saves.
+
+## If the answer is "not found"
+
+| Design | First suspicion |
+|---|---|
+| Full set | The answer really isn't there, or the instruction is too strict |
+| Retrieval | The passage wasn't found. Look in the log at what reached the prompt |
+| Live tool | The query was wrong, or the tool returned an error that looks like an empty result |
+
+## When to pick each one
+
+<div className="picks">
+
+### Full set
+
+- Up to a few hundred pages.
+- Changes with releases and not during the day.
+- Questions that compare or combine several places.
+
+### Retrieval
+
+- Archives, wikis, product catalogs.
+- New documents every day.
+- Users may see only a part.
+
+### Live tool
+
+- Stock, prices, order status, free places.
+- The value must be right at the time of the answer.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **"It fits into 1M tokens"** says nothing about cost, speed and accuracy.
+- **A vector index for 40 stable pages** adds a source of errors.
+- **Counting on cache hits** when the questions are hours apart.
+- **Loading all documents and asking Claude to keep quiet** about some of them. Filter before the prompt.
+- **A better model or a longer prompt** for a passage that was never retrieved.
+
+</div>

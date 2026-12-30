@@ -1,0 +1,441 @@
+---
+id: D2.4
+domain: D2
+title: Integration Resilience
+summary: Whether you can read a broken event stream or an error body, find the defect in the integration code, and choose the correction that matches the documented behavior of the API.
+items:
+  - id: D2.4.1
+    title: Handle streaming events and the end of the stream
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.4.2
+    title: Tell error classes apart and retry only what can succeed
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.4.3
+    title: Design fallbacks and timeouts
+    priority: high
+    sources: [gaps/D2]
+  - id: D2.4.4
+    title: Ingest several file formats through the Files API
+    priority: high
+    sources: [gaps/D2]
+---
+
+<Item id="D2.4.1">
+
+<Rules>
+- **`message_stop` ends the stream.** `content_block_stop` only ends one block, and there can be more blocks.
+- **The stop reason arrives in `message_delta`.** In `message_start` it's still `null`.
+- **Collect deltas per `index`.** Blocks are identified by their position.
+- **`input_json_delta` carries pieces of text, not JSON objects.** Join them, then parse after the block has ended.
+- **`usage` in `message_delta` is cumulative.** Take the last value; don't add them.
+- **An error can come after the HTTP 200,** as an `error` event. The SDK doesn't retry it.
+- **Ignore unknown events** and `ping`. A connection that closes without `message_stop` is a failure.
+</Rules>
+
+### The sequence
+
+```text
+event: message_start         message with empty content, stop_reason null, first usage
+event: content_block_start   index 0, type text
+event: ping
+event: content_block_delta   index 0, text_delta "I'll check "
+event: content_block_delta   index 0, text_delta "the stock."
+event: content_block_stop    index 0
+event: content_block_start   index 1, type tool_use, id, name, input {}
+event: content_block_delta   index 1, input_json_delta ""
+event: content_block_delta   index 1, input_json_delta "{\"sku\": \"A-1"
+event: content_block_delta   index 1, input_json_delta "7\"}"
+event: content_block_stop    index 1
+event: message_delta         stop_reason tool_use, cumulative usage
+event: message_stop
+```
+
+| Delta type | Append to |
+|---|---|
+| `text_delta` | Text of the block |
+| `input_json_delta` | A string buffer; field `partial_json` |
+| `thinking_delta` | Thinking text; if the text is omitted, only empty strings arrive |
+| `signature_delta` | Signature of the thinking block, just before its end |
+| `citations_delta` | The `citations` list of the text block; field `citation`, one per delta |
+
+Some blocks come complete in `content_block_start`, without any delta, for example the result of a server tool or `redacted_thinking`. A handler that creates blocks only from deltas loses them.
+
+### Let the SDK collect
+
+```python
+with client.messages.stream(
+    model="claude-opus-5-6",
+    max_tokens=32000,
+    messages=messages,
+) as stream:
+    for text in stream.text_stream:
+        send_to_browser(text)
+    final = stream.get_final_message()
+
+if final.stop_reason == "max_tokens":
+    show_continue_button()
+```
+
+`get_final_message()` returns the same `Message` object as a call without streaming, so usage, stop reason and tool calls are read in one place. If you only want to avoid timeouts and need no live text, use the stream **just for that**.
+
+If you read raw events, for example behind a proxy in another language, this is the minimum:
+
+```python
+import json
+
+def consume(events):
+    blocks, buffers, stop_reason, usage, done = {}, {}, None, {}, False
+    for ev in events:
+        kind = ev["type"]
+        if kind == "message_start":
+            usage.update(ev["message"]["usage"])
+        elif kind == "content_block_start":
+            blocks[ev["index"]] = dict(ev["content_block"])
+            buffers[ev["index"]] = ""
+        elif kind == "content_block_delta":
+            i, delta = ev["index"], ev["delta"]
+            if delta["type"] == "text_delta":
+                blocks[i]["text"] += delta["text"]
+            elif delta["type"] == "input_json_delta":
+                buffers[i] += delta["partial_json"]
+            elif delta["type"] == "thinking_delta":
+                blocks[i]["thinking"] += delta["thinking"]
+            elif delta["type"] == "signature_delta":
+                blocks[i]["signature"] = delta["signature"]
+            elif delta["type"] == "citations_delta":
+                blocks[i]["citations"] = (blocks[i].get("citations") or []) + [delta["citation"]]
+        elif kind == "content_block_stop":
+            if buffers[ev["index"]]:
+                blocks[ev["index"]]["input"] = json.loads(buffers[ev["index"]])
+        elif kind == "message_delta":
+            stop_reason = ev["delta"].get("stop_reason") or stop_reason
+            usage.update(ev.get("usage") or {})
+        elif kind == "message_stop":
+            done = True
+        elif kind == "error":
+            raise StreamFailed(ev["error"]["type"], blocks)
+        # everything else, ping included: ignore
+    if not done:
+        raise StreamFailed("connection_closed", blocks)
+    return [blocks[i] for i in sorted(blocks)], stop_reason, usage
+```
+
+In production, also catch a failing `json.loads`: when `max_tokens` cuts the response, the last tool input is incomplete. Execute tools **after the end**, and only if the stop reason is `tool_use`.
+
+### Three ways to break off
+
+| Observation | Meaning | Reaction |
+|---|---|---|
+| `error` event, for example `overloaded_error` | The API gave up in the middle | Discard or continue; new request after backoff |
+| Connection closed, no `message_stop` | Network, proxy, or a server that was stopped | The same. Don't store it as complete |
+| `message_stop` with `max_tokens` | Normal end, incomplete text | Continue or raise the limit |
+
+To continue an interrupted text on Claude 4.6 and later, send a new **user** message with the partial text and the instruction to go on. An unfinished tool call or thinking block can't be continued; start again from the last text block. With structured output or strict tools, discard everything and repeat.
+
+If you repeat from the start, tell the browser to delete the partial text. Otherwise the user reads the beginning twice.
+
+Source: [streaming](https://platform.claude.com/docs/en/build-with-claude/streaming).
+
+<Trap>
+
+Parsing each `partial_json` alone. In tests with short inputs, one piece can contain the complete object, so it works. With longer inputs `json.loads` fails on the first real piece.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.4.2">
+
+<Rules>
+- **Ask one question: can the same request succeed later?** Only then retry.
+- **4xx means "change something",** except 408, 409 and 429.
+- **429 is your limit, 529 is the load of everybody, 500 is a fault, 504 took too long.**
+- **Branch on `error.type` and `error.details.error_code`,** never on the message text.
+- **The SDK already retries:** twice by default. Count your own layer on top.
+- **`retry-after` beats your own backoff.**
+- **Catch the narrow class before the broad one.**
+</Rules>
+
+### Error classes
+
+| Status | `error.type` | Retry? | What to do |
+|---|---|---|---|
+| 400 | `invalid_request_error` | No | Repair the request; the message says which field |
+| 401 | `authentication_error` | No | Check the key and the environment |
+| 402 | `billing_error` | No | Billing in the Console |
+| 403 | `permission_error` | No | Access of the key or the workspace |
+| 404 | `not_found_error` | No | Wrong ID, other workspace, or a retired model |
+| 409 | `conflict_error` | After resolving | Read the current state first |
+| 413 | `request_too_large` | No | Send less, use the Files API, or split |
+| 429 | `rate_limit_error` | Yes, normally | Wait for `retry-after`, reduce the rate |
+| 429 with `enforced_spend_limit_reached` | `rate_limit_error` | **No** | Monthly spend cap. Alert a person |
+| 500 | `api_error` | Yes, a few times | Backoff; then support with the `request_id` |
+| 504 | `timeout_error` | Yes, but change the method | Use streaming or a batch for long work |
+| 529 | `overloaded_error` | Yes | Backoff with jitter; then a fallback |
+
+A refusal isn't in this table. It's a success with `stop_reason: "refusal"`.
+
+**On the exam:** the guide names the classes rate limits, overloaded, invalid request and timeout. "Timeout" can be two things: the API's 504 `timeout_error`, or your client that stopped waiting and has no response at all.
+
+Special case: a spend limit that **you set yourself** in the Console returns a **400**, not a 429. Another reason not to conclude everything from the status. Source: [errors](https://platform.claude.com/docs/en/api/errors).
+
+### Read an error body
+
+```json
+{
+  "type": "error",
+  "error": {
+    "type": "invalid_request_error",
+    "message": "messages.4: `tool_use` ids were found without `tool_result` blocks immediately after: toolu_01Xy"
+  },
+  "request_id": "req_011CSHoEeqs5C35K2UUqR7Fy"
+}
+```
+
+It tells you all: the class (don't retry), the place (`messages.4`, counted from 0), the defect (missing result). Log the `request_id`; support asks for it.
+
+### In Python
+
+```python
+import anthropic
+
+client = anthropic.Anthropic(max_retries=4)
+
+def call(**params):
+    try:
+        return client.messages.create(**params)
+    except anthropic.EnforcedSpendLimitReachedError:
+        alert_owner("monthly spend cap reached")
+        raise
+    except anthropic.RateLimitError as e:
+        raise RetryLater(e.response.headers.get("retry-after")) from e
+    except anthropic.APIConnectionError as e:      # includes APITimeoutError
+        raise RetryLater(None) from e
+    except anthropic.APIStatusError as e:
+        if e.status_code >= 500:
+            raise RetryLater(None) from e
+        log.error("rejected: %s %s", e.type, e.request_id)
+        raise                                       # repair the request
+```
+
+`EnforcedSpendLimitReachedError` is a subclass of `RateLimitError`. In the opposite order, its branch would never run. In TypeScript the classes hang on the client class, for example `Anthropic.RateLimitError`, and a client timeout is `Anthropic.APIConnectionTimeoutError`.
+
+| Python | TypeScript | Case |
+|---|---|---|
+| `APIStatusError` | `APIError` with `status` | The API answered with an error |
+| `APIConnectionError` | `APIConnectionError` | No answer |
+| `APITimeoutError` | `APIConnectionTimeoutError` | The client stopped waiting |
+| `APIStatusError`, check `e.type` | `APIError`, check `type` | `error` event **in** a stream. The status is 200 or missing, so `RateLimitError` or `InternalServerError` doesn't match |
+
+### What the SDK does by itself
+
+- It retries connection errors, timeouts, 408, 409, 429 and 5xx, **two times** by default (three attempts).
+- It waits as long as `retry-after` says. Without this header: exponential, from 0.5 to 8 seconds.
+- An `x-should-retry` header from the API decides over the status.
+- It doesn't retry an error inside an open stream.
+
+So `for attempt in range(5)` around an SDK call makes up to 15 requests. Choose one layer: configure `max_retries`, or set it to 0 and write your own.
+
+### Rate limits: read the headers
+
+`anthropic-ratelimit-requests-remaining`, `…-input-tokens-remaining` and `…-output-tokens-remaining` say which bucket is empty. The buckets refill continuously, so a burst can fail although the average per minute is low. Cached input doesn't count toward the input limit with the default limits. See [rate limits](https://platform.claude.com/docs/en/api/rate-limits).
+
+<Trap>
+
+`except Exception: sleep(2); retry`. A malformed request is then sent five times, costs time, and hides the message that would have explained the defect. A programming error of your own is caught as well.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.4.3">
+
+<Rules>
+- **Start with the deadline of the caller,** then divide it among attempts.
+- **Timeout × attempts = real waiting time.** The default is 10 minutes and three attempts.
+- **Long answers: stream.** Raising the timeout keeps a silent connection open that a proxy may cut.
+- **Choose the fallback by the cause:** another model for overload, a smaller request for "too large", a person for a refusal in a sensitive case.
+- **A fallback must accept the same request.** Check parameters, window, tools and output format.
+- **After a timeout, the work may have been done.** Make effects idempotent.
+- **Show the degradation:** log it, count it, and tell the user when the answer is reduced.
+</Rules>
+
+### Timeouts, precisely
+
+| Setting | Python | TypeScript |
+|---|---|---|
+| Unit | Seconds, or `httpx2.Timeout` | **Milliseconds** |
+| Default without streaming | 10 minutes | 10 minutes |
+| Stream without any data | Fails after 5 minutes; change with `with_options(timeout=…)` | Fails after 5 minutes; change with `streamIdleTimeout` |
+| Retries of a timeout | Yes, 2 | Yes, 2 |
+
+```python
+interactive = client.with_options(timeout=20.0, max_retries=1)   # at most about 40 s
+```
+
+`timeout: 20` in TypeScript means 20 milliseconds: every call fails at once. And a timeout of 60 seconds with default retries can keep a user waiting for three minutes.
+
+In TypeScript, `timeout` on a streaming request covers only the time until the headers arrive. It doesn't limit the length of the answer.
+
+### Long answers without streaming
+
+If `max_tokens` is so high that the response could take more than ten minutes, the SDK **refuses to send the request**: `ValueError` in Python, `AnthropicError` in TypeScript. No HTTP status exists, because no request was made. Three ways out:
+
+1. Stream, and call `get_final_message()` or `finalMessage()`. This is the recommended one.
+2. Lower `max_tokens`.
+3. Set a `timeout` yourself. This only switches the check off; the risk of a dropped connection stays.
+
+For work without a waiting user, a batch is the fourth way.
+
+### Which fallback for which cause?
+
+| Cause | Useful | Useless |
+|---|---|---|
+| 529 on the main model | Short backoff, then another model or platform | Smaller prompt |
+| 429 on your limit | Wait; queue; a model with its own limit | A model that shares the limit |
+| 400 | Repair | Any other model: it's likely to reject it too |
+| 413 | Files API, fewer pages, split | Backoff |
+| Own timeout, long answer | Streaming, smaller `max_tokens` | The same call again |
+| `refusal` | Another model, if your policy allows it; a person | Repeating it on the same model |
+| `max_tokens` | Continue | Fallback model with the same limit |
+
+<Outside source="https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback">
+
+The API has a beta parameter `fallbacks` that tries another model automatically. It reacts to **refusals only**. A 429, a 529 or a 500 comes back to you as usual. So for an outage you still need your own routing.
+
+</Outside>
+
+### A fallback route that works
+
+```python
+ROUTES = [
+    {"model": "claude-opus-5-6", "max_tokens": 4000},
+    {"model": "claude-sonnet-5-6", "max_tokens": 4000},
+]
+
+def answer(messages, deadline):
+    for route in ROUTES:
+        remaining = deadline - time.monotonic()
+        if remaining < 3:
+            break
+        try:
+            response = client.with_options(
+                timeout=min(15.0, remaining), max_retries=0
+            ).messages.create(messages=messages, system=SYSTEM, **route)
+        except (anthropic.APIConnectionError, anthropic.InternalServerError) as e:
+            metrics.count("route_failed", model=route["model"], error=type(e).__name__)
+            continue
+        metrics.count("route_used", model=response.model)
+        return response
+    return None          # the caller shows the message "please try again later"
+```
+
+- In the Python SDK, `InternalServerError` covers every 5xx, 529 included. A 400 isn't caught, so a defect stays visible.
+- The prompt must have been tested on the second model as well.
+- Keep the full history when you change the model. Blocks that the other model can't read are left out by the API.
+- The cache of the second model is empty, so the first requests are slower and cost more.
+- If the primary model is down for minutes, a circuit breaker avoids 15 lost seconds for each request.
+
+### Effects
+
+Claude calls `create_booking`, your backend books, and the connection breaks before the `tool_result` is sent. If the turn is repeated, there'll be a **new** `tool_use` id. So don't use this id as the only protection against duplicates. Derive the key from the business case, for example customer, flight and date.
+
+<Trap>
+
+A fallback that catches everything and returns an old answer without a sign. The dashboards stay green while the main path has been down for a week. Each fallback needs a counter and an alarm.
+
+</Trap>
+
+</Item>
+
+<Item id="D2.4.4">
+
+<Rules>
+- **Upload once, refer many times.** A `file_id` replaces the content in the request body, not the tokens.
+- **The block type depends on the format:** PDF and plain text → `document`, pictures → `image`, data files → `container_upload`.
+- **`.docx` and `.xlsx` aren't documents for the API.** Convert them, or use code execution.
+- **Set the MIME type yourself.** Guesses by file name fail for `.md` and `.csv`.
+- **Files stay until you delete them,** or until an expiry that you set at the upload.
+- **A file belongs to the workspace.** Every key of the workspace can use it.
+- **Decide per file:** one bad file shouldn't stop the other 199.
+</Rules>
+
+### Format decides the path
+
+| Format | Path | Block |
+|---|---|---|
+| `.pdf` | Upload as `application/pdf` | `document` |
+| `.txt` | Upload as `text/plain` | `document` |
+| `.md`, `.csv` to be **read** | Upload with an explicit `text/plain` | `document` |
+| `.jpg`, `.png`, `.gif`, `.webp` | Upload with the right image type | `image` |
+| `.docx` | Convert to PDF (keeps pictures) or to text | `document` |
+| `.csv`, `.xlsx` to be **calculated** | Upload, with the code execution tool | `container_upload` |
+| `.tiff`, `.heic` | Convert to PNG or JPEG | `image` |
+
+The question "read or calculate?" matters for tables. In a 60,000-line CSV as text, Claude reads tokens and can miscount, and the file may not fit in the window. With code execution, a program does the sum.
+
+### Code
+
+```python
+from pathlib import Path
+
+DOCUMENT = {".pdf": "application/pdf", ".txt": "text/plain", ".md": "text/plain"}
+IMAGE = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+DATA = {".csv": "text/csv"}
+
+def to_block(client, path: Path) -> dict:
+    ext = path.suffix.lower()
+    for kind, table in (("document", DOCUMENT), ("image", IMAGE), ("container_upload", DATA)):
+        if ext in table:
+            break
+    else:
+        raise UnsupportedFormat(path.name)          # convert it before, or report it
+
+    with path.open("rb") as f:
+        uploaded = client.files.upload(
+            file=(path.name, f, table[ext]),
+            expires_in_seconds=7 * 24 * 3600,
+        )
+    if kind == "container_upload":
+        return {"type": "container_upload", "file_id": uploaded.id}
+    return {"type": kind, "source": {"type": "file", "file_id": uploaded.id}}
+```
+
+Look at the last two lines: `container_upload` has `file_id` directly, the other two have it inside `source`. And a `container_upload` block needs the code execution tool in `tools`.
+
+Two hidden defects in simple versions of this function: every file becomes a `document`, so photos fail with a 400; and every run uploads all files again. Store the `file_id` with a hash of the content.
+
+### Lifetime and access
+
+- Without an expiry, a file stays until you delete it. Expiry is set **only at the upload**, between one hour and 90 days.
+- Expiry ends the access to the content. It isn't a guaranteed deletion: the provider may keep the content for a limited time. To remove a file earlier, delete it yourself.
+- A file can't be changed. Upload the new version, then delete the old one.
+- Requests with a deleted or expired file fail before Claude starts.
+- You can download only files that Claude's tools created, not your own uploads.
+- Never take a `file_id` from an end user. Look it up in your database, where the owner is stored. For strict separation use one workspace per customer.
+- Files API operations are free; the content costs input tokens in each request that uses it.
+- The Files API isn't covered by zero data retention, and it isn't available on Amazon Bedrock or Google managed. There you send base64, or text that you extracted.
+
+It's generally available, so the old beta header isn't necessary any more. Source: [Files API](https://platform.claude.com/docs/en/build-with-claude/files).
+
+### Read the error
+
+| Error | Probable cause | Correction |
+|---|---|---|
+| 400, file type doesn't match the block | Image in a `document` block, or the wrong MIME type | Choose the block by format |
+| 404 `not_found_error` for a `file_id` | Deleted, or uploaded with a key of another workspace | Upload in the right workspace |
+| 413 at the upload | File above the size limit | Split it |
+| 400, exceeds the context window | The upload worked, but the content is too long | Split it, search in it, or calculate with code |
+| 400, invalid file name | Characters such as `:` or `/` in the name | Clean the name |
+
+An upload that succeeds proves nothing about the later message. Type, page count and tokens are checked when the message is sent.
+
+<Trap>
+
+Reading `.docx` bytes as UTF-8 with `errors="ignore"` and sending them as `text/plain`. No error appears. Claude receives remains of a zip archive and answers politely about nothing. Check the extracted text (length, readable words) before you send it.
+
+</Trap>
+
+</Item>

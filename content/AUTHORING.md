@@ -4,7 +4,7 @@ This app replaces the official course of each certification for one developer cr
 They already know AI/LLM basics, Azure fundamentals, portal navigation and lab setup.
 For AI-500 they also hold (or are about to hold) AI-103: teach what AI-500 adds, and recap AI-103 facts in one line.
 
-`<cert>` below is the certification slug: `ai-103`, `ai-500`, `ccar-f`, `ccar-p`. For the last two, also read "Anthropic exams" at the end. The outline the app reads is `src/data/certs/<cert>.json`.
+`<cert>` below is the certification slug: `ai-103`, `ai-500`, `ccar-f`, `ccar-p`, `ccdv-f`. For the last three, also read "Anthropic exams" at the end. The outline the app reads is `src/data/certs/<cert>.json`.
 Read PRODUCT.md (repo root) first.
 
 ## Inputs
@@ -108,7 +108,7 @@ The course and the exam can lag behind the product. When they disagree:
 - **Cards:** start the front with `Legacy:` when the fact is only true of a retired product.
 - Never state a conflict as settled. If two official pages disagree, say so in one line and give the safer exam answer.
 
-## Anthropic exams (`ccar-f`, `ccar-p`)
+## Anthropic exams (`ccar-f`, `ccar-p`, `ccdv-f`)
 The rules above apply, with these differences:
 - **Sources:** the public exam guide (`source` in the cert JSON) and public docs: `code.claude.com/docs/en/<page>.md`, `platform.claude.com/docs/en/<page>.md`, `modelcontextprotocol.io/<page>.md`. Never use or quote Anthropic's partner courses, real exam items, or the guide's sample questions: this repository is public.
 - **Own words.** Task statement titles are official; everything else is written from scratch, not copied from the guide.
@@ -118,6 +118,8 @@ The rules above apply, with these differences:
 - **Out of scope in the `ccar-f` guide** (streaming, prompt caching details, OAuth, hosting MCP servers, vision, rate limits, cloud providers…): leave it out.
 - **`ccar-p` builds on `ccar-f`.** Its guide treats the Foundations scope as known: recap a Foundations fact in one line, link to `/ccar-f/`, and spend the space on the judgment Professional adds. Topics Foundations leaves out (prompt caching, authentication, rate limits, cloud surfaces, Managed Agents) are in scope here.
 - **`ccar-p` questions start from an artifact:** an architecture, a trace, a log excerpt, telemetry, a config file, an ADR draft or an SLA clause, with stated constraints. The reader finds what binds or fails first, then picks the fix. Give the facts that rule out each distractor. Put short artifacts in the stem.
+- **`ccdv-f` stands alone.** It has no prerequisite, so teach each topic in full even when a CCAR page covers it. Facts can match the CCAR pages; questions and scenarios must be new.
+- **`ccdv-f` questions are a developer's day:** a request or response body, an event stream, an error, a usage record, a hook or settings file, a tool definition, a trace. The reader finds the defect or predicts the behavior, then picks the fix. Code in Python; TypeScript where the difference matters.
 - **Engineering judgment vs product fact.** Say which one a rule is. Product facts link to a doc; design rules that no doc states are written as reasoning, not as Anthropic's position.
 
 ## Validation

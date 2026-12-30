@@ -1,0 +1,226 @@
+[
+ {
+  "id": "D5.2.1-q1",
+  "item": "D5.2.1",
+  "kind": "single",
+  "stem": "A union's advice service must run under a **zero data retention** agreement; its lawyers allow no exception. Threshold: at least 92% on the eval. Quality above the threshold brings the union no benefit, and the budget is tight. Results and model conditions:\n\n| Model | Eval | Cost per task | Condition |\n|---|---|---|---|\n| W | 97% | $0.09 | Requires 30 days of data retention |\n| X | 94% | $0.06 | None |\n| Y | 93% | $0.03 | None |\n| Z | 86% | $0.004 | None |\n\nWhich model do you propose?",
+  "options": [
+   {
+    "text": "Y: it's allowed, passes the threshold, and costs half as much as X.",
+    "correct": true,
+    "why": "Retention excludes W, quality excludes Z. Of the two that remain, Y is the cheaper one."
+   },
+   {
+    "text": "X: it's allowed, and it has the best result of the models that remain.",
+    "correct": false,
+    "why": "X is allowed, but Y meets the same threshold at half the cost."
+   },
+   {
+    "text": "W: its lead of three points outweighs the condition if the data is anonymized first.",
+    "correct": false,
+    "why": "The agreement allows no exception. A binding constraint isn't weighed against quality."
+   },
+   {
+    "text": "Z: its low price pays for a second attempt whenever an answer is wrong.",
+    "correct": false,
+    "why": "It fails the threshold, and nothing in the stem says that wrong answers are detected."
+   }
+  ]
+ },
+ {
+  "id": "D5.2.1-q2",
+  "item": "D5.2.1",
+  "kind": "single",
+  "stem": "A piano workshop turns repair notes into quotes. A clerk corrects each wrong quote, which costs $1.50. Measured on 600 notes:\n\n| Model | Cost per attempt | Correct quotes |\n|---|---|---|\n| X | $0.050 | 96% |\n| Y | $0.010 | 84% |\n\nLatency and all other conditions are equal. Errors are only noticed by the clerk. Which model is cheaper per finished quote?",
+  "options": [
+   {
+    "text": "Y, at $0.010 against $0.050, because both need the clerk and only the model price differs.",
+    "correct": false,
+    "why": "The clerk is needed in 16% of the cases with Y, and in 4% with X."
+   },
+   {
+    "text": "Y, at about $0.012 against $0.052, because the attempts have to be divided by the success rate.",
+    "correct": false,
+    "why": "This counts repeated model calls. Here a clerk corrects the errors, at $1.50 each."
+   },
+   {
+    "text": "X, at about $0.11 against $0.25, because its errors cost the clerk less often.",
+    "correct": true,
+    "why": "X: 0.050 + 0.04 × 1.50 = $0.11. Y: 0.010 + 0.16 × 1.50 = $0.25."
+   },
+   {
+    "text": "Neither, since X costs five times as much and Y makes four times as many errors, which cancels out.",
+    "correct": false,
+    "why": "The ratios don't cancel, because an error costs far more than an attempt: $1.50 against cents."
+   }
+  ]
+ },
+ {
+  "id": "D5.2.1-q3",
+  "item": "D5.2.1",
+  "kind": "single",
+  "stem": "A sign-language school shows a short hint while a teacher types. Requirement: the **complete** hint within 1.5 s at p95, and at least 90% useful hints. Measured with the final prompt:\n\n| Configuration | Useful | First token p95 | Complete p95 |\n|---|---|---|---|\n| Large tier, `low` | 96% | 0.9 s | 3.4 s |\n| Middle tier, `medium` | 95% | 0.7 s | 2.6 s |\n| Middle tier, `low` | 93% | 0.6 s | 1.9 s |\n| Small tier, `medium` | 92% | 0.3 s | 1.1 s |\n\nWhich configuration fits?",
+  "options": [
+   {
+    "text": "Large tier with `low`: its first token arrives after 0.9 s, and it has the best quality.",
+    "correct": false,
+    "why": "The requirement concerns the complete hint. That takes 3.4 s."
+   },
+   {
+    "text": "Small tier with `medium`: with 1.1 s and 92%, it's the only one that meets both limits.",
+    "correct": true,
+    "why": "All four meet the quality threshold, and only this one is complete within 1.5 s."
+   },
+   {
+    "text": "Middle tier with `low`: at 1.9 s it's closest to the limit, and streaming hides the rest.",
+    "correct": false,
+    "why": "1.9 s misses the limit. Streaming shows the text earlier, and it isn't complete earlier."
+   },
+   {
+    "text": "Middle tier with `medium`: it balances quality and speed better than the other three.",
+    "correct": false,
+    "why": "There's nothing to balance: 2.6 s violates the requirement."
+   }
+  ]
+ },
+ {
+  "id": "D5.2.1-q4",
+  "item": "D5.2.1",
+  "kind": "multi",
+  "stem": "A company that digitizes old land registers extracts plot data with a large model. The quality is right, and the cost is too high. Facts:\n\n- 85% of the pages are typed forms, and the small tier extracts 99% of these correctly.\n- The rest are handwritten. The small tier reaches 61% there, and the large one 95%.\n- The plot areas on each page must add up to a printed total, so code can detect a wrong extraction.\n\nWhich two designs lower the cost and keep the quality? Choose two.",
+  "options": [
+   {
+    "text": "Start each page with the small tier, and send it to the large one if the areas don't match the total.",
+    "correct": true,
+    "why": "The sum is a cheap and reliable check, so failures are noticed and escalated."
+   },
+   {
+    "text": "Ask the small tier for its confidence, and send the pages below 70% to the large one instead of checking the sum.",
+    "correct": false,
+    "why": "A stated confidence isn't calibrated. The printed total is a real check and is available."
+   },
+   {
+    "text": "Send each page to both tiers, and keep the result on which both of them agree.",
+    "correct": false,
+    "why": "The large model still runs on each page, so the cost rises."
+   },
+   {
+    "text": "Detect typed and handwritten pages first, and send only the handwritten ones to the large tier.",
+    "correct": true,
+    "why": "The type of page predicts the difficulty. 85% of the pages move to the cheap tier at 99% quality."
+   }
+  ]
+ },
+ {
+  "id": "D5.2.2-q1",
+  "item": "D5.2.2",
+  "kind": "single",
+  "stem": "A code review comment says: \"We use `claude-sonnet-5-6` without a date. That's an alias, so production will silently switch to the next Sonnet. Please add a date to the ID.\" How do you answer?",
+  "options": [
+   {
+    "text": "Right: an ID without a date always refers to the newest model of its tier, so it needs a date suffix.",
+    "correct": false,
+    "why": "From the 4.6 generation on, the ID without a date is the fixed version. An invented suffix doesn't exist."
+   },
+   {
+    "text": "Right: Anthropic updates the weights behind such IDs, so only a cloud platform offers fixed versions.",
+    "correct": false,
+    "why": "The weights behind an ID aren't updated. A new version gets a new ID."
+   },
+   {
+    "text": "Not right: this ID follows the newest version, but the header `anthropic-version` keeps its behavior stable.",
+    "correct": false,
+    "why": "The header fixes the format of the API. It doesn't select or freeze a model."
+   },
+   {
+    "text": "Not right: for this generation, the ID without a date is the fixed version, and nothing switches by itself.",
+    "correct": true,
+    "why": "The docs call the dateless IDs from 4.6 on pinned snapshots. Only some earlier models have moving aliases."
+   }
+  ]
+ },
+ {
+  "id": "D5.2.2-q2",
+  "item": "D5.2.2",
+  "kind": "single",
+  "stem": "A bus company tests a new model for its lost-property assistant. Same prompt, same 900 cases:\n\n| | Old model | New model |\n|---|---|---|\n| Total | 94.0% | 95.6% |\n| Slice \"asks for proof of ownership\" (120 cases) | 99% | 87% |\n| Cost per case | $0.020 | $0.014 |\n| HTTP errors | 0 | 0 |\n\nThe slice protects against handing items to the wrong person. The old model is still available for five months. What do you do?",
+  "options": [
+   {
+    "text": "Release it, since the total and the cost improve, and there are no errors that point to a problem.",
+    "correct": false,
+    "why": "The safety-relevant slice lost 12 points. A changed behavior doesn't cause HTTP errors."
+   },
+   {
+    "text": "Stay with the old model until it's retired, since the new one is worse at an important task.",
+    "correct": false,
+    "why": "That postpones the work to the deadline. Five months are enough to adapt the prompt now."
+   },
+   {
+    "text": "Keep the old model live, examine the failed cases of this slice, adapt the prompt and run the suite again.",
+    "correct": true,
+    "why": "The drop blocks the release. The failed cases show which instruction the new model reads differently."
+   },
+   {
+    "text": "Release it to 50% of the passengers, and compare the complaints after a month with those of the others.",
+    "correct": false,
+    "why": "The eval already shows the damage. Half of the passengers would be exposed to a known risk."
+   }
+  ]
+ },
+ {
+  "id": "D5.2.2-q3",
+  "item": "D5.2.2",
+  "kind": "single",
+  "stem": "A puzzle magazine moves from a model that doesn't think by default to one that always thinks. The new model's page says that its tokenizer produces about 30% more tokens. The plan of a developer:\n\n1. Change the model ID in the configuration.\n2. Deploy to all users.\n3. Watch the 4xx and 5xx rates for a day.\n\nThe settings `max_tokens: 700` and the prompt stay the same. What's the most important gap in this plan?",
+  "options": [
+   {
+    "text": "It finds only rejected requests; cut answers and changed behavior return 200 and need an eval before the release.",
+    "correct": true,
+    "why": "Thinking and more tokens per text can exhaust 700 tokens, and this appears as `max_tokens` with status 200."
+   },
+   {
+    "text": "It observes too briefly; with a week instead of a day, the error rates would also show changes in the answers.",
+    "correct": false,
+    "why": "Error rates don't measure answers, however long you look at them."
+   },
+   {
+    "text": "It lacks a new API key; each model needs its own one, so the first requests would fail for all users.",
+    "correct": false,
+    "why": "A key isn't bound to one model in this way."
+   },
+   {
+    "text": "It lacks a warm-up; the new model has to process the old conversations before it knows the magazine's style.",
+    "correct": false,
+    "why": "The model learns nothing from earlier requests. The style comes from the prompt."
+   }
+  ]
+ },
+ {
+  "id": "D5.2.2-q4",
+  "item": "D5.2.2",
+  "kind": "single",
+  "stem": "Two weeks after a model upgrade, a crossword portal discovers wrong hints and rolls back. Before and after:\n\n| | Before the upgrade | Upgrade | After the rollback |\n|---|---|---|---|\n| Model | M1 | M2 | M1 |\n| Prompt | v8 | v9, shortened for M2 | v9 |\n| Effort | `high` | `medium` | `medium` |\n\nThe hints are now worse than ever. The regression suite was green for \"M1, v8, `high`\" and for \"M2, v9, `medium`\". What went wrong?",
+  "options": [
+   {
+    "text": "M1 has been changed by its provider in these two weeks, so its results can no longer be compared.",
+    "correct": false,
+    "why": "A model ID keeps its weights. The table shows a simpler reason."
+   },
+   {
+    "text": "The rollback restored the model only; M1 with v9 and `medium` was never tested as a combination.",
+    "correct": true,
+    "why": "Model, prompt and parameters are one version. The way back is M1 with v8 and `high`."
+   },
+   {
+    "text": "The suite is unreliable, because it was green for M2 although the hints turned out to be wrong.",
+    "correct": false,
+    "why": "The suite does have a gap for these hints. But that doesn't explain why M1 is now worse than before."
+   },
+   {
+    "text": "The rollback came too late, because the cache of M1 had expired and has to learn the hints again.",
+    "correct": false,
+    "why": "The cache influences cost and latency, not the quality of the answers."
+   }
+  ]
+ }
+]

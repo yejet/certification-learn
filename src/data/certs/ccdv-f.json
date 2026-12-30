@@ -1,0 +1,593 @@
+{
+  "slug": "ccdv-f",
+  "vendor": "Anthropic",
+  "exam": "CCDV-F",
+  "title": "Claude Certified Developer – Foundations",
+  "certification": "Anthropic certification for people at Claude Partner Network organizations",
+  "level": "Foundations",
+  "course": null,
+  "asOf": "2026-12-07",
+  "reviewed": "2026-12-30",
+  "minutes": 120,
+  "questions": 70,
+  "source": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1798161303/Claude_Certified_Developer_-_Foundations_Exam_Guide_Updated_Dec_7.pdf",
+  "requires": null,
+  "elsewhere": [
+    {
+      "href": "https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1798161303/Claude_Certified_Developer_-_Foundations_Exam_Guide_Updated_Dec_7.pdf",
+      "name": "Official exam guide",
+      "note": "Objectives, format and sample questions with explanations (PDF)."
+    },
+    {
+      "href": "https://www.measureup.com/claude-certified-developer-foundations-practice-test.html",
+      "name": "MeasureUp practice test",
+      "note": "Paid third-party practice test."
+    }
+  ],
+  "domains": [
+    {
+      "id": "D1",
+      "title": "Agents and Workflows",
+      "short": "Agents",
+      "weight": [
+        17,
+        17
+      ],
+      "groups": [
+        {
+          "id": "D1.1",
+          "slug": "d1-1",
+          "title": "Architecture and Runtime Selection",
+          "items": [
+            {
+              "id": "D1.1.1",
+              "title": "Choose a workflow or an agent from requirements, error tolerance and audit needs"
+            },
+            {
+              "id": "D1.1.2",
+              "title": "Split work between an orchestrator and subagents"
+            },
+            {
+              "id": "D1.1.3",
+              "title": "Choose a self-hosted harness or a managed, sandboxed runtime"
+            }
+          ]
+        },
+        {
+          "id": "D1.2",
+          "slug": "d1-2",
+          "title": "Agent SDK Construction and Hooks",
+          "items": [
+            {
+              "id": "D1.2.1",
+              "title": "Build and correct an agent definition"
+            },
+            {
+              "id": "D1.2.2",
+              "title": "Write a custom agent loop or harness"
+            },
+            {
+              "id": "D1.2.3",
+              "title": "Configure hooks so that required actions always run"
+            },
+            {
+              "id": "D1.2.4",
+              "title": "Find the defect in a hook or agent configuration"
+            }
+          ]
+        },
+        {
+          "id": "D1.3",
+          "slug": "d1-3",
+          "title": "Agent Pattern Diagnosis",
+          "items": [
+            {
+              "id": "D1.3.1",
+              "title": "Fix loops that stop too early or never stop"
+            },
+            {
+              "id": "D1.3.2",
+              "title": "Isolate work in subagents"
+            },
+            {
+              "id": "D1.3.3",
+              "title": "Add memory that outlives the session"
+            },
+            {
+              "id": "D1.3.4",
+              "title": "Keep the context window under control"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "Applications and Integration",
+      "short": "Integration",
+      "weight": [
+        20,
+        20
+      ],
+      "groups": [
+        {
+          "id": "D2.1",
+          "slug": "d2-1",
+          "title": "Messages API Mechanics",
+          "items": [
+            {
+              "id": "D2.1.1",
+              "title": "Structure messages, roles and content blocks"
+            },
+            {
+              "id": "D2.1.2",
+              "title": "Run the tool use round trip"
+            },
+            {
+              "id": "D2.1.3",
+              "title": "Send images and documents"
+            },
+            {
+              "id": "D2.1.4",
+              "title": "Use thinking and structured output in a request"
+            },
+            {
+              "id": "D2.1.5",
+              "title": "React to each stop reason"
+            },
+            {
+              "id": "D2.1.6",
+              "title": "Choose realtime or batch processing"
+            }
+          ]
+        },
+        {
+          "id": "D2.2",
+          "slug": "d2-2",
+          "title": "Application Boundary and Surface Behavior",
+          "items": [
+            {
+              "id": "D2.2.1",
+              "title": "Predict how Claude reads instructions on each surface"
+            },
+            {
+              "id": "D2.2.2",
+              "title": "Control what content crosses the application boundary"
+            },
+            {
+              "id": "D2.2.3",
+              "title": "Design schemas and session state for the requirements"
+            }
+          ]
+        },
+        {
+          "id": "D2.3",
+          "slug": "d2-3",
+          "title": "Configuration and SDLC Integration",
+          "items": [
+            {
+              "id": "D2.3.1",
+              "title": "Read the effective configuration from CLAUDE.md, settings.json and plugins"
+            },
+            {
+              "id": "D2.3.2",
+              "title": "Pin models and version prompts"
+            },
+            {
+              "id": "D2.3.3",
+              "title": "Run Claude in CI and predict the effect of a change per environment"
+            }
+          ]
+        },
+        {
+          "id": "D2.4",
+          "slug": "d2-4",
+          "title": "Integration Resilience",
+          "items": [
+            {
+              "id": "D2.4.1",
+              "title": "Handle streaming events and the end of the stream"
+            },
+            {
+              "id": "D2.4.2",
+              "title": "Tell error classes apart and retry only what can succeed"
+            },
+            {
+              "id": "D2.4.3",
+              "title": "Design fallbacks and timeouts"
+            },
+            {
+              "id": "D2.4.4",
+              "title": "Ingest several file formats through the Files API"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D3",
+      "title": "Claude Code",
+      "short": "Claude Code",
+      "weight": [
+        8,
+        8
+      ],
+      "groups": [
+        {
+          "id": "D3.1",
+          "slug": "d3-1",
+          "title": "Claude Code Operation",
+          "items": [
+            {
+              "id": "D3.1.1",
+              "title": "Work across the CLI, desktop, IDE, web and mobile"
+            },
+            {
+              "id": "D3.1.2",
+              "title": "Manage sessions and built-in commands"
+            },
+            {
+              "id": "D3.1.3",
+              "title": "Apply the precedence of CLAUDE.md and settings.json"
+            },
+            {
+              "id": "D3.1.4",
+              "title": "Choose a permission mode"
+            },
+            {
+              "id": "D3.1.5",
+              "title": "Run headless and streaming modes"
+            }
+          ]
+        },
+        {
+          "id": "D3.2",
+          "slug": "d3-2",
+          "title": "Claude Code Customization and Extension",
+          "items": [
+            {
+              "id": "D3.2.1",
+              "title": "Match a workflow to a Skill, plugin, rule, hook, subagent or command"
+            },
+            {
+              "id": "D3.2.2",
+              "title": "Author the extension"
+            },
+            {
+              "id": "D3.2.3",
+              "title": "Package and distribute it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D4",
+      "title": "Eval, Testing, and Debugging",
+      "short": "Evaluation",
+      "weight": [
+        10,
+        10
+      ],
+      "groups": [
+        {
+          "id": "D4.1",
+          "slug": "d4-1",
+          "title": "Evaluation Design",
+          "items": [
+            {
+              "id": "D4.1.1",
+              "title": "Turn a quality goal into defensible metrics"
+            },
+            {
+              "id": "D4.1.2",
+              "title": "Build golden sets, regression tests and behavioral checks"
+            },
+            {
+              "id": "D4.1.3",
+              "title": "Calibrate an LLM judge against human labels"
+            }
+          ]
+        },
+        {
+          "id": "D4.2",
+          "slug": "d4-2",
+          "title": "Failure-Mode Diagnosis",
+          "items": [
+            {
+              "id": "D4.2.1",
+              "title": "Name the failure mode from a trace"
+            },
+            {
+              "id": "D4.2.2",
+              "title": "Separate integration defects from model output"
+            },
+            {
+              "id": "D4.2.3",
+              "title": "Choose the recovery that addresses the cause"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D5",
+      "title": "Model Selection and Optimization",
+      "short": "Models and cost",
+      "weight": [
+        12,
+        12
+      ],
+      "groups": [
+        {
+          "id": "D5.1",
+          "slug": "d5-1",
+          "title": "Generation Mechanics and Model Options",
+          "items": [
+            {
+              "id": "D5.1.1",
+              "title": "Reason about tokens and context windows"
+            },
+            {
+              "id": "D5.1.2",
+              "title": "Explain sampling and non-determinism"
+            },
+            {
+              "id": "D5.1.3",
+              "title": "Set adaptive thinking and effort"
+            }
+          ]
+        },
+        {
+          "id": "D5.2",
+          "slug": "d5-2",
+          "title": "Model Tier Selection and Release Planning",
+          "items": [
+            {
+              "id": "D5.2.1",
+              "title": "Choose a tier under binding constraints"
+            },
+            {
+              "id": "D5.2.2",
+              "title": "Plan for behavior change across model releases"
+            }
+          ]
+        },
+        {
+          "id": "D5.3",
+          "slug": "d5-3",
+          "title": "Cost Diagnosis and Optimization",
+          "items": [
+            {
+              "id": "D5.3.1",
+              "title": "Find the dominant cost driver in usage data"
+            },
+            {
+              "id": "D5.3.2",
+              "title": "Place cache breakpoints: single, layered and rolling"
+            },
+            {
+              "id": "D5.3.3",
+              "title": "Use batches and token budgets"
+            },
+            {
+              "id": "D5.3.4",
+              "title": "Quantify the expected saving"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D6",
+      "title": "Prompt and Context Engineering",
+      "short": "Prompts",
+      "weight": [
+        15,
+        15
+      ],
+      "groups": [
+        {
+          "id": "D6.1",
+          "slug": "d6-1",
+          "title": "Context Management for Long-Running Sessions",
+          "items": [
+            {
+              "id": "D6.1.1",
+              "title": "Recognize context bloat and drift"
+            },
+            {
+              "id": "D6.1.2",
+              "title": "Choose compaction, tool-output pruning or subagent isolation"
+            },
+            {
+              "id": "D6.1.3",
+              "title": "Decide when to start a fresh session"
+            }
+          ]
+        },
+        {
+          "id": "D6.2",
+          "slug": "d6-2",
+          "title": "Prompt Revision",
+          "items": [
+            {
+              "id": "D6.2.1",
+              "title": "Revise a prompt from a failed regression evaluation"
+            },
+            {
+              "id": "D6.2.2",
+              "title": "Place instructions in the system or the user turn"
+            },
+            {
+              "id": "D6.2.3",
+              "title": "Choose zero-, single- or multi-shot examples"
+            },
+            {
+              "id": "D6.2.4",
+              "title": "Constrain output and sanitize input"
+            }
+          ]
+        },
+        {
+          "id": "D6.3",
+          "slug": "d6-3",
+          "title": "Structured Output and Defensive Parsing",
+          "items": [
+            {
+              "id": "D6.3.1",
+              "title": "Enforce a schema with structured outputs"
+            },
+            {
+              "id": "D6.3.2",
+              "title": "Validate responses and parse free text defensively"
+            }
+          ]
+        },
+        {
+          "id": "D6.4",
+          "slug": "d6-4",
+          "title": "Grounding and Source Citation",
+          "items": [
+            {
+              "id": "D6.4.1",
+              "title": "Ground answers in documents, with citations"
+            },
+            {
+              "id": "D6.4.2",
+              "title": "Return 'not found' when the documents have no answer"
+            },
+            {
+              "id": "D6.4.3",
+              "title": "Choose the full document set or retrieval"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D7",
+      "title": "Security and Safety",
+      "short": "Security",
+      "weight": [
+        8,
+        8
+      ],
+      "groups": [
+        {
+          "id": "D7.1",
+          "slug": "d7-1",
+          "title": "Prompt Injection and Jailbreak Defense",
+          "items": [
+            {
+              "id": "D7.1.1",
+              "title": "Map how untrusted content reaches the agent"
+            },
+            {
+              "id": "D7.1.2",
+              "title": "Layer defenses without breaking the agent"
+            }
+          ]
+        },
+        {
+          "id": "D7.2",
+          "slug": "d7-2",
+          "title": "Deterministic Guardrails and Least Privilege",
+          "items": [
+            {
+              "id": "D7.2.1",
+              "title": "Enforce limits with hooks and permission rules"
+            },
+            {
+              "id": "D7.2.2",
+              "title": "Give each tool the least privilege it needs"
+            }
+          ]
+        },
+        {
+          "id": "D7.3",
+          "slug": "d7-3",
+          "title": "API Key and Credential Handling",
+          "items": [
+            {
+              "id": "D7.3.1",
+              "title": "Keep keys on the server"
+            },
+            {
+              "id": "D7.3.2",
+              "title": "Scope keys by workspace and environment"
+            },
+            {
+              "id": "D7.3.3",
+              "title": "Rotate keys and monitor access"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8",
+      "title": "Tools and MCP",
+      "short": "Tools and MCP",
+      "weight": [
+        10,
+        10
+      ],
+      "groups": [
+        {
+          "id": "D8.1",
+          "slug": "d8-1",
+          "title": "Tool Design and Response Shaping",
+          "items": [
+            {
+              "id": "D8.1.1",
+              "title": "Write the schema and the description that drive correct calls"
+            },
+            {
+              "id": "D8.1.2",
+              "title": "Shape results and errors for the model"
+            },
+            {
+              "id": "D8.1.3",
+              "title": "Choose the execution side and the approval pattern"
+            },
+            {
+              "id": "D8.1.4",
+              "title": "Assemble a tool set that performs"
+            }
+          ]
+        },
+        {
+          "id": "D8.2",
+          "slug": "d8-2",
+          "title": "MCP Server Development and Integration",
+          "items": [
+            {
+              "id": "D8.2.1",
+              "title": "Build a server with tools, resources and prompts"
+            },
+            {
+              "id": "D8.2.2",
+              "title": "Choose the transport and deploy the server"
+            },
+            {
+              "id": "D8.2.3",
+              "title": "Authenticate and connect it to Claude"
+            }
+          ]
+        },
+        {
+          "id": "D8.3",
+          "slug": "d8-3",
+          "title": "Capability Mechanism Selection",
+          "items": [
+            {
+              "id": "D8.3.1",
+              "title": "Choose built-in tools, custom tools, Skills or MCP servers"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

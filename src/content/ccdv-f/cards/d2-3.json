@@ -1,0 +1,18 @@
+[
+  {"id": "D2.3.1-c1", "item": "D2.3.1", "front": "Order of the settings levels, strongest first?", "back": "Managed, command line, project local, shared project, user."},
+  {"id": "D2.3.1-c2", "item": "D2.3.1", "front": "How do `model` and `permissions.allow` behave when several files set them?", "back": "`model`: the highest level wins. `permissions.allow`: the lists are merged. A matching `deny` wins over any `allow`."},
+  {"id": "D2.3.1-c3", "item": "D2.3.1", "front": "Two `CLAUDE.md` files contradict each other. Which one wins?", "back": "Neither by rule. Both are in the context, and Claude may follow either one. Remove the conflict."},
+  {"id": "D2.3.1-c4", "item": "D2.3.1", "front": "When does the `CLAUDE.md` of a subdirectory load?", "back": "When Claude reads or edits a file there. Files above the start directory load at the start."},
+  {"id": "D2.3.1-c5", "item": "D2.3.1", "front": "Plugin dependency: what do `~2.3.0`, `^2.3.0` and no range accept?", "back": "2.3.x; from 2.3.0 to below 3.0.0; every version. Ranges for git sources need release tags."},
+  {"id": "D2.3.1-c6", "item": "D2.3.1", "front": "Broken JSON in a settings file during a `-p` run?", "back": "The file is skipped, with a message on stderr, and the run continues without its rules."},
+  {"id": "D2.3.2-c1", "item": "D2.3.2", "front": "Is `claude-opus-5-6` an alias?", "back": "No. From 4.6 on, an ID without a date is a fixed version. In Claude Code, `opus` is an alias."},
+  {"id": "D2.3.2-c2", "item": "D2.3.2", "front": "Is `claude-haiku-4-5` fixed?", "back": "No. Before 4.6 the name without a date is an alias. The fixed ID is `claude-haiku-4-5-20251001`."},
+  {"id": "D2.3.2-c3", "item": "D2.3.2", "front": "What happens to requests with a retired model on the Claude API?", "back": "404 `not_found_error`. The API doesn't switch to a successor by itself."},
+  {"id": "D2.3.2-c4", "item": "D2.3.2", "front": "What belongs in one release of an LLM feature?", "back": "Prompt, model ID, schema and tools. They're tested, released and rolled back together."},
+  {"id": "D2.3.2-c5", "item": "D2.3.2", "front": "Which fields make an old answer traceable?", "back": "Prompt version or hash, model ID, request id and stop reason."},
+  {"id": "D2.3.3-c1", "item": "D2.3.3", "front": "What does `--bare` skip, and what does it still read?", "back": "It skips hooks, skills, plugins, MCP servers, auto memory and `CLAUDE.md`. Settings files with permission rules are still read."},
+  {"id": "D2.3.3-c2", "item": "D2.3.3", "front": "Why is a committed `allow` rule without effect on a fresh CI runner?", "back": "It needs trust in the folder, and `-p` shows no trust dialog. Pass `--allowedTools` in the job."},
+  {"id": "D2.3.3-c3", "item": "D2.3.3", "front": "JSON output of `claude -p`: which field says that `result` is an error?", "back": "`is_error`. `subtype` can still be `\"success\"`."},
+  {"id": "D2.3.3-c4", "item": "D2.3.3", "front": "Which configuration reaches a cloud session with one repository?", "back": "What is committed: `CLAUDE.md`, hooks and `deny` rules. Your home directory and `settings.local.json` don't."},
+  {"id": "D2.3.3-c5", "item": "D2.3.3", "front": "How does a CI job notice that a plugin didn't load?", "back": "`plugin_errors` in the first `stream-json` event. The exit code can still be 0."}
+]

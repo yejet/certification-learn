@@ -1,0 +1,72 @@
+---
+title: "Structured outputs, strict tools, parser or repair retry"
+items: [D6.3.1, D6.3.2, D6.4.1]
+---
+
+## Verdict
+
+- **Your code needs data → `output_config.format`.** Claude should act → **strict tool**.
+- **A prompt with a parser is the fallback** for cases in which a schema isn't possible, for example with citations.
+- **A repair retry corrects content, not form.** It needs the exact error, a limit and an end.
+- **All four need the check of the stop reason** and of the business rules.
+
+## Side by side
+
+| | Structured outputs | Strict tool | Prompt plus parser | Repair retry |
+|---|---|---|---|---|
+| **Set with** | `output_config.format` | `strict: true` on the tool | Instruction and tags | A new request with the error |
+| **Result in** | `text` block | `tool_use` block, `input` | `text` block | Like the first request |
+| **Form guaranteed** | Yes, at `end_turn` | Yes, at `tool_use` | No | No, only more probable |
+| **Content right** | Not guaranteed | Not guaranteed | Not guaranteed | Better, if the source has the answer |
+| **With citations** | 400 | Not affected by this rule | Yes | Yes |
+| **Extra cost** | Compiling a new schema | The same | Parser and tests | One more call per attempt |
+
+## What each check catches
+
+| Defect | Schema | Stop reason | Business rule | Retry helps? |
+|---|---|---|---|---|
+| Text instead of a number | Yes | | | Not needed |
+| JSON cut off | | Yes | | Yes, with a higher limit |
+| Refused | | Yes | | No |
+| Total doesn't match the lines | | | Yes | Yes, with the exact error |
+| Value isn't in the document | Only if `null` is permitted | | | No |
+| Unknown customer number | | | Yes | Rarely |
+
+## When to pick each one
+
+<div className="picks">
+
+### Structured outputs
+
+- Extraction, classification, a fixed answer for an interface.
+- No action is carried out.
+
+### Strict tool
+
+- Claude decides whether and when something is done.
+- The arguments go directly to a function.
+
+### Prompt plus parser
+
+- Citations are switched on.
+- Prose with a single value for your code.
+- Exactly one marked place, a list of allowed values, and a safe default.
+
+### Repair retry
+
+- A business rule failed, and the source contains the right value.
+- Two or three attempts at most, then a person.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **`strict` inside `input_schema`** has no effect. It belongs next to `name`.
+- **`minimum` in a raw schema** gives a 400. With the SDK helper, it's only checked on the client.
+- **Prefilling an opening brace** gives a 400 on current models.
+- **Closing brackets by code** makes the JSON valid and the data incomplete.
+- **"The schema is valid, so the data is right."** It isn't a check of facts.
+
+</div>

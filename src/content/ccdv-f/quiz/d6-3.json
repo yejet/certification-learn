@@ -1,0 +1,110 @@
+[
+  {
+    "id": "D6.3.1-q1",
+    "item": "D6.3.1",
+    "kind": "single",
+    "stem": "A hotel reads bookings from emails. The first call with this hand-written schema fails with a 400 that names the property `nights`:\n\n```json\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"guest\": { \"type\": \"string\" },\n    \"nights\": { \"type\": \"integer\", \"minimum\": 1, \"maximum\": 60 }\n  },\n  \"required\": [\"guest\", \"nights\"],\n  \"additionalProperties\": false\n}\n```\n\nBookings outside of 1 to 60 nights must not reach the database. What should the developer do?",
+    "options": [
+      { "text": "Take `minimum` and `maximum` out, describe the range in `description`, and check it in code", "correct": true, "why": "Numeric limits aren't part of the supported schema language. The description guides Claude, and the code guarantees the rule." },
+      { "text": "Set `additionalProperties` to true, so that the API accepts keywords that it doesn't know", "correct": false, "why": "This setting is about fields in the data and not about keywords of the schema. It must be `false` anyway." },
+      { "text": "Change `nights` to a string with `minLength` 1 and `maxLength` 2, and convert it later", "correct": false, "why": "The API accepts these two but doesn't enforce them. Even if it did, \"99\" would pass, and the type would be worse." },
+      { "text": "Take `nights` out of `required`, so that Claude can leave out values beyond the range", "correct": false, "why": "The error is caused by the keywords, so the 400 remains. And missing nights would be a new problem." }
+    ]
+  },
+  {
+    "id": "D6.3.1-q2",
+    "item": "D6.3.1",
+    "kind": "single",
+    "stem": "A library extracts data from old catalog cards with structured outputs. About a fifth of the cards name no publisher. The field is `\"publisher\": {\"type\": \"string\"}` and is in `required`. Values in the database for these cards:\n\n```text\n\"Unknown\"   \"-\"   \"n/a\"   \"Penguin\"   \"\"   \"Not specified\"\n```\n\n\"Penguin\" isn't on the card. Which change gives one clear value for \"not on the card\"?",
+    "options": [
+      { "text": "Remove `publisher` from `required`, so that Claude skips it when the card doesn't have it", "correct": false, "why": "It's better than a compulsion to answer, but Claude may also skip a publisher that's there. Your code can't see the difference." },
+      { "text": "Normalize the values in code: map \"Unknown\", \"-\", \"n/a\" and the empty string to null", "correct": false, "why": "The list never ends, and \"Penguin\" looks like a real value and stays." },
+      { "text": "Keep the field required, permit `null` as a second type, and describe when to use it", "correct": true, "why": "Claude then has an honest answer for a missing value, and it's the same one each time." },
+      { "text": "Add \"Never invent a publisher\" to the prompt, and leave the schema as it is", "correct": false, "why": "The schema still demands a string. \"Penguin\" gets rarer, and the many spellings of \"nothing\" remain." }
+    ]
+  },
+  {
+    "id": "D6.3.1-q3",
+    "item": "D6.3.1",
+    "kind": "single",
+    "stem": "A tool for reserving tables sometimes gets `\"guests\": \"four\"` instead of a number. Its definition:\n\n```json\n{\n  \"name\": \"reserve_table\",\n  \"description\": \"Reserve a table. guests is a number.\",\n  \"input_schema\": {\n    \"type\": \"object\",\n    \"strict\": true,\n    \"properties\": { \"guests\": { \"type\": \"integer\" }, \"time\": { \"type\": \"string\" } },\n    \"required\": [\"guests\", \"time\"]\n  }\n}\n```\n\nWhat has to change so that the API guarantees the type?",
+    "options": [
+      { "text": "Name the type again in the description of `guests`, with an example such as 4", "correct": false, "why": "This makes the right type more likely. The question asks for a guarantee." },
+      { "text": "Force the tool with `tool_choice`, so that Claude has to follow its schema", "correct": false, "why": "This forces the call and not the types of its arguments. It would also reserve tables when nobody asked for one." },
+      { "text": "Add `output_config.format` with the same schema, so that both have to match", "correct": false, "why": "This shapes the text answer. The arguments of a tool call aren't affected." },
+      { "text": "Move `strict` next to `name`, and add `additionalProperties: false` to the schema", "correct": true, "why": "`strict` is a property of the tool and has no effect inside the schema. Strict schemas need closed objects." }
+    ]
+  },
+  {
+    "id": "D6.3.1-q4",
+    "item": "D6.3.1",
+    "kind": "single",
+    "stem": "A wind farm operator uses the Python SDK:\n\n```python\nclass Reading(BaseModel):\n    turbine: str\n    wind_speed: float = Field(ge=0)\n\nresponse = client.messages.parse(\n    model=MODEL, max_tokens=2000, output_format=Reading,\n    messages=[{\"role\": \"user\", \"content\": log_entry}],\n)\n```\n\nFor one entry, `parse()` raises a `ValidationError`: `wind_speed` is -4.2. The answer was complete. A colleague says: \"Then structured outputs don't work.\" What really happened?",
+    "options": [
+      { "text": "The API guaranteed a number, and the SDK then checked `ge=0` itself", "correct": true, "why": "The helper removes unsupported limits from the schema, puts them into the description, and validates the answer with the original class." },
+      { "text": "The API didn't apply the schema, because Pydantic classes need a beta header", "correct": false, "why": "Structured outputs don't need a beta header, and the answer had the right fields and types." },
+      { "text": "The API enforced `ge=0`, and the SDK changed the sign when it converted the number", "correct": false, "why": "The API doesn't enforce numeric limits, and the SDK doesn't change values." },
+      { "text": "The API sent text in place of JSON, and Pydantic read the hyphen as a minus sign", "correct": false, "why": "Then the error would be about invalid JSON and not about the limit of one field." }
+    ]
+  },
+  {
+    "id": "D6.3.1-q5",
+    "item": "D6.3.1",
+    "kind": "multi",
+    "stem": "An energy provider reads meter reports with this schema. All answers end with `end_turn`:\n\n| Field | Type |\n|---|---|\n| `meter_id` | string |\n| `reading_kwh` | integer |\n| `kind` | enum: `actual`, `estimated` |\n\nWhich two errors can still get through, so that your own code has to check for them? Each correct answer presents one of the two. Choose two.",
+    "options": [
+      { "text": "`kind` contains the word \"guess\", because the customer wrote it that way.", "correct": false, "why": "The enum only permits the two values that are listed." },
+      { "text": "`reading_kwh` is lower than last month's reading of the same meter.", "correct": true, "why": "It's an integer, so the form is right. Only a comparison with your data shows that it's impossible." },
+      { "text": "`reading_kwh` arrives as the string \"48210 kWh\" in place of a number.", "correct": false, "why": "The type integer is guaranteed when the answer ends normally." },
+      { "text": "`meter_id` is well written, but no meter with this ID exists.", "correct": true, "why": "Each string fits the schema. Only your database knows which meters exist." }
+    ]
+  },
+  {
+    "id": "D6.3.2-q1",
+    "item": "D6.3.2",
+    "kind": "single",
+    "stem": "A service extracts all items from delivery lists with structured outputs. For long lists, it logs:\n\n```text\nstatus=200  stop_reason=max_tokens  output_tokens=2048\njson.JSONDecodeError: Unterminated string starting at: line 1 column 7714\n```\n\nA developer wants to add a function that closes open strings and brackets before parsing. What do you recommend?",
+    "options": [
+      { "text": "The function, plus a warning in the log each time that it had to repair something", "correct": false, "why": "The parser is satisfied, and the rest of the items is missing. A warning doesn't bring them back." },
+      { "text": "A second request that shows Claude the parser error and asks it for valid JSON", "correct": false, "why": "Claude made no error of form. With the same limit, the new answer is cut off again." },
+      { "text": "Check the stop reason before parsing, and at `max_tokens` retry with a higher limit", "correct": true, "why": "The answer was cut off at 2,048 tokens. Only more room gives the complete list." },
+      { "text": "Remove `output_config.format`, since the schema makes the answer longer than free text", "correct": false, "why": "The list is as long in free text. And the guarantee for complete answers would be gone." }
+    ]
+  },
+  {
+    "id": "D6.3.2-q2",
+    "item": "D6.3.2",
+    "kind": "single",
+    "stem": "A moderation service reads reports with structured outputs. For one report, the same request has run 40 times in an hour:\n\n```python\nwhile True:\n    r = client.messages.create(**request)\n    text = next((b.text for b in r.content if b.type == \"text\"), \"\")\n    try:\n        return json.loads(text)\n    except json.JSONDecodeError:\n        continue\n```\n\nEach response has status 200 and `stop_reason: \"refusal\"`. Which correction fits best?",
+    "options": [
+      { "text": "Wait longer between attempts, and stop after ten, because refusals are often temporary", "correct": false, "why": "The refusal concerns the content of the request. Ten equal attempts are nine too many." },
+      { "text": "Handle `refusal` on its own: no parsing, no retry, a person decides", "correct": true, "why": "A refused answer doesn't have to match the schema, although the status is 200. The code needs a way out that isn't a loop." },
+      { "text": "Catch the error, and return an empty object so that the queue isn't blocked", "correct": false, "why": "The queue moves on, but the empty object looks like \"nothing found\". A serious report gets lost." },
+      { "text": "Raise `max_tokens`, because the JSON is incomplete when the text can't be parsed", "correct": false, "why": "The stop reason would then be `max_tokens`. Here Claude declined, and more room changes nothing." }
+    ]
+  },
+  {
+    "id": "D6.3.2-q3",
+    "item": "D6.3.2",
+    "kind": "single",
+    "stem": "An older system delivers assessments of loan requests as prose, and it can't be changed. Your code reads them:\n\n```python\napproved = \"approve\" in assessment.lower()\n```\n\nOne assessment said: \"I can't approve this before the income is proven.\" The loan was paid out. You now let Claude read the prose and return the decision. Which design protects the payout best?",
+    "options": [
+      { "text": "Claude answers in one sentence, and the code searches it for \"approve\", but not for \"can't approve\"", "correct": false, "why": "This is the old error with one more exception. \"Not to be approved\" would come through." },
+      { "text": "Claude returns a schema with a boolean `approved`, and the code pays out if it is true", "correct": false, "why": "The form is safe, but an unclear assessment must become true or false. There's no value for \"open\"." },
+      { "text": "Claude returns a number from 0 to 100 for the approval, and the code pays out from 50", "correct": false, "why": "A number suggests precision that isn't there. An open condition isn't half an approval." },
+      { "text": "Claude returns an enum with `approve`, `reject` and `unclear`, and only `approve` pays out", "correct": true, "why": "The unclear case has a value of its own, and everything except a clear yes ends without a payment." }
+    ]
+  },
+  {
+    "id": "D6.3.2-q4",
+    "item": "D6.3.2",
+    "kind": "single",
+    "stem": "A summarizer worked for months. Since extended reasoning was switched on for difficult texts, some calls crash:\n\n```text\nFile \"summary.py\", line 41, in summarize\n    return response.content[0].text\nAttributeError: 'ThinkingBlock' object has no attribute 'text'\n```\n\nThe answers of these calls are complete. Which correction is robust?",
+    "options": [
+      { "text": "Use `response.content[1].text`, because the answer comes after the thinking block", "correct": false, "why": "Now the calls without a thinking block crash, and the next new block type breaks the index again." },
+      { "text": "Select the blocks whose `type` is `text`, and report an error if there is none", "correct": true, "why": "Content is a list of typed blocks. Their type is stable, and their position isn't." },
+      { "text": "Catch the `AttributeError`, and return an empty summary for the texts concerned", "correct": false, "why": "The complete answer is thrown away, and nobody notices that the summary is missing." },
+      { "text": "Switch the reasoning off again, since it can't be combined with text answers", "correct": false, "why": "It can: the text block comes after the thinking block. Only the access by position is wrong." }
+    ]
+  }
+]

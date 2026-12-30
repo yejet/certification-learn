@@ -1,0 +1,72 @@
+---
+title: "Claude Code configuration: which source wins, and which sources merge"
+items: [D3.1.3, D3.1.4, D3.1.1]
+---
+
+## Verdict
+
+- One value, such as `model`, in several settings files → **the highest source wins**
+- Permission lists in several files → **all entries count**, and `deny` is checked first
+- Several `CLAUDE.md` files → **all are loaded**, and none replaces another
+- Two hooks for the same event → **both run**
+- Two MCP servers with the same name → **the closest scope wins**, as a whole entry
+- Two Skills with the same name → **organization, then personal, then project**
+- A rule for the whole company → **managed settings**
+
+| | Order, strongest first | Same key or name in two places |
+|---|---|---|
+| Settings, single values | Managed → command line → local → project → user | The strongest replaces the others |
+| Settings, lists such as `permissions.allow` | No order | Joined |
+| Permission rules | deny → ask → allow, across all files | The first match decides. Specificity doesn't count |
+| `CLAUDE.md` files | None. General files load before specific ones | All stay in the context |
+| Rules in `.claude/rules/` | None | All that match stay in the context |
+| Hooks | None | All run |
+| MCP servers | Local → project → user → plugin → claude.ai connectors | The strongest replaces the whole entry |
+| Skills | Organization → personal → project | One is used. Plugin Skills have a prefix |
+| Subagents | Managed → `--agents` → project → user → plugin | One is used |
+
+| File | Shared by git | Reaches a cloud session |
+|---|---|---|
+| `~/.claude/settings.json`, `~/.claude/CLAUDE.md` | No | No |
+| `.claude/settings.json`, `CLAUDE.md`, `.claude/rules/` | Yes | Yes; `allow` rules don't apply there |
+| `.claude/settings.local.json`, `CLAUDE.local.md` | No | No |
+| `.mcp.json` | Yes | Yes |
+| Managed settings on the device | No | No. Server-managed settings do |
+
+State on 30 December 2026, from [settings](https://code.claude.com/docs/en/settings), [memory](https://code.claude.com/docs/en/memory), [permissions](https://code.claude.com/docs/en/permissions), [MCP](https://code.claude.com/docs/en/mcp) and [cloud environments](https://code.claude.com/docs/en/cloud-environments). Skills and subagents go in opposite directions: a personal Skill wins over the project's, and a project's subagent wins over the personal one.
+
+## When to pick each place
+
+<div className="picks">
+
+### Managed settings
+- A policy that no developer may lift, such as a `deny` rule for a production command.
+
+### Command line
+- One run with a different value, for example `--model` or `--settings` in a job.
+
+### `.claude/settings.local.json`
+- Your own exception in this project. It stays out of git.
+
+### `.claude/settings.json`
+- Permissions and hooks that the whole team needs, reviewed like code.
+
+### `~/.claude/settings.json`
+- Your preferences in all projects. Any other source can override them.
+
+### `CLAUDE.md` and rules
+- Knowledge and conventions. If it must hold in every case, use a permission rule or a hook.
+
+</div>
+
+<div className="traps-box">
+
+### Exam traps
+
+- **"The local `CLAUDE.md` overrides the project's":** override is for settings. Memory files add up.
+- **An `allow` rule in a stronger file against a `deny` in a weaker one:** the deny holds.
+- **A more specific rule wins:** no, the order deny, ask, allow decides.
+- **A managed `model` as a lock:** it's a default. Locks have their own keys.
+- **An environment variable as a level of its own:** the docs treat it key by key, so don't assume a general rank.
+
+</div>

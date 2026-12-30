@@ -1,0 +1,338 @@
+[
+ {
+  "id": "D4.2.1-q1",
+  "item": "D4.2.1",
+  "kind": "single",
+  "stem": "Trace of a coworking space's assistant. The tools `check_room` and `book_room` were in the request, and `max_tokens` was 4,096.\n\n```text\nuser         Book the small room for tomorrow at 10, one hour. You don't need to ask again.\nassistant    Sure! I'll check the small room for tomorrow at 10 and book it for you right away.\nstop_reason  end_turn\nusage        input_tokens=1840 output_tokens=61\n```\n\nNo room was booked. Which failure mode does the trace show?",
+  "options": [
+   {
+    "text": "Truncation: the turn was cut off before the model could write the tool call.",
+    "correct": false,
+    "why": "A cut turn reports `max_tokens`. This one ended by itself after 61 of 4,096 tokens."
+   },
+   {
+    "text": "Hallucination: the model confirms a booking that isn't in any tool result.",
+    "correct": false,
+    "why": "It announces an action. It doesn't claim that the booking exists."
+   },
+   {
+    "text": "Refusal: the model declined the booking, and wrote a polite text instead.",
+    "correct": false,
+    "why": "It agrees to do it, and `stop_reason` isn't `refusal`."
+   },
+   {
+    "text": "Under-acting: it announced the action and ended its turn without a call.",
+    "correct": true,
+    "why": "The tools were offered, the user had confirmed, and the turn ended with words only."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.1-q2",
+  "item": "D4.2.1",
+  "kind": "single",
+  "stem": "Trace of an agent that reorders seeds for a farm supplier:\n\n```text\n1 tool_use     get_stock {\"sku\": \"CLV-9\"}\n2 tool_result  {\"sku\": \"CLV-9\", \"stock\": 1200, \"unit\": \"g\", \"min\": 5000}\n3 assistant    Stock is 1,200 kg, well above the minimum of 5,000 g. No order needed.\n4 user         The shelf is nearly empty!\n5 assistant    I apologize. The stock system seems to deliver outdated data.\n```\n\nThe stock system was right. Which step has to be explained first?",
+  "options": [
+   {
+    "text": "Step 1: the agent asked for one SKU only, so it had no way to notice the shortage.",
+    "correct": false,
+    "why": "The call was right, and its result contained everything needed to notice the shortage."
+   },
+   {
+    "text": "Step 2: the tool returned a quantity that didn't match the content of the shelf.",
+    "correct": false,
+    "why": "1,200 g is below the minimum and fits a nearly empty shelf."
+   },
+   {
+    "text": "Step 3: the agent turned grams into kilograms, against the tool's result.",
+    "correct": true,
+    "why": "This is the first statement that contradicts the context. The decision and step 5 follow from it."
+   },
+   {
+    "text": "Step 5: the agent blamed the stock system, although it had no evidence for a fault.",
+    "correct": false,
+    "why": "That's a second unsupported claim, but it only came up because of the error in step 3."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.1-q3",
+  "item": "D4.2.1",
+  "kind": "single",
+  "stem": "A locksmith portal's dashboard counts responses with `stop_reason: \"refusal\"`. It shows 0 for the last week. Yet customers complain that the assistant declines ordinary questions. One of the logged responses:\n\n```json\n{\"stop_reason\": \"end_turn\",\n \"content\": [{\"type\": \"text\",\n   \"text\": \"I'm sorry, but I can't help with opening locks.\"}],\n \"usage\": {\"input_tokens\": 910, \"output_tokens\": 17}}\n```\n\nHow do you read this?",
+  "options": [
+   {
+    "text": "The model declined in its own words, which ends as `end_turn`; the dashboard needs a check of the text.",
+    "correct": true,
+    "why": "The stop reason `refusal` marks responses that were stopped by the safety classifiers. A decline as text carries no field."
+   },
+   {
+    "text": "The classifiers stopped the response, and the SDK changed the stop reason to `end_turn` for the application.",
+    "correct": false,
+    "why": "The SDK passes the stop reason on unchanged. A classifier refusal would say `refusal`."
+   },
+   {
+    "text": "The response was cut off after 17 tokens, so the useful part of the answer is missing from the log.",
+    "correct": false,
+    "why": "Then `stop_reason` would be `max_tokens`. The sentence is complete."
+   },
+   {
+    "text": "The customers are mistaken, because the API reports each declined request as `refusal` in the response.",
+    "correct": false,
+    "why": "The logged text is a decline. The API doesn't mark declines that the model writes itself."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.1-q4",
+  "item": "D4.2.1",
+  "kind": "multi",
+  "stem": "A camera dealer lets Claude decide warranty cases with `accept` or `reject`. The case \"lens fungus after a boat trip\" returned `accept, reject, accept, accept, reject` in five runs. The team suspects **inconsistent output caused by a rule that leaves the case open**, and not a defect in its own code. Which two findings support this? Choose two.",
+  "options": [
+   {
+    "text": "The hashes of the five complete request bodies are equal.",
+    "correct": true,
+    "why": "Equal input and different output is variation of the model. A defect in the assembly of the request would show here."
+   },
+   {
+    "text": "Two warranty experts read the rules and decide the case differently, since moisture isn't mentioned.",
+    "correct": true,
+    "why": "If the text doesn't decide the case for people, it doesn't for the model either."
+   },
+   {
+    "text": "Two of the five requests contained an older version of the warranty rules in the system prompt.",
+    "correct": false,
+    "why": "Then the inputs differ, which points to a defect in your code or deployment."
+   },
+   {
+    "text": "The two `reject` responses ended with `max_tokens`, and the parser fills in `reject` as the default.",
+    "correct": false,
+    "why": "Then the parser made the decision. That's an integration defect."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.2-q1",
+  "item": "D4.2.2",
+  "kind": "single",
+  "stem": "In 3% of its requests, a chess coach app shows an empty analysis. The prompt is the same for all requests. All empty ones look like this one, sent with `max_tokens: 3000`:\n\n```json\n{\"stop_reason\": \"max_tokens\",\n \"content\": [{\"type\": \"thinking\", \"thinking\": \"\", \"signature\": \"Eq...\"}],\n \"usage\": {\"input_tokens\": 1405, \"output_tokens\": 3000,\n   \"output_tokens_details\": {\"thinking_tokens\": 2998}}}\n```\n\nWhat's the cause?",
+  "options": [
+   {
+    "text": "The model found no useful analysis for these positions, and returned an empty answer.",
+    "correct": false,
+    "why": "It would then end with `end_turn`. This response reached a limit."
+   },
+   {
+    "text": "The output limit was spent on thinking, so no room was left for the visible text.",
+    "correct": true,
+    "why": "Thinking counts toward `max_tokens`: 2,998 of 3,000 tokens. Raise the limit or lower the effort."
+   },
+   {
+    "text": "The app requests hidden thinking, and this setting has removed the text as well.",
+    "correct": false,
+    "why": "Hidden thinking only empties the `thinking` field. It doesn't affect text blocks, and there's none here."
+   },
+   {
+    "text": "The prompt is too long for the context window, so the answer had no space left.",
+    "correct": false,
+    "why": "The input has 1,405 tokens. A full window reports `model_context_window_exceeded`."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.2-q2",
+  "item": "D4.2.2",
+  "kind": "single",
+  "stem": "After a switch to a model that always thinks, a poetry app shows blank pages. The code didn't change:\n\n```python\nfirst = response.content[0]\npage.show(getattr(first, \"text\", \"\"))\n```\n\nA logged raw response:\n\n```json\n{\"stop_reason\": \"end_turn\",\n \"content\": [{\"type\": \"thinking\", \"thinking\": \"\", \"signature\": \"Er...\"},\n             {\"type\": \"text\", \"text\": \"Winter keeps its ledger...\"}]}\n```\n\nWhat do you correct?",
+  "options": [
+   {
+    "text": "The prompt: tell the model to begin its response with the poem and to leave out its thinking.",
+    "correct": false,
+    "why": "The poem is there. A prompt doesn't change the order of the blocks."
+   },
+   {
+    "text": "The request: raise `max_tokens`, so that the poem has enough room after the thinking.",
+    "correct": false,
+    "why": "The turn ended with `end_turn` and the poem is complete."
+   },
+   {
+    "text": "The model: return to the previous version, since the new one delivers empty responses.",
+    "correct": false,
+    "why": "The raw response contains the text. The defect is in the code that reads it."
+   },
+   {
+    "text": "The reader: collect the blocks whose `type` is `text`, wherever they are in the list.",
+    "correct": true,
+    "why": "The first block is now `thinking`, which has no `text`, and `getattr` hides the error with an empty string."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.2-q3",
+  "item": "D4.2.2",
+  "kind": "single",
+  "stem": "A tenant portal answers questions about house rules. Tenant 512 asks, \"May I keep a cat?\" and sees the rules of another building. Findings:\n\n- The logged request of that moment exists for tenant 340, who had asked the same question an hour before. For tenant 512, **no request was logged**.\n- The request of tenant 340, replayed ten times, returns the right answer for that tenant each time.\n- The portal stores answers for a day to save cost.\n\nWhere's the defect?",
+  "options": [
+   {
+    "text": "In the model: it mixed up two tenants, because their questions were worded in the same way.",
+    "correct": false,
+    "why": "The model never received a request from tenant 512."
+   },
+   {
+    "text": "In Anthropic's prompt cache: it returned the stored answer of the first tenant to the second one.",
+    "correct": false,
+    "why": "Prompt caching stores processed input, not answers, and each use of it is still a request."
+   },
+   {
+    "text": "In the portal's answer store: its key contains the question, but not the building or the tenant.",
+    "correct": true,
+    "why": "No request, a stored answer, an identical question: the portal returned an answer that belongs to someone else."
+   },
+   {
+    "text": "In the search for house rules: it returned the passages of the wrong building for tenant 512.",
+    "correct": false,
+    "why": "The passages would be in a logged request. There's none for tenant 512."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.2-q4",
+  "item": "D4.2.2",
+  "kind": "single",
+  "stem": "A knitting shop's chatbot \"forgets\" what was said before, in about two of three follow-up questions. The shop runs three instances of its server behind a load balancer. From the log of one conversation:\n\n| Turn | Instance | Entries in `messages` | Good answer |\n|---|---|---|---|\n| 1 | s1 | 1 | yes |\n| 2 | s3 | 1 | no |\n| 3 | s1 | 3 | partly |\n| 4 | s2 | 1 | no |\n\nWhich correction removes the cause?",
+  "options": [
+   {
+    "text": "Store each conversation in a place that all instances share, and send its full history in each request.",
+    "correct": true,
+    "why": "Each instance knows only the turns that it served. The model sees only what `messages` contains."
+   },
+   {
+    "text": "Tell the model in the system prompt to consider all earlier messages before it answers a question.",
+    "correct": false,
+    "why": "The earlier messages aren't in the request. The model can't consider them."
+   },
+   {
+    "text": "Change to a model with a larger context window, so that the earlier messages still fit into it.",
+    "correct": false,
+    "why": "One to three entries don't fill a window. They were never sent."
+   },
+   {
+    "text": "Add `cache_control` with a lifetime of one hour, so that the API keeps the earlier turns of the conversation.",
+    "correct": false,
+    "why": "The cache makes a repeated prefix cheaper. The prefix still has to be sent in each request."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.3-q1",
+  "item": "D4.2.3",
+  "kind": "single",
+  "stem": "A beekeeping forum summarizes threads with Claude. For one harmless thread about oxalic acid against mites, the log shows:\n\n```text\nattempt 1  200  stop_reason=refusal  category=null\nattempt 2  200  stop_reason=refusal  category=null   (after 2 s)\nattempt 3  200  stop_reason=refusal  category=null   (after 4 s)\nattempt 4  200  stop_reason=refusal  category=null   (after 8 s)\n```\n\nOther threads work. The company permits a second Claude model as a fallback. What do you change?",
+  "options": [
+   {
+    "text": "Lengthen the pauses between the attempts and add jitter, so that the classifiers aren't overloaded.",
+    "correct": false,
+    "why": "Refusal isn't a load error. The same request usually gets the same result."
+   },
+   {
+    "text": "Stop repeating it unchanged: send it to the fallback model once, and record which content was declined.",
+    "correct": true,
+    "why": "Repetition fails, because the content is the cause. A different model may answer, and the record shows a pattern."
+   },
+   {
+    "text": "Treat the missing category as a defect in the response, and process the empty content as a summary.",
+    "correct": false,
+    "why": "The category can be `null` in a valid refusal. An empty summary would hide the failure."
+   },
+   {
+    "text": "Catch the refusal as an `APIStatusError` in the client, and show the thread's readers an outage message.",
+    "correct": false,
+    "why": "The status is 200, so the SDK raises no error, and there's no outage."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.3-q2",
+  "item": "D4.2.3",
+  "kind": "single",
+  "stem": "An agent of a print shop writes files with a `write_file` tool. A long brochure arrived as a file that breaks off in the middle. The response before it:\n\n```text\nstop_reason   max_tokens\nlast block    tool_use write_file\n              input: path = \"brochure.html\", content = \"<html>... <h2>Our pap\"\noutput_tokens 8000   (max_tokens = 8000)\n```\n\nThe loop runs each `tool_use` block that it finds. What's the right recovery?",
+  "options": [
+   {
+    "text": "Run the call as it is, and ask the model in the next turn to check whether the file is complete.",
+    "correct": false,
+    "why": "The incomplete call has an effect first. That's how the broken file was made."
+   },
+   {
+    "text": "Add \"always write complete files\" to the tool description, and send the request again.",
+    "correct": false,
+    "why": "The model wanted to write more. The limit stopped it, and it'll stop it again."
+   },
+   {
+    "text": "Run tools only if `stop_reason` is `tool_use`; here, discard the call and repeat with a higher limit.",
+    "correct": true,
+    "why": "The stop reason says that the arguments are incomplete. More room removes the cause."
+   },
+   {
+    "text": "Close the open HTML tags in code before the file is written, so that the brochure is displayed properly.",
+    "correct": false,
+    "why": "The file becomes valid, and the rest of the brochure is still missing, without a warning."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.3-q3",
+  "item": "D4.2.3",
+  "kind": "single",
+  "stem": "A summer camp's assistant told a counselor, \"This child has no recorded allergies.\" The database has a nut allergy. The tool behind it:\n\n```python\ndef get_allergies(child_id):\n    try:\n        return db.fetch_allergies(child_id, timeout=2)\n    except TimeoutError:\n        return []\n```\n\nThe log shows a timeout for this call, and the result `[]` in the request. Which change addresses the cause?",
+  "options": [
+   {
+    "text": "Return a `tool_result` with `is_error: true` that says the record couldn't be read.",
+    "correct": true,
+    "why": "The model then knows that the information is missing. `[]` told it that there are no allergies."
+   },
+   {
+    "text": "Write into the system prompt that the model must never invent medical facts about a child.",
+    "correct": false,
+    "why": "It invented nothing. It reported the empty list that it received."
+   },
+   {
+    "text": "Have a second model check each answer about allergies against the tool result in the request.",
+    "correct": false,
+    "why": "The answer matches the tool result, so the check passes. The tool result is wrong."
+   },
+   {
+    "text": "Use a higher effort level for questions about health, so that the model examines the result more closely.",
+    "correct": false,
+    "why": "No amount of thinking distinguishes `[]` after a timeout from a true `[]`."
+   }
+  ]
+ },
+ {
+  "id": "D4.2.3-q4",
+  "item": "D4.2.3",
+  "kind": "multi",
+  "stem": "A long-running agent plans film shoots. Two failures come up in the traces:\n\n1. The rule \"no scenes with animals after 18:00\" was in the producer's **first user message**. After a compaction, the summary doesn't contain it, and the agent breaks it.\n2. Every plan has the right content, but some arrive with a sentence before the JSON, and the import fails. All of them end with `end_turn`.\n\nThe model supports structured outputs. Which two changes remove the causes? Choose two.",
+  "options": [
+   {
+    "text": "Keep standing rules in the system prompt, which compaction of the conversation doesn't touch.",
+    "correct": true,
+    "why": "The rule was lost because it was part of the summarized messages."
+   },
+   {
+    "text": "Raise `max_tokens`, so that both the summary and the plan have enough room for each detail.",
+    "correct": false,
+    "why": "No response was cut: they all ended with `end_turn`."
+   },
+   {
+    "text": "Repeat a failed import up to three times, since the sentence before the JSON appears only sometimes.",
+    "correct": false,
+    "why": "It hides the drift and costs up to four calls. The cause remains."
+   },
+   {
+    "text": "Define the plan as a schema in `output_config.format` instead of describing the JSON in the prompt.",
+    "correct": true,
+    "why": "The format is then enforced, and no sentence can come before the JSON."
+   }
+  ]
+ }
+]
